@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.habikta.pos'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.habikta.pos'
+        // Sunmi T2 Mini ships with Android 7.1 (API 25).
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('POS_VERSION_CODE') ?: '1')
+        versionName "1.0." + (System.getenv('POS_VERSION_CODE') ?: '1')
+        // Page the register opens. Can be changed on the device (tap the top-left corner 5 times).
+        buildConfigField 'String', 'POS_URL', '"' + (System.getenv('POS_URL') ?: 'https://habikta-burger.com/pos') + '"'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Sunmi built-in printer service (print + cash drawer).
+    implementation 'com.sunmi:printerlibrary:1.0.18'
+}
