@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { menuItems, drinkSubOptions, mealSideOptions, mealDrinkOptions, donenessOptions, DEFAULT_DONENESS, type MenuItem } from "@/data/menu";
 import { isRegisterDevice, openCashDrawer, printReceipt, registerDeviceName, type ReceiptLine } from "@/lib/posDevice";
+import { CashTray, countsSummary, countsTotal, type Counts } from "@/components/pos/CashMoney";
 import { Banknote, CreditCard, History, Inbox, Minus, Plus, Printer, ShoppingCart, Trash2, X } from "lucide-react";
 
 // The POS tables are not in the generated Supabase types (never edited by hand),
@@ -443,9 +444,9 @@ const Pos = () => {
   );
 };
 
-const Modal = ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
+const Modal = ({ children, onClose, wide = false }: { children: React.ReactNode; onClose: () => void; wide?: boolean }) => (
   <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
-    <div className="relative w-full max-w-md rounded-3xl bg-card border border-border p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className={`relative w-full ${wide ? "max-w-3xl" : "max-w-md"} max-h-[96vh] overflow-y-auto rounded-3xl bg-card border border-border p-5 shadow-2xl`} onClick={(e) => e.stopPropagation()}>
       <button onClick={onClose} className="absolute top-3 left-3 h-9 w-9 rounded-full bg-muted flex items-center justify-center" aria-label="סגור"><X size={18} /></button>
       {children}
     </div>
@@ -527,56 +528,23 @@ const ItemOptions = ({ item, onClose, onAdd }: { item: MenuItem; onClose: () => 
   );
 };
 
-const BILLS = [200, 100, 50, 20];
-const COINS = [10, 5, 2, 1, 0.5];
-
 /** Cash: tap the bills and coins the customer handed over; shows the change to give back. */
 const CashDialog = ({ total, busy, onClose, onPay }: { total: number; busy: boolean; onClose: () => void; onPay: (received: number) => void }) => {
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const received = Math.round(Object.entries(counts).reduce((s, [v, n]) => s + Number(v) * n, 0) * 100) / 100;
+  const [counts, setCounts] = useState<Counts>({});
+  const received = countsTotal(counts);
   const change = Math.round((received - total) * 100) / 100;
-  const add = (v: number) => setCounts((c) => ({ ...c, [v]: (c[v] ?? 0) + 1 }));
-  const remove = (v: number) => setCounts((c) => {
-    const n = (c[v] ?? 0) - 1;
-    const next = { ...c };
-    if (n > 0) next[v] = n; else delete next[v];
-    return next;
-  });
-  const exact = () => setCounts({});
   const paidExact = received === 0;
-  const pay = () => onPay(paidExact ? total : received);
-  const Money = ({ v, coin }: { v: number; coin?: boolean }) => (
-    <button
-      onClick={() => add(v)}
-      className={`relative h-16 font-black text-xl active:scale-95 transition border-2 ${
-        coin ? "rounded-full bg-amber-100 border-amber-300 text-amber-900" : "rounded-xl bg-emerald-50 border-emerald-300 text-emerald-900"
-      }`}
-    >
-      {v < 1 ? "50 אג׳" : `₪${v}`}
-      {(counts[v] ?? 0) > 0 && (
-        <span className="absolute -top-2 -left-2 min-w-7 h-7 px-1.5 rounded-full bg-primary text-primary-foreground text-sm flex items-center justify-center">{counts[v]}</span>
-      )}
-    </button>
-  );
   return (
-    <Modal onClose={onClose}>
+    <Modal onClose={onClose} wide>
       <div className="space-y-3">
-        <div className="flex items-baseline justify-between"><span className="text-muted-foreground font-bold">לתשלום</span><span className="text-3xl font-black">{money(total)}</span></div>
-        <div className="text-xs font-bold text-muted-foreground">לחצו על השטרות והמטבעות שקיבלתם</div>
-        <div className="grid grid-cols-4 gap-2">{BILLS.map((v) => <Money key={v} v={v} />)}</div>
-        <div className="grid grid-cols-5 gap-2">{COINS.map((v) => <Money key={v} v={v} coin />)}</div>
-        {received > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {Object.entries(counts).sort((x, y) => Number(y[0]) - Number(x[0])).map(([v, n]) => (
-              <button key={v} onClick={() => remove(Number(v))} className="h-8 px-2.5 rounded-full bg-muted text-xs font-bold flex items-center gap-1">
-                {n}×{Number(v) < 1 ? "50 אג׳" : `₪${v}`} <X size={12} />
-              </button>
-            ))}
-            <button onClick={exact} className="h-8 px-2.5 rounded-full text-xs font-bold text-muted-foreground underline">נקה</button>
-          </div>
-        )}
+        <div className="flex items-baseline justify-between pl-10"><span className="text-muted-foreground font-bold">לתשלום</span><span className="text-3xl font-black">{money(total)}</span></div>
+        <div className="text-xs font-bold text-muted-foreground">לחצו על השטרות והמטבעות שקיבלתם מהלקוח</div>
+        <CashTray counts={counts} onChange={setCounts} compact />
         <div className="rounded-2xl bg-muted/60 p-3 space-y-1">
-          <div className="flex items-baseline justify-between"><span className="font-bold text-muted-foreground">התקבל</span><span className="text-xl font-black">{paidExact ? "סכום מדויק" : money(received)}</span></div>
+          <div className="flex items-baseline justify-between">
+            <span className="font-bold text-muted-foreground">התקבל</span>
+            <span className="text-xl font-black">{paidExact ? "סכום מדויק" : money(received)}</span>
+          </div>
           {!paidExact && (
             <div className={`flex items-baseline justify-between ${change < 0 ? "text-destructive" : "text-green-700"}`}>
               <span className="font-black text-lg">{change < 0 ? "חסר" : "להחזיר עודף"}</span>
@@ -584,9 +552,12 @@ const CashDialog = ({ total, busy, onClose, onPay }: { total: number; busy: bool
             </div>
           )}
         </div>
-        <button disabled={busy || change < 0 && !paidExact} onClick={pay} className="w-full h-16 rounded-2xl bg-green-600 text-white font-black text-xl disabled:opacity-40">
-          {busy ? "מעדכן…" : paidExact ? "קיבלתי סכום מדויק - פתח מגירה" : change > 0 ? `פתח מגירה - להחזיר ${money(change)}` : "פתח מגירה"}
-        </button>
+        <div className="flex gap-2">
+          {!paidExact && <button onClick={() => setCounts({})} className="h-16 px-5 rounded-2xl bg-muted font-bold">נקה</button>}
+          <button disabled={busy || (change < 0 && !paidExact)} onClick={() => onPay(paidExact ? total : received)} className="flex-1 h-16 rounded-2xl bg-green-600 text-white font-black text-xl disabled:opacity-40">
+            {busy ? "מעדכן…" : paidExact ? "קיבלתי סכום מדויק - פתח מגירה" : change > 0 ? `פתח מגירה - להחזיר ${money(change)}` : "פתח מגירה"}
+          </button>
+        </div>
       </div>
     </Modal>
   );
@@ -594,17 +565,18 @@ const CashDialog = ({ total, busy, onClose, onPay }: { total: number; busy: bool
 
 /** Opening declaration: how much cash is in the drawer when the till opens. */
 const OpenShift = ({ onOpened }: { onOpened: (s: Shift) => void }) => {
-  const [cash, setCash] = useState("");
+  const [counts, setCounts] = useState<Counts>({});
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const amount = countsTotal(counts);
   const save = async () => {
-    const amount = Number(cash);
-    if (!(cash.trim() !== "" && amount >= 0)) { toast.error("רשמו כמה מזומן יש במגירה"); return; }
     if (!name.trim()) { toast.error("רשמו מי פותח את הקופה"); return; }
     setSaving(true);
+    const breakdown = countsSummary(counts);
+    const fullNote = [note.trim(), breakdown ? `פירוט: ${breakdown}` : "מגירה ריקה"].filter(Boolean).join(" | ").slice(0, 500);
     const { data, error } = await db.from("pos_shifts")
-      .insert({ opening_cash: amount, opened_by_name: name.trim().slice(0, 80), opening_note: note.trim().slice(0, 500) || null, device: registerDeviceName() })
+      .insert({ opening_cash: amount, opened_by_name: name.trim().slice(0, 80), opening_note: fullNote, device: registerDeviceName() })
       .select("id, opened_at, opened_by_name, opening_cash")
       .single();
     setSaving(false);
@@ -614,25 +586,30 @@ const OpenShift = ({ onOpened }: { onOpened: (s: Shift) => void }) => {
   };
   return (
     <div dir="rtl" className="theme-sand min-h-screen bg-background text-foreground flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-3xl bg-card border border-border p-6 space-y-4">
-        <div>
-          <h1 className="text-2xl font-black">הצהרת פתיחת קופה</h1>
-          <p className="text-sm text-muted-foreground mt-1">{new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}</p>
+      <div className="w-full max-w-4xl rounded-3xl bg-card border border-border p-6 space-y-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-black">הצהרת פתיחת קופה</h1>
+            <p className="text-sm text-muted-foreground mt-1">{new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })} · ספרו את מה שיש במגירה</p>
+          </div>
+          <div className="text-left">
+            <div className="text-xs font-bold text-muted-foreground">מזומן בקופה</div>
+            <div className="text-4xl font-black">{money(amount)}</div>
+          </div>
         </div>
-        <label className="block space-y-1.5">
-          <span className="text-sm font-bold">כמה מזומן יש במגירה עכשיו? (₪)</span>
-          <input inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value.replace(/[^0-9.]/g, ""))} className="w-full h-14 rounded-xl bg-muted px-4 text-2xl font-black outline-none focus:ring-2 focus:ring-primary" placeholder="0" />
-        </label>
-        <label className="block space-y-1.5">
-          <span className="text-sm font-bold">מי פותח?</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className="w-full h-12 rounded-xl bg-muted px-4 outline-none focus:ring-2 focus:ring-primary" />
-        </label>
-        <label className="block space-y-1.5">
-          <span className="text-sm font-bold">הערה (לא חובה)</span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className="w-full h-12 rounded-xl bg-muted px-4 outline-none focus:ring-2 focus:ring-primary" />
-        </label>
+        <CashTray counts={counts} onChange={setCounts} />
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block space-y-1.5">
+            <span className="text-sm font-bold">מי פותח?</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className="w-full h-12 rounded-xl bg-muted px-4 outline-none focus:ring-2 focus:ring-primary" />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-bold">הערה (לא חובה)</span>
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className="w-full h-12 rounded-xl bg-muted px-4 outline-none focus:ring-2 focus:ring-primary" />
+          </label>
+        </div>
         <button disabled={saving} onClick={save} className="w-full h-14 rounded-2xl bg-primary text-primary-foreground font-black text-lg disabled:opacity-50">
-          {saving ? "שומר…" : "אני מצהיר/ה - פתח קופה"}
+          {saving ? "שומר…" : `אני מצהיר/ה - פתח קופה עם ${money(amount)}`}
         </button>
       </div>
     </div>
