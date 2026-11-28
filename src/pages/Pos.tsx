@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { menuItems, drinkSubOptions, mealSideOptions, mealDrinkOptions, donenessOptions, DEFAULT_DONENESS, type MenuItem } from "@/data/menu";
 import { isRegisterDevice, openCashDrawer, printReceipt, registerDeviceName, type ReceiptLine } from "@/lib/posDevice";
 import { CashTray, countsSummary, countsTotal, type Counts } from "@/components/pos/CashMoney";
-import { RotateCw, Banknote, CreditCard, History, Inbox, Minus, Plus, Printer, ShoppingCart, Trash2, X } from "lucide-react";
+import { FileText, RotateCw, Banknote, CreditCard, History, Inbox, Minus, Plus, Printer, ShoppingCart, Trash2, X } from "lucide-react";
 
 // The POS tables are not in the generated Supabase types (never edited by hand),
 // so they are reached through this loosely typed handle.
@@ -71,6 +71,47 @@ interface PosTx {
   note: string | null;
 }
 
+interface PosDoc {
+  id: string;
+  doc_type: "tax_invoice_receipt" | "credit_invoice";
+  doc_number: number;
+  issued_at: string;
+  order_id: string | null;
+  order_number: string | null;
+  refers_to: string | null;
+  reason: string | null;
+  business: { name: string; dealer_id: string; address: string };
+  customer_name: string | null;
+  items: { name: string; qty: number; price: number }[];
+  vat_rate: number;
+  total: number;
+  before_vat: number;
+  vat_amount: number;
+  cash_received: number | null;
+  change_given: number | null;
+  print_count: number;
+}
+
+interface ZReport {
+  z_number: number;
+  closed_at: string;
+  closed_by_name: string | null;
+  counted_cash: number | null;
+  report: {
+    since: string | null;
+    invoices: { count: number; first: number | null; last: number | null; total: number; before_vat: number; vat: number };
+    credits: { count: number; first: number | null; last: number | null; total: number };
+    card_sales: { count: number; total: number };
+    drawer_opens: number;
+    opening_cash: number;
+    expected_cash: number;
+    counted_cash: number | null;
+    difference: number | null;
+  };
+}
+
+const DOC_TITLE: Record<PosDoc["doc_type"], string> = { tax_invoice_receipt: "חשבונית מס קבלה", credit_invoice: "חשבונית זיכוי" };
+
 const money = (n: number) => `₪${(Math.round(n * 100) / 100).toLocaleString("he-IL", { maximumFractionDigits: 2 })}`;
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); };
 const isBurgerLike = (m: MenuItem) => m.category === "burger" || m.category === "meal";
@@ -88,7 +129,10 @@ const fnErrorMessage = async (error: unknown, fallback: string) => {
 const Pos = () => {
   const [shift, setShift] = useState<Shift | null>(null);
   const [loadingShift, setLoadingShift] = useState(true);
-  const [view, setView] = useState<"sale" | "history">("sale");
+  const [view, setView] = useState<"sale" | "history" | "docs">("sale");
+  const [docs, setDocs] = useState<PosDoc[]>([]);
+  const [crediting, setCrediting] = useState<PosDoc | null>(null);
+  const [closingDay, setClosingDay] = useState(false);
   const [category, setCategory] = useState<Category>("burger");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [customerName, setCustomerName] = useState("");
@@ -113,7 +157,7 @@ const Pos = () => {
 
   const loadHistory = useCallback(async () => {
     const { data, error } = await db.from("pos_transactions")
-      .select("id, created_at, kind, payment_method, status, amount, cash_received, change_given, order_number, invoice_number, approval_number, card4, items, note")
+      .select("id, created_at, kind, payment_method, status, amount, cash_received, change_given, order_id, order_number, invoice_number, approval_number, card4, items, note")
       .order("created_at", { ascending: false })
       .limit(200);
     if (error) { toast.error("לא הצלחנו לטעון את ההיסטוריה"); return; }
@@ -121,7 +165,16 @@ const Pos = () => {
   }, []);
 
   useEffect(() => { void loadShift(); }, [loadShift]);
-  useEffect(() => { if (view === "history") void loadHistory(); }, [view, loadHistory]);
+  const loadDocs = useCallback(async () => {
+    const { data, error } = await db.from("pos_documents")
+      .select("id, doc_type, doc_number, issued_at, order_id, order_number, refers_to, reason, business, customer_name, items, vat_rate, total, before_vat, vat_amount, cash_received, change_given, print_count")
+      .order("seq", { ascending: false })
+      .limit(300);
+    if (error) { toast.error("לא הצלחנו לטעון את המסמכים"); return; }
+    setDocs((data ?? []) as PosDoc[]);
+  }, []);
+
+  useEffect(() => { if (view === "history") void loadHistory(); if (view === "docs") void loadDocs(); }, [view, loadHistory, loadDocs]);
 
   const total = useMemo(() => cart.reduce((s, l) => s + l.unitPrice * l.quantity, 0), [cart]);
   const count = useMemo(() => cart.reduce((s, l) => s + l.quantity, 0), [cart]);
@@ -228,6 +281,95 @@ const Pos = () => {
       { kind: "text", text: "תודה ולהתראות!", align: "center" },
     ]);
 
+  const docLines = (d: PosDoc, original: boolean, credited?: PosDoc): ReceiptLine[] => {
+    const lines: ReceiptLine[] = [
+      { kind: "title", text: d.business.name },
+      { kind: "text", text: d.business.address, align: "center", size: 22 },
+      { kind: "text", text: `עוסק מורשה ${d.business.dealer_id}`, align: "center", size: 22 },
+      { kind: "divider" },
+      { kind: "text", text: `${DOC_TITLE[d.doc_type]} מס' ${d.doc_number}`, bold: true, size: 34, align: "center" },
+      { kind: "text", text: original ? "מקור" : "העתק נאמן למקור", bold: true, size: 30, align: "center" },
+      { kind: "text", text: when(d.issued_at), align: "center", size: 22 },
+    ];
+    if (d.order_number) lines.push({ kind: "text", text: `הזמנה ${d.order_number}`, align: "center", size: 22 });
+    if (d.customer_name) lines.push({ kind: "text", text: `לכבוד: ${d.customer_name}`, size: 24 });
+    if (d.doc_type === "credit_invoice") {
+      if (credited) lines.push({ kind: "text", text: `זיכוי לחשבונית מס קבלה מס' ${credited.doc_number}`, bold: true, size: 24 });
+      if (d.reason) lines.push({ kind: "text", text: `סיבה: ${d.reason}`, size: 22 });
+    }
+    lines.push({ kind: "divider" }, ...itemLines(d.items), { kind: "divider" },
+      { kind: "row", right: `סה"כ לפני מע"מ`, left: Number(d.before_vat).toFixed(2) },
+      { kind: "row", right: `מע"מ ${Number(d.vat_rate)}%`, left: Number(d.vat_amount).toFixed(2) },
+      { kind: "row", right: d.doc_type === "credit_invoice" ? `סה"כ זיכוי` : `סה"כ לתשלום`, left: Number(d.total).toFixed(2), bold: true });
+    if (d.doc_type === "tax_invoice_receipt") {
+      lines.push({ kind: "row", right: "שולם במזומן", left: Number(d.cash_received ?? d.total).toFixed(2) });
+      if (Number(d.change_given) > 0) lines.push({ kind: "row", right: "עודף", left: Number(d.change_given).toFixed(2) });
+    } else {
+      lines.push({ kind: "row", right: "הוחזר במזומן", left: Number(d.total).toFixed(2) });
+    }
+    lines.push({ kind: "space", px: 10 }, { kind: "text", text: "תודה ולהתראות!", align: "center" });
+    return lines;
+  };
+
+  /** Prints a document: the first print is the original, every later one a true copy. */
+  const printDoc = async (d: PosDoc, credited?: PosDoc) => {
+    if (!device) { toast.error("הדפסה עובדת רק במכשיר הקופה"); return false; }
+    const { data: before, error } = await supabase.rpc("pos_mark_printed" as never, { p_document_id: d.id } as never);
+    if (error) { toast.error("לא הצלחנו לרשום את ההדפסה"); return false; }
+    const ok = printReceipt(docLines(d, Number(before) === 0, credited));
+    if (!ok) toast.error("ההדפסה נכשלה - אפשר להדפיס העתק מ'מסמכים'");
+    return ok;
+  };
+
+  const issueCredit = async (orig: PosDoc, reason: string) => {
+    const { data, error } = await supabase.rpc("pos_issue_credit_invoice" as never, { p_document_id: orig.id, p_reason: reason } as never);
+    if (error || !data) { toast.error((error as { message?: string } | null)?.message || "הפקת חשבונית הזיכוי נכשלה"); return; }
+    const credit = data as unknown as PosDoc;
+    openCashDrawer();
+    await logTx({ kind: "drawer_open", note: `זיכוי ${credit.doc_number} לחשבונית ${orig.doc_number}` });
+    await printDoc(credit, orig);
+    toast.success(`חשבונית זיכוי ${credit.doc_number} הופקה - להחזיר ${money(Number(credit.total))}`);
+    setCrediting(null);
+    void loadDocs();
+  };
+
+  const printZ = (z: ZReport) => {
+    const r = z.report;
+    return printReceipt([
+      ...header(),
+      { kind: "text", text: `דוח Z מס' ${z.z_number}`, bold: true, size: 34, align: "center" },
+      { kind: "text", text: when(z.closed_at), align: "center", size: 22 },
+      ...(r.since ? [{ kind: "text", text: `מאז ${when(r.since)}`, align: "center", size: 22 } as ReceiptLine] : []),
+      { kind: "divider" },
+      { kind: "row", right: `חשבוניות מס קבלה (${r.invoices.count})`, left: Number(r.invoices.total).toFixed(2), bold: true },
+      ...(r.invoices.count ? [{ kind: "text", text: `מס' ${r.invoices.first} עד ${r.invoices.last}`, size: 22 } as ReceiptLine] : []),
+      { kind: "row", right: `לפני מע"מ`, left: Number(r.invoices.before_vat).toFixed(2) },
+      { kind: "row", right: `מע"מ`, left: Number(r.invoices.vat).toFixed(2) },
+      { kind: "row", right: `חשבוניות זיכוי (${r.credits.count})`, left: (-Number(r.credits.total)).toFixed(2) },
+      ...(r.credits.count ? [{ kind: "text", text: `מס' ${r.credits.first} עד ${r.credits.last}`, size: 22 } as ReceiptLine] : []),
+      { kind: "row", right: `אשראי Z-Credit (${r.card_sales.count})`, left: Number(r.card_sales.total).toFixed(2) },
+      { kind: "divider" },
+      { kind: "row", right: "מזומן בפתיחה", left: Number(r.opening_cash).toFixed(2) },
+      { kind: "row", right: "מזומן צפוי במגירה", left: Number(r.expected_cash).toFixed(2), bold: true },
+      ...(r.counted_cash != null ? [
+        { kind: "row", right: "נספר בפועל", left: Number(r.counted_cash).toFixed(2) } as ReceiptLine,
+        { kind: "row", right: "הפרש", left: Number(r.difference ?? 0).toFixed(2), bold: true } as ReceiptLine,
+      ] : []),
+      { kind: "row", right: "פתיחות מגירה", left: String(r.drawer_opens) },
+      ...(z.closed_by_name ? [{ kind: "text", text: `נסגר ע"י ${z.closed_by_name}`, size: 22 } as ReceiptLine] : []),
+    ]);
+  };
+
+  const closeDay = async (counted: number, name: string) => {
+    const { data, error } = await supabase.rpc("pos_close_day" as never, { p_counted_cash: counted, p_closed_by_name: name, p_note: null } as never);
+    if (error || !data) { toast.error((error as { message?: string } | null)?.message || "סגירת היום נכשלה"); return; }
+    const z = data as unknown as ZReport;
+    if (device) printZ(z);
+    toast.success(`דוח Z מס' ${z.z_number} הופק`);
+    setClosingDay(false);
+    setShift(null);
+  };
+
   const finishSale = () => {
     setCart([]);
     setCustomerName("");
@@ -245,9 +387,12 @@ const Pos = () => {
       const orderTotal = Number(order.total) || total;
       const change = Math.max(0, Math.round((received - orderTotal) * 100) / 100);
       openCashDrawer();
-      await logTx({ kind: "sale", payment_method: "cash", amount: orderTotal, cash_received: received, change_given: change, order_id: order.orderId, order_number: String(order.orderNumber ?? ""), items });
+      const { data: docData, error: docErr } = await supabase.rpc("pos_issue_cash_invoice" as never, { p_order_id: order.orderId, p_cash_received: received, p_shift_id: shift?.id ?? null } as never);
+      const doc = docErr ? null : (docData as unknown as PosDoc);
+      await logTx({ kind: "sale", payment_method: "cash", amount: orderTotal, cash_received: received, change_given: change, order_id: order.orderId, order_number: String(order.orderNumber ?? ""), invoice_number: doc ? String(doc.doc_number) : null, items });
       await logTx({ kind: "drawer_open", note: `מכירה במזומן ${order.orderNumber ?? ""}`.trim() });
-      if (device) printCashSlip({ orderNumber: order.orderNumber, total: orderTotal, received, change, items });
+      if (doc) { if (device) await printDoc(doc); }
+      else toast.error("התשלום נרשם, אבל החשבונית לא הופקה - נסו שוב מ'מסמכים'");
       toast.success(change > 0 ? `שולם במזומן - עודף ${money(change)}` : "שולם במזומן ✅");
       finishSale();
     } catch (e) {
@@ -300,7 +445,11 @@ const Pos = () => {
     if (!device) { toast.error("הדפסה עובדת רק במכשיר הקופה"); return; }
     const items = t.items ?? [];
     if (t.payment_method === "credit") printCreditInvoice({ invoiceNumber: t.invoice_number, orderNumber: t.order_number, total: Number(t.amount), items, card4: t.card4, approval: t.approval_number, at: t.created_at, copy: true });
-    else printCashSlip({ orderNumber: t.order_number, total: Number(t.amount), received: Number(t.cash_received ?? t.amount), change: Number(t.change_given ?? 0), items, at: t.created_at, copy: true });
+    else void (async () => {
+      const { data } = await db.from("pos_documents").select("*").eq("order_id", (t as PosTx & { order_id?: string }).order_id ?? "").eq("doc_type", "tax_invoice_receipt").maybeSingle();
+      if (data) await printDoc(data as PosDoc);
+      else printCashSlip({ orderNumber: t.order_number, total: Number(t.amount), received: Number(t.cash_received ?? t.amount), change: Number(t.change_given ?? 0), items, at: t.created_at, copy: true });
+    })();
   };
 
   if (loadingShift) {
@@ -332,6 +481,15 @@ const Pos = () => {
             <Inbox size={18} /> פתח מגירה
           </button>
           <button
+            onClick={() => setView(view === "docs" ? "sale" : "docs")}
+            className={`h-10 px-4 rounded-xl font-bold text-sm flex items-center gap-2 ${view === "docs" ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-secondary"}`}
+          >
+            <FileText size={18} /> מסמכים
+          </button>
+          <button onClick={() => setClosingDay(true)} className="h-10 px-4 rounded-xl bg-muted hover:bg-secondary font-bold text-sm">
+            סגירת יום Z
+          </button>
+          <button
             onClick={() => setView(view === "sale" ? "history" : "sale")}
             className={`h-10 px-4 rounded-xl font-bold text-sm flex items-center gap-2 ${view === "history" ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-secondary"}`}
           >
@@ -341,7 +499,9 @@ const Pos = () => {
         </div>
       </div>
 
-      {view === "history" ? (
+      {view === "docs" ? (
+        <DocsView docs={docs} onCopy={(d) => void printDoc(d, docs.find((x) => x.id === d.refers_to))} onCredit={setCrediting} onRefresh={loadDocs} />
+      ) : view === "history" ? (
         <HistoryView rows={history} onReprint={reprint} onRefresh={loadHistory} />
       ) : (
         <div className="flex-1 flex min-h-0">
@@ -445,6 +605,8 @@ const Pos = () => {
           </div>
         </Modal>
       )}
+      {crediting && <CreditDialog doc={crediting} onClose={() => setCrediting(null)} onConfirm={(reason) => issueCredit(crediting, reason)} />}
+      {closingDay && <CloseDayDialog onClose={() => setClosingDay(false)} onConfirm={closeDay} />}
       <span className="sr-only">{registerDeviceName()}</span>
     </div>
   );
@@ -653,6 +815,94 @@ const HistoryView = ({ rows, onReprint, onRefresh }: { rows: PosTx[]; onReprint:
         ))}
       </div>
     </div>
+  );
+};
+
+const DocsView = ({ docs, onCopy, onCredit, onRefresh }: { docs: PosDoc[]; onCopy: (d: PosDoc) => void; onCredit: (d: PosDoc) => void; onRefresh: () => void }) => {
+  const creditedIds = new Set(docs.filter((d) => d.refers_to).map((d) => d.refers_to));
+  return (
+    <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">מסמכים שהופקו אינם ניתנים לשינוי או למחיקה. ביטול - רק בחשבונית זיכוי.</p>
+        <button onClick={onRefresh} className="h-9 px-3 rounded-lg bg-muted text-sm font-bold">רענן</button>
+      </div>
+      <div className="rounded-2xl border border-border overflow-hidden">
+        {docs.length === 0 && <p className="p-8 text-center text-muted-foreground">עוד לא הופקו מסמכים</p>}
+        {docs.map((d) => (
+          <div key={d.id} className="px-4 py-3 border-b border-border/60 last:border-b-0 flex items-center gap-3 bg-card">
+            <div className="w-28 text-xs text-muted-foreground">{new Date(d.issued_at).toLocaleString("he-IL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>
+            <div className="flex-1 min-w-0">
+              <div className="font-bold text-sm">
+                {DOC_TITLE[d.doc_type]} מס' {d.doc_number}
+                {d.doc_type === "credit_invoice" && d.refers_to && ` · לחשבונית ${docs.find((x) => x.id === d.refers_to)?.doc_number ?? ""}`}
+                {creditedIds.has(d.id) && <span className="mr-2 text-xs font-bold text-destructive">זוכתה</span>}
+              </div>
+              <div className="text-xs text-muted-foreground truncate">
+                {d.order_number ? `הזמנה ${d.order_number} · ` : ""}{d.items.map((i) => (i.qty > 1 ? `${i.qty}× ${i.name}` : i.name)).join(", ")}
+                {d.reason ? ` · סיבה: ${d.reason}` : ""} · הודפס {d.print_count} פעמים
+              </div>
+            </div>
+            <div className={`font-black ${d.doc_type === "credit_invoice" ? "text-destructive" : ""}`}>{d.doc_type === "credit_invoice" ? "-" : ""}{money(Number(d.total))}</div>
+            <button onClick={() => onCopy(d)} className="h-9 px-3 rounded-lg bg-muted text-xs font-bold flex items-center gap-1" title={d.print_count === 0 ? "הדפס מקור" : "הדפס העתק"}>
+              <Printer size={14} /> {d.print_count === 0 ? "מקור" : "העתק"}
+            </button>
+            {d.doc_type === "tax_invoice_receipt" && !creditedIds.has(d.id) && (
+              <button onClick={() => onCredit(d)} className="h-9 px-3 rounded-lg bg-destructive/10 text-destructive text-xs font-bold">זיכוי</button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const CreditDialog = ({ doc, onClose, onConfirm }: { doc: PosDoc; onClose: () => void; onConfirm: (reason: string) => Promise<void> }) => {
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  return (
+    <Modal onClose={() => !saving && onClose()}>
+      <div className="space-y-4">
+        <h2 className="text-xl font-black pl-10">חשבונית זיכוי לחשבונית {doc.doc_number}</h2>
+        <p className="text-sm text-muted-foreground">יופק מסמך זיכוי על כל הסכום ({money(Number(doc.total))}), המגירה תיפתח להחזר במזומן. אי אפשר לבטל את הפעולה.</p>
+        <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="סיבת הזיכוי (חובה)" className="w-full h-12 rounded-xl bg-muted px-4 outline-none focus:ring-2 focus:ring-primary" />
+        <button
+          disabled={saving || !reason.trim()}
+          onClick={async () => { setSaving(true); await onConfirm(reason.trim()); setSaving(false); }}
+          className="w-full h-14 rounded-2xl bg-destructive text-destructive-foreground font-black text-lg disabled:opacity-40"
+        >
+          {saving ? "מפיק…" : `הפק זיכוי והחזר ${money(Number(doc.total))}`}
+        </button>
+      </div>
+    </Modal>
+  );
+};
+
+const CloseDayDialog = ({ onClose, onConfirm }: { onClose: () => void; onConfirm: (counted: number, name: string) => Promise<void> }) => {
+  const [counts, setCounts] = useState<Counts>({});
+  const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const counted = countsTotal(counts);
+  return (
+    <Modal onClose={() => !saving && onClose()} wide>
+      <div className="space-y-4">
+        <div className="flex items-start justify-between pl-10">
+          <div>
+            <h2 className="text-xl font-black">סגירת יום - דוח Z</h2>
+            <p className="text-sm text-muted-foreground">ספרו את המזומן שבמגירה. אחרי הסגירה הקופה תבקש הצהרת פתיחה חדשה.</p>
+          </div>
+          <div className="text-left"><div className="text-xs font-bold text-muted-foreground">נספר</div><div className="text-3xl font-black">{money(counted)}</div></div>
+        </div>
+        <CashTray counts={counts} onChange={setCounts} compact />
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="מי סוגר?" className="w-full h-12 rounded-xl bg-muted px-4 outline-none focus:ring-2 focus:ring-primary" />
+        <button
+          disabled={saving || !name.trim()}
+          onClick={async () => { setSaving(true); await onConfirm(counted, name.trim()); setSaving(false); }}
+          className="w-full h-14 rounded-2xl bg-primary text-primary-foreground font-black text-lg disabled:opacity-40"
+        >
+          {saving ? "סוגר…" : "סגור יום והדפס דוח Z"}
+        </button>
+      </div>
+    </Modal>
   );
 };
 
