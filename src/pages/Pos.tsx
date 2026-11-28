@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { menuItems, drinkSubOptions, mealSideOptions, mealDrinkOptions, donenessOptions, DEFAULT_DONENESS, type MenuItem } from "@/data/menu";
 import { isRegisterDevice, openCashDrawer, printReceipt, registerDeviceName, type ReceiptLine } from "@/lib/posDevice";
 import { CashTray, countsSummary, countsTotal, type Counts } from "@/components/pos/CashMoney";
-import { Banknote, CreditCard, History, Inbox, Minus, Plus, Printer, ShoppingCart, Trash2, X } from "lucide-react";
+import { RotateCw, Banknote, CreditCard, History, Inbox, Minus, Plus, Printer, ShoppingCart, Trash2, X } from "lucide-react";
 
 // The POS tables are not in the generated Supabase types (never edited by hand),
 // so they are reached through this loosely typed handle.
@@ -322,6 +322,9 @@ const Pos = () => {
         </span>
         {!device && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">לא במכשיר הקופה - בלי מגירה והדפסה</span>}
         <div className="mr-auto flex items-center gap-2">
+          <button onClick={() => window.location.reload()} className="h-10 w-10 rounded-xl bg-muted hover:bg-secondary flex items-center justify-center" title="רענן - טוען את הגרסה האחרונה" aria-label="רענן">
+            <RotateCw size={18} />
+          </button>
           <button onClick={manualDrawer} className="h-10 px-4 rounded-xl bg-muted hover:bg-secondary font-bold text-sm flex items-center gap-2">
             <Inbox size={18} /> פתח מגירה
           </button>
