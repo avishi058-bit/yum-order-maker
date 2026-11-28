@@ -163,8 +163,8 @@ CREATE OR REPLACE FUNCTION public.pos_issue_cash_invoice(p_order_id uuid, p_extr
 RETURNS public.pos_documents
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
-  o record; items jsonb := '[]'::jsonb; extra jsonb := coalesce(p_extra_items, '[]'::jsonb);
-  total numeric := 0; rate numeric := 18; n bigint; prev text; doc public.pos_documents; payload jsonb; e jsonb;
+  o record; v_items jsonb := '[]'::jsonb; extra jsonb := coalesce(p_extra_items, '[]'::jsonb);
+  v_total numeric := 0; v_rate numeric := 18; n bigint; prev text; doc public.pos_documents; payload jsonb; e jsonb;
   v_order_number text; v_customer text;
 BEGIN
   PERFORM public.pos_require_staff();
@@ -175,8 +175,8 @@ BEGIN
        OR (e->>'price')::numeric IS NULL OR (e->>'price')::numeric <= 0 OR (e->>'price')::numeric > 100000 THEN
       RAISE EXCEPTION 'פריט כללי לא תקין';
     END IF;
-    items := items || jsonb_build_array(jsonb_build_object('name', trim(e->>'name'), 'qty', (e->>'qty')::numeric, 'price', round((e->>'price')::numeric, 2)));
-    total := total + round((e->>'qty')::numeric * round((e->>'price')::numeric, 2), 2);
+    v_items := v_items || jsonb_build_array(jsonb_build_object('name', trim(e->>'name'), 'qty', (e->>'qty')::numeric, 'price', round((e->>'price')::numeric, 2)));
+    v_total := v_total + round((e->>'qty')::numeric * round((e->>'price')::numeric, 2), 2);
   END LOOP;
 
   IF p_order_id IS NOT NULL THEN
@@ -188,29 +188,29 @@ BEGIN
     END IF;
     SELECT * INTO doc FROM public.pos_documents WHERE order_id = p_order_id AND doc_type = 'tax_invoice_receipt';
     IF doc.id IS NOT NULL THEN RETURN doc; END IF;   -- already issued: same document, never a second number
-    items := coalesce((SELECT jsonb_agg(jsonb_build_object('name', item_name, 'qty', quantity, 'price', price) ORDER BY created_at)
-                       FROM public.order_items WHERE order_id = p_order_id), '[]'::jsonb) || items;
-    total := total + round(o.total::numeric, 2);
+    v_items := coalesce((SELECT jsonb_agg(jsonb_build_object('name', item_name, 'qty', quantity, 'price', price) ORDER BY created_at)
+                       FROM public.order_items WHERE order_id = p_order_id), '[]'::jsonb) || v_items;
+    v_total := v_total + round(o.total::numeric, 2);
     v_order_number := o.order_number::text;
     v_customer := nullif(o.customer_name, '');
   END IF;
 
-  IF jsonb_array_length(items) = 0 OR total <= 0 THEN RAISE EXCEPTION 'אין מה לחייב'; END IF;
-  IF p_cash_received IS NOT NULL AND p_cash_received < total THEN RAISE EXCEPTION 'הסכום שהתקבל קטן מהסכום לתשלום'; END IF;
+  IF jsonb_array_length(v_items) = 0 OR v_total <= 0 THEN RAISE EXCEPTION 'אין מה לחייב'; END IF;
+  IF p_cash_received IS NOT NULL AND p_cash_received < v_total THEN RAISE EXCEPTION 'הסכום שהתקבל קטן מהסכום לתשלום'; END IF;
 
   n := public.pos_next_number('tax_invoice_receipt');
   SELECT hash INTO prev FROM public.pos_documents ORDER BY seq DESC LIMIT 1;
-  payload := jsonb_build_object('type', 'tax_invoice_receipt', 'number', n, 'order', p_order_id, 'items', items, 'total', total);
+  payload := jsonb_build_object('type', 'tax_invoice_receipt', 'number', n, 'order', p_order_id, 'items', v_items, 'total', v_total);
 
   INSERT INTO public.pos_documents (doc_type, doc_number, issued_by, shift_id, order_id, order_number, business,
       customer_name, items, vat_rate, total, before_vat, vat_amount, payment_method, cash_received, change_given, prev_hash, hash)
   VALUES ('tax_invoice_receipt', n, auth.uid(), p_shift_id, p_order_id, v_order_number, public.pos_business(),
-      v_customer, items, rate, total, round(total / (1 + rate / 100), 2), total - round(total / (1 + rate / 100), 2),
-      'cash', coalesce(p_cash_received, total), coalesce(p_cash_received, total) - total, prev, public.pos_doc_hash(prev, payload))
+      v_customer, v_items, v_rate, v_total, round(v_total / (1 + v_rate / 100), 2), v_total - round(v_total / (1 + v_rate / 100), 2),
+      'cash', coalesce(p_cash_received, v_total), coalesce(p_cash_received, v_total) - v_total, prev, public.pos_doc_hash(prev, payload))
   RETURNING * INTO doc;
 
   INSERT INTO public.pos_audit_log (user_id, action, document_id, details)
-  VALUES (auth.uid(), 'issue_tax_invoice_receipt', doc.id, jsonb_build_object('number', n, 'total', total, 'order', p_order_id, 'general_items', jsonb_array_length(extra)));
+  VALUES (auth.uid(), 'issue_tax_invoice_receipt', doc.id, jsonb_build_object('number', n, 'total', v_total, 'order', p_order_id, 'general_items', jsonb_array_length(extra)));
   RETURN doc;
 END $$;
 
