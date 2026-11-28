@@ -309,7 +309,10 @@ const Pos = () => {
 
   if (!shift) return <OpenShift onOpened={(s) => setShift(s)} />;
 
-  const visible = menuItems.filter((m) => m.category === category && m.id !== "terminal-test");
+  // "בדיקת מסוף" (₪0.10) is shown last under תוספות, for testing the terminal and the invoice print.
+  const visible = menuItems
+    .filter((m) => m.category === category)
+    .sort((a, b) => Number(a.id === "terminal-test") - Number(b.id === "terminal-test"));
 
   return (
     <div dir="rtl" className="theme-sand h-screen bg-background text-foreground flex flex-col overflow-hidden select-none">
