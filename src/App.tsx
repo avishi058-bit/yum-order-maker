@@ -26,6 +26,7 @@ import KitchenInstall from "./pages/KitchenInstall";
 // Lazy load route pages
 const Index = lazy(() => import("./pages/Index"));
 const Kitchen = lazy(() => import("./pages/Kitchen"));
+const Pos = lazy(() => import("./pages/Pos"));
 const OrderTracking = lazy(() => import("./pages/OrderTracking"));
 const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation"));
 const AdminAvailability = lazy(() => import("./pages/AdminAvailability"));
@@ -125,6 +126,14 @@ const App = () => (
                 element={
                   <ProtectedRoute requiredRole={["kitchen", "admin"]}>
                     <Kitchen />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/pos"
+                element={
+                  <ProtectedRoute requiredRole={["kitchen", "admin"]}>
+                    <Pos />
                   </ProtectedRoute>
                 }
               />
