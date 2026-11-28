@@ -303,7 +303,7 @@ const Pos = () => {
   };
 
   if (loadingShift) {
-    return <div dir="rtl" className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">טוען קופה…</div>;
+    return <div dir="rtl" className="theme-sand min-h-screen bg-background flex items-center justify-center text-muted-foreground">טוען קופה…</div>;
   }
 
   if (!shift) return <OpenShift onOpened={(s) => setShift(s)} />;
@@ -311,7 +311,7 @@ const Pos = () => {
   const visible = menuItems.filter((m) => m.category === category && m.id !== "terminal-test");
 
   return (
-    <div dir="rtl" className="h-screen bg-background text-foreground flex flex-col overflow-hidden select-none">
+    <div dir="rtl" className="theme-sand h-screen bg-background text-foreground flex flex-col overflow-hidden select-none">
       {/* Top bar */}
       <div className="h-14 shrink-0 border-b border-border bg-card px-4 flex items-center gap-3">
         <h1 className="text-lg font-black">קופה - הבקתה</h1>
@@ -319,7 +319,7 @@ const Pos = () => {
           נפתחה {new Date(shift.opened_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}
           {shift.opened_by_name ? ` · ${shift.opened_by_name}` : ""} · פתיחה {money(Number(shift.opening_cash))}
         </span>
-        {!device && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">לא במכשיר הקופה - בלי מגירה והדפסה</span>}
+        {!device && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">לא במכשיר הקופה - בלי מגירה והדפסה</span>}
         <div className="mr-auto flex items-center gap-2">
           <button onClick={manualDrawer} className="h-10 px-4 rounded-xl bg-muted hover:bg-secondary font-bold text-sm flex items-center gap-2">
             <Inbox size={18} /> פתח מגירה
@@ -444,7 +444,7 @@ const Pos = () => {
 };
 
 const Modal = ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
-  <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
+  <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
     <div className="relative w-full max-w-md rounded-3xl bg-card border border-border p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
       <button onClick={onClose} className="absolute top-3 left-3 h-9 w-9 rounded-full bg-muted flex items-center justify-center" aria-label="סגור"><X size={18} /></button>
       {children}
@@ -527,30 +527,65 @@ const ItemOptions = ({ item, onClose, onAdd }: { item: MenuItem; onClose: () => 
   );
 };
 
+const BILLS = [200, 100, 50, 20];
+const COINS = [10, 5, 2, 1, 0.5];
+
+/** Cash: tap the bills and coins the customer handed over; shows the change to give back. */
 const CashDialog = ({ total, busy, onClose, onPay }: { total: number; busy: boolean; onClose: () => void; onPay: (received: number) => void }) => {
-  const [input, setInput] = useState("");
-  const received = input ? Number(input) : total;
-  const change = received - total;
-  const quick = Array.from(new Set([total, Math.ceil(total / 10) * 10, Math.ceil(total / 50) * 50, Math.ceil(total / 100) * 100, 200])).filter((v) => v >= total).slice(0, 4);
-  const press = (k: string) => setInput((v) => (k === "del" ? v.slice(0, -1) : k === "." && v.includes(".") ? v : (v + k).slice(0, 7)));
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const received = Math.round(Object.entries(counts).reduce((s, [v, n]) => s + Number(v) * n, 0) * 100) / 100;
+  const change = Math.round((received - total) * 100) / 100;
+  const add = (v: number) => setCounts((c) => ({ ...c, [v]: (c[v] ?? 0) + 1 }));
+  const remove = (v: number) => setCounts((c) => {
+    const n = (c[v] ?? 0) - 1;
+    const next = { ...c };
+    if (n > 0) next[v] = n; else delete next[v];
+    return next;
+  });
+  const exact = () => setCounts({});
+  const paidExact = received === 0;
+  const pay = () => onPay(paidExact ? total : received);
+  const Money = ({ v, coin }: { v: number; coin?: boolean }) => (
+    <button
+      onClick={() => add(v)}
+      className={`relative h-16 font-black text-xl active:scale-95 transition border-2 ${
+        coin ? "rounded-full bg-amber-100 border-amber-300 text-amber-900" : "rounded-xl bg-emerald-50 border-emerald-300 text-emerald-900"
+      }`}
+    >
+      {v < 1 ? "50 אג׳" : `₪${v}`}
+      {(counts[v] ?? 0) > 0 && (
+        <span className="absolute -top-2 -left-2 min-w-7 h-7 px-1.5 rounded-full bg-primary text-primary-foreground text-sm flex items-center justify-center">{counts[v]}</span>
+      )}
+    </button>
+  );
   return (
     <Modal onClose={onClose}>
       <div className="space-y-3">
         <div className="flex items-baseline justify-between"><span className="text-muted-foreground font-bold">לתשלום</span><span className="text-3xl font-black">{money(total)}</span></div>
-        <div className="flex items-baseline justify-between"><span className="text-muted-foreground font-bold">התקבל</span><span className="text-2xl font-black">{money(received)}</span></div>
-        <div className={`flex items-baseline justify-between ${change < 0 ? "text-destructive" : "text-green-500"}`}>
-          <span className="font-bold">{change < 0 ? "חסר" : "עודף"}</span><span className="text-2xl font-black">{money(Math.abs(change))}</span>
+        <div className="text-xs font-bold text-muted-foreground">לחצו על השטרות והמטבעות שקיבלתם</div>
+        <div className="grid grid-cols-4 gap-2">{BILLS.map((v) => <Money key={v} v={v} />)}</div>
+        <div className="grid grid-cols-5 gap-2">{COINS.map((v) => <Money key={v} v={v} coin />)}</div>
+        {received > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(counts).sort((x, y) => Number(y[0]) - Number(x[0])).map(([v, n]) => (
+              <button key={v} onClick={() => remove(Number(v))} className="h-8 px-2.5 rounded-full bg-muted text-xs font-bold flex items-center gap-1">
+                {n}×{Number(v) < 1 ? "50 אג׳" : `₪${v}`} <X size={12} />
+              </button>
+            ))}
+            <button onClick={exact} className="h-8 px-2.5 rounded-full text-xs font-bold text-muted-foreground underline">נקה</button>
+          </div>
+        )}
+        <div className="rounded-2xl bg-muted/60 p-3 space-y-1">
+          <div className="flex items-baseline justify-between"><span className="font-bold text-muted-foreground">התקבל</span><span className="text-xl font-black">{paidExact ? "סכום מדויק" : money(received)}</span></div>
+          {!paidExact && (
+            <div className={`flex items-baseline justify-between ${change < 0 ? "text-destructive" : "text-green-700"}`}>
+              <span className="font-black text-lg">{change < 0 ? "חסר" : "להחזיר עודף"}</span>
+              <span className="text-4xl font-black">{money(Math.abs(change))}</span>
+            </div>
+          )}
         </div>
-        <div className="grid grid-cols-4 gap-2">
-          {quick.map((q) => <button key={q} onClick={() => setInput(String(q))} className="h-11 rounded-xl bg-muted font-bold">{money(q)}</button>)}
-        </div>
-        <div className="grid grid-cols-3 gap-2" dir="ltr">
-          {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "del"].map((k) => (
-            <button key={k} onClick={() => press(k)} className="h-12 rounded-xl bg-muted text-xl font-bold">{k === "del" ? "⌫" : k}</button>
-          ))}
-        </div>
-        <button disabled={busy || change < 0} onClick={() => onPay(received)} className="w-full h-16 rounded-2xl bg-green-600 text-white font-black text-xl disabled:opacity-40">
-          {busy ? "מעדכן…" : "שולם - פתח מגירה"}
+        <button disabled={busy || change < 0 && !paidExact} onClick={pay} className="w-full h-16 rounded-2xl bg-green-600 text-white font-black text-xl disabled:opacity-40">
+          {busy ? "מעדכן…" : paidExact ? "קיבלתי סכום מדויק - פתח מגירה" : change > 0 ? `פתח מגירה - להחזיר ${money(change)}` : "פתח מגירה"}
         </button>
       </div>
     </Modal>
@@ -578,7 +613,7 @@ const OpenShift = ({ onOpened }: { onOpened: (s: Shift) => void }) => {
     onOpened(data as Shift);
   };
   return (
-    <div dir="rtl" className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div dir="rtl" className="theme-sand min-h-screen bg-background text-foreground flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-3xl bg-card border border-border p-6 space-y-4">
         <div>
           <h1 className="text-2xl font-black">הצהרת פתיחת קופה</h1>
