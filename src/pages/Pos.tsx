@@ -52,6 +52,8 @@ interface CartLine {
   doneness?: string;
   mealSideId?: string;
   mealDrinkId?: string;
+  /** "פריט כללי": typed price, cash only, not sent to the kitchen. */
+  general?: boolean;
 }
 
 interface PosTx {
@@ -133,6 +135,7 @@ const Pos = () => {
   const [docs, setDocs] = useState<PosDoc[]>([]);
   const [crediting, setCrediting] = useState<PosDoc | null>(null);
   const [closingDay, setClosingDay] = useState(false);
+  const [generalOpen, setGeneralOpen] = useState(false);
   const [category, setCategory] = useState<Category>("burger");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [customerName, setCustomerName] = useState("");
@@ -185,7 +188,7 @@ const Pos = () => {
   };
 
   const addLine = (line: Omit<CartLine, "key" | "quantity">) => {
-    const key = [line.item.id, line.name, line.doneness, line.mealSideId, line.mealDrinkId].join("|");
+    const key = [line.item.id, line.name, line.unitPrice, line.doneness, line.mealSideId, line.mealDrinkId].join("|");
     setCart((c) => {
       const found = c.find((l) => l.key === key);
       if (found) return c.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l));
@@ -215,7 +218,7 @@ const Pos = () => {
         status: paymentMethod === "credit" ? "pending_payment" : "new",
         termsAcceptedAt: new Date().toISOString(),
         allowDuplicate: true,
-        items: cart.map((l) => ({
+        items: cart.filter((l) => !l.general).map((l) => ({
           itemId: l.item.id,
           nameOverride: l.name,
           quantity: l.quantity,
@@ -381,15 +384,20 @@ const Pos = () => {
     setBusy(true);
     const items = receiptItems(cart);
     try {
-      const order = await createOrder("cash");
-      const { error: paidErr } = await supabase.rpc("mark_order_paid", { p_order_id: order.orderId });
-      if (paidErr) throw new Error("ההזמנה נוצרה אך סימון התשלום נכשל - סמנו 'שולם' במטבח");
-      const orderTotal = Number(order.total) || total;
+      const general = cart.filter((l) => l.general);
+      const generalTotal = general.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
+      let order: { orderId: string | null; orderNumber: number | string | null; total: number } = { orderId: null, orderNumber: null, total: 0 };
+      if (cart.some((l) => !l.general)) {
+        order = await createOrder("cash");
+        const { error: paidErr } = await supabase.rpc("mark_order_paid", { p_order_id: order.orderId! });
+        if (paidErr) throw new Error("ההזמנה נוצרה אך סימון התשלום נכשל - סמנו 'שולם' במטבח");
+      }
+      const orderTotal = Math.round(((order.orderId ? Number(order.total) : 0) + generalTotal) * 100) / 100 || total;
       const change = Math.max(0, Math.round((received - orderTotal) * 100) / 100);
       openCashDrawer();
-      const { data: docData, error: docErr } = await supabase.rpc("pos_issue_cash_invoice" as never, { p_order_id: order.orderId, p_cash_received: received, p_shift_id: shift?.id ?? null } as never);
+      const { data: docData, error: docErr } = await supabase.rpc("pos_issue_cash_invoice" as never, { p_order_id: order.orderId, p_extra_items: general.map((l) => ({ name: l.name, qty: l.quantity, price: l.unitPrice })), p_cash_received: received, p_shift_id: shift?.id ?? null } as never);
       const doc = docErr ? null : (docData as unknown as PosDoc);
-      await logTx({ kind: "sale", payment_method: "cash", amount: orderTotal, cash_received: received, change_given: change, order_id: order.orderId, order_number: String(order.orderNumber ?? ""), invoice_number: doc ? String(doc.doc_number) : null, items });
+      await logTx({ kind: "sale", payment_method: "cash", amount: orderTotal, cash_received: received, change_given: change, order_id: order.orderId, order_number: order.orderNumber != null ? String(order.orderNumber) : null, invoice_number: doc ? String(doc.doc_number) : null, items });
       await logTx({ kind: "drawer_open", note: `מכירה במזומן ${order.orderNumber ?? ""}`.trim() });
       if (doc) { if (device) await printDoc(doc); }
       else toast.error("התשלום נרשם, אבל החשבונית לא הופקה - נסו שוב מ'מסמכים'");
@@ -402,8 +410,10 @@ const Pos = () => {
     }
   };
 
+  const hasGeneral = cart.some((l) => l.general);
   const payCredit = async () => {
     if (busy || cart.length === 0) return;
+    if (hasGeneral) { toast.error("פריט כללי אפשר לשלם רק במזומן"); return; }
     setBusy(true);
     const items = receiptItems(cart);
     supabase.functions.invoke("pinpad-charge", { body: { warmup: true } }).catch(() => {});
@@ -508,6 +518,9 @@ const Pos = () => {
           {/* Menu */}
           <div className="flex-1 flex flex-col min-w-0 p-3 gap-3">
             <div className="flex gap-2">
+              <button onClick={() => setGeneralOpen(true)} className="h-12 px-5 rounded-xl font-bold text-base bg-amber-100 text-amber-900 hover:bg-amber-200">
+                פריט כללי
+              </button>
               {CATEGORIES.map((c) => (
                 <button
                   key={c.id}
@@ -566,7 +579,7 @@ const Pos = () => {
                 <button disabled={cart.length === 0 || busy} onClick={() => setPaying("cash")} className="h-16 rounded-2xl bg-green-600 text-white font-black text-xl flex items-center justify-center gap-2 disabled:opacity-40">
                   <Banknote size={22} /> מזומן
                 </button>
-                <button disabled={cart.length === 0 || busy} onClick={() => setPaying("credit")} className="h-16 rounded-2xl bg-primary text-primary-foreground font-black text-xl flex items-center justify-center gap-2 disabled:opacity-40">
+                <button disabled={cart.length === 0 || busy || hasGeneral} title={hasGeneral ? "פריט כללי - מזומן בלבד" : undefined} onClick={() => setPaying("credit")} className="h-16 rounded-2xl bg-primary text-primary-foreground font-black text-xl flex items-center justify-center gap-2 disabled:opacity-40">
                   <CreditCard size={22} /> אשראי
                 </button>
               </div>
@@ -606,6 +619,15 @@ const Pos = () => {
         </Modal>
       )}
       {crediting && <CreditDialog doc={crediting} onClose={() => setCrediting(null)} onConfirm={(reason) => issueCredit(crediting, reason)} />}
+      {generalOpen && (
+        <GeneralItemDialog
+          onClose={() => setGeneralOpen(false)}
+          onAdd={(name, price) => {
+            addLine({ item: { id: "general", name, price, category: "side", description: "" } as MenuItem, name, unitPrice: price, general: true });
+            setGeneralOpen(false);
+          }}
+        />
+      )}
       {closingDay && <CloseDayDialog onClose={() => setClosingDay(false)} onConfirm={closeDay} />}
       <span className="sr-only">{registerDeviceName()}</span>
     </div>
@@ -900,6 +922,37 @@ const CloseDayDialog = ({ onClose, onConfirm }: { onClose: () => void; onConfirm
           className="w-full h-14 rounded-2xl bg-primary text-primary-foreground font-black text-lg disabled:opacity-40"
         >
           {saving ? "סוגר…" : "סגור יום והדפס דוח Z"}
+        </button>
+      </div>
+    </Modal>
+  );
+};
+
+/** "פריט כללי": type a price on the keypad (and an optional name). Cash only. */
+const GeneralItemDialog = ({ onClose, onAdd }: { onClose: () => void; onAdd: (name: string, price: number) => void }) => {
+  const [input, setInput] = useState("");
+  const [name, setName] = useState("");
+  const price = Number(input) || 0;
+  const press = (k: string) => setInput((v) => {
+    if (k === "del") return v.slice(0, -1);
+    if (k === ".") return v.includes(".") ? v : (v || "0") + ".";
+    if (v.includes(".") && v.split(".")[1].length >= 2) return v;
+    return (v === "0" ? k : v + k).slice(0, 8);
+  });
+  return (
+    <Modal onClose={onClose}>
+      <div className="space-y-3">
+        <h2 className="text-xl font-black pl-10">פריט כללי</h2>
+        <div className="h-16 rounded-2xl bg-muted flex items-center justify-end px-4 text-4xl font-black" dir="ltr">₪{input || "0"}</div>
+        <div className="grid grid-cols-3 gap-2" dir="ltr">
+          {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "del"].map((k) => (
+            <button key={k} onClick={() => press(k)} className="h-14 rounded-xl bg-muted text-2xl font-bold active:scale-95">{k === "del" ? "⌫" : k}</button>
+          ))}
+        </div>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="שם הפריט (לא חובה)" className="w-full h-12 rounded-xl bg-muted px-4 outline-none focus:ring-2 focus:ring-primary" />
+        <p className="text-xs text-muted-foreground">פריט כללי לא נשלח למטבח, ואפשר לשלם עליו רק במזומן.</p>
+        <button disabled={price <= 0} onClick={() => onAdd(name.trim() || "פריט כללי", Math.round(price * 100) / 100)} className="w-full h-14 rounded-2xl bg-primary text-primary-foreground font-black text-lg disabled:opacity-40">
+          הוסף פריט כללי {price > 0 ? money(price) : ""}
         </button>
       </div>
     </Modal>
