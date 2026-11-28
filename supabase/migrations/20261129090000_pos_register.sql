@@ -2,6 +2,7 @@
 -- pos_shifts:        opening declaration of the till (cash in the drawer when opening).
 -- pos_transactions:  every till action, kept forever: sales (cash / credit), drawer openings.
 -- Only kitchen/admin users can read or write. No delete policy: history is never removed.
+-- Safe to run again (applied by hand on 29.11 via the Lovable SQL editor).
 
 CREATE TABLE IF NOT EXISTS public.pos_shifts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -44,16 +45,21 @@ CREATE INDEX IF NOT EXISTS pos_transactions_shift_idx ON public.pos_transactions
 ALTER TABLE public.pos_shifts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pos_transactions ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "pos_shifts staff read" ON public.pos_shifts;
 CREATE POLICY "pos_shifts staff read" ON public.pos_shifts FOR SELECT TO authenticated
   USING (public.has_role(auth.uid(), 'kitchen') OR public.has_role(auth.uid(), 'admin'));
+DROP POLICY IF EXISTS "pos_shifts staff insert" ON public.pos_shifts;
 CREATE POLICY "pos_shifts staff insert" ON public.pos_shifts FOR INSERT TO authenticated
   WITH CHECK (public.has_role(auth.uid(), 'kitchen') OR public.has_role(auth.uid(), 'admin'));
+DROP POLICY IF EXISTS "pos_shifts staff update" ON public.pos_shifts;
 CREATE POLICY "pos_shifts staff update" ON public.pos_shifts FOR UPDATE TO authenticated
   USING (public.has_role(auth.uid(), 'kitchen') OR public.has_role(auth.uid(), 'admin'))
   WITH CHECK (public.has_role(auth.uid(), 'kitchen') OR public.has_role(auth.uid(), 'admin'));
 
+DROP POLICY IF EXISTS "pos_transactions staff read" ON public.pos_transactions;
 CREATE POLICY "pos_transactions staff read" ON public.pos_transactions FOR SELECT TO authenticated
   USING (public.has_role(auth.uid(), 'kitchen') OR public.has_role(auth.uid(), 'admin'));
+DROP POLICY IF EXISTS "pos_transactions staff insert" ON public.pos_transactions;
 CREATE POLICY "pos_transactions staff insert" ON public.pos_transactions FOR INSERT TO authenticated
   WITH CHECK (public.has_role(auth.uid(), 'kitchen') OR public.has_role(auth.uid(), 'admin'));
 

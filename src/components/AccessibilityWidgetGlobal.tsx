@@ -15,6 +15,7 @@ const INTERNAL_ROUTE_PREFIXES = [
   "/events/kitchen",
   "/login",
   "/staff",     // employee shifts page (personal link)
+  "/pos",       // counter register (Sunmi)
 ];
 
 const isInternalRoute = (pathname: string) =>
