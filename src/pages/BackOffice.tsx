@@ -20,6 +20,7 @@ import {
 } from "@/lib/backoffice/data";
 import { downloadBackup, openDocumentsReport } from "@/lib/posExport";
 import { menuItems } from "@/data/menu";
+import { supabase } from "@/integrations/supabase/client";
 
 // ---------- helpers ----------
 
@@ -1054,6 +1055,12 @@ const Caspit = ({ range, importing }: { range: { from: Date; to: Date }; importi
   const [imp, setImp] = useState<ImportState>({ phase: importing ? "waiting" : "idle", received: 0, done: 0, added: 0 });
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<CaspitSale | null>(null);
+  const [importKey, setImportKey] = useState<string | null>(null);
+  const makeKey = async () => {
+    const { data, error } = await supabase.rpc("caspit_import_key" as never);
+    if (error || !data) { toast.error(error?.message || "יצירת המפתח נכשלה"); return; }
+    setImportKey(String(data));
+  };
 
   const reload = useCallback(async () => {
     setRows(null);
@@ -1173,6 +1180,8 @@ const Caspit = ({ range, importing }: { range: { from: Date; to: Date }; importi
           )}
           {imp.phase === "done" && <span className="text-sm font-bold text-emerald-700">הייבוא הסתיים: {num(imp.added)} מכירות חדשות נוספו (כפילויות דולגו){imp.message ? ` · ${imp.message}` : ""}</span>}
           {imp.phase === "error" && <span className="text-sm font-bold text-rose-700">הייבוא נעצר: {imp.message}</span>}
+          <button onClick={() => void makeKey()} className="h-9 px-4 rounded-full bg-card border border-border/70 text-xs font-bold hover:bg-secondary">מפתח ייבוא חד-פעמי</button>
+          {importKey && <span className="text-xs">מפתח (תקף שעתיים, רק להוספה לארכיון): <code data-caspit-key className="font-mono font-bold select-all">{importKey}</code></span>}
           <label className="h-9 px-4 rounded-full bg-card border border-border/70 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-secondary">
             <Upload size={14} /> ייבוא מקובץ
             <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && void onFile(e.target.files[0])} />
