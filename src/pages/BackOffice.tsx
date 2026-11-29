@@ -34,8 +34,8 @@ const DAYS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
-const CHANNEL_COLOR: Record<Channel, string> = { website: "#E8613C", kiosk: "#F2A541", station: "#4F8A8B", register: "#3D3B8E" };
-const PAY_COLOR: Record<string, string> = { cash: "#2F9E6B", credit: "#3D3B8E", counter: "#F2A541", bit: "#2A9FD6", other: "#9AA0A6" };
+const CHANNEL_COLOR: Record<Channel, string> = { website: "#E8613C", kiosk: "#F2A541", station: "#4F8A8B", register: "#3D3B8E", caspit: "#7A5AF8" };
+const PAY_COLOR: Record<string, string> = { cash: "#2F9E6B", credit: "#3D3B8E", counter: "#F2A541", paybox: "#1FB5C9", voucher: "#2A9FD6", bit: "#2A9FD6", other: "#9AA0A6" };
 const CAT_COLOR = ["#E8613C", "#F2A541", "#4F8A8B", "#3D3B8E", "#C0497A", "#9AA0A6"];
 
 type PresetId = "today" | "yesterday" | "7d" | "30d" | "month" | "prevMonth" | "custom";
@@ -607,7 +607,10 @@ const Sales = ({ ds, onOrder }: { ds: Dataset; onOrder: (o: Order) => void }) =>
             { key: "c", label: "ערוץ", get: (o) => <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: CHANNEL_COLOR[o.channel] }} />{CHANNEL_LABEL[o.channel]}</span>, sort: (o) => o.channel },
             { key: "p", label: "תשלום", get: (o) => PAYMENT_LABEL[paymentKey(o)], sort: (o) => paymentKey(o) },
             { key: "cu", label: "לקוח", get: (o) => o.customer_name || "-", sort: (o) => o.customer_name ?? "" },
-            { key: "s", label: "סטטוס", get: (o) => o.counted ? <span className="text-emerald-700 text-xs font-bold">נספרה</span> : <span className="text-rose-700 text-xs font-bold">{o.status}</span> },
+            { key: "s", label: "סטטוס", get: (o) => !o.counted ? <span className="text-rose-700 text-xs font-bold">{o.reason ?? o.status}</span>
+              : o.channel !== "caspit" && o.caspit ? <span className="text-xs font-bold" style={{ color: CHANNEL_COLOR.caspit }}>נספרה · גם בכספית {o.caspit.invoice}</span>
+              : o.total < 0 ? <span className="text-rose-700 text-xs font-bold">זיכוי</span>
+              : <span className="text-emerald-700 text-xs font-bold">נספרה</span> },
             { key: "tt", label: "סה״כ", num: true, get: (o) => <b>{ils2(o.total)}</b>, sort: (o) => o.total },
           ]}
         />
@@ -627,7 +630,9 @@ const OrderSheet = ({ order, ds, onClose }: { order: Order; ds: Dataset; onClose
         <div className="p-5 flex items-start justify-between border-b border-border/60">
           <div>
             <div className="text-xs text-muted-foreground">{CHANNEL_LABEL[order.channel]} · {dateTime(order.created_at)}</div>
-            <div className="text-2xl font-black">הזמנה #{order.order_number}</div>
+            <div className="text-2xl font-black">{order.channel === "caspit" ? `כספית - חשבונית ${order.order_number}` : `הזמנה #${order.order_number}`}</div>
+            {order.channel !== "caspit" && order.caspit && <div className="text-xs font-bold mt-1" style={{ color: CHANNEL_COLOR.caspit }}>נרשמה גם בכספית (חשבונית {order.caspit.invoice}) - נספרת פעם אחת</div>}
+            {order.reason && <div className="text-xs font-bold mt-1 text-rose-700">{order.reason}</div>}
             <div className="text-sm">{order.customer_name || "לקוח"} {order.customer_phone ? `· ${order.customer_phone}` : ""}</div>
           </div>
           <button onClick={onClose} className="h-9 w-9 rounded-full bg-muted flex items-center justify-center" aria-label="סגור"><X size={18} /></button>
@@ -646,7 +651,7 @@ const OrderSheet = ({ order, ds, onClose }: { order: Order; ds: Dataset; onClose
             <Info k="תשלום" v={PAYMENT_LABEL[paymentKey(order)]} />
             <Info k="סטטוס" v={order.status} />
             <Info k="שולם" v={order.paid_at ? time(order.paid_at) : "לא"} />
-            <Info k="חשבונית Z-Credit" v={order.invoice_number ?? "-"} />
+            <Info k={order.channel === "caspit" ? "חשבונית כספית" : "חשבונית Z-Credit"} v={order.invoice_number ?? "-"} />
           </div>
           {docs.length > 0 && (
             <div>

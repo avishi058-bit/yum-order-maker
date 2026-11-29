@@ -17,9 +17,9 @@ const db = supabase as unknown as { from: (table: string) => any };
 export const VAT_RATE = 18;
 const PAGE = 1000;
 
-export type Channel = "website" | "kiosk" | "station" | "register";
-export const CHANNEL_LABEL: Record<Channel, string> = { website: "אתר", kiosk: "קיוסק", station: "עמדת הזמנות", register: "קופה" };
-export const PAYMENT_LABEL: Record<string, string> = { cash: "מזומן", credit: "אשראי", counter: "תשלום בקופה", bit: "ביט", other: "אחר" };
+export type Channel = "website" | "kiosk" | "station" | "register" | "caspit";
+export const CHANNEL_LABEL: Record<Channel, string> = { website: "אתר", kiosk: "קיוסק", station: "עמדת הזמנות", register: "קופה", caspit: "קופה (כספית)" };
+export const PAYMENT_LABEL: Record<string, string> = { cash: "מזומן", credit: "אשראי", counter: "תשלום בקופה", paybox: "פייבוקס", voucher: "שובר (ביט/פייבוקס)", bit: "ביט", other: "אחר" };
 export const CATEGORY_LABEL: Record<string, string> = { burger: "המבורגרים", meal: "ארוחות", side: "תוספות", drink: "שתייה", deal: "דילים", other: "אחר" };
 
 export interface Order {
@@ -41,6 +41,10 @@ export interface Order {
   notes: string | null;
   channel: Channel;
   counted: boolean;
+  /** Caspit sale this order was also rung up as (counted once, as the order). */
+  caspit?: { id: number; invoice: number | null };
+  /** Why an order is left out of the totals, when it is. */
+  reason?: string;
 }
 
 export interface OrderItem {
@@ -133,9 +137,12 @@ export interface Dataset {
 const CATEGORY_BY_ID = new Map<string, string>(MENU_ITEMS_PRICING.map((m) => [m.id, m.category]));
 const UNCOUNTED = new Set(["cancelled", "pending_payment", "payment_failed", "declined"]);
 
+const CATEGORY_BY_NAME = new Map<string, string>(MENU_ITEMS_PRICING.map((m) => [m.name.trim(), m.category]));
+
 const categoryOf = (itemId: string, name: string): string => {
-  const c = CATEGORY_BY_ID.get(itemId);
+  const c = CATEGORY_BY_ID.get(itemId) ?? CATEGORY_BY_NAME.get(name.trim());
   if (c) return c;
+  if (/המבורגר|בורגר|סמאש|קלאסי/.test(name)) return "burger";
   if (/ארוח/.test(name)) return "meal";
   if (/צ'יפס|טבעות|תוספת/.test(name)) return "side";
   if (/קולה|בירה|מים|ספרייט|פחית|שתי/.test(name)) return "drink";
@@ -165,10 +172,13 @@ export const loadDataset = async (from: Date, to: Date): Promise<Dataset> => {
   const itemsFrom = new Date(from.getTime() - 6 * 3600_000).toISOString();
   const itemsTo = new Date(to.getTime() + 6 * 3600_000).toISOString();
 
-  const [rawOrders, rawItems, tx, shifts, docs, z] = await Promise.all([
+  // Orders from a few hours before the range are read only to pair them with
+  // Caspit sales at the start of the range (see pairing below).
+  const ordersFrom = new Date(from.getTime() - MATCH_AFTER_MS).toISOString();
+  const [rawOrders, rawItems, tx, shifts, docs, z, caspit, caspitLast] = await Promise.all([
     readAll<Omit<Order, "channel" | "counted">>((a, b) => db.from("orders")
       .select("id, order_number, created_at, paid_at, status, order_source, payment_method, total, delivery_fee, soldier_donation, donation_only, customer_name, customer_phone, invoice_number, dine_in, notes")
-      .gte("created_at", f).lt("created_at", t).order("created_at", { ascending: true }).range(a, b)),
+      .gte("created_at", ordersFrom).lt("created_at", t).order("created_at", { ascending: true }).range(a, b)),
     readAll<Omit<OrderItem, "category">>((a, b) => db.from("order_items")
       .select("order_id, item_id, item_name, price, quantity, with_meal, created_at")
       .gte("created_at", itemsFrom).lt("created_at", itemsTo).order("created_at", { ascending: true }).range(a, b)),
@@ -184,22 +194,96 @@ export const loadDataset = async (from: Date, to: Date): Promise<Dataset> => {
     readSoft<ZRow>((a, b) => db.from("pos_z_reports")
       .select("id, z_number, closed_at, closed_by_name, counted_cash, report")
       .gte("closed_at", f).lt("closed_at", t).order("z_number", { ascending: true }).range(a, b)),
+    loadCaspit(new Date(from.getTime() - MATCH_BEFORE_MS), new Date(to.getTime() + MATCH_AFTER_MS)),
+    lastCaspitSale(),
   ]);
 
   const registerOrders = new Set(tx.filter((x) => x.order_id).map((x) => x.order_id!));
-  const orders: Order[] = rawOrders.map((o) => {
+  const allOrders: Order[] = rawOrders.map((o) => {
     const channel: Channel = registerOrders.has(o.id) ? "register" : (["website", "kiosk", "station"].includes(o.order_source) ? o.order_source as Channel : "website");
     const counted = !UNCOUNTED.has(o.status)
       && !(o.payment_method === "credit" && !o.paid_at)
       && !isTestCustomer(o.customer_name, o.customer_phone);
     return { ...o, total: Number(o.total), soldier_donation: Number(o.soldier_donation ?? 0), channel, counted };
   });
-  const ids = new Set(orders.map((o) => o.id));
-  const items: OrderItem[] = rawItems
-    .filter((i) => ids.has(i.order_id))
-    .map((i) => ({ ...i, price: Number(i.price), quantity: Number(i.quantity), category: categoryOf(i.item_id, i.item_name) }));
 
-  return { from, to, orders, sales: orders.filter((o) => o.counted), items, tx, shifts, docs, z };
+  // ---- one sale, counted once ----
+  // While Caspit was the register, website/kiosk orders paid in cash, PayBox or
+  // "at the register" were rung up again on Caspit. Each such order is paired
+  // with one Caspit sale of the same amount from 20 minutes before to 4 hours
+  // after the order (checked on the real data: ~90% pair up, vs ~10% by chance
+  // a day later; credit-card orders do not pair beyond chance, so they are not
+  // touched). A pair is counted once, as the order. Such an order with no Caspit
+  // sale is left out: the money, if it came in, is in a Caspit sale counted on
+  // its own. Every other Caspit sale is counted as "קופה (כספית)".
+  const caspitUntil = caspitLast ? new Date(caspitLast).getTime() + 3600_000 : 0;
+  const taken = new Set<number>();
+  const byAmount = new Map<number, CaspitSale[]>();
+  for (const c of caspit) {
+    const k = Math.round(c.amount * 100);
+    byAmount.set(k, [...(byAmount.get(k) ?? []), c]);
+  }
+  for (const o of allOrders) {
+    const t0 = new Date(o.created_at).getTime();
+    if (!o.counted || !PAID_AT_CASPIT.has(o.payment_method ?? "") || t0 >= caspitUntil) continue;
+    let best: CaspitSale | null = null;
+    let bestGap = Infinity;
+    for (const c of byAmount.get(Math.round(o.total * 100)) ?? []) {
+      if (taken.has(c.caspit_id)) continue;
+      const gap = new Date(c.sold_at).getTime() - t0;
+      if (gap < -MATCH_BEFORE_MS || gap > MATCH_AFTER_MS) continue;
+      if (Math.abs(gap) < bestGap) { best = c; bestGap = Math.abs(gap); }
+    }
+    if (best) {
+      taken.add(best.caspit_id);
+      o.caspit = { id: best.caspit_id, invoice: best.invoice_number };
+    } else {
+      o.counted = false;
+      o.reason = "לא נמצא בכספית - לא נספר";
+    }
+  }
+
+  const inRange = (iso: string) => { const x = new Date(iso).getTime(); return x >= from.getTime() && x < to.getTime(); };
+  const orders = allOrders.filter((o) => inRange(o.created_at));
+  const caspitOrders: Order[] = [];
+  const caspitItems: OrderItem[] = [];
+  for (const c of caspit) {
+    if (taken.has(c.caspit_id) || !inRange(c.sold_at)) continue;
+    const id = `caspit:${c.caspit_id}`;
+    const pay = [...caspitPaymentNet(c).entries()].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0];
+    caspitOrders.push({
+      id, order_number: c.invoice_number ?? 0, created_at: c.sold_at, paid_at: c.sold_at, status: c.amount < 0 ? "credit_invoice" : "completed",
+      order_source: "caspit", payment_method: pay === "מזומן" ? "cash" : pay === "אשראי" ? "credit" : pay === "שובר" ? "voucher" : "other",
+      total: c.amount, delivery_fee: null, soldier_donation: 0, donation_only: false, customer_name: c.customer_name ?? "", customer_phone: c.customer_phone ?? "",
+      invoice_number: c.invoice_number != null ? String(c.invoice_number) : null, dine_in: null, notes: c.remarks, channel: "caspit", counted: true,
+      caspit: { id: c.caspit_id, invoice: c.invoice_number },
+    });
+    for (const i of c.items) {
+      if (!i.qty) continue;
+      caspitItems.push({ order_id: id, item_id: `caspit:${i.code}`, item_name: i.name, price: round2(i.total / i.qty), quantity: i.qty, with_meal: null, created_at: c.sold_at, category: categoryOf(i.code, i.name) });
+    }
+  }
+
+  const all = [...orders, ...caspitOrders].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const ids = new Set(orders.map((o) => o.id));
+  const items: OrderItem[] = [
+    ...rawItems.filter((i) => ids.has(i.order_id)).map((i) => ({ ...i, price: Number(i.price), quantity: Number(i.quantity), category: categoryOf(i.item_id, i.item_name) })),
+    ...caspitItems,
+  ];
+
+  return { from, to, orders: all, sales: all.filter((o) => o.counted), items, tx, shifts, docs, z };
+};
+
+const PAID_AT_CASPIT = new Set(["cash", "paybox", "counter"]);
+const MATCH_BEFORE_MS = 20 * 60_000;
+const MATCH_AFTER_MS = 4 * 3600_000;
+
+let lastCaspitPromise: Promise<string | null> | null = null;
+/** Time of the last sale stored from Caspit (the pairing rule applies only before it). */
+const lastCaspitSale = () => {
+  lastCaspitPromise ??= db.from("caspit_sales").select("sold_at").order("sold_at", { ascending: false }).limit(1)
+    .then(({ data }: { data: { sold_at: string }[] | null }) => data?.[0]?.sold_at ?? null, () => null);
+  return lastCaspitPromise;
 };
 
 // ---------- aggregations ----------
@@ -217,7 +301,9 @@ export const kpis = (sales: Order[], items: OrderItem[]) => {
   const total = sum(sales, (o) => o.total);
   const ids = new Set(sales.map((o) => o.id));
   const qty = items.filter((i) => ids.has(i.order_id)).reduce((s, i) => s + i.quantity, 0);
-  return { total, count: sales.length, avg: sales.length ? round2(total / sales.length) : 0, items: qty, itemsPerOrder: sales.length ? round2(qty / sales.length) : 0 };
+  // Credit invoices (negative) lower the total but are not transactions of their own.
+  const count = sales.filter((o) => o.total >= 0).length;
+  return { total, count, avg: count ? round2(total / count) : 0, items: qty, itemsPerOrder: count ? round2(qty / count) : 0 };
 };
 
 export const byDay = (sales: Order[], from: Date, to: Date) => {
