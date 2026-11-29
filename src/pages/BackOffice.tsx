@@ -9,13 +9,14 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
-  Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Banknote, BookOpen, ChevronLeft, ClipboardCheck, CreditCard,
+  Activity, AlertTriangle, Archive, Upload, ArrowDownRight, ArrowUpRight, Banknote, BookOpen, ChevronLeft, ClipboardCheck, CreditCard,
   Download, FileText, LayoutDashboard, Package, Printer, Receipt, RotateCw, Search, ShieldAlert, ShoppingBag, Users, X,
 } from "lucide-react";
 import {
   CATEGORY_LABEL, CHANNEL_LABEL, PAYMENT_LABEL, beforeVat, byDay, byHour, categoryTable, controlAlerts, dayKey, exportCsv,
   heatGrid, itemTable, kpis, loadCatalog, loadDataset, loadStaffOnShift, manualByDay, paymentKey, round2, sum, vatByDay, xReport,
   type Channel, type Dataset, type Order, type StaffEntry,
+  CASPIT_ORIGIN, caspitPaymentNet, caspitStatus, importCaspit, loadCaspit, type CaspitSale,
 } from "@/lib/backoffice/data";
 import { downloadBackup, openDocumentsReport } from "@/lib/posExport";
 import { menuItems } from "@/data/menu";
@@ -61,7 +62,7 @@ const rangeFor = (p: PresetId, custom: { from: string; to: string }): { from: Da
 
 const pct = (cur: number, prev: number) => (prev ? Math.round(((cur - prev) / prev) * 100) : null);
 
-type SectionId = "home" | "sales" | "items" | "payments" | "xz" | "cash" | "control" | "docs" | "catalog" | "staff";
+type SectionId = "caspit" | "home" | "sales" | "items" | "payments" | "xz" | "cash" | "control" | "docs" | "catalog" | "staff";
 const SECTIONS: { id: SectionId; label: string; icon: typeof LayoutDashboard; hint: string }[] = [
   { id: "home", label: "ראשי", icon: LayoutDashboard, hint: "תמונת מצב" },
   { id: "sales", label: "מכירות", icon: ShoppingBag, hint: "איתור עסקה" },
@@ -73,6 +74,7 @@ const SECTIONS: { id: SectionId; label: string; icon: typeof LayoutDashboard; hi
   { id: "docs", label: "מסמכים", icon: FileText, hint: "חשבוניות וגיבוי" },
   { id: "catalog", label: "קטלוג", icon: BookOpen, hint: "פריטים ומחירים" },
   { id: "staff", label: "עובדים", icon: Users, hint: "מי במשמרת" },
+  { id: "caspit", label: "כספית (ארכיון)", icon: Archive, hint: "הקופה הקודמת" },
 ];
 
 // ---------- small UI ----------
@@ -185,7 +187,11 @@ const ChartTip = ({ active, payload, label, fmt = ils2, labelFmt }: { active?: b
 // ---------- page ----------
 
 export default function BackOffice() {
-  const [section, setSection] = useState<SectionId>(() => (sessionStorage.getItem("bo.section") as SectionId) || "home");
+  const importing = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("import") === "caspit";
+  const [section, setSection] = useState<SectionId>(() => {
+    if (importing) return "caspit";
+    try { return (sessionStorage.getItem("bo.section") as SectionId) || "home"; } catch { return "home"; }
+  });
   const [preset, setPreset] = useState<PresetId>("today");
   const [custom, setCustom] = useState(() => ({ from: dayKey(addDays(new Date(), -6)), to: dayKey(new Date()) }));
   const [ds, setDs] = useState<Dataset | null>(null);
@@ -299,6 +305,7 @@ export default function BackOffice() {
               {section === "docs" && <Docs ds={ds} range={range} />}
               {section === "catalog" && <Catalog ds={ds} />}
               {section === "staff" && <Staff />}
+              {section === "caspit" && <Caspit range={range} importing={importing} />}
             </div>
           )}
         </div>
@@ -1033,4 +1040,273 @@ const Staff = () => {
       </Card>
     </div>
   );
+};
+
+// ---------- כספית (ארכיון) ----------
+
+const CASPIT_COLOR = "#7A5AF8";
+
+type ImportState = { phase: "idle" | "waiting" | "importing" | "done" | "error"; received: number; done: number; added: number; message?: string };
+
+const Caspit = ({ range, importing }: { range: { from: Date; to: Date }; importing: boolean }) => {
+  const [rows, setRows] = useState<CaspitSale[] | null>(null);
+  const [status, setStatus] = useState<Awaited<ReturnType<typeof caspitStatus>> | null>(null);
+  const [imp, setImp] = useState<ImportState>({ phase: importing ? "waiting" : "idle", received: 0, done: 0, added: 0 });
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<CaspitSale | null>(null);
+
+  const reload = useCallback(async () => {
+    setRows(null);
+    const [r, st] = await Promise.all([loadCaspit(range.from, range.to), caspitStatus().catch(() => null)]);
+    setRows(r);
+    setStatus(st);
+  }, [range]);
+  useEffect(() => { void reload(); }, [reload]);
+
+  // Import handshake with the Caspit back office tab that opened this page.
+  // Only messages from Caspit's exact origin are read; each batch is validated
+  // and sent through caspit_import (insert-only, duplicates ignored).
+  useEffect(() => {
+    if (!importing) return;
+    let busy = Promise.resolve();
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== CASPIT_ORIGIN) return;
+      const d = e.data as { type?: string; rows?: unknown[]; final?: boolean; total?: number };
+      if (d?.type !== "caspit-batch" || !Array.isArray(d.rows)) return;
+      const src = e.source as Window | null;
+      busy = busy.then(async () => {
+        setImp((s) => ({ ...s, phase: "importing", received: s.received + d.rows!.length }));
+        try {
+          const r = await importCaspit(d.rows!);
+          setImp((s) => ({ ...s, done: s.done + d.rows!.length, added: s.added + r.added, phase: d.final ? "done" : "importing" }));
+          src?.postMessage({ type: "habikta-ack", added: r.added }, CASPIT_ORIGIN);
+          if (d.final) { toast.success("הייבוא מכספית הסתיים"); void reload(); }
+        } catch (err) {
+          setImp((s) => ({ ...s, phase: "error", message: (err as Error).message }));
+          src?.postMessage({ type: "habikta-error", message: (err as Error).message }, CASPIT_ORIGIN);
+        }
+      });
+    };
+    window.addEventListener("message", onMsg);
+    window.opener?.postMessage({ type: "habikta-ready" }, CASPIT_ORIGIN);
+    return () => window.removeEventListener("message", onMsg);
+  }, [importing, reload]);
+
+  const onFile = async (f: File) => {
+    try {
+      const parsed = JSON.parse(await f.text());
+      const list: unknown[] = Array.isArray(parsed) ? parsed : parsed?.rows;
+      if (!Array.isArray(list)) throw new Error("זה לא קובץ ייצוא של כספית");
+      setImp({ phase: "importing", received: list.length, done: 0, added: 0 });
+      const r = await importCaspit(list, (n) => setImp((s) => ({ ...s, done: n })));
+      setImp((s) => ({ ...s, phase: "done", added: r.added, done: list.length, message: r.skipped ? `${r.skipped} שורות לא תקינות דולגו` : undefined }));
+      void reload();
+    } catch (e) {
+      setImp((s) => ({ ...s, phase: "error", message: (e as Error).message }));
+    }
+  };
+
+  const shown = useMemo(() => {
+    const s = q.trim();
+    return (rows ?? []).filter((r) => !s || String(r.invoice_number ?? "").includes(s) || (r.customer_name ?? "").includes(s) || (r.customer_phone ?? "").includes(s) || r.items.some((i) => i.name.includes(s))).reverse();
+  }, [rows, q]);
+
+  const total = sum(rows ?? [], (r) => r.amount);
+  const count = rows?.length ?? 0;
+  const qty = (rows ?? []).reduce((a, r) => a + r.items.reduce((b, i) => b + Number(i.qty), 0), 0);
+  const pays = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of rows ?? []) for (const [k, v] of caspitPaymentNet(r)) m.set(k, round2((m.get(k) ?? 0) + v));
+    return [...m.entries()].map(([name, value]) => ({ name, value })).filter((x) => Math.abs(x.value) > 0.001).sort((a, b) => b.value - a.value);
+  }, [rows]);
+  const items = useMemo(() => {
+    const m = new Map<string, { name: string; qty: number; revenue: number }>();
+    for (const r of rows ?? []) for (const i of r.items) {
+      const k = i.name;
+      const x = m.get(k) ?? { name: k, qty: 0, revenue: 0 };
+      x.qty += Number(i.qty);
+      x.revenue = round2(x.revenue + Number(i.total));
+      m.set(k, x);
+    }
+    return [...m.values()].sort((a, b) => b.revenue - a.revenue);
+  }, [rows]);
+  const long = range.to.getTime() - range.from.getTime() > 62 * 86_400_000;
+  const chart = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of rows ?? []) {
+      const k = long ? r.sold_at.slice(0, 7) : dayKey(r.sold_at);
+      m.set(k, round2((m.get(k) ?? 0) + r.amount));
+    }
+    return [...m.entries()].sort().map(([k, v]) => ({ label: long ? `${Number(k.slice(5, 7))}/${k.slice(2, 4)}` : shortDay(k), total: v }));
+  }, [rows, long]);
+  const vatDays = useMemo(() => [...groupByDay(rows ?? []).entries()].sort().map(([day, list]) => {
+    const gross = sum(list, (r) => r.amount);
+    return { day, count: list.length, gross, net: beforeVat(gross), vat: round2(gross - beforeVat(gross)), first: Math.min(...list.map((r) => r.invoice_number ?? Infinity)), last: Math.max(...list.map((r) => r.invoice_number ?? 0)) };
+  }), [rows]);
+
+  return (
+    <div className="space-y-5">
+      <div className="rounded-3xl p-5 border-2 border-dashed" style={{ borderColor: CASPIT_COLOR, background: "rgba(122,90,248,0.06)" }}>
+        <div className="flex items-start gap-3">
+          <span className="h-10 w-10 rounded-2xl flex items-center justify-center text-white shrink-0" style={{ background: CASPIT_COLOR }}><Archive size={18} /></span>
+          <div className="flex-1 text-sm">
+            <div className="font-black text-base">ארכיון מכספית - הקופה הקודמת</div>
+            <p className="mt-1 text-muted-foreground">
+              אלה מסמכים שכספית כבר הפיקה, במספור שלה. הם מוצגים כאן רק לעיון ונשמרים בנפרד:
+              הם לא נכנסים למספור החשבוניות של הקופה החדשה, לא לריכוז המע״מ ולא לדוחות ה-Z - כך שאין כפילות.
+              הדיווח הרשמי על התקופה של כספית נשאר מכספית.
+            </p>
+            {status && (
+              <p className="mt-2 font-bold">
+                {status.count ? `${num(status.count)} מכירות בארכיון · ${new Date(status.first!).toLocaleDateString("he-IL")} עד ${new Date(status.last!).toLocaleDateString("he-IL")}` : "הארכיון עדיין ריק"}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          {imp.phase === "waiting" && <span className="text-sm font-bold">מחכה לנתונים מכספית…</span>}
+          {imp.phase === "importing" && (
+            <div className="flex-1 min-w-[220px]">
+              <div className="text-sm font-bold">מייבא… {num(imp.done)} מתוך {num(imp.received)}</div>
+              <div className="mt-1 h-2 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${imp.received ? (imp.done / imp.received) * 100 : 0}%`, background: CASPIT_COLOR }} /></div>
+            </div>
+          )}
+          {imp.phase === "done" && <span className="text-sm font-bold text-emerald-700">הייבוא הסתיים: {num(imp.added)} מכירות חדשות נוספו (כפילויות דולגו){imp.message ? ` · ${imp.message}` : ""}</span>}
+          {imp.phase === "error" && <span className="text-sm font-bold text-rose-700">הייבוא נעצר: {imp.message}</span>}
+          <label className="h-9 px-4 rounded-full bg-card border border-border/70 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-secondary">
+            <Upload size={14} /> ייבוא מקובץ
+            <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && void onFile(e.target.files[0])} />
+          </label>
+        </div>
+      </div>
+
+      {rows === null ? <div className="h-28 rounded-3xl bg-muted animate-pulse" /> : (
+        <>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+            <Kpi label="מכירות בכספית" value={ils(total)} sub={`לפני מע״מ ${ils(beforeVat(total))}`} accent={CASPIT_COLOR} />
+            <Kpi label="עסקאות" value={num(count)} accent={CASPIT_COLOR} />
+            <Kpi label="ממוצע לעסקה" value={ils2(count ? total / count : 0)} accent={CASPIT_COLOR} />
+            <Kpi label="פריטים" value={num(qty)} accent={CASPIT_COLOR} />
+          </div>
+
+          <div className="grid xl:grid-cols-3 gap-5">
+            <Card title={long ? "מכירות לפי חודש - כספית" : "מכירות לפי יום - כספית"} className="xl:col-span-2">
+              {chart.length ? (
+                <div className="h-60" dir="ltr">
+                  <ResponsiveContainer>
+                    <BarChart data={chart} margin={{ left: 0, right: 8, top: 8 }}>
+                      <CartesianGrid strokeDasharray="3 6" vertical={false} stroke="hsl(var(--border))" />
+                      <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} reversed />
+                      <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={56} orientation="right" tickFormatter={(v) => `₪${Math.round(v / 1000)}K`} />
+                      <Tooltip content={<ChartTip />} cursor={{ fill: "hsl(var(--muted))" }} />
+                      <Bar dataKey="total" name="מכירות" fill={CASPIT_COLOR} radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : <Empty />}
+            </Card>
+            <Card title="אמצעי תשלום (אחרי עודף)">
+              {pays.length ? (
+                <ul className="space-y-2">
+                  {pays.map((p) => <li key={p.name} className="flex justify-between text-sm"><span className="font-bold">{p.name}</span><span className="tabular-nums">{ils2(p.value)}</span></li>)}
+                </ul>
+              ) : <Empty />}
+            </Card>
+          </div>
+
+          <Card title="מכר לפי פריט - כספית" action={<ExportBtn onClick={() => exportCsv(`כספית_פריטים_${dayKey(range.from)}`, ["פריט", "כמות", "פדיון"], items.map((i) => [i.name, i.qty, i.revenue]))} />}>
+            <DataTable
+              rows={items}
+              initialSort={{ key: "r", dir: -1 }}
+              limit={50}
+              cols={[
+                { key: "n", label: "פריט", get: (i) => <b>{i.name}</b>, sort: (i) => i.name },
+                { key: "q", label: "כמות", num: true, get: (i) => num(i.qty), sort: (i) => i.qty },
+                { key: "r", label: "פדיון", num: true, get: (i) => ils(i.revenue), sort: (i) => i.revenue },
+                { key: "s", label: "% מהפדיון", num: true, get: (i) => total ? `${round2((i.revenue / total) * 100)}%` : "-" },
+              ]}
+            />
+          </Card>
+
+          <Card title="ריכוז לפי יום - כספית" action={<ExportBtn onClick={() => exportCsv(`כספית_ריכוז_${dayKey(range.from)}`, ["תאריך", "עסקאות", "כולל מע\"מ", "לפני מע\"מ", "מע\"מ", "חשבונית ראשונה", "חשבונית אחרונה"], vatDays.map((d) => [d.day, d.count, d.gross, d.net, d.vat, d.first, d.last]))} />}>
+            <DataTable
+              rows={vatDays}
+              initialSort={{ key: "d", dir: -1 }}
+              limit={60}
+              cols={[
+                { key: "d", label: "תאריך", get: (d) => <b>{new Date(`${d.day}T00:00:00`).toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric", year: "2-digit" })}</b>, sort: (d) => d.day },
+                { key: "c", label: "עסקאות", num: true, get: (d) => num(d.count), sort: (d) => d.count },
+                { key: "g", label: "כולל מע״מ", num: true, get: (d) => <b>{ils2(d.gross)}</b>, sort: (d) => d.gross },
+                { key: "n", label: "לפני מע״מ", num: true, get: (d) => ils2(d.net) },
+                { key: "v", label: "מע״מ", num: true, get: (d) => ils2(d.vat) },
+                { key: "i", label: "חשבוניות כספית", num: true, get: (d) => Number.isFinite(d.first) ? `${d.first}-${d.last}` : "-" },
+              ]}
+            />
+          </Card>
+
+          <Card
+            title={`${num(shown.length)} מכירות בכספית`}
+            action={<div className="flex items-center gap-2">
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חשבונית, לקוח או פריט" className="h-8 w-44 rounded-full bg-muted px-3 text-xs outline-none" />
+              <ExportBtn onClick={() => exportCsv(`כספית_מכירות_${dayKey(range.from)}`, ["מקור", "חשבונית כספית", "סוג מסמך", "תאריך", "קופה", "קופאי", "לקוח", "טלפון", "סה\"כ", "תשלום", "פריטים"],
+                shown.map((r) => ["כספית", r.invoice_number, r.doc_type, dateTime(r.sold_at), r.pos_number, r.cashier_name, r.customer_name, r.customer_phone, r.amount, [...caspitPaymentNet(r)].map(([k, v]) => `${k} ${v}`).join("; "), r.items.map((i) => `${i.qty}× ${i.name}`).join("; ")]))} />
+            </div>}
+          >
+            <DataTable<CaspitSale>
+              rows={shown}
+              onRow={(r) => setOpen(r)}
+              cols={[
+                { key: "i", label: "חשבונית כספית", get: (r) => <b>{r.invoice_number ?? "-"}</b>, sort: (r) => r.invoice_number ?? 0 },
+                { key: "t", label: "זמן", get: (r) => dateTime(r.sold_at), sort: (r) => r.sold_at },
+                { key: "d", label: "מסמך", get: (r) => <span className="text-xs">{r.doc_type ?? ""}</span> },
+                { key: "p", label: "תשלום", get: (r) => [...caspitPaymentNet(r).keys()].join(" + ") },
+                { key: "it", label: "פריטים", get: (r) => <span className="text-xs">{r.items.map((i) => (i.qty > 1 ? `${i.qty}× ${i.name}` : i.name)).join(", ")}</span>, className: "max-w-[300px] truncate" },
+                { key: "a", label: "סה״כ", num: true, get: (r) => <b>{ils2(r.amount)}</b>, sort: (r) => r.amount },
+              ]}
+            />
+          </Card>
+        </>
+      )}
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex" dir="rtl" onClick={() => setOpen(null)}>
+          <div className="flex-1 bg-black/30 backdrop-blur-[2px]" />
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md h-full bg-card shadow-2xl overflow-y-auto">
+            <div className="p-5 flex items-start justify-between border-b border-border/60">
+              <div>
+                <div className="inline-flex items-center gap-1 text-xs font-bold text-white rounded-full px-2 py-0.5" style={{ background: CASPIT_COLOR }}><Archive size={12} /> מכספית</div>
+                <div className="text-2xl font-black mt-1">{open.doc_type ?? "מסמך"} {open.invoice_number}</div>
+                <div className="text-sm text-muted-foreground">{dateTime(open.sold_at)} · קופה {open.pos_number ?? "-"} · {open.cashier_name ?? ""}</div>
+              </div>
+              <button onClick={() => setOpen(null)} className="h-9 w-9 rounded-full bg-muted flex items-center justify-center" aria-label="סגור"><X size={18} /></button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div>
+                {open.items.map((i, k) => (
+                  <div key={k} className="flex justify-between text-sm py-1"><span>{i.qty > 1 ? `${i.qty}× ` : ""}{i.name}{i.discount ? ` (הנחה ${i.discount})` : ""}</span><span className="tabular-nums">{ils2(i.total)}</span></div>
+                ))}
+                <div className="flex justify-between font-black text-lg border-t border-border/60 mt-2 pt-2"><span>סה״כ</span><span>{ils2(open.amount)}</span></div>
+              </div>
+              <div>
+                <div className="text-xs font-bold text-muted-foreground mb-1">תשלומים</div>
+                {open.payments.map((p, k) => <div key={k} className="flex justify-between text-sm py-0.5"><span>{p.name}</span><span className="tabular-nums">{ils2(p.amount)}</span></div>)}
+              </div>
+              {(open.customer_name || open.customer_phone) && <Info k="לקוח" v={`${open.customer_name ?? ""} ${open.customer_phone ?? ""}`} />}
+              {open.remarks && <Info k="הערות" v={open.remarks} />}
+              <p className="text-xs text-muted-foreground">המסמך המקורי שמור בכספית. כאן מוצג עותק לעיון בלבד.</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const groupByDay = (rows: CaspitSale[]) => {
+  const m = new Map<string, CaspitSale[]>();
+  for (const r of rows) {
+    const k = dayKey(r.sold_at);
+    m.set(k, [...(m.get(k) ?? []), r]);
+  }
+  return m;
 };
