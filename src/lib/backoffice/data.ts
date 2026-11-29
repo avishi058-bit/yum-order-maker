@@ -443,3 +443,78 @@ export const exportCsv = (name: string, head: string[], rows: unknown[][]) => {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
+
+// ---------- Caspit archive (previous register) ----------
+//
+// Sales made on Caspit before the switch. Stored apart (caspit_sales) and shown
+// apart: Caspit already issued these documents under its own numbering, so they
+// never enter our invoice series, VAT summary or Z reports.
+
+export const CASPIT_ORIGIN = "https://caspitlight.valu.co.il";
+
+export interface CaspitItem { code: string; name: string; qty: number; price: number; total: number; discount: number | null }
+export interface CaspitPayment { method: number; name: string; amount: number }
+export interface CaspitSale {
+  caspit_id: number;
+  invoice_number: number | null;
+  invoice_type: number | null;
+  doc_type: string | null;
+  sold_at: string;
+  amount: number;
+  vatable_amount: number | null;
+  vat_rate: number | null;
+  discount: number | null;
+  pos_number: string | null;
+  cashier_name: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  order_number: number | null;
+  remarks: string | null;
+  status: string | null;
+  items: CaspitItem[];
+  payments: CaspitPayment[];
+}
+
+export const loadCaspit = async (from: Date, to: Date): Promise<CaspitSale[]> =>
+  readSoft<CaspitSale>((a, b) => db.from("caspit_sales")
+    .select("caspit_id, invoice_number, invoice_type, doc_type, sold_at, amount, vatable_amount, vat_rate, discount, pos_number, cashier_name, customer_name, customer_phone, order_number, remarks, status, items, payments")
+    .gte("sold_at", from.toISOString()).lt("sold_at", to.toISOString()).order("sold_at", { ascending: true }).range(a, b))
+    .then((rows) => rows.map((r) => ({ ...r, amount: Number(r.amount) })));
+
+export const caspitStatus = async () => {
+  const [{ count }, first, last] = await Promise.all([
+    db.from("caspit_sales").select("caspit_id", { count: "exact", head: true }),
+    db.from("caspit_sales").select("sold_at").order("sold_at", { ascending: true }).limit(1),
+    db.from("caspit_sales").select("sold_at").order("sold_at", { ascending: false }).limit(1),
+  ]);
+  return { count: (count as number | null) ?? 0, first: first.data?.[0]?.sold_at as string | undefined, last: last.data?.[0]?.sold_at as string | undefined };
+};
+
+/** Change (עודף) is recorded by Caspit as a payment line; it is not money received. */
+export const caspitPaymentNet = (s: CaspitSale) => {
+  const out = new Map<string, number>();
+  for (const p of s.payments) {
+    const k = p.method === 0 ? "מזומן" : p.name;
+    out.set(k, round2((out.get(k) ?? 0) + (p.method === 0 ? -Math.abs(p.amount) : p.amount)));
+  }
+  return out;
+};
+
+const isCaspitRow = (r: unknown): r is CaspitSale => {
+  const o = r as Record<string, unknown>;
+  return !!o && Number.isFinite(Number(o.caspit_id)) && typeof o.sold_at === "string" && !Number.isNaN(Date.parse(o.sold_at)) && Number.isFinite(Number(o.amount))
+    && Array.isArray(o.items) && Array.isArray(o.payments);
+};
+
+/** Sends validated rows to the archive in batches. Returns how many were new. */
+export const importCaspit = async (rows: unknown[], onProgress?: (done: number) => void): Promise<{ added: number; skipped: number }> => {
+  const good = rows.filter(isCaspitRow);
+  let added = 0;
+  for (let i = 0; i < good.length; i += 250) {
+    const { data, error } = await supabase.rpc("caspit_import" as never, { p_rows: good.slice(i, i + 250) } as never);
+    if (error) throw new Error(error.message);
+    added += Number(data ?? 0);
+    onProgress?.(Math.min(i + 250, good.length));
+  }
+  return { added, skipped: rows.length - good.length };
+};
