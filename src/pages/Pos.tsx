@@ -15,7 +15,8 @@ import { toast } from "sonner";
 import { menuItems, drinkSubOptions, mealSideOptions, mealDrinkOptions, donenessOptions, DEFAULT_DONENESS, type MenuItem } from "@/data/menu";
 import { isRegisterDevice, openCashDrawer, printReceipt, registerDeviceName, type ReceiptLine } from "@/lib/posDevice";
 import { CashTray, countsSummary, countsTotal, type Counts } from "@/components/pos/CashMoney";
-import { FileText, RotateCw, Banknote, CreditCard, History, Inbox, Minus, Plus, Printer, ShoppingCart, Trash2, X } from "lucide-react";
+import { downloadBackup, openDocumentsReport } from "@/lib/posExport";
+import { BarChart3, Download, FileText, RotateCw, Banknote, CreditCard, History, Inbox, Minus, Plus, Printer, ShoppingCart, Trash2, X } from "lucide-react";
 
 // The POS tables are not in the generated Supabase types (never edited by hand),
 // so they are reached through this loosely typed handle.
@@ -525,6 +526,9 @@ const Pos = () => {
           >
             <FileText size={18} /> מסמכים
           </button>
+          <a href="/pos/office" className="h-10 px-4 rounded-xl bg-muted hover:bg-secondary font-bold text-sm flex items-center gap-2">
+            <BarChart3 size={18} /> בק אופיס
+          </a>
           <button onClick={() => setClosingDay(true)} className="h-10 px-4 rounded-xl bg-muted hover:bg-secondary font-bold text-sm">
             סגירת יום Z
           </button>
@@ -877,6 +881,7 @@ const DocsView = ({ docs, onCopy, onCredit, onRefresh }: { docs: PosDoc[]; onCop
         <p className="text-sm text-muted-foreground">מסמכים שהופקו אינם ניתנים לשינוי או למחיקה. ביטול - רק בחשבונית זיכוי.</p>
         <button onClick={onRefresh} className="h-9 px-3 rounded-lg bg-muted text-sm font-bold">רענן</button>
       </div>
+      <RecordsPanel />
       <div className="rounded-2xl border border-border overflow-hidden">
         {docs.length === 0 && <p className="p-8 text-center text-muted-foreground">עוד לא הופקו מסמכים</p>}
         {docs.map((d) => (
@@ -903,6 +908,52 @@ const DocsView = ({ docs, onCopy, onCredit, onRefresh }: { docs: PosDoc[]; onCop
           </div>
         ))}
       </div>
+    </div>
+  );
+};
+
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Printout of all documents in a date range, and a backup file to keep. Run from a computer/phone browser. */
+const RecordsPanel = () => {
+  const [from, setFrom] = useState(() => localDay(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
+  const [to, setTo] = useState(() => localDay());
+  const [saving, setSaving] = useState(false);
+  const inApp = isRegisterDevice();
+  const report = () => {
+    if (from > to) { toast.error("תאריך ההתחלה אחרי תאריך הסיום"); return; }
+    openDocumentsReport(from, to).catch((e: Error) => toast.error(e.message));
+  };
+  const backup = async () => {
+    setSaving(true);
+    try {
+      const n = await downloadBackup();
+      toast.success(`הגיבוי ירד (${n} מסמכים) - שמרו את הקבצים במחשב ובענן`);
+    } catch (e) {
+      toast.error(`הגיבוי נכשל: ${(e as Error).message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 flex flex-wrap items-end gap-3">
+      <label className="text-xs font-bold text-muted-foreground flex flex-col gap-1">מתאריך
+        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-10 rounded-lg bg-muted px-3 text-sm text-foreground" />
+      </label>
+      <label className="text-xs font-bold text-muted-foreground flex flex-col gap-1">עד תאריך
+        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-10 rounded-lg bg-muted px-3 text-sm text-foreground" />
+      </label>
+      <button onClick={report} disabled={inApp} className="h-10 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-bold flex items-center gap-2 disabled:opacity-40">
+        <Printer size={16} /> רשימת מסמכים להדפסה
+      </button>
+      <button onClick={() => void backup()} disabled={inApp || saving} className="h-10 px-4 rounded-lg bg-muted text-sm font-bold flex items-center gap-2 disabled:opacity-40">
+        <Download size={16} /> {saving ? "מכין גיבוי…" : "הורד גיבוי מלא"}
+      </button>
+      <p className="basis-full text-xs text-muted-foreground">
+        {inApp
+          ? "הדפסת הרשימה והגיבוי עובדים מהמחשב או מהטלפון: היכנסו ל-habikta-burger.com/pos בדפדפן."
+          : "הגיבוי מוריד את כל המסמכים, דוחות ה-Z, המשמרות והעסקאות (JSON + Excel). מומלץ פעם בשבוע, ולשמור עותק גם בענן."}
+      </p>
     </div>
   );
 };
