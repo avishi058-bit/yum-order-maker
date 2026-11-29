@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from "react";
+import { isChunkLoadError, reloadForNewVersion } from "@/lib/chunkReload";
 
 /**
  * Global error boundary - catches render errors anywhere in the tree
@@ -22,6 +23,8 @@ class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     // Real errors only - useful for production monitoring
     console.error("App crashed:", error, info.componentStack);
+    // Old version open after a deploy: load the new one instead of the error page.
+    if (isChunkLoadError(error)) reloadForNewVersion();
   }
 
   private handleReload = () => {

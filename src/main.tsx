@@ -5,6 +5,13 @@ import "./index.css";
 import { initIngredientAvailability } from "./lib/ingredientAvailability";
 import { preloadSelectorIcons } from "./lib/preloadSelectorIcons";
 import { prefetchCustomerFlow } from "./lib/prefetchCustomerFlow";
+import { reloadForNewVersion } from "./lib/chunkReload";
+
+// A file of the old version is gone after a deploy: reload to the new one
+// instead of crashing (see lib/chunkReload).
+window.addEventListener("vite:preloadError", (event) => {
+  if (reloadForNewVersion()) event.preventDefault();
+});
 
 initIngredientAvailability().catch(() => {});
 // Do not fetch dozens of selector images while the kiosk is trying to show its
