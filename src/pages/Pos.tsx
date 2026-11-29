@@ -9,7 +9,7 @@
 // - Every sale and every drawer opening is kept in pos_transactions (history).
 // Orders are sent as "station" orders, so the kitchen sees them like the
 // ordering station's orders (needs "עמדת הזמנות" open in the kitchen menu).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { menuItems, drinkSubOptions, mealSideOptions, mealDrinkOptions, donenessOptions, DEFAULT_DONENESS, type MenuItem } from "@/data/menu";
@@ -206,6 +206,24 @@ const Pos = () => {
 
   const receiptItems = (lines: CartLine[]) => lines.map((l) => ({ name: l.name, qty: l.quantity, price: l.unitPrice }));
 
+  // A declined/cancelled card leaves its order waiting for payment; the next try
+  // charges the SAME order instead of creating a new one (no new order, no 10-second block).
+  const pendingCredit = useRef<{ key: string; orderId: string; orderNumber: number | string; total: number } | null>(null);
+  const cartKey = () => JSON.stringify([customerName.trim(), cart.map((l) => [l.key, l.quantity])]);
+
+  /** The order server blocks a second order from the same connection within 10 seconds
+   *  (the kiosk shares this connection), so wait it out once and try again. */
+  const createOrderSafe = async (paymentMethod: "cash" | "credit") => {
+    try {
+      return await createOrder(paymentMethod);
+    } catch (e) {
+      if (!/הזמנה זהה כרגע/.test((e as Error).message)) throw e;
+      toast.message("הזמנה נשלחה ממש עכשיו מהקופה או מהקיוסק - ממתין 10 שניות ושולח שוב…");
+      await new Promise((r) => setTimeout(r, 10500));
+      return await createOrder(paymentMethod);
+    }
+  };
+
   const createOrder = async (paymentMethod: "cash" | "credit") => {
     const { data, error } = await supabase.functions.invoke("create-order", {
       body: {
@@ -388,7 +406,7 @@ const Pos = () => {
       const generalTotal = general.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
       let order: { orderId: string | null; orderNumber: number | string | null; total: number } = { orderId: null, orderNumber: null, total: 0 };
       if (cart.some((l) => !l.general)) {
-        order = await createOrder("cash");
+        order = await createOrderSafe("cash");
         const { error: paidErr } = await supabase.rpc("mark_order_paid", { p_order_id: order.orderId! });
         if (paidErr) throw new Error("ההזמנה נוצרה אך סימון התשלום נכשל - סמנו 'שולם' במטבח");
       }
@@ -418,12 +436,22 @@ const Pos = () => {
     const items = receiptItems(cart);
     supabase.functions.invoke("pinpad-charge", { body: { warmup: true } }).catch(() => {});
     try {
-      const order = await createOrder("credit");
+      const key = cartKey();
+      let order = pendingCredit.current?.key === key ? pendingCredit.current : null;
+      if (!order) {
+        const created = await createOrderSafe("credit");
+        order = { key, orderId: created.orderId, orderNumber: created.orderNumber, total: Number(created.total) || total };
+        pendingCredit.current = order;
+      }
       const { data: pin, error: pinErr } = await supabase.functions.invoke("pinpad-charge", {
         body: { orderId: order.orderId, invoiceName: (customerName.trim() || "").slice(0, 100) || undefined },
       });
       if (pinErr || !pin?.success) {
-        const msg = pin?.message || (pinErr ? await fnErrorMessage(pinErr, "שגיאה בתקשורת עם המסוף") : "העסקה לא אושרה במסוף");
+        const raw = pin?.message || (pinErr ? await fnErrorMessage(pinErr, "שגיאה בתקשורת עם המסוף") : "העסקה לא אושרה במסוף");
+        // Outcome unknown / order already taken: never retry this order - the next try starts a new one.
+        if (/charge_in_progress|order_not_payable|order_not_found/.test(raw) || pin?.charged) pendingCredit.current = null;
+        const msg = raw === "charge_in_progress" ? "החיוב הקודם עדיין בטיפול במסוף - בדקו במסוף לפני שמנסים שוב"
+          : raw === "order_not_payable" ? "ההזמנה הזאת כבר לא ממתינה לתשלום - נסו שוב" : raw;
         await logTx({ kind: "sale", payment_method: "credit", status: "failed", amount: Number(order.total) || total, order_id: order.orderId, order_number: String(order.orderNumber ?? ""), items, note: String(msg).slice(0, 500) });
         throw new Error(msg);
       }
@@ -434,6 +462,7 @@ const Pos = () => {
         approval_number: pin.approvalNumber ?? null, card4: /^[0-9]{4}$/.test(String(pin.card4 ?? "")) ? String(pin.card4) : null, items,
       });
       if (device) printCreditInvoice({ invoiceNumber: pin.invoiceNumber ?? null, orderNumber: order.orderNumber, total: orderTotal, items, card4: pin.card4, approval: pin.approvalNumber });
+      pendingCredit.current = null;
       if (!pin.invoiceCreated) toast.warning("התשלום עבר, אבל החשבונית לא הופקה - אפשר להפיק העתק מ-Z-Credit");
       toast.success("שולם באשראי ✅");
       finishSale();
