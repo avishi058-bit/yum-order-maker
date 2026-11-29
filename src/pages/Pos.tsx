@@ -16,7 +16,7 @@ import { menuItems, drinkSubOptions, mealSideOptions, mealDrinkOptions, doneness
 import { isRegisterDevice, openCashDrawer, printReceipt, registerDeviceName, type ReceiptLine } from "@/lib/posDevice";
 import { CashTray, countsSummary, countsTotal, type Counts } from "@/components/pos/CashMoney";
 import { downloadBackup, openDocumentsReport } from "@/lib/posExport";
-import { Download, FileText, RotateCw, Banknote, CreditCard, History, Inbox, Minus, Plus, Printer, ShoppingCart, Trash2, X } from "lucide-react";
+import { BarChart3, Download, FileText, RotateCw, Banknote, CreditCard, History, Inbox, Minus, Plus, Printer, ShoppingCart, Trash2, X } from "lucide-react";
 
 // The POS tables are not in the generated Supabase types (never edited by hand),
 // so they are reached through this loosely typed handle.
@@ -526,6 +526,9 @@ const Pos = () => {
           >
             <FileText size={18} /> מסמכים
           </button>
+          <a href="/pos/office" className="h-10 px-4 rounded-xl bg-muted hover:bg-secondary font-bold text-sm flex items-center gap-2">
+            <BarChart3 size={18} /> בק אופיס
+          </a>
           <button onClick={() => setClosingDay(true)} className="h-10 px-4 rounded-xl bg-muted hover:bg-secondary font-bold text-sm">
             סגירת יום Z
           </button>
