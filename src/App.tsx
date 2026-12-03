@@ -25,6 +25,7 @@ import KitchenInstall from "./pages/KitchenInstall";
 
 // Lazy load route pages
 const Index = lazy(() => import("./pages/Index"));
+const ArticlePage = lazy(() => import("./pages/ArticlePage"));
 const Kitchen = lazy(() => import("./pages/Kitchen"));
 const Pos = lazy(() => import("./pages/Pos"));
 const BackOffice = lazy(() => import("./pages/BackOffice"));
@@ -105,6 +106,10 @@ const App = () => (
               <Route path="/kiosk" element={<Kiosk />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/about" element={<About />} />
+              <Route path="/hamburger-kasher-netivot" element={<ArticlePage pageKey="hamburgerKasherNetivot" />} />
+              <Route path="/eat-evening-otef" element={<ArticlePage pageKey="eatEveningOtef" />} />
+              <Route path="/faq" element={<ArticlePage pageKey="faq" />} />
+              <Route path="/our-story" element={<ArticlePage pageKey="ourStory" />} />
               <Route path="/otef-aza" element={<OtefAza />} />
               <Route path="/otef-tour-lunch" element={<OtefTourLunch />} />
               <Route path="/en/otef-tour-lunch" element={<OtefTourLunch lang="en" />} />

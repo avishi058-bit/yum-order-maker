@@ -16,7 +16,7 @@ export function renderBody(page: SeoPage, extraParagraphs: string[] = []): strin
   if (page.intro) parts.push(`<p>${esc(page.intro)}</p>`);
   extraParagraphs.forEach((p) => parts.push(p));
   page.sections?.forEach((s) => {
-    parts.push(`<h2>${esc(s.h2)}</h2>`);
+    if (s.h2) parts.push(`<h2>${esc(s.h2)}</h2>`);
     s.paragraphs.forEach((p) => parts.push(`<p>${esc(p)}</p>`));
   });
   if (page.faq?.length) {

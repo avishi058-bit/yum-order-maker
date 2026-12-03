@@ -31,6 +31,10 @@ function seoPrerender(): Plugin {
         { page: SEO_PAGES.otefAza, body: renderBody(SEO_PAGES.otefAza, otefHtml) },
         { page: SEO_PAGES.otefTourLunch, body: renderBody(SEO_PAGES.otefTourLunch) },
         { page: SEO_PAGES.otefTourLunchEn, body: renderBody(SEO_PAGES.otefTourLunchEn) },
+        { page: SEO_PAGES.hamburgerKasherNetivot, body: renderBody(SEO_PAGES.hamburgerKasherNetivot) },
+        { page: SEO_PAGES.eatEveningOtef, body: renderBody(SEO_PAGES.eatEveningOtef) },
+        { page: SEO_PAGES.faq, body: renderBody(SEO_PAGES.faq) },
+        { page: SEO_PAGES.ourStory, body: renderBody(SEO_PAGES.ourStory) },
       ];
       for (const { page, body } of pages) {
         const out = path.join(dist, page.path.replace(/^\//, ""), "index.html");

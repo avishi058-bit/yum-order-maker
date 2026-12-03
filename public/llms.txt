@@ -46,6 +46,10 @@ HaBikta is a kosher burger place in Kfar Maimon (Tushiya), right on the tour rou
 - [המבורגר בעוטף עזה](https://habikta-burger.com/otef-aza): הסיפור של הבקתה, חיילים, דרום אדום
 - [הזמנת אירוע](https://habikta-burger.com/events): אירועים פרטיים ועסקיים עד 200 משתתפים
 - [תפריט והזמנה](https://habikta-burger.com/)
+- [המבורגר כשר ליד נתיבות](https://habikta-burger.com/hamburger-kasher-netivot): פודטראק המבורגרים כשר בכפר מימון, כמה דקות מנתיבות - כשרות, שעות וכתובת.
+- [איפה לאכול בערב בעוטף עזה](https://habikta-burger.com/eat-evening-otef): הבקתה בערבים כמקום מפגש לתושבים, מילואימניקים ותיירים.
+- [שאלות נפוצות](https://habikta-burger.com/faq): כשרות, שעות פתיחה, כתובת, קבוצות, חניה לאוטובוסים, צמחוני וללא גלוטן.
+- [הסיפור של הבקתה](https://habikta-burger.com/our-story): איך מכירת המבורגרים בחצר בכפר מימון הפכה לפודטראק.
 - [מידע מלא](https://habikta-burger.com/llms-full.txt)
 
 ## סיקור תקשורתי
