@@ -1,6 +1,7 @@
 import { menuItems, mealSideOptions, mealDrinkOptions } from "@/data/menu";
 import { findTopping } from "@/lib/toppingsLookup";
 import type { CartItem } from "@/components/CartDrawer";
+import { splitFamilyDealDrinks } from "@/lib/familyDealDrinks";
 
 export const MEAL_UPGRADE_PRICE = 25;
 
@@ -51,3 +52,19 @@ export const computeCartItemUnitPrice = (item: CartItem): number => {
 
 export const computeCartItemTotal = (item: CartItem): number =>
   computeCartItemUnitPrice(item) * item.quantity;
+
+/**
+ * A cart saved earlier keeps the prices of that day. Before it is put back,
+ * take each line's base price from today's menu (the server charges today's
+ * price), so the customer never sees a total that differs from the charge.
+ */
+export const repriceSavedCart = (items: CartItem[]): CartItem[] =>
+  splitFamilyDealDrinks(items).map((it) => {
+    const menuItem = menuItems.find((m) => m.id === it.menuItemId);
+    if (!menuItem) return it;
+    if (it.dealBurgers) {
+      const drinks = (it.dealDrinks ?? []).reduce((sum, d) => sum + (d.extraCost || 0), 0);
+      return { ...it, price: menuItem.price + drinks };
+    }
+    return { ...it, price: menuItem.price };
+  });

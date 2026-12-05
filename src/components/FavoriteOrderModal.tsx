@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { splitFamilyDealDrinks } from "@/lib/familyDealDrinks";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Heart, Star, Trash2, Pencil, Check, Plus, ShoppingBag, ArrowRight, AlertTriangle } from "lucide-react";
@@ -17,6 +18,7 @@ import {
   mealSideOptions,
   mealDrinkOptions,
   drinkToAvailabilityId,
+  dealDrinkOptions,
 } from "@/data/menu";
 import { findTopping, getAllToppings } from "@/lib/toppingsLookup";
 import type { CartItem } from "@/components/CartDrawer";
@@ -114,15 +116,25 @@ const orderItemsToCart = (items: HistoryItem[]): CartItem[] => {
       mealSideId: it.meal_side ?? undefined,
       mealDrinkId: it.meal_drink ?? undefined,
       dealBurgers: it.deal_burgers ?? undefined,
-      dealDrinks: it.deal_drinks ?? undefined,
+      // Stored deal drinks are {optionId, name}; give them back their id and price.
+      dealDrinks: it.deal_drinks
+        ? it.deal_drinks.map((d: { id?: string; optionId?: string; name?: string; extraCost?: number }) => {
+            const id = d.id ?? d.optionId ?? "";
+            return { id, name: d.name ?? "", extraCost: d.extraCost ?? dealDrinkOptions.find((o) => o.id === id)?.price ?? 0 };
+          })
+        : undefined,
     });
   }
-  return out;
+  return splitFamilyDealDrinks(out).map((it) =>
+    it.menuItemId === "friends-deal" && it.dealDrinks
+      ? { ...it, price: it.price + it.dealDrinks.reduce((sum, d) => sum + d.extraCost, 0) }
+      : it,
+  );
 };
 
 /** Re-issue fresh ids for a stored favorite before pushing into the live cart. */
 const refreshIds = (items: CartItem[]): CartItem[] =>
-  items.map((it) => ({
+  splitFamilyDealDrinks(items).map((it) => ({
     ...it,
     id: `${it.menuItemId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
   }));

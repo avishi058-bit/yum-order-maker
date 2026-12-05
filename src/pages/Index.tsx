@@ -58,7 +58,8 @@ import IosInstallModal from "@/components/IosInstallModal";
 import { isStandalonePwa, isIos } from "@/lib/push";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { MenuItem, menuItems, toppings, mealSideOptions, mealDrinkOptions, drinkSubOptions, sauceOptions } from "@/data/menu";
-import { computeCartItemTotal } from "@/lib/cartPricing";
+import { familyDealDrinkLines } from "@/lib/familyDealDrinks";
+import { computeCartItemTotal, repriceSavedCart } from "@/lib/cartPricing";
 import { useAvailability } from "@/hooks/useAvailability";
 import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
@@ -403,10 +404,13 @@ const Index = () => {
   );
 
   const handleFamilyDealConfirm = useCallback(
-    (burgers: DealBurgerConfig[], drinks: DealDrinkChoice[]) => {
+    (burgers: DealBurgerConfig[], chosenDrinks: DealDrinkChoice[]) => {
+      // Drinks go in as their own full-price lines (see familyDealDrinks.ts).
+      const { lines: drinkLines, rest: drinks } = familyDealDrinkLines(chosenDrinks);
       const drinksExtra = drinks.reduce((sum, d) => sum + d.extraCost, 0);
       setCart((prev) => [
         ...prev,
+        ...drinkLines,
         {
           id: `family-deal-${Date.now()}`,
           menuItemId: "family-deal",
@@ -515,7 +519,7 @@ const Index = () => {
   const handleResumeSavedCart = useCallback(() => {
     if (!savedCart) return;
     suppressNextSave();
-    setCart(savedCart.items);
+    setCart(repriceSavedCart(savedCart.items));
     if (savedCart.dineIn !== null && dineIn === null) {
       setDineIn(savedCart.dineIn);
     }

@@ -62,6 +62,7 @@ const DineInSelector = ({ open, onSelect }: { open: boolean; onSelect: (dineIn: 
 const ItemPreview = lazy(() => import("@/components/ItemPreview"));
 const KioskKeyboard = lazy(() => import("@/components/KioskKeyboard"));
 import { MenuItem, menuItems, toppings, mealSideOptions, mealDrinkOptions, drinkSubOptions, sauceOptions } from "@/data/menu";
+import { familyDealDrinkLines } from "@/lib/familyDealDrinks";
 import { computeCartItemTotal } from "@/lib/cartPricing";
 import { useAvailability } from "@/hooks/useAvailability";
 import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
@@ -293,10 +294,13 @@ const Kiosk = () => {
     flyFromCenter();
   }, [flyFromCenter]);
 
-  const handleFamilyDealConfirm = useCallback((burgers: DealBurgerConfig[], drinks: DealDrinkChoice[]) => {
+  const handleFamilyDealConfirm = useCallback((burgers: DealBurgerConfig[], chosenDrinks: DealDrinkChoice[]) => {
+    // Drinks go in as their own full-price lines (see familyDealDrinks.ts).
+    const { lines: drinkLines, rest: drinks } = familyDealDrinkLines(chosenDrinks);
     const drinksExtra = drinks.reduce((sum, d) => sum + d.extraCost, 0);
     setCart((prev) => [
       ...prev,
+      ...drinkLines,
       { id: `family-deal-${Date.now()}`, menuItemId: "family-deal", name: "דיל משפחתי", price: 300 + drinksExtra, quantity: 1, toppings: [], removals: [], withMeal: false, dealBurgers: burgers, dealDrinks: drinks.length > 0 ? drinks : undefined },
     ]);
     setFamilyDealOpen(false);
