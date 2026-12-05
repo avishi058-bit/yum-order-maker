@@ -56,3 +56,17 @@ describe("kitchen summary", () => {
     expect(computeDonenessSummary([line]).get("MW")).toBe(2);
   });
 });
+
+describe("browser ticket", () => {
+  it("deal burgers show doneness, not 'doneness-mw'; cans only in the summary", async () => {
+    const { buildReceiptHtml } = await import("./kitchenReceipt");
+    const html = await buildReceiptHtml({
+      order_number: 1, bon_queue_number: 1, customer_name: "בדיקה", customer_phone: "", notes: null, total: 1,
+      created_at: new Date().toISOString(), payment_method: "credit", order_source: "website", dine_in: false,
+      order_items: order,
+    });
+    expect(html).not.toContain("doneness-");
+    expect(html).not.toContain("פחית - זירו");
+    expect(html).toContain("סיכום שתייה");
+  });
+});

@@ -853,7 +853,16 @@ export async function buildReceiptHtml(order: ReceiptOrder): Promise<string> {
   // Running dish number (mains only - never fries/drinks).
   let dishNo = 0;
 
+  // Takeaway with a drink summary: a drink ordered on its own (a can, a bottle)
+  // prints only in the summary, not as a line - same as the kitchen printer.
+  const hideStandaloneDrinks =
+    isTakeawayOrder && computeDrinkSummary(order.order_items).drinks.size > 0;
+  const isStandaloneDrink = (it: ReceiptOrderItem) =>
+    isDrinkOrMisc(baseItemName(it.item_name)) && !it.with_meal && !it.meal_drink &&
+    !(Array.isArray(it.deal_burgers) && it.deal_burgers.length > 0);
+
   const itemsHtml = merged
+    .filter((line) => !(hideStandaloneDrinks && isStandaloneDrink(line.item)))
     .map((line) => {
       const it = line.item;
       const qtyStr = line.totalQty > 1 ? ` ×${line.totalQty}` : "";
@@ -908,8 +917,12 @@ export async function buildReceiptHtml(order: ReceiptOrder): Promise<string> {
           const bName = `${dishNo}. מנה ${i + 1}: ${b.name || ""}`.trim();
 
           html += `<div class="sub">${escapeHtml(bName)}</div>`;
-          if (b.removals?.length > 0) {
-            const { label: bShort, rest: bRest } = applyVeggieShortcut(b.removals, b.name);
+          // Doneness is stored as "doneness-mw" inside removals: print it like a
+          // regular dish ("🔥 MW - ...") and keep it out of the changes line.
+          const { doneness: bDoneness, cleanedRemovals: bClean } = extractOwnerName(b.removals);
+          if (bDoneness) html += `<div class="sub" style="font-weight:900;">🔥 ${escapeHtml(bDoneness)}</div>`;
+          if (bClean.length > 0) {
+            const { label: bShort, rest: bRest } = applyVeggieShortcut(bClean, "קלאסי");
             if (bShort) html += `<div class="sub" style="font-weight:900;">${escapeHtml(bShort)}</div>`;
             if (bRest.length > 0) html += `<div class="sub" style="font-weight:800;">- שינויים: ${escapeHtml(bRest.join(", "))}</div>`;
             if (!bShort && bRest.length === 0) html += `<div class="sub" style="font-weight:800;">- ללא שינויים</div>`;
@@ -1388,8 +1401,12 @@ function buildOrderBlockHtml(order: RoundOrder, index: number, interactive = fal
         it.deal_burgers.forEach((b: any, i: number) => {
           const bName = `${i + 1}. ${b.name || ""}`;
           html += `<div class="sub">${escapeHtml(bName)}</div>`;
-          if (b.removals?.length > 0) {
-            const { label: bShort, rest: bRest } = applyVeggieShortcut(b.removals, b.name);
+          // Doneness is stored as "doneness-mw" inside removals: print it like a
+          // regular dish ("🔥 MW - ...") and keep it out of the changes line.
+          const { doneness: bDoneness, cleanedRemovals: bClean } = extractOwnerName(b.removals);
+          if (bDoneness) html += `<div class="sub" style="font-weight:900;">🔥 ${escapeHtml(bDoneness)}</div>`;
+          if (bClean.length > 0) {
+            const { label: bShort, rest: bRest } = applyVeggieShortcut(bClean, "קלאסי");
             if (bShort) html += `<div class="sub" style="font-weight:900;">${escapeHtml(bShort)}</div>`;
             if (bRest.length > 0) html += `<div class="sub" style="font-weight:800;">- שינויים: ${escapeHtml(bRest.join(", "))}</div>`;
             if (!bShort && bRest.length === 0) html += `<div class="sub" style="font-weight:800;">- ללא שינויים</div>`;
