@@ -233,6 +233,8 @@ const GroupView = ({ code }: { code: string }) => {
   const [copied, setCopied] = useState(false);
   const { armed, tap } = useConfirmTap();
   const manager = canManage(code);
+  // "כולם הזמינו? לשלוח עכשיו" - shown to the organizer right after paying.
+  const [askSend, setAskSend] = useState(false);
   const { status: shop, resolved } = useRestaurantStatus();
   const closed = resolved && !shop.website_open;
   const presence = useGroupPresence(code);
@@ -278,7 +280,12 @@ const GroupView = ({ code }: { code: string }) => {
         if (data?.paid || data?.cancelled) break;
         await new Promise((r) => setTimeout(r, 2000));
       }
-      if (!stop) { void load(); setParams({}, { replace: true }); }
+      if (!stop) {
+        void load();
+        setParams({}, { replace: true });
+        // The organizer just paid: the natural moment to send the group.
+        if (canManage(code)) setAskSend(true);
+      }
     })();
     return () => { stop = true; };
   }, [params, setParams, load]);
@@ -363,7 +370,9 @@ const GroupView = ({ code }: { code: string }) => {
           <p className="mt-3 text-sm text-muted-foreground">
             {group.status === "locked"
               ? `${group.organizer} שלח/ה את ההזמנה. היא יוצאת למטבח ברגע ש${unpaid.length === 1 ? `${unpaid[0].name} משלם/ת` : "כולם משלמים"}.`
-              : `ההזמנה יוצאת למטבח כש${manager ? "שולחים אותה" : `${group.organizer} שולח/ת אותה`} וכולם שילמו.`}
+              : unpaid.length === 0
+                ? `כולם שילמו! ההזמנה תצא למטבח לבד תוך 5 דקות${manager ? ' - או מיד, בלחיצה על "לשלוח את ההזמנה למטבח"' : ""}.`
+                : `ההזמנה יוצאת למטבח כש${manager ? "שולחים אותה" : `${group.organizer} שולח/ת אותה`}, או לבד 5 דקות אחרי שכולם שילמו.`}
           </p>
         </div>
       ) : null}
@@ -387,8 +396,36 @@ const GroupView = ({ code }: { code: string }) => {
           <p className="text-lg font-black">👑 את/ה המארגן/ת של הקבוצה</p>
           <p className="mt-1 leading-relaxed">
             כל אחד מזמין ומשלם בעצמו. כשכולם סיימו להזמין, לוחצים למטה על <b>"לשלוח את ההזמנה למטבח"</b>.
-            עד שלוחצים - ההזמנה לא יוצאת.
+            שכחת? 5 דקות אחרי שכולם שילמו, ההזמנה יוצאת לבד.
           </p>
+        </div>
+      )}
+
+      {/* Organizer just paid: offer to send right away (auto-send is the safety net). */}
+      {askSend && manager && open && members.length > 0 && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4" dir="rtl">
+          <div className="w-full max-w-md rounded-3xl bg-card p-6 text-center shadow-2xl">
+            <p className="text-2xl font-black">שילמת! כולם הזמינו?</p>
+            <p className="mt-2 leading-relaxed text-muted-foreground">
+              אם כולם כבר הזמינו - שלחו עכשיו והמטבח מתחיל להכין.
+              אם לא תשלחו, ההזמנה תצא לבד 5 דקות אחרי שכולם שילמו.
+            </p>
+            <div className="mt-5 space-y-2">
+              <button
+                onClick={() => { setAskSend(false); void run("lock", () => lockGroup(code), "לא הצלחנו לשלוח את ההזמנה"); }}
+                disabled={!!busy}
+                className={`${bigBtn} bg-green text-white shadow-2xl`}
+              >
+                כולם הזמינו - לשלוח עכשיו
+              </button>
+              <button
+                onClick={() => setAskSend(false)}
+                className="w-full rounded-[2rem] py-3 font-bold bg-secondary text-muted-foreground"
+              >
+                עוד מחכים לחברים
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
