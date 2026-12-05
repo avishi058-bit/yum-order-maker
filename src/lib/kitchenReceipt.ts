@@ -34,7 +34,7 @@ const BURGER_ITEM_NAMES: Set<string> = (() => {
   return s;
 })();
 export const isBurgerItemName = (name: string | undefined | null): boolean =>
-  !!name && BURGER_ITEM_NAMES.has(name.trim());
+  !!name && BURGER_ITEM_NAMES.has(String(name).split(" · ")[0].trim());
 //
 // CHEF SUMMARY RULES:
 //   Patties (split by type):
@@ -162,13 +162,23 @@ const pattyLabelForName = (name: string): string => {
 const isSpecialHadegel = (name: string): boolean => /ספיישל\s*הדגל/.test(name);
 
 // Drinks/non-burger items that don't add patty/bun.
+/** The register (/pos) writes lines like "ארוחת כפולה · וופל צ׳יפס, קולה · MW".
+ *  Only the dish part decides what the line is; the side and drink come from
+ *  meal_side / meal_drink. Without this, such a meal counted as a side (no
+ *  patty) and its drink twice. */
+export const baseItemName = (name: string | null | undefined): string =>
+  String(name || "").split(" · ")[0].trim();
+
+// Drinks and non-food lines: never counted as a burger (patty, bun, dish number).
+// Fuze tea, soda, Shapira beer and the terminal test line used to fall through
+// and were counted as a regular burger.
 const isDrinkOrMisc = (name: string): boolean =>
-  /פחית|בקבוק|בירה|ויינשטפאן|קולה|זירו|פאנטה|ספרייט|בלו|גולדסטאר|הייניקן|קורונה|קאלסברג|קלסטברג|לאפ|לאף|גינס|אנפילטר|הוגרדן|מים|מוחיטו|אבטיח/.test(name);
+  /פחית|בקבוק|בירה|ויינשטפאן|קולה|זירו|פאנטה|ספרייט|בלו|גולדסטאר|הייניקן|קורונה|קאלסברג|קלסטברג|לאפ|לאף|גינס|אנפילטר|הוגרדן|מים|מוחיטו|אבטיח|פיוז|סודה|שפירא|מכבי|סטלה|פאולנר|בדיקת\s*מסוף/.test(name);
 
 /** Dishes that get a running number on the bon (mains). Fries/sides, drinks
  *  and the synthetic sauces line are never numbered. */
 export const isNumberableDish = (name: string | undefined | null): boolean => {
-  const n = String(name || "").trim();
+  const n = baseItemName(name);
   if (!n || n === "רטבים") return false;
   if (/צ['׳]?יפס|טבעות|טמפורה|מיקס\s*חברים/.test(n)) return false;
   if (isDrinkOrMisc(n)) return false;
@@ -397,16 +407,28 @@ export const applyVeggieShortcut = (
 const normaliseDrinkLabel = (raw: string): string | null => {
   const s = (raw || "").trim();
   if (!s) return null;
-  if (/קולה\s*זירו|זירו/.test(s)) return "זירו";
-  if (/קולה/.test(s)) return "קולה";
+  // Specific names before general ones: "ספרייט זירו" used to be counted as "זירו".
   if (/ספרייט\s*זירו/.test(s)) return "ספרייט זירו";
   if (/ספרייט/.test(s)) return "ספרייט";
   if (/פאנטה\s*ענבים/.test(s)) return "פאנטה ענבים";
   if (/פאנטה\s*אקזוטי/.test(s)) return "פאנטה אקזוטי";
+  if (/פאנטה\s*פירות\s*יער/.test(s)) return "פאנטה פירות יער";
   if (/פאנטה/.test(s)) return "פאנטה";
+  if (/קולה\s*זירו|זירו/.test(s)) return "זירו";
+  if (/קולה/.test(s)) return "קולה";
   if (/בלו\s*מוחיטו/.test(s)) return "בלו מוחיטו";
   if (/בלו\s*דיי/.test(s)) return "בלו דיי";
+  if (/בלו\s*אבטיח/.test(s)) return "בלו אבטיח";
+  if (/בלו\s*מלון/.test(s)) return "בלו מלון תפוח";
   if (/בלו/.test(s)) return "בלו";
+  if (/פיוז/.test(s)) return "פיוז טי";
+  if (/סודה/.test(s)) return "סודה";
+  if (/שפירא/.test(s)) return "שפירא";
+  if (/מכבי/.test(s)) return "מכבי";
+  if (/סטלה/.test(s)) return "סטלה";
+  if (/פאולנר/.test(s)) return "פאולנר";
+  if (/מים\s*בטעמ(?:ים|)\s*-?\s*תפוח|מים\s*בטעם\s*תפוח/.test(s)) return "מים בטעם תפוח";
+  if (/מים\s*בטעמ(?:ים|)\s*-?\s*ענבים|מים\s*בטעם\s*ענבים/.test(s)) return "מים בטעם ענבים";
   if (/גולדסטאר\s*אנפילטר/.test(s)) return "גולדסטאר אנפילטר";
   if (/גולדסטאר/.test(s)) return "גולדסטאר";
   if (/הייניקן/.test(s)) return "הייניקן";
@@ -442,11 +464,13 @@ export function computeDrinkSummary(items: ReceiptOrderItem[]): DrinkSummary {
 
   for (const it of items) {
     if (it.item_name === "רטבים") continue; // synthetic line, not a drink
+    if (/בדיקת\s*מסוף/.test(it.item_name)) continue; // terminal test, not a drink
     const qty = it.quantity || 1;
 
     // Standalone drinks (e.g. "פחית - קולה") - name itself is a drink
-    if (isDrinkOrMisc(it.item_name)) {
-      add(normaliseDrinkLabel(it.item_name), qty);
+    const base = baseItemName(it.item_name);
+    if (isDrinkOrMisc(base)) {
+      add(normaliseDrinkLabel(base), qty);
     }
 
     // Meal drinks
@@ -516,7 +540,7 @@ export function computeDonenessSummary(items: ReceiptOrderItem[]): Map<string, n
 
   for (const it of items) {
     const qty = it.quantity || 1;
-    const name = it.item_name;
+    const name = baseItemName(it.item_name);
 
     if (name === "רטבים") continue;
 
@@ -605,7 +629,7 @@ export function computeChefSummary(items: ReceiptOrderItem[]): ChefSummary {
 
   for (const it of items) {
     const qty = it.quantity || 1;
-    const name = it.item_name;
+    const name = baseItemName(it.item_name);
 
     // ---- sauces synthetic line ----
     if (name === "רטבים") {

@@ -20,6 +20,7 @@ import {
   extractOwnerName,
   sortByQueue,
   sideSauceLabels,
+  baseItemName,
   type ReceiptOrder,
   type ReceiptOrderItem,
   type RoundOrder,
@@ -626,12 +627,14 @@ export function buildKitchenBonOps(order: ReceiptOrder): FastOp[] {
         addSide("צ'יפס ענק", qty);
         continue;
       }
-      const standalone = detectFriedKind(it.item_name);
+      // Register lines carry the meal in the name ("ארוחת כפולה · וופל צ׳יפס, קולה · MW"):
+      // look at the dish part only, and take the side from meal_side.
+      const standalone = detectFriedKind(baseItemName(it.item_name));
       if (standalone) {
         addSide(standalone, qty);
         continue;
       }
-      if (it.with_meal && it.meal_side) {
+      if (it.meal_side) {
         addSide(detectFriedKind(it.meal_side) || it.meal_side, qty);
       }
     }
