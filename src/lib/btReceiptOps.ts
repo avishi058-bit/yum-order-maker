@@ -48,10 +48,12 @@ const ING_LOOKUP: Record<string, { label: string; kind: "remove" | "add" }> = ((
 })();
 
 const FRIED_RX = /צ['׳]?יפס|טבעות|טמפורה|מיקס\s*חברים/;
-const DRINK_RX = /פחית|בקבוק|בירה|קולה|זירו|פאנטה|ספרייט|בלו|גולדסטאר|הייניקן|קורונה|מים|מוחיטו|אבטיח|ויינשטפאן|לאף|לאפ|גינס|הוגרדן|קאלסברג|קלסטברג|אנפילטר/;
+// Same drinks as isDrinkOrMisc in kitchenReceipt (Fuze tea, soda, Shapira... used to print as a numbered dish).
+const DRINK_RX = /פחית|בקבוק|בירה|קולה|זירו|פאנטה|ספרייט|בלו|גולדסטאר|הייניקן|קורונה|מים|מוחיטו|אבטיח|ויינשטפאן|לאף|לאפ|גינס|הוגרדן|קאלסברג|קלסטברג|אנפילטר|פיוז|סודה|שפירא|מכבי|סטלה|פאולנר/;
 function isCustomizableBurger(name: string): boolean {
   if (!name || name === "רטבים") return false;
-  if (FRIED_RX.test(name) || DRINK_RX.test(name)) return false;
+  const base = baseItemName(name);
+  if (FRIED_RX.test(base) || DRINK_RX.test(base)) return false;
   return true;
 }
 
@@ -436,8 +438,10 @@ export function buildKitchenBonOps(order: ReceiptOrder): FastOp[] {
     for (const [name, qty] of drinks.entries()) if (qty > 0) drinksSummaryEntries.push([name, qty]);
   }
   const hasDrinksSummary = drinksSummaryEntries.length > 0;
+  // Dish part only: a register meal line "ארוחת כפולה · וופל צ׳יפס, קולה · MW"
+  // matched "קולה" and the whole meal disappeared from the ticket.
   const isStandaloneDrinkItem = (it: ReceiptOrderItem) =>
-    DRINK_RX.test(it.item_name) && !it.with_meal && !Array.isArray(it.deal_burgers);
+    DRINK_RX.test(baseItemName(it.item_name)) && !it.with_meal && !it.meal_drink && !Array.isArray(it.deal_burgers);
   const printedGroups = hasDrinksSummary
     ? groups.filter((g) => !isStandaloneDrinkItem(g.item))
     : groups;
