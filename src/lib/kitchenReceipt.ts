@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { GOOGLE_REVIEW_URL, REVIEW_QR_TITLE, REVIEW_QR_SUBTITLE } from "@/config/review";
 import { menuItems } from "@/data/menu";
 import { getUnavailableIngredientIds } from "@/lib/ingredientAvailability";
+import { isPhoneUnverified, PHONE_UNVERIFIED_TEXT } from "@/lib/phoneUnverified";
 
 // Hebrew names of the bun veggies, keyed by the ingredient id used in
 // menu_availability. Out-of-stock ingredients are never printed as part of
@@ -1055,6 +1056,9 @@ export async function buildReceiptHtml(order: ReceiptOrder): Promise<string> {
     : creditConfirmed
     ? `<div class="paid" style="font-size:1.5em;font-weight:900;">שולם! ${order.total}₪ באשראי</div>`
     : `<div class="warn" style="font-size:1.3em;font-weight:900;">⚠️ טרם התקבל אישור מהמסוף - יש לגבות תשלום ⚠️</div>`;
+  const phoneWarning = isPhoneUnverified(order as Parameters<typeof isPhoneUnverified>[0])
+    ? `<div class="warn" style="font-size:1.2em;font-weight:900;">📵 ${PHONE_UNVERIFIED_TEXT}</div>`
+    : "";
 
 
   return `<!DOCTYPE html>
@@ -1271,6 +1275,7 @@ export async function buildReceiptHtml(order: ReceiptOrder): Promise<string> {
   ${drinkSummaryHtml}
 
   ${paymentLine}
+  ${phoneWarning}
 
   <div class="footer">סה״כ ₪${order.total}</div>
   ${reviewQrSvg ? `<div style="text-align:center;margin-top:3mm;border-top:1px dashed #000;padding-top:2mm;">

@@ -26,6 +26,7 @@ import {
   type RoundOrder,
 } from "./kitchenReceipt";
 import { ingredients } from "@/data/menu";
+import { isPhoneUnverified, PHONE_UNVERIFIED_TEXT } from "@/lib/phoneUnverified";
 import {
   getRemovalShortcut,
   shortcutConsumedIds,
@@ -668,10 +669,16 @@ export function buildKitchenBonOps(order: ReceiptOrder): FastOp[] {
     ops.push(sep());
     ops.push(asLine("לתשלום בקופה", { align: "C", bold: true, size: 30 }));
     ops.push(asLine(`לתשלום ${order.total}₪`, { align: "C", bold: true, size: 34 }));
+    if (isPhoneUnverified(order as Parameters<typeof isPhoneUnverified>[0])) {
+      ops.push(asLine(`!! ${PHONE_UNVERIFIED_TEXT} !!`, { align: "C", bold: true, size: 26 }));
+    }
   } else if (order.payment_method === "cash") {
     ops.push(sep());
     ops.push(asLine("תשלום במזומן!", { align: "C", bold: true, size: 26 }));
     ops.push(asLine(`לתשלום ${order.total}₪`, { align: "C", bold: true, size: 32 }));
+    if (isPhoneUnverified(order as Parameters<typeof isPhoneUnverified>[0])) {
+      ops.push(asLine(`!! ${PHONE_UNVERIFIED_TEXT} !!`, { align: "C", bold: true, size: 26 }));
+    }
   } else if (order.payment_method === "soldier_fund") {
     ops.push(sep());
     ops.push(asLine("שולם!", { align: "C", bold: true, size: 40 }));

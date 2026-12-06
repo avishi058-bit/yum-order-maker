@@ -71,6 +71,7 @@ import { useActiveCustomerCount } from "@/hooks/useCustomerActivity";
 import { ingredients } from "@/data/menu";
 import { getRemovalShortcut, shortcutConsumedIds, removalShortcutLabel } from "@/lib/ingredientShortcuts";
 import EventsKitchenPanel from "@/components/EventsKitchenPanel";
+import { isPhoneUnverified, PHONE_UNVERIFIED_TEXT } from "@/lib/phoneUnverified";
 
 const REMOVAL_LABELS: Record<string, string> = (() => {
   const m: Record<string, string> = {};
@@ -3091,6 +3092,11 @@ const Kitchen = () => {
 
                   {order.payment_method === "counter" && (
                     <p className="text-sm font-bold text-red-400 mt-1 animate-pulse">⚠️ לתשלום בקופה</p>
+                  )}
+                  {isPhoneUnverified(order as Order & { phone_unverified?: boolean | null }) && (
+                    <a href={`tel:${order.customer_phone}`} className="block text-sm font-black text-red-500 mt-1">
+                      📵 {PHONE_UNVERIFIED_TEXT} - {order.customer_phone}
+                    </a>
                   )}
                 </div>
 
