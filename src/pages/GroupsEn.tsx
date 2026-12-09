@@ -101,7 +101,7 @@ const GroupsEn = () => {
           {[
             { k: "Up to 200", v: "people, booked ahead" },
             { k: "30-45 min", v: "lunch stop" },
-            { k: "220 g", v: "burger patty" },
+            { k: "Kosher", v: "Sdot Negev rabbinate" },
           ].map((s) => (
             <div key={s.k}>
               <p className="text-xl md:text-3xl font-black text-primary">{s.k}</p>

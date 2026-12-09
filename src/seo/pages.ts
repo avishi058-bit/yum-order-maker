@@ -76,14 +76,14 @@ export const GROUPS_SECTIONS_HE: Section[] = [
     h2: "מסעדה לקבוצות ומשלחות בעוטף עזה",
     paragraphs: [
       "בהזמנה מראש אנחנו נערכים לאירוח והסעדה של קבוצות ומשלחות של עד 200 איש, כולל הוצאה של כמות גדולה של המבורגרים בזמן קצר. קבוצה מוגדרת מ-20 משתתפים, ומינימום ההזמנה הוא 2,000 ₪ כולל מע״מ.",
-      "המסלולים מתומחרים לפי אדם ולפי תקציב - מארוחת המבורגר קלאסית של 220 גרם, דרך מסלולים מורחבים ו״הכל כלול״, ועד מסלול בשרים מלא עם אנטריקוט, פיקניה, עראיס וקבבים.",
+      "המסלולים מתומחרים לפי אדם ולפי תקציב - מארוחת המבורגר קלאסית, דרך מסלולים מורחבים ו״הכל כלול״, ועד מסלול בשרים מלא עם אנטריקוט, פיקניה, עראיס וקבבים.",
     ],
   },
   {
     h2: "מסלולים ומחירים לקבוצות (לאדם, כולל מע״מ)",
     paragraphs: [
-      "המסלול הקלאסי - 69 ₪ לאדם: המבורגר 220 גרם, צ׳יפס, ירקות טריים (חסה, עגבנייה, בצל, חמוצים) ורטבים בסקוויזרים.",
-      "המסלול המשודרג - 82 ₪ לאדם: המבורגר 220 גרם, צ׳יפס, טבעות בצל ווופל צ׳יפס, פחית שתייה קרה וכד מים קרים עם קרח.",
+      "המסלול הקלאסי - 69 ₪ לאדם: המבורגר, צ׳יפס, ירקות טריים (חסה, עגבנייה, בצל, חמוצים) ורטבים בסקוויזרים.",
+      "המסלול המשודרג - 82 ₪ לאדם: המבורגר, צ׳יפס, טבעות בצל ווופל צ׳יפס, פחית שתייה קרה וכד מים קרים עם קרח.",
       "המסלול המפנק - 109 ₪ לאדם: שילוב מטוגנים עשיר, פחית וכד מים, תוספות שולחן (בצל מטוגן, ריבת בצל, פלפלים, שום קונפי) וסלט פירות עונתיים לקינוח.",
       "הכל כלול - 139 ₪ לאדם: פתיחה של סוכריות עראיס על טחינה, שילוב מטוגנים מלא, שתייה חופשית, תוספות שולחן כולל ביצת עין, וסלט פירות.",
       "מסלול הבשרים - 250 ₪ לאדם: כחצי ק״ג בשר לאדם - אנטריקוט, פיקניה, חצאי עראיס, קבבים, לבבות עוף ופרגית, עם מטוגנים, צ׳ימיצ׳ורי, סלטים ושתייה.",
@@ -140,14 +140,14 @@ export const GROUPS_SECTIONS_EN: Section[] = [
     h2: "A restaurant for groups and delegations in the Otef",
     paragraphs: [
       "With advance booking we host groups and delegations of up to 200 people. We've welcomed groups from the US, Canada and China. Groups start at 20 people, with a ₪2,000 minimum including VAT.",
-      "Menus are priced per person and by budget - from a classic 220 g burger meal, through extended and all-inclusive menus, to a full grill menu with entrecôte, picanha, arayes and kebabs.",
+      "Menus are priced per person and by budget - from a classic burger meal, through extended and all-inclusive menus, to a full grill menu with entrecôte, picanha, arayes and kebabs.",
     ],
   },
   {
     h2: "Group menus and prices (per person, VAT included)",
     paragraphs: [
-      "Classic - ₪69 per person: 220 g burger, fries, fresh vegetables (lettuce, tomato, onion, pickles) and squeeze-bottle sauces.",
-      "Upgraded - ₪82 per person: 220 g burger, fries, onion rings and waffle fries, a cold canned drink and a jug of iced water.",
+      "Classic - ₪69 per person: burger, fries, fresh vegetables (lettuce, tomato, onion, pickles) and squeeze-bottle sauces.",
+      "Upgraded - ₪82 per person: burger, fries, onion rings and waffle fries, a cold canned drink and a jug of iced water.",
       "Premium - ₪109 per person: a rich mix of fries, a drink and iced water, table extras (fried onion, onion jam, peppers, garlic confit) and seasonal fruit salad.",
       "All inclusive - ₪139 per person: arayes bites on tahini to start, the full fries mix, unlimited soft drinks, table extras including a fried egg, and fruit salad.",
       "Meat feast - ₪250 per person: about half a kilo of meat per person - entrecôte, picanha, arayes, kebabs, chicken hearts and chicken thigh, with fries, chimichurri, salads and drinks.",
@@ -409,7 +409,7 @@ export const SEO_PAGES = {
     lang: "he",
     title: "המבורגר בעוטף עזה - הבקתה, כפר מימון (תושיה)",
     description:
-      "המבורגר בעוטף עזה – הבקתה בכפר מימון (תושיה): המבורגר 220 גרם, כשר, אווירה כפרית, אירוח קבוצות בסיור בעוטף ועצירה ליד יער שוקדה בדרום אדום.",
+      "המבורגר בעוטף עזה – הבקתה בכפר מימון (תושיה): המבורגר, כשר, אווירה כפרית, אירוח קבוצות בסיור בעוטף ועצירה ליד יער שוקדה בדרום אדום.",
     links: [
       { href: "/groups", label: "אוכל לקבוצות בסיור בעוטף ←" },
       { href: "/", label: "להזמנה ←" },
@@ -461,7 +461,7 @@ export const SEO_PAGES = {
       {
         h2: "מה מגישים וכמה זה עולה",
         paragraphs: [
-          "חמישה מסלולים, מחיר לאדם כולל מע״מ: הקלאסי 69 ₪, המשודרג 82 ₪, המפנק 109 ₪, הכל כלול 139 ₪ ומסלול הבשרים 250 ₪. בכל מסלול יש המבורגר 220 גרם, והמסלולים המורחבים מוסיפים מטוגנים, שתייה, תוספות שולחן וקינוח. מינימום הזמנה 2,000 ₪ כולל מע״מ. הפירוט המלא בדף הקבוצות.",
+          "חמישה מסלולים, מחיר לאדם כולל מע״מ: הקלאסי 69 ₪, המשודרג 82 ₪, המפנק 109 ₪, הכל כלול 139 ₪ ומסלול הבשרים 250 ₪. בכל מסלול יש המבורגר, והמסלולים המורחבים מוסיפים מטוגנים, שתייה, תוספות שולחן וקינוח. מינימום הזמנה 2,000 ₪ כולל מע״מ. הפירוט המלא בדף הקבוצות.",
         ],
       },
       {
@@ -534,7 +534,7 @@ export const SEO_PAGES = {
       {
         h2: "What we serve and what it costs",
         paragraphs: [
-          "Five group menus, per person including VAT: Classic ₪69, Upgraded ₪82, Premium ₪109, All inclusive ₪139 and Meat feast ₪250. Every menu includes a 220 g burger, and the larger menus add fries, drinks, table extras and dessert. Minimum order ₪2,000 including VAT. Full details on the groups page.",
+          "Five group menus, per person including VAT: Classic ₪69, Upgraded ₪82, Premium ₪109, All inclusive ₪139 and Meat feast ₪250. Every menu includes a burger, and the larger menus add fries, drinks, table extras and dessert. Minimum order ₪2,000 including VAT. Full details on the groups page.",
         ],
       },
       {
