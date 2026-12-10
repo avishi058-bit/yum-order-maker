@@ -86,3 +86,6 @@ revoke execute on function public.courier_approval_guard() from public, anon, au
 
 grant select, insert, delete on public.courier_agreements to authenticated;
 grant select, insert, delete on public.courier_documents to authenticated;
+
+revoke all on public.courier_agreements from anon;
+revoke all on public.courier_documents from anon;
