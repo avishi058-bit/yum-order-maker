@@ -51,7 +51,9 @@
         var isKitchen = window.location.pathname.indexOf('/kitchen') === 0;
         var isInventory = window.location.pathname.indexOf('/inventory') === 0;
         var isStaff = window.location.pathname.indexOf('/staff') === 0;
-        var manifest = isKitchen ? '/kitchen.webmanifest' : (isInventory ? '/inventory.webmanifest' : (isStaff ? '/staff.webmanifest' : '/manifest.webmanifest'));
+        // The courier app installs as its own app that opens on /courier.
+        var isCourier = window.location.pathname.indexOf('/courier') === 0;
+        var manifest = isKitchen ? '/kitchen.webmanifest' : (isInventory ? '/inventory.webmanifest' : (isStaff ? '/staff.webmanifest' : (isCourier ? '/courier.webmanifest' : '/manifest.webmanifest')));
         document.write('<link rel="manifest" href="' + manifest + '" />');
         if (isKitchen) {
           document.title = 'מטבח - הבקתה';
@@ -64,6 +66,10 @@
         if (isStaff) {
           document.title = 'הבקתה - עובדים';
           window.__HABAKTA_STAFF_INSTALL__ = true;
+        }
+        if (isCourier) {
+          document.title = 'שליחים - הבקתה';
+          window.__HABAKTA_COURIER_INSTALL__ = true;
         }
       })();
     </script>
@@ -89,6 +95,13 @@
         } else if (window.__HABAKTA_INVENTORY_INSTALL__) {
           if (appleTitle) appleTitle.setAttribute('content', 'מלאי');
           if (appName) appName.setAttribute('content', 'ניהול מלאי - הבקתה');
+        } else if (window.__HABAKTA_COURIER_INSTALL__) {
+          if (appleTitle) appleTitle.setAttribute('content', 'שליחים');
+          if (appName) appName.setAttribute('content', 'שליחים - הבקתה');
+          // iPhone takes the home-screen icon from apple-touch-icon, not the manifest.
+          document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function (l) {
+            l.setAttribute('href', '/icons/courier/icon-180.png');
+          });
         } else if (window.__HABAKTA_STAFF_INSTALL__) {
           if (appleTitle) appleTitle.setAttribute('content', 'הבקתה עובדים');
           if (appName) appName.setAttribute('content', 'הבקתה - עובדים');
