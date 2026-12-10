@@ -1,0 +1,232 @@
+// Courier sign-up: details -> the agreement page by page (initials on each)
+// -> the 4 confirmations of section 14 -> 3 signatures (main, section 7,
+// section 9) -> the documents of appendix A. Saved to courier_agreements /
+// courier_documents; the owner approves in AdminCouriers.
+import { useRef, useState } from "react";
+import SignatureCanvas from "react-signature-canvas";
+import { Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "@/hooks/use-toast";
+import {
+  COURIER_AGREEMENT_PAGES, COURIER_AGREEMENT_VERSION, COURIER_CONFIRMATIONS, COURIER_DOCUMENTS,
+  type CourierDocumentKind,
+} from "@/data/courierAgreement";
+import { compressImage } from "@/lib/compressImage";
+
+// The new tables are newer than the generated types.
+type Db = { from: (t: string) => { insert: (v: unknown) => { select: (c: string) => { single: () => Promise<{ data: { id: string } | null; error: { message: string } | null }> } } & Promise<{ error: { message: string } | null }> } };
+const db = supabase as unknown as Db;
+
+type Details = {
+  fullName: string; idNumber: string; address: string; phone: string;
+  vehiclePlate: string; businessNumber: string; initials: string;
+};
+
+const STEPS = ["פרטים", "עמוד 1", "עמוד 2", "עמוד 3", "אישורים", "חתימות", "מסמכים"] as const;
+
+type Props = {
+  userId: string;
+  /** A courier row that already exists (registered before the agreement). */
+  existingCourierId?: string;
+  onDone: () => void;
+};
+
+const SigPad = ({ label, padRef }: { label: string; padRef: React.MutableRefObject<SignatureCanvas | null> }) => (
+  <div className="space-y-1">
+    <p className="font-bold">{label}</p>
+    <div className="rounded-xl border-2 border-dashed border-gray-300 bg-white">
+      <SignatureCanvas ref={padRef} penColor="#111" canvasProps={{ className: "w-full h-40 touch-none" }} />
+    </div>
+    <button type="button" onClick={() => padRef.current?.clear()} className="text-sm font-bold text-primary">
+      ניקוי
+    </button>
+  </div>
+);
+
+const CourierSignup = ({ userId, existingCourierId, onDone }: Props) => {
+  const [step, setStep] = useState(0);
+  const [d, setD] = useState<Details>({ fullName: "", idNumber: "", address: "", phone: "", vehiclePlate: "", businessNumber: "", initials: "" });
+  const [pagesOk, setPagesOk] = useState([false, false, false]);
+  const [confirms, setConfirms] = useState<boolean[]>(COURIER_CONFIRMATIONS.map(() => false));
+  const [sigs, setSigs] = useState<{ main: string; s7: string; s9: string } | null>(null);
+  const [docs, setDocs] = useState<Partial<Record<CourierDocumentKind, string>>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const sigMain = useRef<SignatureCanvas | null>(null);
+  const sig7 = useRef<SignatureCanvas | null>(null);
+  const sig9 = useRef<SignatureCanvas | null>(null);
+
+  const set = (k: keyof Details) => (e: React.ChangeEvent<HTMLInputElement>) => setD((p) => ({ ...p, [k]: e.target.value }));
+
+  const detailsError = (): string => {
+    if (d.fullName.trim().length < 2) return "מה השם המלא?";
+    if (!/^\d{5,9}$/.test(d.idNumber.trim())) return "מספר תעודת זהות לא תקין";
+    if (d.address.trim().length < 3) return "מה הכתובת?";
+    if (!/^05\d{8}$/.test(d.phone.replace(/\D/g, ""))) return "טלפון נייד לא תקין (05XXXXXXXX)";
+    if (d.businessNumber && !/^\d{5,9}$/.test(d.businessNumber.trim())) return "מספר עוסק לא תקין";
+    if (!d.initials.trim()) return "מה ראשי התיבות שלך?";
+    return "";
+  };
+
+  const next = () => {
+    setError("");
+    if (step === 0) { const e = detailsError(); if (e) { setError(e); return; } }
+    if (step >= 1 && step <= 3 && !pagesOk[step - 1]) { setError("צריך לאשר את העמוד בראשי התיבות"); return; }
+    if (step === 4 && confirms.some((c) => !c)) { setError("צריך לסמן את כל האישורים"); return; }
+    if (step === 5) {
+      const pads = [sigMain, sig7, sig9];
+      if (pads.some((p) => !p.current || p.current.isEmpty())) { setError("צריך לחתום בשלושת המקומות"); return; }
+      setSigs({
+        main: sigMain.current!.toDataURL("image/png"),
+        s7: sig7.current!.toDataURL("image/png"),
+        s9: sig9.current!.toDataURL("image/png"),
+      });
+    }
+    setStep((s) => s + 1);
+    window.scrollTo({ top: 0 });
+  };
+
+  const pickDoc = (kind: CourierDocumentKind) => async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const url = await compressImage(file, 1600, 0.75);
+      setDocs((p) => ({ ...p, [kind]: url }));
+    } catch {
+      toast({ title: "לא הצלחנו לקרוא את התמונה", variant: "destructive" });
+    }
+  };
+
+  const submit = async () => {
+    setError("");
+    const missing = COURIER_DOCUMENTS.filter((x) => x.required && !docs[x.kind]);
+    if (missing.length) { setError(`חסר: ${missing.map((m) => m.label).join(", ")}`); return; }
+    if (!sigs) { setStep(5); return; }
+    setBusy(true);
+    try {
+      const phone = d.phone.replace(/\D/g, "");
+      let courierId = existingCourierId;
+      if (!courierId) {
+        const { data, error: e1 } = await db.from("couriers")
+          .insert({ user_id: userId, name: d.fullName.trim(), phone, status: "pending" }).select("id").single();
+        if (e1 || !data) throw new Error(e1?.message || "courier");
+        courierId = data.id;
+      }
+      const { error: e2 } = await db.from("courier_agreements").insert({
+        courier_id: courierId, user_id: userId, agreement_version: COURIER_AGREEMENT_VERSION,
+        full_name: d.fullName.trim(), id_number: d.idNumber.trim(), address: d.address.trim(), phone,
+        vehicle_plate: d.vehiclePlate.trim() || null, business_number: d.businessNumber.trim() || null,
+        initials: d.initials.trim(), pages_initialed: 3,
+        confirmations: Object.fromEntries(COURIER_CONFIRMATIONS.map((c, i) => [String(i + 1), confirms[i] ? c : false])),
+        signature: sigs.main, signature_s7: sigs.s7, signature_s9: sigs.s9,
+        user_agent: navigator.userAgent.slice(0, 300),
+      });
+      if (e2) throw new Error(e2.message);
+      for (const [kind, image] of Object.entries(docs)) {
+        const { error: e3 } = await db.from("courier_documents").insert({ courier_id: courierId, user_id: userId, kind, image });
+        if (e3) throw new Error(e3.message);
+      }
+      toast({ title: "ההרשמה נשלחה! המנהל יאשר בקרוב" });
+      onDone();
+    } catch {
+      setError("משהו השתבש בשליחה. בדקו את החיבור ונסו שוב.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const page = step >= 1 && step <= 3 ? COURIER_AGREEMENT_PAGES[step - 1] : null;
+
+  return (
+    <div dir="rtl" className="min-h-screen bg-background p-4">
+      <div className="mx-auto max-w-lg space-y-4">
+        <div>
+          <h1 className="text-2xl font-black">הרשמה כשליח - המבורגר הבקתה</h1>
+          <p className="text-sm text-muted-foreground">שלב {step + 1} מתוך {STEPS.length}: {STEPS[step]}</p>
+          <div className="mt-2 flex gap-1">
+            {STEPS.map((s, i) => <div key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />)}
+          </div>
+        </div>
+
+        {step === 0 && (
+          <div className="space-y-3 rounded-2xl border bg-card p-4">
+            <Input placeholder="שם מלא" value={d.fullName} onChange={set("fullName")} autoComplete="name" />
+            <Input placeholder="מספר תעודת זהות" value={d.idNumber} onChange={set("idNumber")} inputMode="numeric" dir="ltr" />
+            <Input placeholder="כתובת" value={d.address} onChange={set("address")} autoComplete="street-address" />
+            <Input placeholder="טלפון נייד (05XXXXXXXX)" value={d.phone} onChange={set("phone")} inputMode="tel" dir="ltr" />
+            <Input placeholder="מספר רישוי של כלי הרכב (אם יש)" value={d.vehiclePlate} onChange={set("vehiclePlate")} dir="ltr" />
+            <Input placeholder="מספר עוסק (אם יש)" value={d.businessNumber} onChange={set("businessNumber")} inputMode="numeric" dir="ltr" />
+            <Input placeholder="ראשי תיבות (למשל: י.כ.)" value={d.initials} onChange={set("initials")} maxLength={10} />
+          </div>
+        )}
+
+        {page && (
+          <div className="space-y-3 rounded-2xl border bg-card p-4">
+            {page.map((block, i) => (
+              <p key={i} className={`whitespace-pre-line leading-relaxed ${/^\d+\. /.test(block) && block.length < 40 ? "font-black text-lg" : ""}`}>{block}</p>
+            ))}
+            <label className="flex items-center gap-3 rounded-xl border-2 border-primary/50 bg-primary/5 p-3 font-bold">
+              <Checkbox checked={pagesOk[step - 1]} onCheckedChange={(v) => setPagesOk((p) => p.map((x, i) => (i === step - 1 ? !!v : x)))} />
+              קראתי את עמוד {step} - ראשי תיבות: {d.initials}
+            </label>
+          </div>
+        )}
+
+        {step === 4 && (
+          <div className="space-y-3 rounded-2xl border bg-card p-4">
+            <p className="font-black text-lg">14. אישור והבנה</p>
+            {COURIER_CONFIRMATIONS.map((c, i) => (
+              <label key={c} className="flex items-start gap-3">
+                <Checkbox checked={confirms[i]} onCheckedChange={(v) => setConfirms((p) => p.map((x, j) => (j === i ? !!v : x)))} className="mt-1" />
+                <span>{c}</span>
+              </label>
+            ))}
+          </div>
+        )}
+
+        {step === 5 && (
+          <div className="space-y-4 rounded-2xl border bg-card p-4">
+            <p className="font-black text-lg">15. חתימות</p>
+            <p className="text-sm text-muted-foreground">חותמים עם האצבע בתוך המסגרת.</p>
+            <SigPad label={`חתימה - ${d.fullName}`} padRef={sigMain} />
+            <SigPad label="חתימה נוספת - אישור סעיף 7 (התאמת תמורה והשבה)" padRef={sig7} />
+            <SigPad label="חתימה נוספת - אישור סעיף 9 (שיפוי)" padRef={sig9} />
+          </div>
+        )}
+
+        {step === 6 && (
+          <div className="space-y-3 rounded-2xl border bg-card p-4">
+            <p className="font-black text-lg">נספח א' - מסמכים</p>
+            {COURIER_DOCUMENTS.map((doc) => (
+              <label key={doc.kind} className="block rounded-xl border p-3">
+                <span className="font-bold">{doc.label}{doc.required ? " *" : ""}</span>
+                <input type="file" accept="image/*" capture="environment" onChange={pickDoc(doc.kind)} className="mt-2 block w-full text-sm" />
+                {docs[doc.kind] && <img src={docs[doc.kind]} alt={doc.label} className="mt-2 max-h-40 rounded" />}
+              </label>
+            ))}
+          </div>
+        )}
+
+        {error && <p className="font-bold text-destructive">{error}</p>}
+
+        <div className="flex gap-2">
+          {step > 0 && (
+            <Button variant="outline" className="flex-1" onClick={() => { setError(""); setStep((s) => s - 1); }} disabled={busy}>חזרה</Button>
+          )}
+          {step < STEPS.length - 1 ? (
+            <Button className="flex-1" onClick={next}>המשך</Button>
+          ) : (
+            <Button className="flex-1" onClick={submit} disabled={busy}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "לחתום ולשלוח"}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CourierSignup;

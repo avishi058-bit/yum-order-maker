@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { Bell, Bike, Check, Loader2, LogOut, MapPin, Phone, Smartphone, Wallet } from "lucide-react";
 import { subscribeCourierPush } from "@/lib/courierPush";
+import CourierSignup from "@/components/courier/CourierSignup";
 import { ensureServiceWorker, iosNeedsInstall, isPushSupported } from "@/lib/push";
 
 type Courier = {
@@ -89,6 +90,17 @@ const CourierApp = () => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => subscription.unsubscribe();
   }, []);
+
+  // A pending courier who registered before the agreement existed signs it now.
+  const [hasAgreement, setHasAgreement] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!courier || courier.status !== "pending") return;
+    let cancelled = false;
+    (supabase as unknown as { from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: unknown }> } } } })
+      .from("courier_agreements").select("courier_id").eq("courier_id", courier.id).maybeSingle()
+      .then(({ data }) => { if (!cancelled) setHasAgreement(!!data); });
+    return () => { cancelled = true; };
+  }, [courier]);
 
   if (!installed) return <InstallGate />;
   if (geoState !== "granted") return <LocationGate state={geoState} onGranted={() => setGeoState("granted")} />;
@@ -206,6 +218,7 @@ const CourierApp = () => {
 
   const signOut = async () => { await supabase.auth.signOut(); };
 
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -215,7 +228,12 @@ const CourierApp = () => {
   }
 
   if (!session) return <CourierAuth />;
-  if (!courier) return <CourierRegister onDone={loadCourier} userId={session.user.id} />;
+  // New couriers sign the agreement and upload documents before approval.
+  if (!courier) return <CourierSignup userId={session.user.id} onDone={loadCourier} />;
+
+  if (courier.status === "pending" && hasAgreement === false) {
+    return <CourierSignup userId={session.user.id} existingCourierId={courier.id} onDone={() => setHasAgreement(true)} />;
+  }
 
   if (courier.status === "pending") {
     return (
@@ -557,49 +575,4 @@ const CourierAuth = () => {
 };
 
 // ─── Register as courier (after auth) ───
-const CourierRegister = ({ onDone, userId }: { onDone: () => void; userId: string }) => {
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const submit = async () => {
-    if (name.trim().length < 2 || !/^05\d{8}$/.test(phone.trim())) {
-      toast({ title: "מלא שם וטלפון (05XXXXXXXX)", variant: "destructive" });
-      return;
-    }
-    setBusy(true);
-    const { error } = await supabase.from("couriers").insert({
-      user_id: userId,
-      name: name.trim(),
-      phone: phone.trim(),
-      status: "pending",
-    });
-    setBusy(false);
-    if (error) {
-      toast({ title: "שגיאה", description: error.message, variant: "destructive" });
-      return;
-    }
-    toast({ title: "נרשמת! המנהל יאשר בקרוב" });
-    onDone();
-  };
-
-  return (
-    <Screen>
-      <Card>
-        <CardHeader><CardTitle>פרטי שליח</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
-          <Input placeholder="שם מלא" value={name} onChange={e => setName(e.target.value)} />
-          <Input placeholder="טלפון (05XXXXXXXX)" value={phone} onChange={e => setPhone(e.target.value)} dir="ltr" />
-          <Button className="w-full" onClick={submit} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "שלח בקשה"}
-          </Button>
-          <p className="text-xs text-muted-foreground text-center">
-            המנהל יאשר את החשבון ידנית. אחרי אישור תקבל התראות על כל משלוח.
-          </p>
-        </CardContent>
-      </Card>
-    </Screen>
-  );
-};
-
 export default CourierApp;

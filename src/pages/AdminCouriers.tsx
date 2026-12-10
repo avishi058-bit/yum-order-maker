@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Check, MapPin, Pause, Play, Trash2, Bike } from "lucide-react";
+import { Check, MapPin, Pause, Play, Trash2, Bike, FileText } from "lucide-react";
+import CourierAgreementView from "@/components/courier/CourierAgreementView";
 
 type Courier = {
   id: string;
@@ -22,6 +23,7 @@ const AdminCouriers = () => {
   const [couriers, setCouriers] = useState<Courier[]>([]);
   const [locations, setLocations] = useState<Record<string, Loc>>({});
   const [loading, setLoading] = useState(true);
+  const [viewing, setViewing] = useState<string | null>(null);
 
   const load = async () => {
     const [cRes, lRes] = await Promise.all([
@@ -52,7 +54,13 @@ const AdminCouriers = () => {
       patch.approved_by = sess.session?.user.id ?? null;
     }
     const { error } = await supabase.from("couriers").update(patch).eq("id", c.id);
-    if (error) toast({ title: "שגיאה", description: error.message, variant: "destructive" });
+    // The database refuses approval without a signed agreement and the 3 required documents.
+    if (error) toast({
+      title: error.message.includes("agreement_missing") ? "השליח עוד לא חתם על ההסכם"
+        : error.message.includes("documents_missing") ? "חסרים מסמכי חובה (ת\"ז, רישיון, ביטוח חובה)"
+        : "שגיאה",
+      variant: "destructive",
+    });
     else {
       toast({ title: status === "approved" ? "אושר ✅" : status === "suspended" ? "הושבת" : "עודכן" });
       if (status === "approved") {
@@ -117,6 +125,9 @@ const AdminCouriers = () => {
                       <Play className="ml-1 h-4 w-4" /> הפעל מחדש
                     </Button>
                   )}
+                  <Button size="sm" variant="outline" onClick={() => setViewing(c.id)}>
+                    <FileText className="ml-1 h-4 w-4" /> הסכם ומסמכים
+                  </Button>
                   <Button size="sm" variant="ghost" onClick={() => remove(c)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -126,6 +137,7 @@ const AdminCouriers = () => {
           );
         })}
       </div>
+      {viewing && <CourierAgreementView courierId={viewing} open onClose={() => setViewing(null)} />}
     </div>
   );
 };
