@@ -14,6 +14,7 @@
 - [x] Inventory: simplified daily view with search, filters, priority alerts and progressive product actions
 
 - [x] SEO: self canonicals, prerendered /groups /otef-aza /en/groups, English groups page, hreflang, sitemap
+- [x] Targeted public SEO: metadata and prerender six sitemap pages; preserve the home fallback and verify self canonicals
 
 ## Open
 - [ ] Targeted customer-name validation: shared rules, customer/staff inputs, server enforcement, minimum-letter DB guard and concrete tests

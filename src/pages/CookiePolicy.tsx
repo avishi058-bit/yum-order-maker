@@ -1,5 +1,9 @@
+import Seo from "@/components/Seo";
+import { SEO_PAGES } from "@/seo/pages";
+
 const CookiePolicy = () => (
   <div className="min-h-screen bg-background py-12 px-4" dir="rtl">
+    <Seo page={SEO_PAGES.cookiePolicy} />
     <div className="max-w-3xl mx-auto">
       <h1 className="text-3xl font-black text-foreground mb-4">מדיניות עוגיות (Cookies) - המבורגר הבקתה</h1>
       <p className="text-muted-foreground text-sm mb-8">עדכון אחרון: אפריל 2026</p>

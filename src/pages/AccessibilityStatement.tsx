@@ -1,3 +1,6 @@
+import Seo from "@/components/Seo";
+import { SEO_PAGES } from "@/seo/pages";
+
 /**
  * Accessibility Statement page - required by IS 5568 for the "הבקתה" website.
  * Links from the site footer and from the AccessibilityWidget panel.
@@ -9,6 +12,7 @@
  */
 const AccessibilityStatement = () => (
   <div className="min-h-screen bg-background py-12 px-4" dir="rtl">
+    <Seo page={SEO_PAGES.accessibilityStatement} />
     <div className="max-w-3xl mx-auto space-y-6 text-foreground/90 leading-relaxed">
       <header>
         <h1 className="text-3xl font-black text-foreground mb-2">הצהרת נגישות</h1>
