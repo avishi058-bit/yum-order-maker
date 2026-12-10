@@ -12,7 +12,7 @@ type Props = {
   /** "ממשיכים להזמין": stop ringing, the group stays open. */
   onAcknowledge: () => void;
   /** "לשלוח את ההזמנה עכשיו": send as it is (unpaid people left out). */
-  onSendNow: () => Promise<boolean>;
+  onSendNow: () => Promise<boolean | "in_payment">;
   /** Stop the ringing only - you decide after talking to the organizer. */
   muted: boolean;
   onMute: () => void;
@@ -73,7 +73,8 @@ const StuckGroupCard = ({ group, onAcknowledge, onSendNow, muted, onMute }: Prop
             const ok = await onSendNow();
             setSending(false);
             setConfirmSend(false);
-            if (!ok) setSendError("לא הצלחנו לשלוח, נסו שוב");
+            if (ok === "in_payment") setSendError("מישהו מהקבוצה באמצע תשלום עכשיו - חכו דקה ונסו שוב");
+            else if (!ok) setSendError("לא הצלחנו לשלוח, נסו שוב");
           }}
           className={`h-14 rounded-xl text-xl font-black text-white active:scale-[0.98] disabled:opacity-50 ${confirmSend ? "bg-red-600" : "bg-green-600"}`}
         >

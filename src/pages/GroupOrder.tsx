@@ -305,7 +305,12 @@ const GroupView = ({ code }: { code: string }) => {
     setError("");
     try { await fn(); await load(); } catch (e) {
       const msg = (e as Error).message;
-      setError(msg === "group_empty" ? "עוד אף אחד לא הזמין" : msg === "nobody_paid" ? "עוד אף אחד לא שילם" : failMsg);
+      setError(
+        msg === "group_empty" ? "עוד אף אחד לא הזמין"
+        : msg === "nobody_paid" ? "עוד אף אחד לא שילם"
+        : msg === "payment_in_progress" ? "מישהו באמצע תשלום עכשיו. חכו רגע שיסיים ונסו שוב."
+        : failMsg,
+      );
     } finally { setBusy(null); }
   };
 
@@ -519,7 +524,8 @@ const GroupView = ({ code }: { code: string }) => {
                   <div className="mt-3 flex gap-2">
                     <button
                       onClick={() => pay(m.order_id)}
-                      disabled={!!busy || closed}
+                      // Paying for someone else needs proof of being in the group (see group_pay_info).
+                      disabled={!!busy || closed || (!mine && !manager && !iOrdered)}
                       className="h-12 flex-1 rounded-[2rem] bg-primary font-black text-primary-foreground transition-all active:scale-[0.98] disabled:opacity-50"
                     >
                       {busy === `pay-${m.order_id}` ? "פותח תשלום..." : mine ? "לשלם" : `לשלם על ${m.name}`}

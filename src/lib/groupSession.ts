@@ -80,7 +80,10 @@ export const lockGroup = async (code: string) => {
 /** Organizer: send now, without everyone who has not paid (their orders are cancelled). */
 export const sendWithoutUnpaid = async (code: string) => {
   const { data, error } = await rpc("group_send_without_unpaid", { p_code: code, p_secret: groupKeys(code).secret ?? "" });
-  if (error) throw new Error(error.message.includes("nobody_paid") ? "nobody_paid" : "send_failed");
+  if (error) {
+    const m = error.message;
+    throw new Error(m.includes("nobody_paid") ? "nobody_paid" : m.includes("payment_in_progress") ? "payment_in_progress" : "send_failed");
+  }
   return !!data?.sent;
 };
 
@@ -102,11 +105,15 @@ export const removeFromGroup = async (code: string, orderId: string) => {
   const k = groupKeys(code);
   const secret = k.tokens[orderId] ?? k.secret ?? "";
   const { error } = await rpc("group_remove", { p_code: code, p_order: orderId, p_secret: secret });
-  if (error) throw new Error("remove_failed");
+  if (error) throw new Error(error.message.includes("payment_in_progress") ? "payment_in_progress" : "remove_failed");
 };
 
+// Paying for someone returns their phone (Z-Credit needs it), so the server
+// asks for proof of being in the group: the organizer key or any of my order tokens.
 export const groupPayInfo = async (code: string, orderId: string) => {
-  const { data, error } = await rpc("group_pay_info", { p_code: code, p_order: orderId });
+  const k = groupKeys(code);
+  const secret = k.secret ?? k.tokens[orderId] ?? Object.values(k.tokens)[0] ?? "";
+  const { data, error } = await rpc("group_pay_info", { p_code: code, p_order: orderId, p_secret: secret });
   if (error || !data) return null;
   return data as { order_id: string; total: number; name: string; phone: string };
 };

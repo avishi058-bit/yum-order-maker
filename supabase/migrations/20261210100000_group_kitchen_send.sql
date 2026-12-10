@@ -51,7 +51,59 @@ begin
   end loop;
 end $f$;
 
--- Kitchen: send the group to the kitchen now, as it is (unpaid people out).
+revoke execute on function public.group_stuck_tick() from public, anon, authenticated;
+
+-- ===== Safety (owner, 10.12: "שלא יהיו גנבות") =====
+-- An order whose card page is open right now (payment session created in the
+-- last 15 minutes, still pending) must never be cancelled: the payment callback
+-- only flips 'pending_payment' orders, so a customer could pay for an order
+-- that was already cancelled - charged, and no food. Removing / sending
+-- without them waits until that payment ends.
+create or replace function public.group_order_in_payment(o public.orders)
+returns boolean language sql stable set search_path to 'public' as $f$
+  select o.status = 'pending_payment' and o.payment_session_id is not null
+     and o.updated_at > now() - interval '15 minutes';
+$f$;
+revoke execute on function public.group_order_in_payment(public.orders) from public, anon, authenticated;
+
+create or replace function public.group_remove(p_code text, p_order uuid, p_secret text)
+returns jsonb language plpgsql security definer set search_path to 'public' as $f$
+declare g public.order_groups; m public.order_group_members; o public.orders;
+begin
+  select * into g from public.order_groups where code = upper(trim(p_code));
+  select * into m from public.order_group_members where order_id = p_order and group_id = g.id;
+  if g.id is null or m.order_id is null then raise exception 'not_found'; end if;
+  if not public.group_is_organizer(g, p_secret) and m.token_hash <> public.group_hash(p_secret) then
+    raise exception 'not_allowed';
+  end if;
+  select * into o from public.orders where id = p_order for update;
+  if public.group_order_in_payment(o) then raise exception 'payment_in_progress'; end if;
+  update public.orders set status = 'cancelled' where id = p_order and status = 'pending_payment';
+  if not found then raise exception 'not_unpaid'; end if;
+  perform public.group_try_release(g.id);
+  return jsonb_build_object('ok', true);
+end $f$;
+
+create or replace function public.group_send_without_unpaid(p_code text, p_secret text)
+returns jsonb language plpgsql security definer set search_path to 'public' as $f$
+declare g public.order_groups;
+begin
+  select * into g from public.order_groups where code = upper(trim(p_code)) for update;
+  if g.id is null or not public.group_is_organizer(g, p_secret) then raise exception 'not_organizer'; end if;
+  if g.status not in ('open', 'locked') then raise exception 'group_closed'; end if;
+  if not exists (select 1 from public.orders where group_id = g.id
+                 and status not in ('pending_payment', 'cancelled', 'payment_failed')) then
+    raise exception 'nobody_paid';
+  end if;
+  if exists (select 1 from public.orders o where o.group_id = g.id and public.group_order_in_payment(o)) then
+    raise exception 'payment_in_progress';
+  end if;
+  update public.order_groups set status = 'locked', locked_at = coalesce(locked_at, now()) where id = g.id;
+  update public.orders set status = 'cancelled' where group_id = g.id and status = 'pending_payment';
+  perform public.group_try_release(g.id);
+  return jsonb_build_object('ok', true, 'sent', (select status = 'sent' from public.order_groups where id = g.id));
+end $f$;
+
 create or replace function public.kitchen_send_group(p_group uuid)
 returns jsonb language plpgsql security definer set search_path to 'public' as $f$
 declare g public.order_groups;
@@ -68,12 +120,34 @@ begin
                  and status not in ('pending_payment', 'cancelled', 'payment_failed')) then
     raise exception 'nobody_paid';
   end if;
+  if exists (select 1 from public.orders o where o.group_id = g.id and public.group_order_in_payment(o)) then
+    raise exception 'payment_in_progress';
+  end if;
   update public.order_groups set status = 'locked', locked_at = coalesce(locked_at, now()), stuck_ack_at = now() where id = g.id;
   update public.orders set status = 'cancelled' where group_id = g.id and status = 'pending_payment';
   perform public.group_try_release(g.id);
   return jsonb_build_object('ok', true, 'sent', (select status = 'sent' from public.order_groups where id = g.id));
 end $f$;
 
+-- Paying for someone else returns that person's phone (Z-Credit needs it):
+-- only to the organizer or someone who ordered in this group, not to anyone
+-- who guesses a group code.
+create or replace function public.group_pay_info(p_code text, p_order uuid, p_secret text)
+returns jsonb language plpgsql stable security definer set search_path to 'public' as $f$
+declare g public.order_groups;
+begin
+  select * into g from public.order_groups where code = upper(trim(p_code));
+  if g.id is null then return null; end if;
+  if not public.group_is_organizer(g, p_secret)
+     and not exists (select 1 from public.order_group_members m
+                     where m.group_id = g.id and m.token_hash = public.group_hash(p_secret)) then
+    raise exception 'not_allowed';
+  end if;
+  return (select jsonb_build_object('order_id', o.id, 'total', o.total, 'name', o.customer_name, 'phone', o.customer_phone)
+            from public.orders o where o.group_id = g.id and o.id = p_order and o.status = 'pending_payment');
+end $f$;
+grant execute on function public.group_pay_info(text, uuid, text) to anon, authenticated;
 revoke execute on function public.kitchen_send_group(uuid) from public, anon;
 grant execute on function public.kitchen_send_group(uuid) to authenticated;
-revoke execute on function public.group_stuck_tick() from public, anon, authenticated;
+-- The old 2-argument version (no check) - run AFTER the new site is live:
+-- drop function if exists public.group_pay_info(text, uuid);

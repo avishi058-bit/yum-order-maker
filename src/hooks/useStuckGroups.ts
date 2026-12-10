@@ -43,9 +43,9 @@ export const useStuckGroups = (enabled: boolean) => {
   }, []);
 
   /** Send the group to the kitchen now, as it is (kitchen_send_group). */
-  const sendNow = useCallback(async (id: string): Promise<boolean> => {
+  const sendNow = useCallback(async (id: string): Promise<boolean | "in_payment"> => {
     const { error } = await rpc("kitchen_send_group", { p_group: id });
-    if (error) return false;
+    if (error) return error.message.includes("payment_in_progress") ? "in_payment" : false;
     setGroups((list) => list.filter((g) => g.id !== id));
     return true;
   }, []);
