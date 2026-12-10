@@ -369,7 +369,7 @@ const Kitchen = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("active");
   // Stuck group orders: shown as cards among the orders and ring until acknowledged.
-  const { stuckGroups, acknowledge: acknowledgeStuckGroup } = useStuckGroups(true);
+  const { stuckGroups, acknowledge: acknowledgeStuckGroup, sendNow: sendStuckGroup } = useStuckGroups(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [autoPrint, setAutoPrint] = useState(true);
   const [btConnected, setBtConnected] = useState<boolean>(() => isPrinterConnected());
@@ -2927,7 +2927,7 @@ const Kitchen = () => {
           {viewMode === "active" && <DeliveryRequestsPanel />}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {viewMode === "active" && stuckGroups.map((g) => (
-            <StuckGroupCard key={`stuck-${g.id}`} group={g} onAcknowledge={() => void acknowledgeStuckGroup(g.id)} />
+            <StuckGroupCard key={`stuck-${g.id}`} group={g} onAcknowledge={() => void acknowledgeStuckGroup(g.id)} onSendNow={() => sendStuckGroup(g.id)} />
           ))}
           {displayOrders.length === 0 && !(viewMode === "active" && stuckGroups.length > 0) && (
             <div className="col-span-full text-center py-20 text-muted-foreground">

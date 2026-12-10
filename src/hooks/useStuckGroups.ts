@@ -40,5 +40,13 @@ export const useStuckGroups = (enabled: boolean) => {
     await rpc("kitchen_ack_stuck_group", { p_group: id });
   }, []);
 
-  return { stuckGroups: groups, acknowledge };
+  /** Send the group to the kitchen now, as it is (kitchen_send_group). */
+  const sendNow = useCallback(async (id: string): Promise<boolean> => {
+    const { error } = await rpc("kitchen_send_group", { p_group: id });
+    if (error) return false;
+    setGroups((list) => list.filter((g) => g.id !== id));
+    return true;
+  }, []);
+
+  return { stuckGroups: groups, acknowledge, sendNow };
 };

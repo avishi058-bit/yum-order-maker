@@ -7,8 +7,21 @@ import type { StuckGroup } from "@/hooks/useStuckGroups";
 
 const formatPhone = (p: string) => (/^0\d{9}$/.test(p) ? `${p.slice(0, 3)}-${p.slice(3)}` : p);
 
-const StuckGroupCard = ({ group, onAcknowledge }: { group: StuckGroup; onAcknowledge: () => void }) => {
+type Props = {
+  group: StuckGroup;
+  /** "ממשיכים להזמין": stop ringing, the group stays open. */
+  onAcknowledge: () => void;
+  /** "לשלוח את ההזמנה עכשיו": send as it is (unpaid people left out). */
+  onSendNow: () => Promise<boolean>;
+};
+
+// After a call with the organizer the kitchen decides: send the group as it is,
+// or let them keep ordering. Sending needs a second tap.
+const StuckGroupCard = ({ group, onAcknowledge, onSendNow }: Props) => {
   const [qr, setQr] = useState<string | null>(null);
+  const [confirmSend, setConfirmSend] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const phone = group.phone ?? "";
   const minutes = Math.max(0, Math.round((Date.now() - new Date(group.created_at).getTime()) / 60000));
 
@@ -39,12 +52,34 @@ const StuckGroupCard = ({ group, onAcknowledge }: { group: StuckGroup; onAcknowl
           <span className="font-bold">סרקו להתקשרות</span>
         </div>
       )}
-      <button
-        onClick={onAcknowledge}
-        className="mt-auto h-14 rounded-xl bg-amber-500 text-xl font-black text-black active:scale-[0.98]"
-      >
-        הבנתי
-      </button>
+      {sendError && <p className="font-bold text-destructive">{sendError}</p>}
+      <div className="mt-auto flex flex-col gap-2">
+        <button
+          disabled={sending || group.paid === 0}
+          onClick={async () => {
+            if (!confirmSend) { setConfirmSend(true); return; }
+            setSending(true);
+            setSendError("");
+            const ok = await onSendNow();
+            setSending(false);
+            setConfirmSend(false);
+            if (!ok) setSendError("לא הצלחנו לשלוח, נסו שוב");
+          }}
+          className={`h-14 rounded-xl text-xl font-black text-white active:scale-[0.98] disabled:opacity-50 ${confirmSend ? "bg-red-600" : "bg-green-600"}`}
+        >
+          {sending
+            ? "שולחים..."
+            : confirmSend
+              ? group.unpaid > 0 ? `בטוח? ${group.unpaid} שלא שילמו לא ייכללו` : "בטוח? לחיצה נוספת שולחת"
+              : "לשלוח את ההזמנה עכשיו"}
+        </button>
+        <button
+          onClick={onAcknowledge}
+          className="h-12 rounded-xl bg-amber-500 text-lg font-black text-black active:scale-[0.98]"
+        >
+          ממשיכים להזמין
+        </button>
+      </div>
     </div>
   );
 };

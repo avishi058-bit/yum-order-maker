@@ -233,6 +233,8 @@ const GroupView = ({ code }: { code: string }) => {
   const [copied, setCopied] = useState(false);
   const { armed, tap } = useConfirmTap();
   const manager = canManage(code);
+  // Arrived from the "not sent yet" SMS: ask right away to send the group.
+  const [askSend, setAskSend] = useState(fromSms);
   const { status: shop, resolved } = useRestaurantStatus();
   const closed = resolved && !shop.website_open;
   const presence = useGroupPresence(code);
@@ -389,6 +391,35 @@ const GroupView = ({ code }: { code: string }) => {
             כל אחד מזמין ומשלם בעצמו. כשכולם סיימו להזמין, לוחצים למטה על <b>"לשלוח את ההזמנה למטבח"</b>.
             עד שלוחצים - ההזמנה לא יוצאת.
           </p>
+        </div>
+      )}
+
+      {askSend && manager && open && members.length > 0 && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4" dir="rtl">
+          <div className="w-full max-w-md rounded-3xl bg-card p-6 text-center shadow-2xl">
+            <p className="text-2xl font-black">ההזמנה עוד לא נשלחה למטבח</p>
+            <p className="mt-2 leading-relaxed text-muted-foreground">
+              {unpaid.length === 0
+                ? "כולם שילמו. שלחו עכשיו והמטבח מתחיל להכין."
+                : `${unpaid.length === 1 ? `${unpaid[0].name} עוד לא שילם/ה` : `${unpaid.length} עוד לא שילמו`}. אפשר לשלוח עכשיו בלעדיהם, או לסגור ולטפל בזה למטה.`}
+            </p>
+            <div className="mt-5 space-y-2">
+              <button
+                onClick={() => {
+                  setAskSend(false);
+                  if (unpaid.length === 0) void run("lock", () => lockGroup(code), "לא הצלחנו לשלוח את ההזמנה");
+                  else void run("send-without", () => sendWithoutUnpaid(code), "לא הצלחנו לשלוח את ההזמנה");
+                }}
+                disabled={!!busy || paidCount === 0}
+                className={`${bigBtn} bg-green text-white shadow-2xl`}
+              >
+                {unpaid.length === 0 ? "לשלוח את ההזמנה למטבח" : "לשלוח בלי מי שלא שילם"}
+              </button>
+              <button onClick={() => setAskSend(false)} className="w-full rounded-[2rem] py-3 font-bold bg-secondary text-muted-foreground">
+                עוד מחכים לחברים
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

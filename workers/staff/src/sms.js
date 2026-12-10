@@ -38,7 +38,7 @@ export const reopenText = (name) => {
 const SITE = "https://habikta-burger.com";
 export const groupStuckText = (name, code, token) => {
   const hi = name ? `${name}, ` : "";
-  return `${hi}ההזמנה הקבוצתית שלך עוד לא נשלחה למטבח. היא תישלח רק אחרי שתאשר אותה.\nלניהול ההזמנה: ${SITE}/group/${code}#m=${token}\nהמבורגר הבקתה`;
+  return `${hi}ההזמנה הקבוצתית שלך עוד לא נשלחה למטבח, ולכן עוד לא התחלנו להכין.\nלשליחת ההזמנה: ${SITE}/group/${code}#m=${token}\nהמבורגר הבקתה`;
 };
 export const otpText = (code) =>
   `קוד האימות שלך בהמבורגר הבקתה: ${code}\nאין למסור את הקוד לאף אחד\n\n@habikta-burger.com #${code}`;
