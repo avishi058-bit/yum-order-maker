@@ -22,6 +22,8 @@ const rpc = (fn: string, args: Record<string, unknown> = {}) =>
 
 export const useStuckGroups = (enabled: boolean) => {
   const [groups, setGroups] = useState<StuckGroup[]>([]);
+  // Muted on this screen: the card stays (call first, decide later), the ringing stops.
+  const [muted, setMuted] = useState<Set<string>>(() => new Set());
 
   const load = useCallback(async () => {
     const { data, error } = await rpc("kitchen_stuck_groups");
@@ -48,5 +50,8 @@ export const useStuckGroups = (enabled: boolean) => {
     return true;
   }, []);
 
-  return { stuckGroups: groups, acknowledge, sendNow };
+  const mute = useCallback((id: string) => setMuted((m) => new Set(m).add(id)), []);
+  const ringing = groups.filter((g) => !muted.has(g.id)).length;
+
+  return { stuckGroups: groups, acknowledge, sendNow, mute, isMuted: (id: string) => muted.has(id), ringing };
 };

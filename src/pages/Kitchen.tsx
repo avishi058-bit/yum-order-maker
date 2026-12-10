@@ -369,7 +369,7 @@ const Kitchen = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("active");
   // Stuck group orders: shown as cards among the orders and ring until acknowledged.
-  const { stuckGroups, acknowledge: acknowledgeStuckGroup, sendNow: sendStuckGroup } = useStuckGroups(true);
+  const { stuckGroups, acknowledge: acknowledgeStuckGroup, sendNow: sendStuckGroup, mute: muteStuckGroup, isMuted: isStuckGroupMuted, ringing: stuckGroupsRinging } = useStuckGroups(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [autoPrint, setAutoPrint] = useState(true);
   const [btConnected, setBtConnected] = useState<boolean>(() => isPrinterConnected());
@@ -690,7 +690,7 @@ const Kitchen = () => {
 
   // Repeating alert for new orders - cadence depends on escalation level
   useEffect(() => {
-    const hasNewOrders = orders.some((o) => o.status === "new") || stuckGroups.length > 0;
+    const hasNewOrders = orders.some((o) => o.status === "new") || stuckGroupsRinging > 0;
 
     if (hasNewOrders && soundEnabled) {
       const cadence = maxEscalation === 2 ? AGGRESSIVE_RING_MS : NORMAL_RING_MS;
@@ -711,7 +711,7 @@ const Kitchen = () => {
         alertIntervalRef.current = null;
       }
     };
-  }, [orders, soundEnabled, selectedRingtone, maxEscalation, stuckGroups.length]);
+  }, [orders, soundEnabled, selectedRingtone, maxEscalation, stuckGroupsRinging]);
 
   const fetchAvailability = useCallback(async () => {
     const { data } = await supabase
@@ -2927,7 +2927,7 @@ const Kitchen = () => {
           {viewMode === "active" && <DeliveryRequestsPanel />}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {viewMode === "active" && stuckGroups.map((g) => (
-            <StuckGroupCard key={`stuck-${g.id}`} group={g} onAcknowledge={() => void acknowledgeStuckGroup(g.id)} onSendNow={() => sendStuckGroup(g.id)} />
+            <StuckGroupCard key={`stuck-${g.id}`} group={g} onAcknowledge={() => void acknowledgeStuckGroup(g.id)} onSendNow={() => sendStuckGroup(g.id)} muted={isStuckGroupMuted(g.id)} onMute={() => muteStuckGroup(g.id)} />
           ))}
           {displayOrders.length === 0 && !(viewMode === "active" && stuckGroups.length > 0) && (
             <div className="col-span-full text-center py-20 text-muted-foreground">

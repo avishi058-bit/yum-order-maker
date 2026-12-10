@@ -372,6 +372,7 @@ const GroupView = ({ code }: { code: string }) => {
 
       {/* Organizer: who has not paid, and what to do about it */}
       {manager && (open || group.status === "locked") && unpaid.length > 0 && !closed && (
+        <div id="unpaid-manager">
         <UnpaidManager
           unpaid={unpaid}
           paidCount={paidCount}
@@ -381,6 +382,7 @@ const GroupView = ({ code }: { code: string }) => {
           onRemove={(id) => void run(`rm-${id}`, () => removeFromGroup(code, id), "לא הצלחנו להוציא מההזמנה")}
           onSendWithout={() => void run("send-without", () => sendWithoutUnpaid(code), "לא הצלחנו לשלוח את ההזמנה")}
         />
+        </div>
       )}
 
       {/* The organizer's job, said plainly */}
@@ -415,6 +417,16 @@ const GroupView = ({ code }: { code: string }) => {
               >
                 {unpaid.length === 0 ? "לשלוח את ההזמנה למטבח" : "לשלוח בלי מי שלא שילם"}
               </button>
+              {/* The organizer can pay for whoever hasn't paid, or take their unpaid order out
+                  (the list "מי עוד לא שילם" opens right under the status card). */}
+              {unpaid.length > 0 && (
+                <button
+                  onClick={() => { setAskSend(false); document.getElementById("unpaid-manager")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}
+                  className="w-full rounded-[2rem] py-3 font-black border-2 border-primary text-primary"
+                >
+                  לשלם עליהם או להוציא אותם
+                </button>
+              )}
               <button onClick={() => setAskSend(false)} className="w-full rounded-[2rem] py-3 font-bold bg-secondary text-muted-foreground">
                 עוד מחכים לחברים
               </button>

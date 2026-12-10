@@ -13,11 +13,14 @@ type Props = {
   onAcknowledge: () => void;
   /** "לשלוח את ההזמנה עכשיו": send as it is (unpaid people left out). */
   onSendNow: () => Promise<boolean>;
+  /** Stop the ringing only - you decide after talking to the organizer. */
+  muted: boolean;
+  onMute: () => void;
 };
 
 // After a call with the organizer the kitchen decides: send the group as it is,
 // or let them keep ordering. Sending needs a second tap.
-const StuckGroupCard = ({ group, onAcknowledge, onSendNow }: Props) => {
+const StuckGroupCard = ({ group, onAcknowledge, onSendNow, muted, onMute }: Props) => {
   const [qr, setQr] = useState<string | null>(null);
   const [confirmSend, setConfirmSend] = useState(false);
   const [sending, setSending] = useState(false);
@@ -43,6 +46,13 @@ const StuckGroupCard = ({ group, onAcknowledge, onSendNow }: Props) => {
         {group.organizer}
         {phone && <> - <span dir="ltr">{formatPhone(phone)}</span></>}
       </p>
+      <button
+        onClick={onMute}
+        disabled={muted}
+        className="self-start rounded-full border-2 border-amber-500 px-4 py-1.5 font-black text-amber-600 disabled:opacity-60"
+      >
+        {muted ? "🔕 מושתק" : "🔕 להשתיק"}
+      </button>
       <p className="font-bold text-muted-foreground">
         {group.paid} שילמו, {group.unpaid} עוד לא שילמו - פתוחה {minutes} דקות
       </p>
