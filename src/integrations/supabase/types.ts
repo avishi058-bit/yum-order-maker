@@ -279,6 +279,111 @@ export type Database = {
           },
         ]
       }
+      courier_agreements: {
+        Row: {
+          address: string
+          agreement_version: string
+          business_number: string | null
+          confirmations: NonNullable<Json>
+          courier_id: string
+          full_name: string
+          id_number: string
+          initials: string
+          pages_initialed: number
+          phone: string
+          signature: string
+          signature_s7: string
+          signature_s9: string
+          signed_at: string
+          user_agent: string | null
+          user_id: string
+          vehicle_plate: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          agreement_version: string
+          business_number?: string | null
+          confirmations: NonNullable<Json>
+          courier_id: string
+          full_name: string
+          id_number: string
+          initials: string
+          pages_initialed: number
+          phone: string
+          signature: string
+          signature_s7: string
+          signature_s9: string
+          signed_at?: string
+          user_agent?: string | null
+          user_id: string
+          vehicle_plate?: string | null
+        }
+        Update: {
+          address?: string
+          agreement_version?: string
+          business_number?: string | null
+          confirmations?: NonNullable<Json>
+          courier_id?: string
+          full_name?: string
+          id_number?: string
+          initials?: string
+          pages_initialed?: number
+          phone?: string
+          signature?: string
+          signature_s7?: string
+          signature_s9?: string
+          signed_at?: string
+          user_agent?: string | null
+          user_id?: string
+          vehicle_plate?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courier_agreements_courier_id_fkey"
+            columns: ["courier_id"]
+            isOneToOne: true
+            referencedRelation: "couriers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      courier_documents: {
+        Row: {
+          courier_id: string
+          created_at: string
+          id: string
+          image: string
+          kind: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          courier_id: string
+          created_at?: string
+          id?: string
+          image: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          courier_id?: string
+          created_at?: string
+          id?: string
+          image?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courier_documents_courier_id_fkey"
+            columns: ["courier_id"]
+            isOneToOne: false
+            referencedRelation: "couriers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courier_locations: {
         Row: {
           courier_id: string
@@ -1406,8 +1511,9 @@ export type Database = {
           terms_accepted_at: string | null
           total: number
           updated_at: string
+          group_order_in_payment: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "group_order_in_payment"
         Insert: {
           almost_ready_notified_at?: string | null
           bon_queue_number?: number | null
@@ -2112,6 +2218,7 @@ export type Database = {
       restaurant_status: {
         Row: {
           cash_enabled: boolean
+          closed_tonight_date: string | null
           credit_enabled: boolean
           delivery_enabled: boolean
           high_load: boolean
@@ -2130,10 +2237,12 @@ export type Database = {
           station_open: boolean
           updated_at: string
           website_open: boolean
+          website_opened_at: string | null
         }
         ComputedFields: never
         Insert: {
           cash_enabled?: boolean
+          closed_tonight_date?: string | null
           credit_enabled?: boolean
           delivery_enabled?: boolean
           high_load?: boolean
@@ -2152,9 +2261,11 @@ export type Database = {
           station_open?: boolean
           updated_at?: string
           website_open?: boolean
+          website_opened_at?: string | null
         }
         Update: {
           cash_enabled?: boolean
+          closed_tonight_date?: string | null
           credit_enabled?: boolean
           delivery_enabled?: boolean
           high_load?: boolean
@@ -2173,6 +2284,7 @@ export type Database = {
           station_open?: boolean
           updated_at?: string
           website_open?: boolean
+          website_opened_at?: string | null
         }
         Relationships: []
       }
@@ -2256,6 +2368,7 @@ export type Database = {
           created_at: string
           fixed_expenses: NonNullable<Json>
           google_review_url: string | null
+          hours_overrides: NonNullable<Json>
           id: string
           kiosk_card_image_size_px: number
           kiosk_disable_zoom: boolean
@@ -2285,6 +2398,7 @@ export type Database = {
           created_at?: string
           fixed_expenses?: NonNullable<Json>
           google_review_url?: string | null
+          hours_overrides?: NonNullable<Json>
           id?: string
           kiosk_card_image_size_px?: number
           kiosk_disable_zoom?: boolean
@@ -2313,6 +2427,7 @@ export type Database = {
           created_at?: string
           fixed_expenses?: NonNullable<Json>
           google_review_url?: string | null
+          hours_overrides?: NonNullable<Json>
           id?: string
           kiosk_card_image_size_px?: number
           kiosk_disable_zoom?: boolean
@@ -3633,8 +3748,17 @@ export type Database = {
         Returns: boolean
       }
       group_lock: { Args: { p_code: string; p_secret: string }; Returns: Json }
+      group_order_in_payment: {
+        Args: {
+          o: Omit<
+            Database["public"]["Tables"]["orders"]["Row"],
+            Database["public"]["Tables"]["orders"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       group_pay_info: {
-        Args: { p_code: string; p_order: string }
+        Args: { p_code: string; p_order: string; p_secret: string }
         Returns: Json
       }
       group_remove: {
@@ -3685,6 +3809,7 @@ export type Database = {
         Returns: undefined
       }
       kitchen_reminder_shown: { Args: { p_title: string }; Returns: undefined }
+      kitchen_send_group: { Args: { p_group: string }; Returns: Json }
       kitchen_staff_today: { Args: Record<PropertyKey, never>; Returns: Json }
       kitchen_staff_toggle: { Args: { p_staff_id: string }; Returns: Json }
       kitchen_stock_count: { Args: { p_counts: Json }; Returns: undefined }
