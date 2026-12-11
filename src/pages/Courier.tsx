@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
-import { Bell, Bike, Check, Loader2, LogOut, MapPin, Phone, Smartphone, Wallet } from "lucide-react";
+import { Bell, Bike, Check, X, Loader2, LogOut, MapPin, Phone, Smartphone, Wallet } from "lucide-react";
 import { subscribeCourierPush } from "@/lib/courierPush";
 import CourierSignup from "@/components/courier/CourierSignup";
 import { ensureServiceWorker, iosNeedsInstall, isPushSupported } from "@/lib/push";
@@ -38,6 +38,19 @@ type DeliveryReq = {
   created_at: string;
 };
 
+// "לא יכול": pending deliveries this courier hid on this device only (never touches the row).
+const DISMISS_TTL_MS = 24 * 60 * 60 * 1000;
+const dismissKey = (courierId: string) => `courier_dismissed_${courierId}`;
+const readDismissed = (courierId: string): Record<string, number> => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(dismissKey(courierId)) ?? "{}") as Record<string, number>;
+    const now = Date.now();
+    return Object.fromEntries(Object.entries(raw).filter(([, t]) => now - t < DISMISS_TTL_MS));
+  } catch {
+    return {};
+  }
+};
+
 const isStandalone = () => {
   if (typeof window === "undefined") return true;
   // @ts-ignore iOS Safari
@@ -55,6 +68,7 @@ const CourierApp = () => {
   const [pushEnabled, setPushEnabled] = useState(false);
   const [gpsOn, setGpsOn] = useState(true);
   const [installed, setInstalled] = useState<boolean>(() => isStandalone());
+  const [dismissed, setDismissed] = useState<Record<string, number>>({});
   const [geoState, setGeoState] = useState<PermissionState | "unknown">("unknown");
 
   // ─── Watch for install / display mode changes ───
@@ -242,6 +256,17 @@ const CourierApp = () => {
     loadDeliveries();
   };
 
+  useEffect(() => {
+    if (courier?.id) setDismissed(readDismissed(courier.id));
+  }, [courier?.id]);
+
+  const dismiss = (id: string) => {
+    if (!courier) return;
+    const next = { ...readDismissed(courier.id), [id]: Date.now() };
+    localStorage.setItem(dismissKey(courier.id), JSON.stringify(next));
+    setDismissed(next);
+  };
+
   const signOut = async () => { await supabase.auth.signOut(); };
 
 
@@ -304,6 +329,7 @@ const CourierApp = () => {
   const isOnWay = (r: DeliveryReq) => (r.status === "approved" || r.status === "completed") && !r.delivered_at;
   const onWay = myReqs.filter(isOnWay);
   const history = myReqs.filter(r => !isOnWay(r));
+  const visibleOpen = openReqs.filter(r => !dismissed[r.id]);
   const monthEarnings = monthDeliveries.reduce((s, r) => s + Number(r.payout ?? r.price ?? 0), 0);
 
   return (
@@ -311,7 +337,7 @@ const CourierApp = () => {
       <header className="sticky top-0 z-10 bg-card border-b p-4 flex items-center justify-between">
         <div>
           <h1 className="font-bold text-lg flex items-center gap-2"><Bike className="h-5 w-5" /> {courier.name}</h1>
-          <p className="text-xs text-muted-foreground">אפליקציית שליחים · הבקתה</p>
+          <p className="text-xs text-muted-foreground">שליח</p>
         </div>
         <Button size="sm" variant="ghost" onClick={signOut}><LogOut className="h-4 w-4" /></Button>
       </header>
@@ -344,11 +370,11 @@ const CourierApp = () => {
         {/* Open deliveries */}
         <section>
           <h2 className="font-bold text-lg mb-2">משלוחים פתוחים</h2>
-          {openReqs.length === 0 ? (
+          {visibleOpen.length === 0 ? (
             <Card><CardContent className="py-8 text-center text-muted-foreground">אין משלוחים כרגע 🙂</CardContent></Card>
           ) : (
             <div className="space-y-3">
-              {openReqs.map(r => (
+              {visibleOpen.map(r => (
                 <Card key={r.id} className="border-primary/40">
                   <CardContent className="pt-4 space-y-2">
                     <div className="flex items-start justify-between gap-2">
@@ -363,12 +389,17 @@ const CourierApp = () => {
                         <p className="text-2xl font-bold text-primary">₪{Number(r.payout ?? r.price)}</p>
                       </div>
                     </div>
-                    <Button
-                      className="w-full h-12 bg-green-600 hover:bg-green-700 text-white font-bold text-base"
-                      onClick={() => claim(r.id)}
-                    >
-                      <Check className="ml-2 h-5 w-5" /> אני לוקח את המשלוח
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        className="flex-1 h-12 bg-green-600 hover:bg-green-700 text-white font-bold text-base"
+                        onClick={() => claim(r.id)}
+                      >
+                        <Check className="ml-2 h-5 w-5" /> אני לוקח את המשלוח
+                      </Button>
+                      <Button variant="outline" className="h-12 px-4" onClick={() => dismiss(r.id)}>
+                        <X className="ml-1 h-4 w-4" /> לא יכול
+                      </Button>
+                    </div>
                     {r.lat && r.lng ? (
                       <a
                         href={`https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`}
@@ -655,7 +686,7 @@ const CourierAuth = () => {
     <Screen>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Bike className="h-5 w-5" /> אפליקציית שליחים · הבקתה</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Bike className="h-5 w-5" /> שליח</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {iosInstall && (

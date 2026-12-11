@@ -68,7 +68,7 @@
           window.__HABAKTA_STAFF_INSTALL__ = true;
         }
         if (isCourier) {
-          document.title = 'שליחים - הבקתה';
+          document.title = 'שליח';
           window.__HABAKTA_COURIER_INSTALL__ = true;
         }
       })();
@@ -96,8 +96,8 @@
           if (appleTitle) appleTitle.setAttribute('content', 'מלאי');
           if (appName) appName.setAttribute('content', 'ניהול מלאי - הבקתה');
         } else if (window.__HABAKTA_COURIER_INSTALL__) {
-          if (appleTitle) appleTitle.setAttribute('content', 'שליחים');
-          if (appName) appName.setAttribute('content', 'שליחים - הבקתה');
+          if (appleTitle) appleTitle.setAttribute('content', 'שליח');
+          if (appName) appName.setAttribute('content', 'שליח');
           // iPhone takes the home-screen icon from apple-touch-icon, not the manifest.
           document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function (l) {
             l.setAttribute('href', '/icons/courier/icon-180.png');

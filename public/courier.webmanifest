@@ -1,6 +1,6 @@
 {
-  "name": "שליחים - הבקתה",
-  "short_name": "שליחים",
+  "name": "שליח",
+  "short_name": "שליח",
   "description": "אפליקציית השליחים - המבורגר הבקתה",
   "start_url": "/courier",
   "scope": "/courier",
