@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { israelBusinessDate } from "@/lib/businessDate";
 import { setPattyGrams } from "@/lib/pattyGrams";
 
 export interface RestaurantStatus {
   website_open: boolean;
+  website_opened_at: string | null;
+  closed_tonight_date: string | null;
   station_open: boolean;
   cash_enabled: boolean;
   credit_enabled: boolean;
@@ -19,11 +22,11 @@ export interface RestaurantStatus {
   patty_grams: number; // 220 or 200, set from the kitchen screen
 }
 
-const SELECT_COLS = "website_open, station_open, cash_enabled, credit_enabled, kiosk_cash_enabled, kiosk_credit_enabled, kiosk_paybox_enabled, high_load, preorder_enabled, preorder_start_time, preorder_end_time, delivery_enabled, soldier_fund_enabled, patty_grams";
+const SELECT_COLS = "website_opened_at, closed_tonight_date, website_open, station_open, cash_enabled, credit_enabled, kiosk_cash_enabled, kiosk_credit_enabled, kiosk_paybox_enabled, high_load, preorder_enabled, preorder_start_time, preorder_end_time, delivery_enabled, soldier_fund_enabled, patty_grams";
 
 const CACHE_KEY = "habakta_restaurant_status";
 
-const DEFAULT_STATUS: RestaurantStatus = { website_open: true, station_open: true, cash_enabled: true, credit_enabled: true, kiosk_cash_enabled: true, kiosk_credit_enabled: true, kiosk_paybox_enabled: false, high_load: false, preorder_enabled: false, preorder_start_time: "10:00", preorder_end_time: "22:00", delivery_enabled: false, soldier_fund_enabled: true, patty_grams: 220 };
+const DEFAULT_STATUS: RestaurantStatus = { website_opened_at: null, closed_tonight_date: null, website_open: true, station_open: true, cash_enabled: true, credit_enabled: true, kiosk_cash_enabled: true, kiosk_credit_enabled: true, kiosk_paybox_enabled: false, high_load: false, preorder_enabled: false, preorder_start_time: "10:00", preorder_end_time: "22:00", delivery_enabled: false, soldier_fund_enabled: true, patty_grams: 220 };
 
 // Read the last known status synchronously so a closed restaurant never
 // flashes as "open" for the ~1.5s the network request takes.
@@ -107,6 +110,8 @@ export const useRestaurantStatus = () => {
           const n = payload.new as Partial<RestaurantStatus>;
           setStatus((prev) => {
             const next: RestaurantStatus = {
+              website_opened_at: "website_opened_at" in n ? n.website_opened_at ?? null : prev.website_opened_at,
+              closed_tonight_date: "closed_tonight_date" in n ? n.closed_tonight_date ?? null : prev.closed_tonight_date,
               website_open: n.website_open ?? prev.website_open,
               station_open: n.station_open ?? prev.station_open,
               cash_enabled: n.cash_enabled ?? prev.cash_enabled,
@@ -152,7 +157,7 @@ export const useRestaurantStatus = () => {
   const toggleWebsite = async (open: boolean) => {
     const wasClosed = !status.website_open;
     await supabase.from("restaurant_status").update({ website_open: open }).neq("id", "00000000-0000-0000-0000-000000000000");
-    setStatus((prev) => ({ ...prev, website_open: open }));
+    setStatus((prev) => ({ ...prev, website_open: open, ...(open && wasClosed ? { website_opened_at: new Date().toISOString(), closed_tonight_date: null } : {}) }));
     if (open && wasClosed) notifyReopen();
   };
 
@@ -194,8 +199,21 @@ export const useRestaurantStatus = () => {
   const openAll = async () => {
     const wasClosed = !status.website_open;
     await supabase.from("restaurant_status").update({ website_open: true, station_open: true }).neq("id", "00000000-0000-0000-0000-000000000000");
-    setStatus((prev) => ({ ...prev, website_open: true, station_open: true }));
+    setStatus((prev) => ({ ...prev, website_open: true, station_open: true, ...(wasClosed ? { website_opened_at: new Date().toISOString(), closed_tonight_date: null } : {}) }));
     if (wasClosed) notifyReopen();
+  };
+
+  const setClosedTonight = async (on: boolean) => {
+    const updates = on
+      ? { website_open: false, station_open: false, closed_tonight_date: israelBusinessDate(new Date()) }
+      : { closed_tonight_date: null };
+    const { data, error } = await supabase.from("restaurant_status").update(updates as never)
+      .neq("id", "00000000-0000-0000-0000-000000000000").select(SELECT_COLS).limit(1).single();
+    if (error) throw error;
+    if (!data) throw new Error("Restaurant status update returned no row");
+    const next = data as unknown as RestaurantStatus;
+    setStatus(next);
+    writeCache(next);
   };
 
   const setPattyWeight = async (grams: 200 | 220) => {
@@ -230,5 +248,5 @@ export const useRestaurantStatus = () => {
     setStatus((prev) => ({ ...prev, soldier_fund_enabled: on }));
   };
 
-  return { status, loading, resolved, toggleSoldierFund, toggleWebsite, toggleStation, toggleCash, toggleCredit, toggleKioskCash, toggleKioskCredit, toggleKioskPaybox, toggleHighLoad, togglePreorder, setPreorderWindow, toggleDelivery, closeAll, openAll, setPattyWeight };
+  return { status, loading, resolved, setClosedTonight, toggleSoldierFund, toggleWebsite, toggleStation, toggleCash, toggleCredit, toggleKioskCash, toggleKioskCredit, toggleKioskPaybox, toggleHighLoad, togglePreorder, setPreorderWindow, toggleDelivery, closeAll, openAll, setPattyWeight };
 };

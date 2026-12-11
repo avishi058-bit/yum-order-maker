@@ -1,3 +1,5 @@
+import { siteOpenState } from "@/lib/siteOpenState";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Clock, ChevronDown } from "lucide-react";
 import { useBusinessHours, DAY_NAMES_HE, formatCountdown } from "@/hooks/useBusinessHours";
@@ -11,8 +13,11 @@ import {
 } from "@/components/ui/dialog";
 
 const BusinessStatusBar = () => {
-  const { hours, status, loading } = useBusinessHours();
-  const { status: restaurantStatus } = useRestaurantStatus();
+  const { status: restaurantStatus, resolved } = useRestaurantStatus();
+  const { comingDays, status, now, loading } = useBusinessHours({ closedTonightDate: restaurantStatus.closed_tonight_date });
+  const state = resolved ? siteOpenState(restaurantStatus, status, now) : "outsideHours";
+  const isOpen = resolved && state === "open";
+  const label = !resolved ? "בודקים זמינות" : ({ open: "פתוחים עכשיו להזמנות", closedTonight: "סגורים הערב", busy: "סגור זמנית עקב עומס", opening: "עוד רגע פותחים", outsideHours: "כרגע סגור" })[state];
   const [open, setOpen] = useState(false);
 
   if (loading) return null;
@@ -34,15 +39,15 @@ const BusinessStatusBar = () => {
         <div className="flex min-w-0 items-center gap-2">
           <span
             className={`inline-block h-2 w-2 shrink-0 rounded-full ${
-              status.isOpen ? "bg-green-500 animate-pulse" : "bg-destructive"
+              isOpen ? "bg-green animate-pulse" : state === "opening" ? "bg-primary" : "bg-destructive"
             }`}
             aria-hidden
           />
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span className={`font-bold ${status.isOpen ? "text-green-600 dark:text-green-400" : "text-destructive"}`}>
-              {status.isOpen ? "פתוחים עכשיו להזמנות" : "כרגע סגור"}
+            <span className={`font-bold ${isOpen ? "text-green" : state === "opening" ? "text-primary" : "text-destructive"}`}>
+              {label}
             </span>
-            {!status.isOpen && status.minutesUntilOpen !== null && (
+            {resolved && (state === "outsideHours" || state === "closedTonight") && status.minutesUntilOpen !== null && (
               <span className="text-muted-foreground">
                 · נפתח בעוד {formatCountdown(status.minutesUntilOpen)}
               </span>
@@ -53,26 +58,26 @@ const BusinessStatusBar = () => {
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <button
+            <Button
+              variant="outline"
               type="button"
               className="flex shrink-0 items-center gap-1 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
             >
               <Clock size={12} />
               <span>שעות פעילות</span>
               <ChevronDown size={12} className={`transition-transform ${open ? "rotate-180" : ""}`} />
-            </button>
+            </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-sm" dir="rtl">
             <DialogHeader>
               <DialogTitle>שעות פעילות</DialogTitle>
             </DialogHeader>
             <ul className="divide-y divide-border">
-              {DAY_NAMES_HE.map((name, idx) => {
-                const day = hours[String(idx)];
-                const isToday = new Date().getDay() === idx;
+              {comingDays.map(({ date, dayIndex, hours: day, isToday }) => {
+                const name = DAY_NAMES_HE[dayIndex];
                 return (
                   <li
-                    key={idx}
+                    key={date}
                     className={`flex items-center justify-between py-2.5 text-sm ${
                       isToday ? "font-bold text-foreground" : "text-muted-foreground"
                     }`}

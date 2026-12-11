@@ -40,7 +40,7 @@ const SideMenu = ({ onLoginClick, onUpdateFavorite }: SideMenuProps) => {
   const [open, setOpen] = useState(false);
   const [modal, setModal] = useState<ModalKey>(null);
   const { isLoggedIn, customer, logout } = useCustomerAuth();
-  const { hours } = useBusinessHours();
+  const { comingDays } = useBusinessHours();
 
   const closeAll = () => {
     setOpen(false);
@@ -153,12 +153,11 @@ const SideMenu = ({ onLoginClick, onUpdateFavorite }: SideMenuProps) => {
                 <DialogTitle>שעות פעילות</DialogTitle>
               </DialogHeader>
               <ul className="divide-y divide-border">
-                {DAY_NAMES_HE.map((name, idx) => {
-                  const day = hours[String(idx)];
-                  const isToday = new Date().getDay() === idx;
+                {comingDays.map(({ date, dayIndex, hours: day, isToday }) => {
+                  const name = DAY_NAMES_HE[dayIndex];
                   return (
                     <li
-                      key={idx}
+                      key={date}
                       className={`flex items-center justify-between py-2.5 text-sm ${
                         isToday ? "font-bold text-foreground" : "text-muted-foreground"
                       }`}

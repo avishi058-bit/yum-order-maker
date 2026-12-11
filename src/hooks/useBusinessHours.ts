@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
+import { calendarDate, israelBusinessDate, israelOpeningTime } from "@/lib/businessDate";
+export { israelBusinessDate } from "@/lib/businessDate";
 
 export interface DayHours {
   open: boolean;
@@ -73,6 +75,8 @@ const toMin = (hm: string) => {
 
 export interface BusinessStatus {
   isOpen: boolean;
+  openingDate: string;
+  nextOpenTime?: number | null;
   todayHours: DayHours;
   /** Minutes until next open. Null when open or no upcoming open in next 7 days. */
   minutesUntilOpen: number | null;
@@ -82,7 +86,7 @@ export interface BusinessStatus {
   nextOpenAt: string | null;
 }
 
-const computeStatus = (hours: BusinessHours, now: Date): BusinessStatus => {
+const computeWeeklyStatus = (hours: BusinessHours, now: Date): BusinessStatus => {
   const dow = now.getDay();
   const today = hours[String(dow)] ?? DEFAULT_HOURS[String(dow)];
   const cur = minutesOfDay(now);
@@ -97,7 +101,7 @@ const computeStatus = (hours: BusinessHours, now: Date): BusinessStatus => {
   const isOpen = today.open && cur >= fromMin && cur < toMinVal;
 
   if (isOpen) {
-    return { isOpen: true, todayHours: today, minutesUntilOpen: null, nextOpenDay: null, nextOpenAt: null };
+    return { openingDate: calendarDate(now), isOpen: true, todayHours: today, minutesUntilOpen: null, nextOpenDay: null, nextOpenAt: null };
   }
 
   // Look ahead up to 7 days for next opening
@@ -110,6 +114,7 @@ const computeStatus = (hours: BusinessHours, now: Date): BusinessStatus => {
     const totalMin = offset * 24 * 60 + openMin - cur;
     if (totalMin <= 0) continue;
     return {
+      openingDate: calendarDate(now),
       isOpen: false,
       todayHours: today,
       minutesUntilOpen: totalMin,
@@ -118,7 +123,47 @@ const computeStatus = (hours: BusinessHours, now: Date): BusinessStatus => {
     };
   }
 
-  return { isOpen: false, todayHours: today, minutesUntilOpen: null, nextOpenDay: null, nextOpenAt: null };
+  return { openingDate: calendarDate(now), isOpen: false, todayHours: today, minutesUntilOpen: null, nextOpenDay: null, nextOpenAt: null };
+};
+
+export const effectiveHours = (hours: BusinessHours, overrides: BusinessHours, date: Date): DayHours => {
+  const override = overrides[calendarDate(date)];
+  if (override) return override;
+  const day = hours[String(date.getDay())] ?? DEFAULT_HOURS[String(date.getDay())];
+  if (date.getDay() === 6 && day.open && typeof day.afterShabbatMin === "number") {
+    return { ...day, from: motzashOpeningHM(date, day.afterShabbatMin) };
+  }
+  return day;
+};
+
+/** now is an Israel wall-clock Date, matching the existing hook convention. */
+export const computeStatus = (hours: BusinessHours, now: Date, overrides: BusinessHours = {}, options: { skipToday?: boolean } = {}): BusinessStatus => {
+  const businessDay = new Date(now);
+  if (businessDay.getHours() < 6) businessDay.setDate(businessDay.getDate() - 1);
+  const skippedDate = options.skipToday ? calendarDate(businessDay) : null;
+  let today = effectiveHours(hours, overrides, now);
+  const openingDate = calendarDate(now);
+  for (const offset of [-1, 0]) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const day = effectiveHours(hours, overrides, date);
+    if (!day.open || calendarDate(date) === skippedDate) continue;
+    const start = new Date(date); start.setMinutes(toMin(day.from));
+    const end = new Date(date); end.setMinutes(toMin(day.to));
+    if (end <= start) end.setDate(end.getDate() + 1);
+    if (now >= start && now < end) {
+      return { isOpen: true, todayHours: day, openingDate: calendarDate(date), minutesUntilOpen: null, nextOpenDay: null, nextOpenAt: null, nextOpenTime: null };
+    }
+  }
+  if (skippedDate === openingDate) today = { ...today, open: false };
+  for (let offset = 0; offset < 8; offset++) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const day = effectiveHours(hours, overrides, date);
+    if (!day.open || calendarDate(date) === skippedDate) continue;
+    const start = new Date(date); start.setMinutes(toMin(day.from));
+    if (start <= now) continue;
+    return { isOpen: false, todayHours: today, openingDate, minutesUntilOpen: Math.ceil((start.getTime() - now.getTime()) / 60000), nextOpenDay: date.getDay(), nextOpenAt: day.from, nextOpenTime: israelOpeningTime(calendarDate(date), day.from) };
+  }
+  return { isOpen: false, todayHours: today, openingDate, minutesUntilOpen: null, nextOpenDay: null, nextOpenAt: null, nextOpenTime: null };
 };
 
 export const formatCountdown = (totalMin: number): string => {
@@ -131,7 +176,7 @@ export const formatCountdown = (totalMin: number): string => {
   return remH === 0 ? `${d} ימים` : `${d}י ${remH}ש`;
 };
 
-export const useBusinessHours = () => {
+export const useBusinessHours = (options: { closedTonightDate?: string | null; station?: boolean } = {}) => {
   const { settings, loading, updateSettings } = useSiteSettings();
   const [now, setNow] = useState(() => new Date());
 
@@ -171,7 +216,16 @@ export const useBusinessHours = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings, satKey]);
 
-  const status = useMemo(() => computeStatus(hours, israelNow), [hours, israelNow]);
+  const overrides = settings.hours_overrides as BusinessHours;
+  // Use the stored weekly Saturday value so each future date is computed separately.
+  const datedHours = { ...hours, "6": { ...DEFAULT_HOURS["6"], ...(settings.business_hours["6"] ?? {}) } };
+  const status = options.station
+    ? computeWeeklyStatus(hours, israelNow)
+    : computeStatus(datedHours, israelNow, overrides, { skipToday: options.closedTonightDate === israelBusinessDate(now) });
+  const comingDays = Array.from({ length: 7 }, (_, offset) => {
+    const date = new Date(israelNow.getFullYear(), israelNow.getMonth(), israelNow.getDate() + offset);
+    return { date: calendarDate(date), dayIndex: date.getDay(), isToday: offset === 0, hours: effectiveHours(datedHours, overrides, date) };
+  });
 
-  return { hours, status, loading, updateSettings };
+  return { hours, status, comingDays, now, loading, updateSettings };
 };

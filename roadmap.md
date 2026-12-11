@@ -15,6 +15,7 @@
 
 - [x] SEO: self canonicals, prerendered /groups /otef-aza /en/groups, English groups page, hreflang, sitemap
 - [x] Targeted public SEO: metadata and prerender six sitemap pages; preserve the home fallback and verify self canonicals
+- [x] Website evening states: additive migration, dated hours, customer messaging, kitchen close-tonight control and targeted verification
 
 ## Open
 - [ ] Targeted customer-name validation: shared rules, customer/staff inputs, server enforcement, minimum-letter DB guard and concrete tests

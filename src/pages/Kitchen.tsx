@@ -9,6 +9,8 @@ import QRCode from "qrcode";
 // DashboardView is lazy-loaded - pulls in recharts, admin-only, keep out of main bundle
 const DashboardView = lazy(() => import("@/components/DashboardView"));
 import { DeliveryZonesDialog, DeliveryRequestsPanel } from "@/components/kitchen/DeliveryPanel";
+import { israelBusinessDate } from "@/lib/businessDate";
+import { Button } from "@/components/ui/button";
 import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { getDependentDishes, isDishSatisfied, getDishIngredients, getAllRequiredIngredients, SMASH_DISH_IDS } from "@/lib/menuDependencies";
@@ -365,7 +367,7 @@ function persistPrintedOrder(id: string, printed: boolean) {
 const Kitchen = () => {
   useWakeLock(true);
   const activeCustomers = useActiveCustomerCount();
-  const { status: restaurantStatus, toggleWebsite, toggleStation, toggleCash, toggleCredit, toggleKioskCash, toggleKioskCredit, toggleKioskPaybox, toggleHighLoad, togglePreorder, setPreorderWindow, toggleDelivery, toggleSoldierFund, closeAll, openAll, setPattyWeight } = useRestaurantStatus();
+  const { status: restaurantStatus, toggleWebsite, toggleStation, toggleCash, toggleCredit, toggleKioskCash, toggleKioskCredit, toggleKioskPaybox, toggleHighLoad, togglePreorder, setPreorderWindow, toggleDelivery, toggleSoldierFund, closeAll, openAll, setPattyWeight, setClosedTonight } = useRestaurantStatus();
   const [orders, setOrders] = useState<Order[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("active");
   // Stuck group orders: shown as cards among the orders and ring until acknowledged.
@@ -2415,7 +2417,22 @@ const Kitchen = () => {
 
 
 
-                <div className="pt-1 border-t border-border">
+                <div className="pt-1 border-t border-border space-y-2">
+                  {restaurantStatus.closed_tonight_date === israelBusinessDate(new Date()) && (
+                    <div className="flex items-center justify-between text-sm text-destructive">
+                      <span>🌙 סגורים הערב</span>
+                      <Button variant="ghost" size="sm" onClick={async () => {
+                        try { await setClosedTonight(false); } catch { toast.error("ביטול הסגירה נכשל"); }
+                      }}>ביטול</Button>
+                    </div>
+                  )}
+                  <Button variant="outline" size="sm" className="w-full border-destructive text-destructive" onClick={async () => {
+                    if (!window.confirm("לסגור את האתר והעמדה לכל הערב? הלקוחות יראו 'הבקתה סגורה הערב' עד מחר בבוקר.")) return;
+                    try {
+                      await setClosedTonight(true);
+                      toast.success("סגורים הערב - הלקוחות רואים שהבקתה סגורה הערב");
+                    } catch { toast.error("סגירת הערב נכשלה"); }
+                  }}>סגורים הערב</Button>
 
                   {restaurantStatus.website_open || restaurantStatus.station_open ? (
                     <button

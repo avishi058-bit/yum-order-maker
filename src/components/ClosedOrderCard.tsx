@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Bell, MessageSquare } from "lucide-react";
+import type { SiteOpenState } from "@/lib/siteOpenState";
 import { DAY_NAMES_HE } from "@/hooks/useBusinessHours";
 
 interface ClosedOrderCardProps {
-  /** Closed because of load while business hours say open: no countdown. */
-  isManualClosure: boolean;
+  state: SiteOpenState;
+  nextOpenTime?: number | null;
   minutesUntilOpen: number | null;
   nextOpenDay: number | null;
   nextOpenAt: string | null;
@@ -70,7 +71,8 @@ const Tile = ({ value, label, accent, reduce }: { value: number; label: string; 
 
 /** When the kitchen is closed: when it opens, a live countdown, SMS on opening, and saving an order to send later. */
 const ClosedOrderCard = ({
-  isManualClosure,
+  state,
+  nextOpenTime,
   minutesUntilOpen,
   nextOpenDay,
   nextOpenAt,
@@ -88,11 +90,11 @@ const ClosedOrderCard = ({
           : `נפתחים ביום ${DAY_NAMES_HE[nextOpenDay]} ב-${nextOpenAt}`
       : null;
 
-  const showCountdown = !isManualClosure && minutesUntilOpen !== null && nextOpenAt !== null && nextOpenDay !== null;
+  const showCountdown = state !== "busy" && state !== "opening" && minutesUntilOpen !== null && nextOpenAt !== null && nextOpenDay !== null;
 
   const target = useMemo(
-    () => (showCountdown ? nextOpeningTime(nextOpenDay!, nextOpenAt!, new Date()).getTime() : null),
-    [showCountdown, nextOpenDay, nextOpenAt],
+    () => (showCountdown && nextOpenDay !== null && nextOpenAt !== null ? nextOpenTime ?? nextOpeningTime(nextOpenDay, nextOpenAt, new Date()).getTime() : null),
+    [showCountdown, nextOpenDay, nextOpenAt, nextOpenTime],
   );
 
   const [now, setNow] = useState(() => Date.now());
@@ -119,7 +121,7 @@ const ClosedOrderCard = ({
           <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
         </span>
         <span>
-          {isManualClosure ? "סגור כרגע עקב עומס · נחזור בקרוב" : opensLabel ? `סגור כרגע · ${opensLabel}` : "סגור כרגע"}
+          {state === "busy" ? "סגור כרגע עקב עומס · נחזור בקרוב" : state === "opening" ? "עוד רגע פותחים! המטבח מתארגן לערב" : state === "closedTonight" ? `הבקתה סגורה הערב${opensLabel ? ` · ${opensLabel}` : ""}` : opensLabel ? `סגור כרגע · ${opensLabel}` : "סגור כרגע"}
         </span>
       </div>
 

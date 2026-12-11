@@ -1,5 +1,7 @@
 # Project architecture rules
 
+- Resolve customer website closure messaging through the pure siteOpenState helper and Israel 06:00 business dates; dated hours affect website displays only, leaving staff weekly-hours functions and station behavior unchanged.
+
 - Keep the groups campaign booking gate local to the groups page, retaining its disabled form for reactivation without affecting other ordering flows.
 
 - Keep `orders.order_number` as an internal tracking/payment key only; never expose it in UI, notifications, invoices, or printouts. Use the daily `bon_queue_number` for staff-facing identification because it resets each business day and avoids confusing customers.

@@ -65,6 +65,7 @@ import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { useSavedCart } from "@/hooks/useSavedCart";
 import { useAlcoholConsent } from "@/hooks/useAlcoholConsent";
+import { siteOpenState } from "@/lib/siteOpenState";
 import { useBusinessHours } from "@/hooks/useBusinessHours";
 import { uiPositions } from "@/config/uiConfig";
 import { useFlyToCart } from "@/contexts/FlyToCartContext";
@@ -79,9 +80,9 @@ const Index = () => {
   const { isAvailable } = useAvailability();
   const { status: restaurantStatus, resolved: statusResolved } = useRestaurantStatus();
   usePattyGrams(); // re-render the menu when the kitchen switches 220/200 g
-  const { status: businessStatus } = useBusinessHours();
-  const { isLoggedIn, customer, loading: authLoading, favoriteItems } = useCustomerAuth();
   const isStation = localStorage.getItem("habakta_station") === "true";
+  const { status: businessStatus, now: businessNow } = useBusinessHours({ station: isStation, closedTonightDate: isStation ? null : restaurantStatus.closed_tonight_date });
+  const { isLoggedIn, customer, loading: authLoading, favoriteItems } = useCustomerAuth();
   const isClosed = isStation ? !restaurantStatus.station_open : !restaurantStatus.website_open;
   // Manual closure = admin closed website while business hours say we should be open
   const [browseMenuOpen, setBrowseMenuOpen] = useState(false);
@@ -91,7 +92,7 @@ const Index = () => {
     setBrowseMenuOpen(true);
     setTimeout(() => document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" }), 100);
   };
-  const isManualClosure = !isStation && isClosed && businessStatus.isOpen;
+  const websiteState = siteOpenState(restaurantStatus, businessStatus, businessNow);
   const [reopenModalOpen, setReopenModalOpen] = useState(false);
   const [savedConfirmOpen, setSavedConfirmOpen] = useState(false);
   const [showKioskWelcome, setShowKioskWelcome] = useState(isStation);
@@ -645,7 +646,7 @@ const Index = () => {
       )}
 
       {/* Regular closure is explained by ClosedOrderCard; the strip stays only for a load closure. */}
-      {isClosed && isManualClosure && (
+      {isClosed && !isStation && websiteState === "busy" && (
         <div className="bg-destructive text-destructive-foreground text-center py-4 px-6 font-bold text-lg sticky top-0 z-50">
           ⏸️ האתר סגור כרגע עקב עומס · נחזור בקרוב!
         </div>
@@ -695,7 +696,8 @@ const Index = () => {
       {isClosed ? (
 <Reveal distance={20}>
         <ClosedOrderCard
-          isManualClosure={isManualClosure}
+          state={isStation ? "outsideHours" : websiteState}
+          nextOpenTime={businessStatus.nextOpenTime}
           minutesUntilOpen={businessStatus.minutesUntilOpen}
           nextOpenDay={businessStatus.nextOpenDay}
           nextOpenAt={businessStatus.nextOpenAt}

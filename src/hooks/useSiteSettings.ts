@@ -19,6 +19,7 @@ export interface SiteSettings {
   banner_text: string;
   banner_enabled: boolean;
   business_hours: BusinessHoursMap;
+  hours_overrides: BusinessHoursMap;
   google_review_url: string;
   // Kiosk display tuning (admin-controlled, kiosk-only)
   kiosk_modal_height_vh: number;
@@ -63,6 +64,7 @@ const defaultSettings: SiteSettings = {
   banner_text: "",
   banner_enabled: false,
   business_hours: defaultBusinessHours,
+  hours_overrides: {},
   google_review_url: "",
   ...KIOSK_DEFAULTS,
 };
@@ -101,7 +103,7 @@ export const useSiteSettings = () => {
   const fetchSettings = async () => {
     const { data, error } = await supabase
       .from("site_settings")
-      .select("id,kiosk_font_scale,website_font_scale,primary_color,background_color,menu_item_overrides,menu_order,banner_text,banner_enabled,business_hours,google_review_url,kiosk_modal_height_vh,kiosk_image_height_px,kiosk_image_scale,kiosk_card_image_size_px,kiosk_spacing_scale,kiosk_ui_scale,kiosk_lock_layout,kiosk_disable_zoom")
+      .select("id,kiosk_font_scale,website_font_scale,primary_color,background_color,menu_item_overrides,menu_order,banner_text,banner_enabled,business_hours,hours_overrides,google_review_url,kiosk_modal_height_vh,kiosk_image_height_px,kiosk_image_scale,kiosk_card_image_size_px,kiosk_spacing_scale,kiosk_ui_scale,kiosk_lock_layout,kiosk_disable_zoom")
       .limit(1)
       .single();
     if (data && !error) {
@@ -117,6 +119,7 @@ export const useSiteSettings = () => {
         banner_text: d.banner_text || "",
         banner_enabled: d.banner_enabled ?? false,
         business_hours: (d.business_hours as BusinessHoursMap) || defaultBusinessHours,
+        hours_overrides: (d.hours_overrides as BusinessHoursMap) || {},
         google_review_url: d.google_review_url || "",
       kiosk_modal_height_vh: Number(d.kiosk_modal_height_vh) || KIOSK_DEFAULTS.kiosk_modal_height_vh,
         kiosk_image_height_px: Number(d.kiosk_image_height_px) || KIOSK_DEFAULTS.kiosk_image_height_px,
