@@ -27,11 +27,50 @@ type Details = {
 
 const STEPS = ["פרטים", "עמוד 1", "עמוד 2", "עמוד 3", "אישורים", "חתימות", "מסמכים"] as const;
 
+/** Everything the courier filled and signed, kept until the account exists. */
+export type CourierRegistration = {
+  d: Details;
+  confirms: boolean[];
+  sigs: { main: string; s7: string; s9: string };
+  docs: Partial<Record<CourierDocumentKind, string>>;
+};
+
+/** Writes the courier row (if needed), agreement and documents - same tables/columns as always. */
+export const saveCourierRegistration = async (userId: string, reg: CourierRegistration, existingCourierId?: string) => {
+  const { d, confirms, sigs, docs } = reg;
+  const phone = d.phone.replace(/\D/g, "");
+  let courierId = existingCourierId;
+  if (!courierId) {
+    const { data, error: e1 } = await db.from("couriers")
+      .insert({ user_id: userId, name: d.fullName.trim(), phone, status: "pending" }).select("id").single();
+    if (e1 || !data) throw new Error(e1?.message || "courier");
+    courierId = data.id;
+  }
+  const { error: e2 } = await db.from("courier_agreements").insert({
+    courier_id: courierId, user_id: userId, agreement_version: COURIER_AGREEMENT_VERSION,
+    full_name: d.fullName.trim(), id_number: d.idNumber.trim(), address: d.address.trim(), phone,
+    vehicle_plate: d.vehiclePlate.trim() || null, business_number: d.businessNumber.trim() || null,
+    initials: d.initials.trim(), pages_initialed: 3,
+    confirmations: Object.fromEntries(COURIER_CONFIRMATIONS.map((c, i) => [String(i + 1), confirms[i] ? c : false])),
+    signature: sigs.main, signature_s7: sigs.s7, signature_s9: sigs.s9,
+    user_agent: navigator.userAgent.slice(0, 300),
+  });
+  if (e2) throw new Error(e2.message);
+  for (const [kind, image] of Object.entries(docs)) {
+    const { error: e3 } = await db.from("courier_documents").insert({ courier_id: courierId, user_id: userId, kind, image });
+    if (e3) throw new Error(e3.message);
+  }
+};
+
 type Props = {
-  userId: string;
+  /** Missing = before the account exists: the last step hands the data to onSigned instead of saving. */
+  userId?: string;
+  onSigned?: (reg: CourierRegistration) => void;
+  /** Hide the page wrapper/title (used inside the sign-up tab). */
+  embedded?: boolean;
   /** A courier row that already exists (registered before the agreement). */
   existingCourierId?: string;
-  onDone: () => void;
+  onDone?: () => void;
 };
 
 const SigPad = ({ label, padRef }: { label: string; padRef: React.MutableRefObject<SignatureCanvas | null> }) => (
@@ -46,7 +85,7 @@ const SigPad = ({ label, padRef }: { label: string; padRef: React.MutableRefObje
   </div>
 );
 
-const CourierSignup = ({ userId, existingCourierId, onDone }: Props) => {
+const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }: Props) => {
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Details>({ fullName: "", idNumber: "", address: "", phone: "", vehiclePlate: "", businessNumber: "", initials: "" });
   const [pagesOk, setPagesOk] = useState([false, false, false]);
@@ -105,32 +144,13 @@ const CourierSignup = ({ userId, existingCourierId, onDone }: Props) => {
     const missing = COURIER_DOCUMENTS.filter((x) => x.required && !docs[x.kind]);
     if (missing.length) { setError(`חסר: ${missing.map((m) => m.label).join(", ")}`); return; }
     if (!sigs) { setStep(5); return; }
+    const reg: CourierRegistration = { d, confirms, sigs, docs };
+    if (!userId) { onSigned?.(reg); return; }
     setBusy(true);
     try {
-      const phone = d.phone.replace(/\D/g, "");
-      let courierId = existingCourierId;
-      if (!courierId) {
-        const { data, error: e1 } = await db.from("couriers")
-          .insert({ user_id: userId, name: d.fullName.trim(), phone, status: "pending" }).select("id").single();
-        if (e1 || !data) throw new Error(e1?.message || "courier");
-        courierId = data.id;
-      }
-      const { error: e2 } = await db.from("courier_agreements").insert({
-        courier_id: courierId, user_id: userId, agreement_version: COURIER_AGREEMENT_VERSION,
-        full_name: d.fullName.trim(), id_number: d.idNumber.trim(), address: d.address.trim(), phone,
-        vehicle_plate: d.vehiclePlate.trim() || null, business_number: d.businessNumber.trim() || null,
-        initials: d.initials.trim(), pages_initialed: 3,
-        confirmations: Object.fromEntries(COURIER_CONFIRMATIONS.map((c, i) => [String(i + 1), confirms[i] ? c : false])),
-        signature: sigs.main, signature_s7: sigs.s7, signature_s9: sigs.s9,
-        user_agent: navigator.userAgent.slice(0, 300),
-      });
-      if (e2) throw new Error(e2.message);
-      for (const [kind, image] of Object.entries(docs)) {
-        const { error: e3 } = await db.from("courier_documents").insert({ courier_id: courierId, user_id: userId, kind, image });
-        if (e3) throw new Error(e3.message);
-      }
+      await saveCourierRegistration(userId, reg, existingCourierId);
       toast({ title: "ההרשמה נשלחה! המנהל יאשר בקרוב" });
-      onDone();
+      onDone?.();
     } catch {
       setError("משהו השתבש בשליחה. בדקו את החיבור ונסו שוב.");
     } finally {
@@ -141,10 +161,10 @@ const CourierSignup = ({ userId, existingCourierId, onDone }: Props) => {
   const page = step >= 1 && step <= 3 ? COURIER_AGREEMENT_PAGES[step - 1] : null;
 
   return (
-    <div dir="rtl" className="min-h-screen bg-background p-4">
+    <div dir="rtl" className={embedded ? "" : "min-h-screen bg-background p-4"}>
       <div className="mx-auto max-w-lg space-y-4">
         <div>
-          <h1 className="text-2xl font-black">הרשמה כשליח - המבורגר הבקתה</h1>
+          {!embedded && <h1 className="text-2xl font-black">הרשמה כשליח - המבורגר הבקתה</h1>}
           <p className="text-sm text-muted-foreground">שלב {step + 1} מתוך {STEPS.length}: {STEPS[step]}</p>
           <div className="mt-2 flex gap-1">
             {STEPS.map((s, i) => <div key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />)}
@@ -220,7 +240,7 @@ const CourierSignup = ({ userId, existingCourierId, onDone }: Props) => {
             <Button className="flex-1" onClick={next}>המשך</Button>
           ) : (
             <Button className="flex-1" onClick={submit} disabled={busy}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "לחתום ולשלוח"}
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : userId ? "לחתום ולשלוח" : "המשך ליצירת חשבון"}
             </Button>
           )}
         </div>

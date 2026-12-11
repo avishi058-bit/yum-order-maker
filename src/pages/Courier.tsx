@@ -6,7 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { Bell, Bike, Check, X, Loader2, LogOut, MapPin, Phone, Smartphone, Wallet } from "lucide-react";
 import { subscribeCourierPush } from "@/lib/courierPush";
-import CourierSignup from "@/components/courier/CourierSignup";
+import CourierSignup, { saveCourierRegistration, type CourierRegistration } from "@/components/courier/CourierSignup";
+import PasswordInput from "@/components/courier/PasswordInput";
+import { authErrorHe } from "@/lib/authErrors";
 import { ensureServiceWorker, iosNeedsInstall, isPushSupported } from "@/lib/push";
 
 type Courier = {
@@ -283,6 +285,10 @@ const CourierApp = () => {
   }
 
   if (!session) return <CourierAuth />;
+  // Signed before the account existed but had to confirm the email first: save it now.
+  if (!courier && readPendingReg(session.user.email)) {
+    return <PendingRegistrationSaver userId={session.user.id} email={session.user.email} onDone={loadCourier} />;
+  }
   // New couriers sign the agreement and upload documents before approval.
   if (!courier) return <CourierSignup userId={session.user.id} onDone={loadCourier} />;
 
@@ -649,38 +655,139 @@ const InstallGate = () => {
 
 // ─── Auth (login + signup) ───
 
+// Signed agreement waiting for the email confirmation, kept on this device only.
+const PENDING_REG_KEY = "courier_pending_registration";
+const readPendingReg = (email?: string | null): CourierRegistration | null => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PENDING_REG_KEY) ?? "null") as { email: string; reg: CourierRegistration } | null;
+    if (!raw || !email || raw.email.toLowerCase() !== email.toLowerCase()) return null;
+    return raw.reg;
+  } catch {
+    return null;
+  }
+};
+
+const PendingRegistrationSaver = ({ userId, email, onDone }: { userId: string; email?: string | null; onDone: () => void }) => {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const reg = readPendingReg(email);
+    if (!reg) { onDone(); return; }
+    (async () => {
+      try {
+        const { data: existing } = await supabase.from("couriers").select("id").eq("user_id", userId).maybeSingle();
+        if (!existing) await saveCourierRegistration(userId, reg);
+        localStorage.removeItem(PENDING_REG_KEY);
+        onDone();
+      } catch {
+        setFailed(true);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+  return (
+    <Screen>
+      <div className="text-center space-y-3 py-10">
+        {failed ? (
+          <>
+            <p className="font-bold text-destructive">משהו השתבש. נסה שוב.</p>
+            <Button onClick={() => window.location.reload()}>נסה שוב</Button>
+          </>
+        ) : (
+          <>
+            <Loader2 className="h-8 w-8 animate-spin mx-auto" />
+            <p>שומרים את ההרשמה שלך...</p>
+          </>
+        )}
+      </div>
+    </Screen>
+  );
+};
+
+const AuthTabs = ({ mode, setMode }: { mode: "login" | "signup"; setMode: (m: "login" | "signup") => void }) => (
+  <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="tablist">
+    {(["login", "signup"] as const).map((m) => (
+      <button
+        key={m}
+        type="button"
+        role="tab"
+        aria-selected={mode === m}
+        onClick={() => setMode(m)}
+        className={`rounded-lg py-2.5 font-bold transition-colors ${mode === m ? "bg-primary text-primary-foreground shadow" : "text-muted-foreground"}`}
+      >
+        {m === "login" ? "כניסה" : "הרשמה"}
+      </button>
+    ))}
+  </div>
+);
+
 const CourierAuth = () => {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [reg, setReg] = useState<CourierRegistration | null>(null);
+  const [checkEmail, setCheckEmail] = useState(false);
+
+  const switchMode = (m: "login" | "signup") => { setMode(m); setError(""); setCheckEmail(false); };
 
   const submit = async () => {
+    setError("");
     if (!email || password.length < 6) {
-      toast({ title: "אימייל וסיסמה (6+) נדרשים", variant: "destructive" });
+      setError(password.length < 6 && email ? "הסיסמה קצרה מדי. צריך לפחות 6 תווים." : "צריך למלא מייל וסיסמה.");
       return;
     }
     setBusy(true);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        if (!reg) return;
+        const { data, error } = await supabase.auth.signUp({
           email, password,
           options: { emailRedirectTo: `${window.location.origin}/courier` },
         });
         if (error) throw error;
-        toast({ title: "נרשמת ✅", description: "אם המערכת מבקשת אימות מייל - בדוק בתיבה" });
+        // An existing email comes back with no identities instead of an error.
+        if (data.user && data.user.identities?.length === 0) {
+          setError("המייל הזה כבר רשום. עבור ללשונית כניסה.");
+          return;
+        }
+        if (data.session && data.user) {
+          await saveCourierRegistration(data.user.id, reg);
+          toast({ title: "ההרשמה נשלחה! המנהל יאשר בקרוב" });
+        } else {
+          try {
+            localStorage.setItem(PENDING_REG_KEY, JSON.stringify({ email, reg }));
+          } catch { /* too big for device storage: the details are asked again after login */ }
+          setCheckEmail(true);
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-    } catch (e: any) {
-      toast({ title: "שגיאה", description: e.message, variant: "destructive" });
+    } catch (e) {
+      setError(authErrorHe(e));
     } finally {
       setBusy(false);
     }
   };
 
   const iosInstall = iosNeedsInstall();
+  const accountForm = (
+    <>
+      <Input type="email" placeholder="אימייל" value={email} onChange={e => setEmail(e.target.value)} dir="ltr" autoComplete="email" />
+      <PasswordInput
+        placeholder="סיסמה (לפחות 6 תווים)"
+        value={password}
+        onChange={e => setPassword(e.target.value)}
+        dir="ltr"
+        autoComplete={mode === "signup" ? "new-password" : "current-password"}
+      />
+      {error && <p className="text-sm font-bold text-destructive">{error}</p>}
+      <Button className="w-full" onClick={submit} disabled={busy}>
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "signup" ? "יצירת חשבון" : "כניסה"}
+      </Button>
+    </>
+  );
 
   return (
     <Screen>
@@ -689,6 +796,7 @@ const CourierAuth = () => {
           <CardTitle className="flex items-center gap-2"><Bike className="h-5 w-5" /> שליח</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <AuthTabs mode={mode} setMode={switchMode} />
           {iosInstall && (
             <div className="bg-primary/10 border border-primary/30 rounded-lg p-3 text-sm">
               <p className="font-semibold flex items-center gap-1"><Smartphone className="h-4 w-4" /> חשוב באייפון</p>
@@ -697,17 +805,24 @@ const CourierAuth = () => {
               </p>
             </div>
           )}
-          <Input type="email" placeholder="אימייל" value={email} onChange={e => setEmail(e.target.value)} dir="ltr" />
-          <Input type="password" placeholder="סיסמה" value={password} onChange={e => setPassword(e.target.value)} dir="ltr" />
-          <Button className="w-full" onClick={submit} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "signup" ? "הרשמה" : "כניסה"}
-          </Button>
-          <button
-            className="w-full text-sm text-muted-foreground underline"
-            onClick={() => setMode(m => m === "signup" ? "login" : "signup")}
-          >
-            {mode === "signup" ? "יש לי כבר חשבון · כניסה" : "אני חדש · הרשמה"}
-          </button>
+          {mode === "login" && accountForm}
+          {mode === "signup" && checkEmail && (
+            <p className="rounded-lg border border-primary/40 bg-primary/10 p-3 font-bold">
+              שלחנו לך מייל לאישור. אחרי האישור חזור לכאן והיכנס.
+            </p>
+          )}
+          {mode === "signup" && !checkEmail && !reg && (
+            <CourierSignup embedded onSigned={setReg} />
+          )}
+          {mode === "signup" && !checkEmail && reg && (
+            <>
+              <p className="text-sm font-bold">החוזה נחתם ✅ עכשיו יוצרים חשבון:</p>
+              {accountForm}
+              <button type="button" className="w-full text-sm text-muted-foreground underline" onClick={() => setReg(null)}>
+                חזרה לחוזה
+              </button>
+            </>
+          )}
         </CardContent>
       </Card>
     </Screen>
