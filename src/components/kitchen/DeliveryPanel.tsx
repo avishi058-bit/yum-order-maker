@@ -201,3 +201,122 @@ export const DeliveryRequestsPanel = () => {
     </>
   );
 };
+
+interface KitchenDelivery {
+  id: string;
+  customer_name: string | null;
+  address: string;
+  status: string;
+  courier_id: string | null;
+  claimed_at: string | null;
+  delivered_at: string | null;
+  delivered_by: string | null;
+  created_at: string;
+}
+
+const ilDate = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+const ilTime = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" }) : "-";
+const BY_LABEL: Record<string, string> = { courier: "שליח", customer: "לקוח", kitchen: "מטבח" };
+
+/** Today's approved/completed deliveries: in progress and delivered */
+export const KitchenDeliveriesPanel = () => {
+  const [rows, setRows] = useState<KitchenDelivery[]>([]);
+  const [couriers, setCouriers] = useState<Record<string, string>>({});
+  const [queueNums, setQueueNums] = useState<Record<string, number>>({});
+  const [open, setOpen] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      const since = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
+      const { data } = await supabase
+        .from("delivery_requests")
+        .select("id, customer_name, address, status, courier_id, claimed_at, delivered_at, delivered_by, created_at")
+        .in("status", ["approved", "completed"])
+        .gte("created_at", since)
+        .order("created_at", { ascending: false });
+      const today = ilDate(new Date());
+      const list = ((data as KitchenDelivery[]) ?? []).filter((r) => ilDate(new Date(r.created_at)) === today);
+      setRows(list);
+      if (list.length === 0) return;
+      const ids = list.map((r) => r.id);
+      const courierIds = [...new Set(list.map((r) => r.courier_id).filter(Boolean))] as string[];
+      const [ordersRes, couriersRes] = await Promise.all([
+        supabase.from("orders").select("delivery_request_id, bon_queue_number").in("delivery_request_id", ids),
+        courierIds.length
+          ? supabase.from("couriers").select("id, name").in("id", courierIds)
+          : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+      ]);
+      const q: Record<string, number> = {};
+      for (const o of (ordersRes.data ?? []) as { delivery_request_id: string | null; bon_queue_number: number | null }[]) {
+        if (o.delivery_request_id && o.bon_queue_number != null) q[o.delivery_request_id] = o.bon_queue_number;
+      }
+      setQueueNums(q);
+      const c: Record<string, string> = {};
+      for (const x of (couriersRes.data ?? []) as { id: string; name: string }[]) c[x.id] = x.name;
+      setCouriers(c);
+    };
+    load();
+    const channel = supabase
+      .channel("kitchen-deliveries-today")
+      .on("postgres_changes", { event: "*", schema: "public", table: "delivery_requests" }, load)
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
+
+  const markDelivered = async (id: string) => {
+    if (!confirm("לסמן את המשלוח כנמסר?")) return;
+    const { error } = await supabase.rpc("mark_delivery_delivered", { p_request_id: id });
+    if (error) toast.error(error.message); else toast.success("סומן כנמסר");
+  };
+
+  if (rows.length === 0) return null;
+  const inProgress = rows.filter((r) => !r.delivered_at);
+  const delivered = rows.filter((r) => r.delivered_at);
+
+  return (
+    <div className="mb-4 rounded-2xl border border-border bg-card/60 p-3" dir="rtl">
+      <button onClick={() => setOpen((v) => !v)} className="w-full flex items-center justify-between text-foreground font-black">
+        <span>🛵 משלוחים היום · בתהליך {inProgress.length} · נמסרו {delivered.length}</span>
+        <span className="text-xs text-muted-foreground">{open ? "הסתר" : "הצג"}</span>
+      </button>
+      {open && (
+        <div className="mt-3 space-y-3">
+          {inProgress.length > 0 && (
+            <div>
+              <h4 className="text-sm font-bold text-orange-400 mb-1">בתהליך</h4>
+              <div className="space-y-1.5">
+                {inProgress.map((r) => (
+                  <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-secondary/50 px-2 py-1.5 text-xs">
+                    {queueNums[r.id] != null && <span className="font-black text-primary">#{queueNums[r.id]}</span>}
+                    <span className="font-bold text-foreground">{r.customer_name || "-"}</span>
+                    <span className="text-muted-foreground truncate max-w-[14rem]">📍 {r.address}</span>
+                    <span className="text-muted-foreground">{(r.courier_id && couriers[r.courier_id]) || "שליח"} · {ilTime(r.claimed_at)}</span>
+                    <button onClick={() => markDelivered(r.id)} className="mr-auto px-2 py-1 rounded bg-green-600 hover:bg-green-700 text-white font-bold">
+                      סמן כנמסר
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {delivered.length > 0 && (
+            <div>
+              <h4 className="text-sm font-bold text-green-400 mb-1">נמסרו היום</h4>
+              <div className="space-y-1">
+                {delivered.map((r) => (
+                  <div key={r.id} className="flex flex-wrap items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
+                    {queueNums[r.id] != null && <span className="font-bold">#{queueNums[r.id]}</span>}
+                    <span className="text-foreground">{r.customer_name || "-"}</span>
+                    <span>{ilTime(r.delivered_at)}</span>
+                    <span>· {BY_LABEL[r.delivered_by ?? ""] ?? "-"}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

@@ -570,6 +570,8 @@ export type Database = {
           created_at: string
           customer_name: string | null
           customer_phone: string | null
+          delivered_at: string | null
+          delivered_by: string | null
           id: string
           lat: number | null
           lng: number | null
@@ -590,6 +592,8 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           customer_phone?: string | null
+          delivered_at?: string | null
+          delivered_by?: string | null
           id?: string
           lat?: number | null
           lng?: number | null
@@ -609,6 +613,8 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           customer_phone?: string | null
+          delivered_at?: string | null
+          delivered_by?: string | null
           id?: string
           lat?: number | null
           lng?: number | null
@@ -3825,6 +3831,10 @@ export type Database = {
       kitchen_task_skip: { Args: { p_run_id: string }; Returns: undefined }
       kitchen_tasks_today: { Args: Record<PropertyKey, never>; Returns: Json }
       kitchen_touch: { Args: Record<PropertyKey, never>; Returns: undefined }
+      mark_delivery_delivered: {
+        Args: { p_request_id: string }
+        Returns: string
+      }
       mark_order_paid: { Args: { p_order_id: string }; Returns: number }
       next_daily_queue_number: {
         Args: Record<PropertyKey, never>

@@ -1,3 +1,4 @@
+import DeliveryReceivedButton from "@/components/DeliveryReceivedButton";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -218,6 +219,10 @@ const OrderTracking = () => {
         )}
 
 
+
+        {order.is_delivery && order.status !== "cancelled" && (
+          <DeliveryReceivedButton orderNumber={parseInt(orderNumber)} phone={phone} deliveredAt={order.delivered_at} className="mb-4" />
+        )}
 
         {order.status === "completed" && (
           <>

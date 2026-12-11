@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChefHat, CheckCircle, Package, X, Bell, BellOff, Volume2 } from "lucide-react";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
 import OnWayButton from "@/components/OnWayButton";
+import DeliveryReceivedButton from "@/components/DeliveryReceivedButton";
 
 
 const NOTIFICATION_SOUND_URL = "https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3";
@@ -289,6 +290,10 @@ const OrderTopBar = () => {
                     compact
                     className="mt-3"
                   />
+                )}
+
+                {order.is_delivery && order.status !== "cancelled" && tracked && (
+                  <DeliveryReceivedButton orderNumber={tracked.orderNumber} phone={tracked.phone} deliveredAt={order.delivered_at} className="mt-3" />
                 )}
 
                 {order.status === "completed" && (

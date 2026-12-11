@@ -8,7 +8,7 @@ import { Clock, ChefHat, CheckCircle, XCircle, Printer, Bell, BellOff, History, 
 import QRCode from "qrcode";
 // DashboardView is lazy-loaded - pulls in recharts, admin-only, keep out of main bundle
 const DashboardView = lazy(() => import("@/components/DashboardView"));
-import { DeliveryZonesDialog, DeliveryRequestsPanel } from "@/components/kitchen/DeliveryPanel";
+import { DeliveryZonesDialog, DeliveryRequestsPanel, KitchenDeliveriesPanel } from "@/components/kitchen/DeliveryPanel";
 import { israelBusinessDate } from "@/lib/businessDate";
 import { Button } from "@/components/ui/button";
 import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
@@ -2942,6 +2942,7 @@ const Kitchen = () => {
         /* Orders Grid */
         <div className="p-4">
           {viewMode === "active" && <DeliveryRequestsPanel />}
+          {viewMode === "active" && <KitchenDeliveriesPanel />}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {viewMode === "active" && stuckGroups.map((g) => (
             <StuckGroupCard key={`stuck-${g.id}`} group={g} onAcknowledge={() => void acknowledgeStuckGroup(g.id)} onSendNow={() => sendStuckGroup(g.id)} muted={isStuckGroupMuted(g.id)} onMute={() => muteStuckGroup(g.id)} />

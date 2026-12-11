@@ -30,6 +30,7 @@ type DeliveryReq = {
   lat: number | null;
   lng: number | null;
   claimed_at: string | null;
+  delivered_at: string | null;
   created_at: string;
 };
 
@@ -102,8 +103,6 @@ const CourierApp = () => {
     return () => { cancelled = true; };
   }, [courier]);
 
-  if (!installed) return <InstallGate />;
-  if (geoState !== "granted") return <LocationGate state={geoState} onGranted={() => setGeoState("granted")} />;
 
 
 
@@ -135,8 +134,8 @@ const CourierApp = () => {
   const loadDeliveries = async () => {
     if (!courier || courier.status !== "approved") return;
     const [openRes, mineRes] = await Promise.all([
-      supabase.from("delivery_requests").select("id, customer_name, customer_phone, address, zone_id, zone_name, price, payout, status, order_id, created_at, updated_at, lat, lng, courier_id, claimed_at").eq("status", "pending").order("created_at", { ascending: false }),
-      supabase.from("delivery_requests").select("id, customer_name, customer_phone, address, zone_id, zone_name, price, payout, status, order_id, created_at, updated_at, lat, lng, courier_id, claimed_at").eq("courier_id", courier.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("delivery_requests").select("id, customer_name, customer_phone, address, zone_id, zone_name, price, payout, status, order_id, created_at, updated_at, lat, lng, courier_id, claimed_at, delivered_at").eq("status", "pending").order("created_at", { ascending: false }),
+      supabase.from("delivery_requests").select("id, customer_name, customer_phone, address, zone_id, zone_name, price, payout, status, order_id, created_at, updated_at, lat, lng, courier_id, claimed_at, delivered_at").eq("courier_id", courier.id).order("created_at", { ascending: false }).limit(50),
     ]);
     setOpenReqs((openRes.data as DeliveryReq[]) ?? []);
     setMyReqs((mineRes.data as DeliveryReq[]) ?? []);
@@ -216,8 +215,23 @@ const CourierApp = () => {
     }
   };
 
+  const markDelivered = async (id: string) => {
+    if (!window.confirm("לאשר שהמשלוח נמסר ללקוח?")) return;
+    const { error } = await supabase.rpc("mark_delivery_delivered", { p_request_id: id });
+    if (error) {
+      toast({ title: "שגיאה", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "המשלוח סומן כנמסר ✅" });
+    loadDeliveries();
+  };
+
   const signOut = async () => { await supabase.auth.signOut(); };
 
+
+  // Gates render only after every hook above has run (rules of hooks).
+  if (!installed) return <InstallGate />;
+  if (geoState !== "granted") return <LocationGate state={geoState} onGranted={() => setGeoState("granted")} />;
 
   if (loading) {
     return (
@@ -271,6 +285,9 @@ const CourierApp = () => {
     new Date(r.claimed_at).getMonth() === now.getMonth() &&
     new Date(r.claimed_at).getFullYear() === now.getFullYear()
   );
+  const isOnWay = (r: DeliveryReq) => (r.status === "approved" || r.status === "completed") && !r.delivered_at;
+  const onWay = myReqs.filter(isOnWay);
+  const history = myReqs.filter(r => !isOnWay(r));
   const monthEarnings = monthDeliveries.reduce((s, r) => s + Number(r.payout ?? r.price ?? 0), 0);
 
   return (
@@ -350,20 +367,34 @@ const CourierApp = () => {
           )}
         </section>
 
-        {/* My deliveries */}
+        {/* My deliveries: on the way */}
         <section>
-          <h2 className="font-bold text-lg mb-2">המשלוחים שלי</h2>
-          {myReqs.length === 0 ? (
+          <h2 className="font-bold text-lg mb-2">בדרך</h2>
+          {onWay.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">אין משלוחים בדרך</p>
+          ) : (
+            <div className="space-y-3">
+              {onWay.map(r => (
+                <OnWayCard key={r.id} r={r} onDelivered={() => markDelivered(r.id)} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* My deliveries: history */}
+        <section>
+          <h2 className="font-bold text-lg mb-2">היסטוריה</h2>
+          {history.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">עוד לא לקחת משלוחים</p>
           ) : (
             <div className="space-y-2">
-              {myReqs.map(r => (
+              {history.map(r => (
                 <Card key={r.id}>
                   <CardContent className="py-3 flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{r.address}</p>
                       <p className="text-xs text-muted-foreground">
-                        {r.claimed_at ? new Date(r.claimed_at).toLocaleDateString("he-IL") : ""} · {r.status === "completed" ? "הושלם" : r.status === "approved" ? "בביצוע" : r.status}
+                        {r.claimed_at ? new Date(r.claimed_at).toLocaleDateString("he-IL") : ""} · {r.delivered_at ? `נמסר בשעה ${hhmm(r.delivered_at)}` : r.status === "completed" ? "הושלם" : r.status === "approved" ? "בביצוע" : r.status}
                       </p>
                     </div>
                     <p className="font-bold">₪{Number(r.payout ?? r.price)}</p>
@@ -375,6 +406,48 @@ const CourierApp = () => {
         </section>
       </div>
     </div>
+  );
+};
+
+const hhmm = (iso: string) =>
+  new Date(iso).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
+
+/** International WhatsApp number: digits only, leading 0 -> 972 */
+const waPhone = (p: string) => p.replace(/\D/g, "").replace(/^0/, "972");
+
+const OnWayCard = ({ r, onDelivered }: { r: DeliveryReq; onDelivered: () => void }) => {
+  const waze = r.lat && r.lng
+    ? `https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`
+    : `https://waze.com/ul?q=${encodeURIComponent(r.address)}&navigate=yes`;
+  const btn = "flex items-center justify-center w-full h-12 rounded-md font-bold text-base";
+  return (
+    <Card className="border-primary/40">
+      <CardContent className="pt-4 space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex-1">
+            <p className="font-semibold flex items-center gap-1"><MapPin className="h-4 w-4" />{r.address}</p>
+            <p className="text-sm text-muted-foreground mt-1">{r.customer_name}</p>
+          </div>
+          <p className="text-2xl font-bold text-primary">₪{Number(r.payout ?? r.price)}</p>
+        </div>
+        {r.customer_phone && (
+          <>
+            <a href={`tel:${r.customer_phone}`} className={`${btn} bg-secondary text-foreground`}>
+              <Phone className="ml-2 h-5 w-5" /> התקשר ללקוח
+            </a>
+            <a href={`https://wa.me/${waPhone(r.customer_phone)}`} target="_blank" rel="noreferrer" className={`${btn} bg-secondary text-foreground`}>
+              וואטסאפ ללקוח
+            </a>
+          </>
+        )}
+        <a href={waze} target="_blank" rel="noreferrer" className={`${btn} bg-secondary text-foreground`}>
+          <MapPin className="ml-2 h-5 w-5" /> נווט בוויז
+        </a>
+        <Button className="w-full h-12 bg-green-600 hover:bg-green-700 text-white font-bold text-base" onClick={onDelivered}>
+          <Check className="ml-2 h-5 w-5" /> המשלוח נמסר
+        </Button>
+      </CardContent>
+    </Card>
   );
 };
 

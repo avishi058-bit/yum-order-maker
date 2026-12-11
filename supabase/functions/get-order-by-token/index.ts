@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
     const { data: candidates } = await supabase
       .from("orders")
       .select(
-        "id, order_number, customer_name, status, total, estimated_ready_at, updated_at, created_at, customer_phone, customer_on_way_at",
+        "id, order_number, customer_name, status, total, estimated_ready_at, updated_at, created_at, customer_phone, customer_on_way_at, delivery_request_id",
       )
       .eq("order_number", order_number)
       .order("created_at", { ascending: false })
@@ -121,10 +121,18 @@ Deno.serve(async (req) => {
     }
 
     // Strip the phone from the response - caller already knows it
-    const { customer_phone: _omit, ...safe } = order;
+    const { customer_phone: _omit, delivery_request_id, ...safe } = order;
+
+    // Additive: delivery status of the linked delivery request
+    let delivered_at: string | null = null;
+    if (delivery_request_id) {
+      const { data: dr } = await supabase
+        .from("delivery_requests").select("delivered_at").eq("id", delivery_request_id).maybeSingle();
+      delivered_at = dr?.delivered_at ?? null;
+    }
 
     return new Response(
-      JSON.stringify({ order: safe }),
+      JSON.stringify({ order: { ...safe, is_delivery: !!delivery_request_id, delivered_at } }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
