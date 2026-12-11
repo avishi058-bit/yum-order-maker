@@ -40,6 +40,11 @@ export const groupStuckText = (name, code, token) => {
   const hi = name ? `${name}, ` : "";
   return `${hi}ההזמנה הקבוצתית שלך עוד לא נשלחה למטבח, ולכן עוד לא התחלנו להכין.\nלשליחת ההזמנה: ${SITE}/group/${code}#m=${token}\nהמבורגר הבקתה`;
 };
+// Delivery: a courier took the customer's delivery request (once per delivery).
+export const courierFoundText = (name) => {
+  const hi = name ? `${name}, ` : "";
+  return `${hi}נמצא שליח למשלוח שלך! חזרו לאתר כדי להשלים את ההזמנה.\nהמבורגר הבקתה`;
+};
 export const otpText = (code) =>
   `קוד האימות שלך בהמבורגר הבקתה: ${code}\nאין למסור את הקוד לאף אחד\n\n@habikta-burger.com #${code}`;
 
@@ -103,5 +108,16 @@ export const handleOtpSms = async (req, env, checkKey) => {
   const code = String(body?.code ?? "");
   if (!isMobile(phone) || !/^\d{6}$/.test(code)) return new Response("bad", { status: 400 });
   const out = await sendSms(env, phone, otpText(code));
+  return Response.json({ ok: out.ok, status: out.status });
+};
+
+// /sms/courier-found: the database (delivery_courier_found_sms trigger) tells the
+// customer a courier was found. Same VAPID check, so only the database can use it.
+export const handleCourierFound = async (req, env, checkKey) => {
+  const body = await req.json().catch(() => ({}));
+  try { await checkKey(env, body?.vapid_private); } catch { return new Response("forbidden", { status: 403 }); }
+  const phone = normalizePhone(body?.phone);
+  if (!isMobile(phone)) return new Response("bad", { status: 400 });
+  const out = await sendSms(env, phone, courierFoundText(firstName(body?.name)));
   return Response.json({ ok: out.ok, status: out.status });
 };

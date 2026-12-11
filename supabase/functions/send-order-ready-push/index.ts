@@ -41,8 +41,8 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const notifType: "ready" | "preparing" | "almost_ready" | "ten_minutes" =
-      type === "preparing" || type === "almost_ready" || type === "ten_minutes" ? type : "ready";
+    const notifType: "ready" | "preparing" | "almost_ready" | "ten_minutes" | "delivery_almost" =
+      type === "preparing" || type === "almost_ready" || type === "ten_minutes" || type === "delivery_almost" ? type : "ready";
 
     const { data: order, error: orderErr } = await supabase
       .from("orders")
@@ -110,12 +110,14 @@ Deno.serve(async (req) => {
       preparing: "ההזמנה שלך התקבלה במטבח 👨‍🍳",
       ten_minutes: "ההזמנה שלך - עוד כ־10 דק׳ ומוכנה ⏰",
       almost_ready: "ההזמנה שלך - עוד כ־5 דק׳ ומוכנה 🔥",
+      delivery_almost: "המשלוח שלך כמעט מוכן ויוצא לדרך בקרוב 🛵",
     } as const;
     const bodies = {
       ready: `👇 לניווט למסעדה לחץ`,
       preparing: `נעדכן אותך ברגע שתהיה מוכנה${etaSuffix}\n${cta}`,
       ten_minutes: `כדאי להתחיל להתקדם 😋\n${cta}`,
       almost_ready: `המבורגר חם מחכה לך 🍔\n${cta}`,
+      delivery_almost: cta,
     } as const;
 
     const payload = JSON.stringify({

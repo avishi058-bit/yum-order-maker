@@ -15,6 +15,13 @@
       "when": 1797001496323,
       "tag": "0001_delivery_delivered_marking",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797001785638,
+      "tag": "0002_courier_flow_round2",
+      "breakpoints": true
     }
   ]
 }

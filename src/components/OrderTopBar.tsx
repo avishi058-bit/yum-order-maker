@@ -4,6 +4,7 @@ import { ChefHat, CheckCircle, Package, X, Bell, BellOff, Volume2 } from "lucide
 import { useOrderPoll } from "@/hooks/useOrderPoll";
 import OnWayButton from "@/components/OnWayButton";
 import DeliveryReceivedButton from "@/components/DeliveryReceivedButton";
+import DeliveryStatusNote from "@/components/DeliveryStatusNote";
 
 
 const NOTIFICATION_SOUND_URL = "https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3";
@@ -272,7 +273,11 @@ const OrderTopBar = () => {
                   <p className="text-center text-sm text-muted-foreground">ההזמנה התקבלה ⏳ ממתינים שהמטבח יתחיל להכין</p>
                 )}
 
-                {order.status === "ready" && (
+                {order.is_delivery && order.status !== "cancelled" && (
+                  <DeliveryStatusNote compact courierCalledAt={order.courier_called_at} outForDelivery={order.out_for_delivery} deliveredAt={order.delivered_at} />
+                )}
+
+                {order.status === "ready" && !order.is_delivery && (
                   <motion.p
                     initial={{ scale: 0.9 }}
                     animate={{ scale: 1 }}
@@ -282,7 +287,7 @@ const OrderTopBar = () => {
                   </motion.p>
                 )}
 
-                {order.status === "ready" && tracked && (
+                {order.status === "ready" && !order.is_delivery && tracked && (
                   <OnWayButton
                     orderNumber={tracked.orderNumber}
                     phone={tracked.phone}
@@ -292,7 +297,7 @@ const OrderTopBar = () => {
                   />
                 )}
 
-                {order.is_delivery && order.status !== "cancelled" && tracked && (
+                {order.is_delivery && (order.out_for_delivery || order.delivered_at) && tracked && (
                   <DeliveryReceivedButton orderNumber={tracked.orderNumber} phone={tracked.phone} deliveredAt={order.delivered_at} className="mt-3" />
                 )}
 
@@ -300,7 +305,7 @@ const OrderTopBar = () => {
                   <p className="text-center text-sm text-muted-foreground">ההזמנה הושלמה ✅ בתיאבון!</p>
                 )}
 
-                {(order.status === "new" || order.status === "preparing" || order.status === "ready") && (
+                {!order.is_delivery && (order.status === "new" || order.status === "preparing" || order.status === "ready") && (
                   <a
                     href="https://waze.com/ul?q=דרך%20ערבי%20נחל%2021%20תושיה"
                     target="_blank"

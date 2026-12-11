@@ -125,14 +125,17 @@ Deno.serve(async (req) => {
 
     // Additive: delivery status of the linked delivery request
     let delivered_at: string | null = null;
+    let courier_called_at: string | null = null;
     if (delivery_request_id) {
       const { data: dr } = await supabase
-        .from("delivery_requests").select("delivered_at").eq("id", delivery_request_id).maybeSingle();
+        .from("delivery_requests").select("delivered_at, courier_called_at").eq("id", delivery_request_id).maybeSingle();
       delivered_at = dr?.delivered_at ?? null;
+      courier_called_at = dr?.courier_called_at ?? null;
     }
+    const out_for_delivery = !!delivery_request_id && (order.status === "ready" || order.status === "completed");
 
     return new Response(
-      JSON.stringify({ order: { ...safe, is_delivery: !!delivery_request_id, delivered_at } }),
+      JSON.stringify({ order: { ...safe, is_delivery: !!delivery_request_id, delivered_at, courier_called_at, out_for_delivery } }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {

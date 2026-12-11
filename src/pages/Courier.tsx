@@ -31,6 +31,10 @@ type DeliveryReq = {
   lng: number | null;
   claimed_at: string | null;
   delivered_at: string | null;
+  courier_called_at: string | null;
+  courier_on_way_at: string | null;
+  /** Linked order status from courier_my_deliveries(); null = customer has not paid yet */
+  order_status?: string | null;
   created_at: string;
 };
 
@@ -134,11 +138,13 @@ const CourierApp = () => {
   const loadDeliveries = async () => {
     if (!courier || courier.status !== "approved") return;
     const [openRes, mineRes] = await Promise.all([
-      supabase.from("delivery_requests").select("id, customer_name, customer_phone, address, zone_id, zone_name, price, payout, status, order_id, created_at, updated_at, lat, lng, courier_id, claimed_at, delivered_at").eq("status", "pending").order("created_at", { ascending: false }),
-      supabase.from("delivery_requests").select("id, customer_name, customer_phone, address, zone_id, zone_name, price, payout, status, order_id, created_at, updated_at, lat, lng, courier_id, claimed_at, delivered_at").eq("courier_id", courier.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("delivery_requests").select("id, customer_name, customer_phone, address, zone_id, zone_name, price, payout, status, order_id, created_at, updated_at, lat, lng, courier_id, claimed_at, delivered_at, courier_called_at, courier_on_way_at").eq("status", "pending").order("created_at", { ascending: false }),
+      supabase.from("delivery_requests").select("id, customer_name, customer_phone, address, zone_id, zone_name, price, payout, status, order_id, created_at, updated_at, lat, lng, courier_id, claimed_at, delivered_at, courier_called_at, courier_on_way_at").eq("courier_id", courier.id).order("created_at", { ascending: false }).limit(50),
     ]);
     setOpenReqs((openRes.data as DeliveryReq[]) ?? []);
-    setMyReqs((mineRes.data as DeliveryReq[]) ?? []);
+    const { data: orderInfo } = await supabase.rpc("courier_my_deliveries");
+    const statusById = new Map((orderInfo ?? []).map((o) => [o.id, o.order_status]));
+    setMyReqs(((mineRes.data as DeliveryReq[]) ?? []).map((d) => ({ ...d, order_status: statusById.get(d.id) ?? null })));
   };
 
   useEffect(() => {
@@ -210,7 +216,7 @@ const CourierApp = () => {
     if (!data || data.length === 0) {
       toast({ title: "מישהו אחר לקח את זה 😔", variant: "destructive" });
     } else {
-      toast({ title: "לקחת את המשלוח 🛵" });
+      toast({ title: "לקחת את המשלוח! 🛵", description: "ברגע שהלקוח ישלם נעדכן אותך מתי להגיע לבקתה." });
       loadDeliveries();
     }
   };
@@ -223,6 +229,16 @@ const CourierApp = () => {
       return;
     }
     toast({ title: "המשלוח סומן כנמסר ✅" });
+    loadDeliveries();
+  };
+
+  const onMyWay = async (id: string) => {
+    const { error } = await supabase.rpc("courier_on_my_way", { p_request_id: id });
+    if (error) {
+      toast({ title: "שגיאה", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "עדכנו את המטבח שאתה בדרך 🛵" });
     loadDeliveries();
   };
 
@@ -375,7 +391,7 @@ const CourierApp = () => {
           ) : (
             <div className="space-y-3">
               {onWay.map(r => (
-                <OnWayCard key={r.id} r={r} onDelivered={() => markDelivered(r.id)} />
+                <OnWayCard key={r.id} r={r} onDelivered={() => markDelivered(r.id)} onMyWay={() => onMyWay(r.id)} />
               ))}
             </div>
           )}
@@ -415,7 +431,17 @@ const hhmm = (iso: string) =>
 /** International WhatsApp number: digits only, leading 0 -> 972 */
 const waPhone = (p: string) => p.replace(/\D/g, "").replace(/^0/, "972");
 
-const OnWayCard = ({ r, onDelivered }: { r: DeliveryReq; onDelivered: () => void }) => {
+const isOut = (s?: string | null) => s === "ready" || s === "completed";
+
+/** One-line stage for the courier: waiting for payment / preparing / called / out */
+const CourierStage = ({ r }: { r: DeliveryReq }) => {
+  if (isOut(r.order_status)) return <p className="text-sm font-bold text-green-600">ההזמנה אצלך, בדרך ללקוח</p>;
+  if (r.courier_called_at) return <p className="text-sm font-bold rounded-md bg-orange-500/15 text-orange-600 px-2 py-1">המטבח קורא לך - צא לבקתה</p>;
+  if (r.order_status) return <p className="text-sm text-muted-foreground">ההזמנה בהכנה, נקרא לך כשתהיה כמעט מוכנה</p>;
+  return <p className="text-sm text-muted-foreground">ממתין לתשלום הלקוח</p>;
+};
+
+const OnWayCard = ({ r, onDelivered, onMyWay }: { r: DeliveryReq; onDelivered: () => void; onMyWay: () => void }) => {
   const waze = r.lat && r.lng
     ? `https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`
     : `https://waze.com/ul?q=${encodeURIComponent(r.address)}&navigate=yes`;
@@ -430,6 +456,16 @@ const OnWayCard = ({ r, onDelivered }: { r: DeliveryReq; onDelivered: () => void
           </div>
           <p className="text-2xl font-bold text-primary">₪{Number(r.payout ?? r.price)}</p>
         </div>
+        <CourierStage r={r} />
+        {r.order_status && !isOut(r.order_status) && (
+          r.courier_on_way_at ? (
+            <p className="text-sm text-center text-muted-foreground">עדכנת שאתה בדרך לבקתה ✓</p>
+          ) : (
+            <Button className="w-full h-12 font-bold text-base" onClick={onMyWay}>
+              <Bike className="ml-2 h-5 w-5" /> אני בדרך לבקתה
+            </Button>
+          )
+        )}
         {r.customer_phone && (
           <>
             <a href={`tel:${r.customer_phone}`} className={`${btn} bg-secondary text-foreground`}>

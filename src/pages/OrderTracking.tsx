@@ -1,4 +1,5 @@
 import DeliveryReceivedButton from "@/components/DeliveryReceivedButton";
+import DeliveryStatusNote from "@/components/DeliveryStatusNote";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -203,7 +204,13 @@ const OrderTracking = () => {
           </div>
         )}
 
-        {order.status === "ready" && (
+        {order.is_delivery && order.status !== "cancelled" && (
+          <div className="mb-4">
+            <DeliveryStatusNote courierCalledAt={order.courier_called_at} outForDelivery={order.out_for_delivery} deliveredAt={order.delivered_at} />
+          </div>
+        )}
+
+        {order.status === "ready" && !order.is_delivery && (
           <div className="bg-green-500/10 border border-green-500/30 rounded-2xl p-6 text-center">
             <p className="text-2xl font-bold text-green-400">ההזמנה מוכנה ✅🥳</p>
             <p className="text-sm text-muted-foreground mt-2">אפשר לאסוף</p>
@@ -220,7 +227,7 @@ const OrderTracking = () => {
 
 
 
-        {order.is_delivery && order.status !== "cancelled" && (
+        {order.is_delivery && (order.out_for_delivery || order.delivered_at) && (
           <DeliveryReceivedButton orderNumber={parseInt(orderNumber)} phone={phone} deliveredAt={order.delivered_at} className="mb-4" />
         )}
 
@@ -235,7 +242,7 @@ const OrderTracking = () => {
         )}
 
         {/* Waze navigation - visible on the timer screen for all live statuses */}
-        {(order.status === "new" || order.status === "preparing" || order.status === "ready") && (
+        {!order.is_delivery && (order.status === "new" || order.status === "preparing" || order.status === "ready") && (
           <a
             href="https://waze.com/ul?q=דרך%20ערבי%20נחל%2021%20תושיה"
             target="_blank"

@@ -460,7 +460,7 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
               <Loader2 className="mx-auto animate-spin text-primary" size={48} />
               <p className="text-xl font-black text-foreground">🔍 מחפשים לך שליח</p>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                נעדכן אותך מיד כשיימצא שליח. נשאר במסך זה - ההזמנה תיפתח אוטומטית.
+                נשלח לך SMS ברגע שיימצא שליח. כדאי להשאיר את המסך פתוח - ההזמנה תיפתח אוטומטית.
               </p>
 
               {notifyStatus === "enabled" ? (
