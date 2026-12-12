@@ -1,0 +1,41 @@
+// Real 404 for unknown paths. Cloudflare Pages serves index.html with status 200
+// for every path (SPA mode), so search engines saw endless copies of the home
+// page ("soft 404"). Static files never reach this function (see the
+// _routes.json written by the build in vite.config.ts).
+//
+// Known app routes (src/App.tsx) pass through untouched. Anything else still
+// gets the app shell, so the visitor sees the normal "not found" screen, but
+// with status 404 and noindex.
+const APP_ROUTES = [
+  /^\/index$/,
+  /^\/login$/,
+  /^\/install$/,
+  /^\/track$/,
+  /^\/order-confirmation\/[^/]+$/,
+  /^\/group(\/[^/]+)?$/,
+  /^\/kiosk$/,
+  /^\/unsubscribe$/,
+  /^\/courier$/,
+  /^\/station-setup$/,
+  /^\/pay\/[^/]+$/,
+  /^\/(privacy|about|terms|cookie-policy|accessibility-statement|faq|our-story|otef-aza|otef-tour-lunch|hamburger-kasher-netivot|eat-evening-otef|groups|events)$/,
+  /^\/en\/(groups|otef-tour-lunch)$/,
+  // App sections with sub-pages: allow everything under them.
+  /^\/(kitchen|pos|admin|inventory|staff|events)(\/.*)?$/,
+];
+
+export async function onRequest({ request, env }) {
+  const url = new URL(request.url);
+  const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
+
+  if (request.method !== "GET" && request.method !== "HEAD") return env.ASSETS.fetch(request);
+  // A file that is not in the static list (new file, typo): let Pages decide.
+  if (/\.[a-z0-9]+$/i.test(path)) return env.ASSETS.fetch(request);
+  if (path === "/" || APP_ROUTES.some((re) => re.test(path))) return env.ASSETS.fetch(request);
+
+  const shell = await env.ASSETS.fetch(new URL("/", url));
+  const headers = new Headers(shell.headers);
+  headers.set("X-Robots-Tag", "noindex");
+  headers.set("Cache-Control", "no-store");
+  return new Response(request.method === "HEAD" ? null : shell.body, { status: 404, headers });
+}

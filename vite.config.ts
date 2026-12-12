@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import fs from "fs";
 import { componentTagger } from "lovable-tagger";
-import { SEO_PAGES } from "./src/seo/pages";
+import { SEO_PAGES, SITE_URL } from "./src/seo/pages";
 import { prerenderPage, renderBody } from "./src/seo/prerender";
 
 /** Writes dist/<route>/index.html with the page's own head + crawler text. */
@@ -44,8 +44,8 @@ export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")):
         { page: SEO_PAGES.ourStory, body: renderBody(SEO_PAGES.ourStory) },
       ];
       for (const { page, body } of pages) {
-        // dist/index.html also serves unmatched SPA routes. Keep its head
-        // canonical-free; the home route already renders its own <Seo />.
+        // Home stays in dist/index.html (also the shell for app routes); its
+        // canonical is added below.
         if (page.path === "/") continue;
         const out = path.join(dist, page.path.replace(/^\//, ""), "index.html");
         fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -55,6 +55,27 @@ export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")):
         // folders (Cloudflare Pages) serve this at the exact canonical path.
         fs.writeFileSync(path.join(dist, `${page.path.replace(/^\//, "")}.html`), html);
       }
+
+      // Home: static canonical + early fetch of the hero photo and logo (LCP).
+      const assetsDir = path.join(dist, "assets");
+      const assetFiles = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir) : [];
+      const preloads = ["hero-burger-", "logo-"]
+        .map((prefix) => assetFiles.find((f) => f.startsWith(prefix) && f.endsWith(".webp")))
+        .filter(Boolean)
+        .map((f) => `<link rel="preload" as="image" href="/assets/${f}" fetchpriority="high" />`);
+      const homeHead = [`<link rel="canonical" href="${SITE_URL}/" />`, ...preloads].join("\n    ");
+      fs.writeFileSync(tplPath, tpl.replace("</head>", `    ${homeHead}\n  </head>`));
+
+      // Cloudflare Pages: run functions/[[path]].js (real 404 for unknown paths)
+      // only for paths that are not static files, so assets never invoke it.
+      const exclude = ["/", "/__l5e/*"];
+      for (const entry of fs.readdirSync(dist, { withFileTypes: true })) {
+        if (entry.name.startsWith("_")) continue;
+        if (entry.isDirectory()) exclude.push(`/${entry.name}`, `/${entry.name}/*`);
+        else if (entry.name !== "index.html") exclude.push(`/${entry.name}`);
+      }
+      if (exclude.length > 99) throw new Error(`_routes.json: ${exclude.length} excludes, Cloudflare allows 100 rules`);
+      fs.writeFileSync(path.join(dist, "_routes.json"), JSON.stringify({ version: 1, include: ["/*"], exclude }, null, 2));
     },
   };
 }

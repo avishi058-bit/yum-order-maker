@@ -1007,6 +1007,11 @@ const Index = () => {
               <a href="/eat-evening-otef" className="hover:text-foreground transition-colors">איפה לאכול בערב בעוטף</a>
               <a href="/faq" className="hover:text-foreground transition-colors">שאלות נפוצות</a>
               <a href="/our-story" className="hover:text-foreground transition-colors">הסיפור של הבקתה</a>
+              <a href="/otef-aza" className="hover:text-foreground transition-colors">המבורגר בעוטף עזה</a>
+              <a href="/otef-tour-lunch" className="hover:text-foreground transition-colors">איפה לאכול בסיור בעוטף</a>
+              <a href="/groups" className="hover:text-foreground transition-colors">אוכל לקבוצות</a>
+              <a href="/events" className="hover:text-foreground transition-colors">אירועים ושולחן שוק</a>
+              <a href="/en/groups" lang="en" className="hover:text-foreground transition-colors">Groups in English</a>
             </div>
           </nav>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground pt-2">

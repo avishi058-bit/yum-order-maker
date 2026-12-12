@@ -18,7 +18,7 @@ const addedPages = [
 ];
 
 describe("public page prerender", () => {
-  it("static index.html has no canonical (it is the fallback for every route)", () => {
+  it("source index.html has no canonical (the build adds the home one)", () => {
     expect(count(tpl, /rel="canonical"/g)).toBe(0);
   });
   it("static index.html contains the home metadata and crawler text", () => {
@@ -31,7 +31,7 @@ describe("public page prerender", () => {
     expect(count(html, /rel="canonical"/g)).toBe(1);
     expect(html).toContain(`<link rel="canonical" href="https://habikta-burger.com${page.path}" />`);
   });
-  it("writes both static versions for every added route without changing the SPA fallback", () => {
+  it("writes both static versions for every added route, the home canonical and _routes.json", () => {
     const dist = mkdtempSync(path.join(tmpdir(), "habikta-seo-"));
     try {
       writeFileSync(path.join(dist, "index.html"), tpl);
@@ -54,7 +54,14 @@ describe("public page prerender", () => {
           expect(html).toContain(renderBody(page));
         }
       }
-      expect(readFileSync(path.join(dist, "index.html"), "utf8")).toBe(tpl);
+      const home = readFileSync(path.join(dist, "index.html"), "utf8");
+      expect(count(home, /rel="canonical"/g)).toBe(1);
+      expect(home).toContain('<link rel="canonical" href="https://habikta-burger.com/" />');
+      expect(home).toContain(`<div id="root">${renderBody(SEO_PAGES.home)}</div>`);
+      const routes = JSON.parse(readFileSync(path.join(dist, "_routes.json"), "utf8"));
+      expect(routes.include).toEqual(["/*"]);
+      expect(routes.exclude).toContain("/");
+      expect(routes.exclude).toContain("/about");
     } finally {
       rmSync(dist, { recursive: true, force: true });
     }

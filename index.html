@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>הבקתה - המבורגר של מושבניקים | המבורגר כשר בכפר מימון ליד נתיבות</title>
-    <meta name="description" content="פודטראק המבורגרים כשר בכפר מימון (תושיה), כמה דקות מנתיבות. הזמנה אונליין, ישיבה בחוץ ואירוח קבוצות בסיורים בעוטף עד 200 איש." />
+    <meta name="description" content="פודטראק המבורגרים כשר בכפר מימון (תושיה), כמה דקות מנתיבות. הזמנה אונליין, ישיבה בחוץ ואירוח קבוצות בסיורים בעוטף, עד 200 איש בתיאום מראש." />
     <meta name="author" content="הבקתה" />
     <meta name="google-site-verification" content="dV28DB04hhYZitd9AYkOeooxXiVOB8_0Ln_yPI6fTLE" />
 
@@ -109,23 +109,35 @@
       })();
     </script>
 
-    <!-- No static canonical/og:url here: this file is also the fallback for every
-         route. Public pages get a self-referencing canonical from the build-time
-         prerender (vite.config.ts) and the <Seo /> component. -->
+    <!-- Copies of the site on other hosts (www, *.pages.dev, *.lovable.app) must not be indexed. -->
+    <script>
+      (function () {
+        var h = window.location.hostname;
+        if (h.indexOf('www.') === 0 || /\.pages\.dev$/.test(h) || /\.lovable\.app$/.test(h)) {
+          var m = document.createElement('meta');
+          m.name = 'robots';
+          m.content = 'noindex';
+          document.head.appendChild(m);
+        }
+      })();
+    </script>
+    <!-- Canonical: the build (vite.config.ts) adds the home canonical to dist/index.html
+         and a self-referencing one to every prerendered public page. Unknown paths
+         get a 404 from functions/[[path]].js. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="המבורגר הבקתה" />
     <meta property="og:title" content="הבקתה - המבורגר של מושבניקים | המבורגר כשר בכפר מימון ליד נתיבות" />
-    <meta property="og:description" content="פודטראק המבורגרים כשר בכפר מימון (תושיה), כמה דקות מנתיבות. הזמנה אונליין, ישיבה בחוץ ואירוח קבוצות בסיורים בעוטף עד 200 איש." />
+    <meta property="og:description" content="פודטראק המבורגרים כשר בכפר מימון (תושיה), כמה דקות מנתיבות. הזמנה אונליין, ישיבה בחוץ ואירוח קבוצות בסיורים בעוטף, עד 200 איש בתיאום מראש." />
     <meta property="og:image" content="https://habikta-burger.com/icons/icon-512.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="הבקתה - המבורגר של מושבניקים | המבורגר כשר בכפר מימון ליד נתיבות" />
-    <meta name="twitter:description" content="פודטראק המבורגרים כשר בכפר מימון (תושיה), כמה דקות מנתיבות. הזמנה אונליין, ישיבה בחוץ ואירוח קבוצות בסיורים בעוטף עד 200 איש." />
+    <meta name="twitter:description" content="פודטראק המבורגרים כשר בכפר מימון (תושיה), כמה דקות מנתיבות. הזמנה אונליין, ישיבה בחוץ ואירוח קבוצות בסיורים בעוטף, עד 200 איש בתיאום מראש." />
     <meta name="twitter:image" content="https://habikta-burger.com/icons/icon-512.png" />
     <script type="application/ld+json" id="website-jsonld">
-      {"@context": "https://schema.org", "@type": "WebSite", "name": "המבורגר הבקתה", "alternateName": ["הבקתה - המבורגר של מושבניקים", "HaBikta Burger"], "url": "https://habikta-burger.com/"}
+      {"@context": "https://schema.org", "@type": "WebSite", "@id": "https://habikta-burger.com/#website", "name": "המבורגר הבקתה", "alternateName": ["הבקתה - המבורגר של מושבניקים", "HaBikta Burger"], "url": "https://habikta-burger.com/"}
     </script>
     <script type="application/ld+json" id="site-jsonld">
-      {"@context": "https://schema.org", "@type": "Restaurant", "name": "הבקתה - המבורגר של מושבניקים", "alternateName": ["המבורגר הבקתה", "HaBikta Burger"], "url": "https://habikta-burger.com/", "logo": "https://habikta-burger.com/icons/icon-512.png", "image": "https://habikta-burger.com/icons/icon-512.png", "geo": {"@type": "GeoCoordinates", "latitude": 31.4347276, "longitude": 34.5416983}, "sameAs": ["https://www.instagram.com/habikta_burgers/", "https://www.tiktok.com/@habikta"], "telephone": "+972584633555", "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Sunday", "Monday", "Tuesday", "Wednesday"], "opens": "18:30", "closes": "23:00"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Thursday"], "opens": "18:30", "closes": "23:30"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday"], "opens": "19:30", "closes": "00:30"}], "email": "avishi058@gmail.com", "servesCuisine": ["המבורגרים", "Burgers"], "priceRange": "₪₪", "acceptsReservations": true, "description": "מסעדת המבורגרים כשרה באווירה כפרית בכפר מימון, שדות נגב, עוטף עזה. קציצה עבה, אירוח קבוצות וסיורים בעוטף עד 200 איש, אפשרויות צמחוניות, טבעוניות ולחמנייה ללא גלוטן.", "address": {"@type": "PostalAddress", "addressLocality": "כפר מימון (תושיה)", "addressRegion": "מועצה אזורית שדות נגב", "addressCountry": "IL"}, "areaServed": ["עוטף עזה", "שדות נגב", "כפר מימון", "תושיה", "תקומה", "יער שוקדה"], "founder": {"@type": "Person", "name": "אבישי שלזינגר"}, "hasMenu": "https://habikta-burger.com/", "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": "ישיבה בחוץ ובסככה", "value": true}, {"@type": "LocationFeatureSpecification", "name": "חניה לאוטובוסים", "value": true}], "subjectOf": {"@type": "WebPage", "url": "https://habikta-burger.com/otef-aza"}}
+      {"@context": "https://schema.org", "@type": "Restaurant", "@id": "https://habikta-burger.com/#restaurant", "name": "הבקתה - המבורגר של מושבניקים", "alternateName": ["המבורגר הבקתה", "HaBikta Burger"], "url": "https://habikta-burger.com/", "logo": "https://habikta-burger.com/icons/icon-512.png", "image": "https://habikta-burger.com/icons/icon-512.png", "geo": {"@type": "GeoCoordinates", "latitude": 31.4347276, "longitude": 34.5416983}, "sameAs": ["https://www.instagram.com/habikta_burgers/", "https://www.tiktok.com/@habikta"], "telephone": "+972584633555", "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Sunday", "Monday", "Tuesday", "Wednesday"], "opens": "18:30", "closes": "23:00"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Thursday"], "opens": "18:30", "closes": "23:30"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday"], "opens": "19:30", "closes": "00:30"}], "email": "avishi058@gmail.com", "servesCuisine": ["המבורגרים", "Burgers"], "priceRange": "₪₪", "acceptsReservations": true, "description": "מסעדת המבורגרים כשרה באווירה כפרית בכפר מימון, שדות נגב, עוטף עזה. קציצה עבה, אירוח קבוצות וסיורים בעוטף עד 200 איש בתיאום מראש, אפשרויות צמחוניות, טבעוניות ולחמנייה ללא גלוטן.", "address": {"@type": "PostalAddress", "streetAddress": "דרך ערבי נחל 21", "addressLocality": "תושיה (כפר מימון)", "postalCode": "8523000", "addressRegion": "מועצה אזורית שדות נגב", "addressCountry": "IL"}, "areaServed": ["עוטף עזה", "שדות נגב", "כפר מימון", "תושיה", "תקומה", "יער שוקדה"], "founder": {"@type": "Person", "name": "אבישי שלזינגר"}, "hasMenu": "https://habikta-burger.com/", "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": "ישיבה בחוץ ובסככה", "value": true}, {"@type": "LocationFeatureSpecification", "name": "חניה לאוטובוסים", "value": true}], "subjectOf": {"@type": "WebPage", "url": "https://habikta-burger.com/otef-aza"}}
     </script>
     <!-- Google Ads tag: keeps the ad click id so WhatsApp leads on /groups count as conversions -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17739623593"></script>
@@ -138,7 +150,7 @@
   </head>
 
   <body>
-    <div id="root"><main dir="rtl" lang="he"><h1>הבקתה - המבורגר של מושבניקים</h1><p>פודטראק המבורגרים כשר (רבנות שדות נגב) בכפר מימון (תושיה), כמה דקות מנתיבות. פתוח ראשון עד רביעי 18:30-23:00, חמישי 18:30-23:30, מוצאי שבת 19:30-00:30. דרך ערבי נחל 21, תושיה (כפר מימון).</p><p><a href="/groups">אוכל לקבוצות בסיור בעוטף</a></p><p><a href="/faq">שאלות נפוצות</a></p><p><a href="/our-story">הסיפור של הבקתה</a></p><p><a href="/hamburger-kasher-netivot">המבורגר כשר ליד נתיבות</a></p></main></div>
+    <div id="root"><main dir="rtl" lang="he"><h1>הבקתה - המבורגר של מושבניקים</h1><p>פודטראק המבורגרים כשר (רבנות שדות נגב) בכפר מימון (תושיה), כמה דקות מנתיבות. פתוח ראשון עד רביעי 18:30-23:00, חמישי 18:30-23:30, מוצאי שבת 19:30-00:30. דרך ערבי נחל 21, תושיה (כפר מימון).</p><p><a href="/groups">אוכל לקבוצות בסיור בעוטף</a></p><p><a href="/faq">שאלות נפוצות</a></p><p><a href="/our-story">הסיפור של הבקתה</a></p><p><a href="/hamburger-kasher-netivot">המבורגר כשר ליד נתיבות</a></p><p><a href="/eat-evening-otef">איפה לאכול בערב בעוטף</a></p><p><a href="/otef-aza">המבורגר בעוטף עזה</a></p><p><a href="/otef-tour-lunch">איפה לאכול בסיור בעוטף</a></p><p><a href="/events">הזמנת אירועים ושולחן שוק</a></p><p><a href="/en/groups">Group lunch in English</a></p></main></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,0 +1,9 @@
+# Copies of the site on other hosts must not be indexed (canonical is habikta-burger.com).
+https://habikta-burger.pages.dev/*
+  X-Robots-Tag: noindex
+https://www.habikta-burger.com/*
+  X-Robots-Tag: noindex
+
+# Build files have a content hash in the name, so they never change.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -103,6 +103,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
         <motion.img
           src={heroBurger}
           alt="המבורגר הבקתה"
+          fetchPriority="high"
           width={1920}
           height={1080}
           style={reduceMotion ? undefined : { y: photoY, scale: photoScale }}
@@ -118,6 +119,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
           <img
             src={logo}
             alt="הבקתה - לוגו"
+            fetchPriority="high"
             className="w-full h-full object-contain drop-shadow-2xl"
           />
         </motion.div>
