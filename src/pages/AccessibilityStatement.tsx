@@ -45,7 +45,7 @@ const AccessibilityStatement = () => (
         </p>
         <ul className="list-disc pr-6 mt-2 space-y-1">
           <li>📞 טלפון: <a href="tel:058-4633555" className="text-primary hover:underline">058-4633-555</a></li>
-          <li>📧 דוא"ל: <a href="mailto:avishi058@gmail.com" className="text-primary hover:underline">avishi058@gmail.com</a></li>
+          <li>📧 דוא"ל: <a href="mailto:habiktaburger@gmail.com" className="text-primary hover:underline">habiktaburger@gmail.com</a></li>
           <li>📮 כתובת: דרך ערבי נחל 21, תושיה (כפר מימון)</li>
         </ul>
         <p className="mt-2">אנו משתדלים לחזור לכל פנייה תוך מספר ימי עסקים.</p>

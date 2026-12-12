@@ -990,7 +990,7 @@ const Index = () => {
             <p>המבורגר הבקתה - שלזינגר אבישי-אברהם, עוסק מורשה 213877103</p>
             <p>דרך ערבי נחל 21, תושיה (כפר מימון), ישראל</p>
             <p>
-              <a href="mailto:avishi058@gmail.com" className="text-primary hover:underline">avishi058@gmail.com</a>
+              <a href="mailto:habiktaburger@gmail.com" className="text-primary hover:underline">habiktaburger@gmail.com</a>
             </p>
           </address>
           <a

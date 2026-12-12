@@ -96,7 +96,7 @@ const TermsContent = () => (
     </p>
     <p>
       במקרה של מוצר פגום, מוצר שאינו תואם להזמנה או ליקוי בשירות, יש לפנות לעסק בטלפון
-      058-4633555 או בדוא״ל avishi058@gmail.com, ככל האפשר בסמוך למועד קבלת ההזמנה
+      058-4633555 או בדוא״ל habiktaburger@gmail.com, ככל האפשר בסמוך למועד קבלת ההזמנה
       (מומלץ עד 24 שעות).
     </p>
     <p>לאחר בדיקת הפנייה, ובהתאם לנסיבות, יינתן ללקוח אחד מהפתרונות הבאים:</p>
@@ -116,7 +116,7 @@ const TermsContent = () => (
     </p>
     <p>ניתן לבטל הזמנה ולקבל החזר כספי מלא כל עוד לא החלה הכנתה בפועל במטבח.</p>
     <p>מרגע שהחלה הכנת ההזמנה - לא ניתן לבטל את ההזמנה ולא יינתן החזר כספי, למעט במקרה של מוצר פגום כאמור בסעיף 9.</p>
-    <p>לביטול הזמנה יש לפנות בטלפון 058-4633555 או בדוא״ל avishi058@gmail.com.</p>
+    <p>לביטול הזמנה יש לפנות בטלפון 058-4633555 או בדוא״ל habiktaburger@gmail.com.</p>
     <p>העסק שומר לעצמו את הזכות לשקול החזר או פיצוי לפי שיקול דעתו במקרים חריגים נוספים.</p>
 
 
@@ -163,7 +163,7 @@ const TermsContent = () => (
 
     <h2 className="text-xl font-bold text-foreground pt-2">17. יצירת קשר</h2>
     <p>
-      📧 <a href="mailto:avishi058@gmail.com" className="text-primary hover:underline">avishi058@gmail.com</a>
+      📧 <a href="mailto:habiktaburger@gmail.com" className="text-primary hover:underline">habiktaburger@gmail.com</a>
       <br />
       📞 <a href="tel:058-4633555" className="text-primary hover:underline">058-4633555</a>
       <br />

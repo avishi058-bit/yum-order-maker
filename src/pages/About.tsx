@@ -37,7 +37,7 @@ const About = () => (
           </li>
           <li>
             <strong>דוא״ל:</strong>{" "}
-            <a href="mailto:avishi058@gmail.com" className="text-primary hover:underline">avishi058@gmail.com</a>
+            <a href="mailto:habiktaburger@gmail.com" className="text-primary hover:underline">habiktaburger@gmail.com</a>
           </li>
         </ul>
       </section>

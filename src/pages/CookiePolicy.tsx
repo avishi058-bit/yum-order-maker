@@ -90,7 +90,7 @@ const CookiePolicy = () => (
 
         <h2 className="text-xl font-bold text-foreground pt-2">8. יצירת קשר</h2>
         <p>
-          📧 <a href="mailto:avishi058@gmail.com" className="text-primary hover:underline">avishi058@gmail.com</a>
+          📧 <a href="mailto:habiktaburger@gmail.com" className="text-primary hover:underline">habiktaburger@gmail.com</a>
           <br />
           📞 <a href="tel:058-4633555" className="text-primary hover:underline">058-4633555</a>
         </p>
