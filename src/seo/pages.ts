@@ -67,7 +67,7 @@ export const GROUPS_SECTIONS_HE: Section[] = [
     ],
   },
   {
-    h2: "איפה לאכול בסיור בעוטף – ליד הנובה ותקומה",
+    h2: "איפה לאכול בסיור בעוטף - ליד הנובה ותקומה",
     paragraphs: [
       "הבקתה נמצאת בכפר מימון (תושיה) שבמועצה האזורית שדות נגב, במרחק נסיעה קצר מאתר הנובה, מתקומה וממגרש המכוניות השרופות. יש חניה קרובה ונוחה לאוטובוסים, מדשאות, עצים וסככה מקורה.",
     ],
@@ -325,7 +325,7 @@ export const SEO_PAGES = {
     lang: "he",
     title: "אוכל לקבוצות בסיור בעוטף עזה | ארוחת צהריים בהבקתה, כפר מימון",
     description:
-      "מארגנים סיור בעוטף? הבקתה בכפר מימון – ארוחת צהריים לקבוצות ומשלחות בין תקומה לאתר הנובה. עד 200 איש, כשר, עצירה של 30-45 דק'. דברו איתנו בוואטסאפ.",
+      "מארגנים סיור בעוטף? הבקתה בכפר מימון - ארוחת צהריים לקבוצות ומשלחות בין תקומה לאתר הנובה. עד 200 איש, כשר, עצירה של 30-45 דק'. דברו איתנו בוואטסאפ.",
     alternates: GROUPS_ALTERNATES,
     h1: "המקום לאכול בו בסיור בעוטף",
     intro: "אירוח קבוצות, משלחות וסיורים - עד 200 איש, בתיאום מראש, בלי לשבור את לוח הזמנים.",
@@ -365,7 +365,7 @@ export const SEO_PAGES = {
     lang: "en",
     title: "Lunch for Groups on a Gaza Envelope Tour | HaBikta Burger, Kfar Maimon",
     description:
-      "Organizing a Gaza Envelope (Otef Aza) tour? HaBikta in Kfar Maimon hosts groups and delegations near the Nova site and Tkuma – up to 200 people, kosher, 30-45 min lunch stop. WhatsApp us.",
+      "Organizing a Gaza Envelope (Otef Aza) tour? HaBikta in Kfar Maimon hosts groups and delegations near the Nova site and Tkuma - up to 200 people, kosher, 30-45 min lunch stop. WhatsApp us.",
     alternates: GROUPS_ALTERNATES,
     h1: "Where to eat on your Gaza Envelope tour",
     intro: "Lunch for groups, delegations and tours - up to 200 people, booked in advance, without breaking your schedule.",
@@ -409,7 +409,7 @@ export const SEO_PAGES = {
     lang: "he",
     title: "המבורגר בעוטף עזה - הבקתה, כפר מימון (תושיה)",
     description:
-      "המבורגר בעוטף עזה – הבקתה בכפר מימון (תושיה): המבורגר, כשר, אווירה כפרית, אירוח קבוצות בסיור בעוטף ועצירה ליד יער שוקדה בדרום אדום.",
+      "המבורגר בעוטף עזה - הבקתה בכפר מימון (תושיה): המבורגר, כשר, אווירה כפרית, אירוח קבוצות בסיור בעוטף ועצירה ליד יער שוקדה בדרום אדום.",
     links: [
       { href: "/groups", label: "אוכל לקבוצות בסיור בעוטף ←" },
       { href: "/", label: "להזמנה ←" },
