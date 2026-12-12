@@ -4,7 +4,7 @@ import path from "path";
 import fs from "fs";
 import { componentTagger } from "lovable-tagger";
 import { SEO_PAGES, SITE_URL } from "./src/seo/pages";
-import { prerenderPage, renderBody } from "./src/seo/prerender";
+import { prerenderPage, prerenderStandalone, renderBody } from "./src/seo/prerender";
 
 /** Writes dist/<route>/index.html with the page's own head + crawler text. */
 export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")): Plugin {
@@ -33,8 +33,6 @@ export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")):
         { page: SEO_PAGES.terms, body: renderBody(SEO_PAGES.terms) },
         { page: SEO_PAGES.cookiePolicy, body: renderBody(SEO_PAGES.cookiePolicy) },
         { page: SEO_PAGES.accessibilityStatement, body: renderBody(SEO_PAGES.accessibilityStatement) },
-        { page: SEO_PAGES.groups, body: renderBody(SEO_PAGES.groups) },
-        { page: SEO_PAGES.groupsEn, body: renderBody(SEO_PAGES.groupsEn) },
         { page: SEO_PAGES.otefAza, body: renderBody(SEO_PAGES.otefAza, otefHtml) },
         { page: SEO_PAGES.otefTourLunch, body: renderBody(SEO_PAGES.otefTourLunch) },
         { page: SEO_PAGES.otefTourLunchEn, body: renderBody(SEO_PAGES.otefTourLunchEn) },
@@ -54,6 +52,16 @@ export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")):
         // Also "<route>.html": static hosts that add a trailing slash to
         // folders (Cloudflare Pages) serve this at the exact canonical path.
         fs.writeFileSync(path.join(dist, `${page.path.replace(/^\//, "")}.html`), html);
+      }
+
+      // /groups and /en/groups: the static design page itself (no React, no iframe).
+      for (const [page, file] of [[SEO_PAGES.groups, "index.html"], [SEO_PAGES.groupsEn, "en.html"]] as const) {
+        const src = fs.readFileSync(path.resolve(__dirname, "public/groups-page", file), "utf8");
+        const html = prerenderStandalone(src, page);
+        const route = page.path.replace(/^\//, "");
+        fs.mkdirSync(path.join(dist, route), { recursive: true });
+        fs.writeFileSync(path.join(dist, route, "index.html"), html);
+        fs.writeFileSync(path.join(dist, `${route}.html`), html);
       }
 
       // Home: static canonical + early fetch of the hero photo and logo (LCP).

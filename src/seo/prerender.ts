@@ -56,3 +56,38 @@ export function prerenderPage(template: string, page: SeoPage, bodyHtml?: string
   if (bodyHtml) html = html.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${bodyHtml}</div>`);
   return html;
 }
+
+/** Google Ads tag, same as in index.html: keeps the ad click id on landing so WhatsApp leads count. */
+const ADS_TAG = `<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17739623593"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','AW-17739623593');</script>`;
+
+/**
+ * A self-contained static page (public/groups-page/*.html) served directly at
+ * its public path instead of inside an iframe: relative image paths point back
+ * to /groups-page/, and the page gets its SEO head (title, description,
+ * canonical, hreflang, JSON-LD), favicon and the Ads tag.
+ * FAQPage is left out: the static page shows no FAQ, and markup must match
+ * visible content.
+ */
+export function prerenderStandalone(source: string, page: SeoPage, assetBase = "/groups-page/"): string {
+  let html = source
+    .replace(/(["'(])img\//g, `$1${assetBase}img/`)
+    .replace(/\s*<meta name="robots"[^>]*>/g, "");
+  // The design file leaves </head> implicit; close it after the first stylesheet
+  // so the SEO tags land in the head.
+  if (!html.includes("</head>")) html = html.replace("</style>", "</style>\n</head>");
+  html = prerenderPage(html, page);
+  const ld = (Array.isArray(page.jsonLd) ? page.jsonLd : page.jsonLd ? [page.jsonLd] : []).filter(
+    (n) => (n as { "@type"?: string })["@type"] !== "FAQPage",
+  );
+  const head = [
+    `<link rel="icon" href="/favicon.ico" sizes="any" />`,
+    `<link rel="apple-touch-icon" href="/apple-touch-icon.png" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="המבורגר הבקתה" />`,
+    `<meta property="og:image" content="${absUrl("/icons/icon-512.png")}" />`,
+    ...ld.map((n) => `<script type="application/ld+json">${JSON.stringify(n).replace(/</g, "\\u003c")}</script>`),
+    ADS_TAG,
+  ];
+  return html.replace("</head>", `    ${head.join("\n    ")}\n  </head>`);
+}

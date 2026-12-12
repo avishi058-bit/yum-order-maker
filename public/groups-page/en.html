@@ -890,7 +890,8 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
 
   // the tab title keeps cooking while the page is open
   var titles = ['HaBikta | The grill is on', 'HaBikta | Flipping patties', 'HaBikta | Serving', 'HaBikta | Enjoy'], tIx = 0;
-  setInterval(function(){ if(document.hidden) return; document.title = titles[tIx]; tIx = (tIx + 1) % titles.length; }, 900);
+  // only inside a frame: served as the page itself (/groups), the tab keeps the SEO title
+  if(window.top !== window) setInterval(function(){ if(document.hidden) return; document.title = titles[tIx]; tIx = (tIx + 1) % titles.length; }, 900);
 
   var loader = $('#loader');
   if(reduce || !hasGsap){
