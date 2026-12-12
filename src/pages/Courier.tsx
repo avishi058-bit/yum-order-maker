@@ -114,6 +114,7 @@ const CourierApp = () => {
 
   // A pending courier who registered before the agreement existed signs it now.
   const [hasAgreement, setHasAgreement] = useState<boolean | null>(null);
+  const [tab, setTab] = useState<CourierTab>("open");
   useEffect(() => {
     if (!courier || courier.status !== "pending") return;
     let cancelled = false;
@@ -234,6 +235,7 @@ const CourierApp = () => {
     } else {
       toast({ title: "לקחת את המשלוח! 🛵", description: "ברגע שהלקוח ישלם נעדכן אותך מתי להגיע לבקתה." });
       loadDeliveries();
+      setTab("onway");
     }
   };
 
@@ -338,129 +340,131 @@ const CourierApp = () => {
   const visibleOpen = openReqs.filter(r => !dismissed[r.id]);
   const monthEarnings = monthDeliveries.reduce((s, r) => s + Number(r.payout ?? r.price ?? 0), 0);
 
+  const firstName = (courier.name || "").trim().split(/\s+/)[0] || "";
+  const tabs: { id: CourierTab; label: string; count?: number }[] = [
+    { id: "open", label: "משלוחים", count: visibleOpen.length },
+    { id: "onway", label: "בדרך", count: onWay.length },
+    { id: "history", label: "היסטוריה" },
+  ];
+
   return (
-    <div className="min-h-screen bg-background pb-8" dir="rtl">
-      <header className="sticky top-0 z-10 bg-card border-b p-4 flex items-center justify-between">
-        <div>
-          <h1 className="font-bold text-lg flex items-center gap-2"><Bike className="h-5 w-5" /> {courier.name}</h1>
-          <p className="text-xs text-muted-foreground">שליח</p>
-        </div>
-        <Button size="sm" variant="ghost" onClick={signOut}><LogOut className="h-4 w-4" /></Button>
+    <main dir="rtl" className="min-h-screen bg-white text-[#2b1a12] pb-24">
+      <header className="max-w-lg mx-auto px-5 pt-6 pb-1 flex items-baseline justify-between">
+        <h1 className="text-2xl font-black">היי {firstName}</h1>
+        <button type="button" onClick={signOut} aria-label="התנתקות"
+          className="w-9 h-9 rounded-full bg-[#fff0e6] text-[#e8502f] flex items-center justify-center"><LogOut size={17} /></button>
       </header>
 
-      <div className="p-4 space-y-4">
-        {/* Earnings card */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">החודש</p>
-                <p className="text-3xl font-bold">₪{monthEarnings.toFixed(0)}</p>
-                <p className="text-xs text-muted-foreground mt-1">{monthDeliveries.length} משלוחים</p>
-              </div>
-              <Wallet className="h-10 w-10 text-primary opacity-40" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Push + GPS toggles */}
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant={pushEnabled ? "default" : "outline"} onClick={enablePush} disabled={pushEnabled}>
-            <Bell className="ml-2 h-4 w-4" />{pushEnabled ? "התראות פעילות" : "הפעל התראות"}
-          </Button>
-          <Button variant={gpsOn ? "default" : "outline"} onClick={() => setGpsOn(v => !v)}>
-            <MapPin className="ml-2 h-4 w-4" />{gpsOn ? "מיקום פעיל" : "שתף מיקום"}
-          </Button>
+      <nav aria-label="ניווט" className="sticky top-0 z-40 bg-white/95 backdrop-blur px-3 pt-2 pb-2">
+        <div className="max-w-lg mx-auto flex gap-0.5 rounded-[18px] bg-[#f7f3f0] p-1">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" onClick={() => { setTab(t.id); window.scrollTo(0, 0); }} aria-current={tab === t.id ? "page" : undefined}
+              className={`relative flex-1 min-w-0 py-2 rounded-[14px] text-[14px] whitespace-nowrap transition-colors ${tab === t.id ? "bg-white text-[#e8502f] font-black shadow-sm" : "text-[#9a8478] font-semibold"}`}>
+              {t.label}
+              {!!t.count && (
+                <span className="absolute -top-1 left-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center">{t.count}</span>
+              )}
+            </button>
+          ))}
         </div>
+      </nav>
 
-        {/* Open deliveries */}
-        <section>
-          <h2 className="font-bold text-lg mb-2">משלוחים פתוחים</h2>
-          {visibleOpen.length === 0 ? (
-            <Card><CardContent className="py-8 text-center text-muted-foreground">אין משלוחים כרגע 🙂</CardContent></Card>
-          ) : (
-            <div className="space-y-3">
-              {visibleOpen.map(r => (
-                <Card key={r.id} className="border-primary/40">
-                  <CardContent className="pt-4 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1">
-                        <p className="font-semibold flex items-center gap-1"><MapPin className="h-4 w-4" />{r.address}</p>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          {r.customer_name} · <a href={`tel:${r.customer_phone}`} className="underline">{r.customer_phone}</a>
-                        </p>
-                        <p className="text-xs text-muted-foreground">{r.zone_name}</p>
-                      </div>
-                      <div className="text-left">
-                        <p className="text-2xl font-bold text-primary">₪{Number(r.payout ?? r.price)}</p>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        className="flex-1 h-12 bg-green-600 hover:bg-green-700 text-white font-bold text-base"
-                        onClick={() => claim(r.id)}
-                      >
-                        <Check className="ml-2 h-5 w-5" /> אני לוקח את המשלוח
-                      </Button>
-                      <Button variant="outline" className="h-12 px-4" onClick={() => dismiss(r.id)}>
-                        <X className="ml-1 h-4 w-4" /> לא יכול
-                      </Button>
-                    </div>
-                    {r.lat && r.lng ? (
-                      <a
-                        href={`https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`}
-                        target="_blank" rel="noreferrer"
-                        className="block text-center text-sm text-primary underline"
-                      >נווט בוויז</a>
-                    ) : null}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </section>
+      <div className="px-4 pt-4 max-w-lg mx-auto space-y-4">
+        {tab === "open" && (
+          <>
+            <section className="rounded-[28px] p-5 bg-[#fff7f0] border border-[#ffe0cc]">
+              <p className="text-sm font-semibold text-[#b0705a]">הרווח שלך החודש</p>
+              <h2 className="text-4xl font-black mt-1">₪{monthEarnings.toFixed(0)}</h2>
+              <p className="text-[15px] text-[#7a5e50] mt-0.5">{monthDeliveries.length} משלוחים</p>
+              <div className="grid grid-cols-2 gap-2 mt-4">
+                <button type="button" onClick={enablePush} disabled={pushEnabled}
+                  className={`h-12 rounded-full font-black flex items-center justify-center gap-1.5 ${pushEnabled ? "bg-white text-[#2f9e5a] border-2 border-[#d6f0de]" : "bg-[#e8502f] text-white"}`}>
+                  <Bell size={17} />{pushEnabled ? "התראות פעילות" : "להפעיל התראות"}
+                </button>
+                <button type="button" onClick={() => setGpsOn((v) => !v)}
+                  className={`h-12 rounded-full font-black flex items-center justify-center gap-1.5 ${gpsOn ? "bg-white text-[#2f9e5a] border-2 border-[#d6f0de]" : "bg-white text-[#e8502f] border-2 border-[#ffe0cc]"}`}>
+                  <MapPin size={17} />{gpsOn ? "מיקום פעיל" : "לשתף מיקום"}
+                </button>
+              </div>
+            </section>
 
-        {/* My deliveries: on the way */}
-        <section>
-          <h2 className="font-bold text-lg mb-2">בדרך</h2>
-          {onWay.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">אין משלוחים בדרך</p>
-          ) : (
-            <div className="space-y-3">
-              {onWay.map(r => (
-                <OnWayCard key={r.id} r={r} onDelivered={() => markDelivered(r.id)} onMyWay={() => onMyWay(r.id)} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* My deliveries: history */}
-        <section>
-          <h2 className="font-bold text-lg mb-2">היסטוריה</h2>
-          {history.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">עוד לא לקחת משלוחים</p>
-          ) : (
-            <div className="space-y-2">
-              {history.map(r => (
-                <Card key={r.id}>
-                  <CardContent className="py-3 flex items-center justify-between">
+            {visibleOpen.length === 0 ? (
+              <section className="rounded-[28px] p-8 border border-[#f0e6df] text-center">
+                <p className="text-3xl" aria-hidden>🛵</p>
+                <p className="text-lg font-black mt-2">אין משלוחים כרגע</p>
+                <p className="text-[#9a8478] text-sm mt-1">כשיהיה משלוח חדש תקבל התראה לטלפון</p>
+              </section>
+            ) : (
+              visibleOpen.map((r) => (
+                <section key={r.id} className="rounded-[28px] p-5 bg-white border-2 border-[#ffe0cc]">
+                  <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{r.address}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {r.claimed_at ? new Date(r.claimed_at).toLocaleDateString("he-IL") : ""} · {r.delivered_at ? `נמסר בשעה ${hhmm(r.delivered_at)}` : r.status === "completed" ? "הושלם" : r.status === "approved" ? "בביצוע" : r.status}
+                      <p className="text-sm font-semibold text-[#b0705a]">משלוח חדש{r.zone_name ? ` · ${r.zone_name}` : ""}</p>
+                      <p className="text-xl font-black mt-1 leading-snug">{r.address}</p>
+                      <p className="text-[15px] text-[#7a5e50] mt-1">
+                        {r.customer_name} · <a href={`tel:${r.customer_phone}`} className="underline">{r.customer_phone}</a>
                       </p>
                     </div>
-                    <p className="font-bold">₪{Number(r.payout ?? r.price)}</p>
-                  </CardContent>
-                </Card>
+                    <p className="text-3xl font-black text-[#e8502f]">₪{Number(r.payout ?? r.price)}</p>
+                  </div>
+                  <div className="flex gap-2 mt-4">
+                    <button type="button" onClick={() => claim(r.id)}
+                      className="flex-1 h-14 rounded-full bg-[#e8502f] text-white text-lg font-black flex items-center justify-center gap-1.5">
+                      <Check size={20} /> אני לוקח
+                    </button>
+                    <button type="button" onClick={() => dismiss(r.id)}
+                      className="h-14 px-5 rounded-full bg-[#f7f3f0] text-[#7a5e50] font-bold flex items-center gap-1">
+                      <X size={16} /> לא יכול
+                    </button>
+                  </div>
+                  {r.lat && r.lng ? (
+                    <a href={`https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`} target="_blank" rel="noreferrer"
+                      className="block text-center text-sm font-bold text-[#e8502f] mt-3">לראות בוויז</a>
+                  ) : null}
+                </section>
+              ))
+            )}
+          </>
+        )}
+
+        {tab === "onway" && (
+          onWay.length === 0 ? (
+            <section className="rounded-[28px] p-8 border border-[#f0e6df] text-center">
+              <p className="text-lg font-black">אין משלוחים בדרך</p>
+              <p className="text-[#9a8478] text-sm mt-1">משלוח שתיקח יופיע כאן</p>
+            </section>
+          ) : (
+            onWay.map((r) => <OnWayCard key={r.id} r={r} onDelivered={() => markDelivered(r.id)} onMyWay={() => onMyWay(r.id)} />)
+          )
+        )}
+
+        {tab === "history" && (
+          history.length === 0 ? (
+            <section className="rounded-[28px] p-8 border border-[#f0e6df] text-center">
+              <p className="text-lg font-black">עוד לא לקחת משלוחים</p>
+            </section>
+          ) : (
+            <section className="rounded-[28px] border border-[#f0e6df] divide-y divide-[#f3ece7] overflow-hidden">
+              {history.map((r) => (
+                <div key={r.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold truncate">{r.address}</p>
+                    <p className="text-[13px] text-[#9a8478]">
+                      {r.claimed_at ? new Date(r.claimed_at).toLocaleDateString("he-IL") : ""} · {r.delivered_at ? `נמסר בשעה ${hhmm(r.delivered_at)}` : r.status === "completed" ? "הושלם" : r.status === "approved" ? "בביצוע" : r.status}
+                    </p>
+                  </div>
+                  <p className="font-black">₪{Number(r.payout ?? r.price)}</p>
+                </div>
               ))}
-            </div>
-          )}
-        </section>
+            </section>
+          )
+        )}
       </div>
-    </div>
+    </main>
   );
 };
+
+type CourierTab = "open" | "onway" | "history";
 
 const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
@@ -482,45 +486,41 @@ const OnWayCard = ({ r, onDelivered, onMyWay }: { r: DeliveryReq; onDelivered: (
   const waze = r.lat && r.lng
     ? `https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`
     : `https://waze.com/ul?q=${encodeURIComponent(r.address)}&navigate=yes`;
-  const btn = "flex items-center justify-center w-full h-12 rounded-md font-bold text-base";
+  const soft = "flex-1 h-12 rounded-full bg-[#f7f3f0] text-[#2b1a12] font-bold flex items-center justify-center gap-1.5";
   return (
-    <Card className="border-primary/40">
-      <CardContent className="pt-4 space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex-1">
-            <p className="font-semibold flex items-center gap-1"><MapPin className="h-4 w-4" />{r.address}</p>
-            <p className="text-sm text-muted-foreground mt-1">{r.customer_name}</p>
-          </div>
-          <p className="text-2xl font-bold text-primary">₪{Number(r.payout ?? r.price)}</p>
+    <section className="rounded-[28px] p-5 bg-[#fff7f0] border border-[#ffe0cc] space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-[#b0705a]">{r.customer_name}</p>
+          <p className="text-xl font-black mt-0.5 leading-snug">{r.address}</p>
         </div>
-        <CourierStage r={r} />
-        {r.order_status && !isOut(r.order_status) && (
-          r.courier_on_way_at ? (
-            <p className="text-sm text-center text-muted-foreground">עדכנת שאתה בדרך לבקתה ✓</p>
-          ) : (
-            <Button className="w-full h-12 font-bold text-base" onClick={onMyWay}>
-              <Bike className="ml-2 h-5 w-5" /> אני בדרך לבקתה
-            </Button>
-          )
-        )}
+        <p className="text-3xl font-black text-[#e8502f]">₪{Number(r.payout ?? r.price)}</p>
+      </div>
+      <div className="rounded-2xl bg-white px-3 py-2"><CourierStage r={r} /></div>
+      {r.order_status && !isOut(r.order_status) && (
+        r.courier_on_way_at ? (
+          <p className="text-sm text-center font-bold text-[#2f9e5a]">עדכנת שאתה בדרך לבקתה ✓</p>
+        ) : (
+          <button type="button" onClick={onMyWay}
+            className="w-full h-14 rounded-full bg-[#e8502f] text-white text-lg font-black flex items-center justify-center gap-1.5">
+            <Bike size={20} /> אני בדרך לבקתה
+          </button>
+        )
+      )}
+      <div className="flex gap-2">
         {r.customer_phone && (
           <>
-            <a href={`tel:${r.customer_phone}`} className={`${btn} bg-secondary text-foreground`}>
-              <Phone className="ml-2 h-5 w-5" /> התקשר ללקוח
-            </a>
-            <a href={`https://wa.me/${waPhone(r.customer_phone)}`} target="_blank" rel="noreferrer" className={`${btn} bg-secondary text-foreground`}>
-              וואטסאפ ללקוח
-            </a>
+            <a href={`tel:${r.customer_phone}`} className={soft}><Phone size={16} /> להתקשר</a>
+            <a href={`https://wa.me/${waPhone(r.customer_phone)}`} target="_blank" rel="noreferrer" className={soft}>וואטסאפ</a>
           </>
         )}
-        <a href={waze} target="_blank" rel="noreferrer" className={`${btn} bg-secondary text-foreground`}>
-          <MapPin className="ml-2 h-5 w-5" /> נווט בוויז
-        </a>
-        <Button className="w-full h-12 bg-green-600 hover:bg-green-700 text-white font-bold text-base" onClick={onDelivered}>
-          <Check className="ml-2 h-5 w-5" /> המשלוח נמסר
-        </Button>
-      </CardContent>
-    </Card>
+        <a href={waze} target="_blank" rel="noreferrer" className={soft}><MapPin size={16} /> וויז</a>
+      </div>
+      <button type="button" onClick={onDelivered}
+        className="w-full h-14 rounded-full bg-[#2f9e5a] text-white text-lg font-black flex items-center justify-center gap-1.5">
+        <Check size={20} /> המשלוח נמסר
+      </button>
+    </section>
   );
 };
 
@@ -830,4 +830,12 @@ const CourierAuth = () => {
 };
 
 // ─── Register as courier (after auth) ───
-export default CourierApp;
+// Same white/orange look as the staff app, over every courier screen
+// (install/location gates, sign-in, the agreement wizard, the main screen).
+const CourierPage = () => (
+  <div className="theme-courier min-h-screen bg-background text-foreground">
+    <CourierApp />
+  </div>
+);
+
+export default CourierPage;

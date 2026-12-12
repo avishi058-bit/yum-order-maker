@@ -57,6 +57,28 @@
     --kiosk-nav-foreground: 20 14% 10%;
   }
 
+  /* Courier app - same white/orange look as the staff app (Staff.tsx) */
+  .theme-courier {
+    --background: 0 0% 100%;
+    --foreground: 20 41% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 20 41% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 20 41% 12%;
+    --primary: 11 80% 55%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 24 100% 97%;
+    --secondary-foreground: 20 41% 12%;
+    --muted: 24 30% 96%;
+    --muted-foreground: 21 14% 54%;
+    --accent: 11 80% 55%;
+    --accent-foreground: 0 0% 100%;
+    --border: 24 37% 91%;
+    --input: 24 37% 88%;
+    --ring: 11 80% 55%;
+    --radius: 1.25rem;
+  }
+
   /* Bright "warm sand" scope - used by the groups landing page */
   .theme-sand {
     --background: 40 33% 98%;
