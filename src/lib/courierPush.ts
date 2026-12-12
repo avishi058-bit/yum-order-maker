@@ -12,48 +12,41 @@ const urlBase64ToUint8Array = (base64: string): Uint8Array => {
 
 export const subscribeCourierPush = async (
   courierId: string,
+  requestPermission = true,
 ): Promise<{ ok: boolean; reason?: string }> => {
-  if (!isPushSupported()) return { ok: false, reason: "unsupported" };
-  if (iosNeedsInstall()) return { ok: false, reason: "ios_needs_install" };
+  try {
+    if (iosNeedsInstall()) return { ok: false, reason: "ios_needs_install" };
+    if (!isPushSupported()) return { ok: false, reason: "unsupported" };
+    const perm = Notification.permission === "granted"
+      ? "granted"
+      : requestPermission ? await Notification.requestPermission() : Notification.permission;
+    if (perm !== "granted") return { ok: false, reason: "denied" };
 
-  const reg = await ensureServiceWorker();
-  if (!reg) return { ok: false, reason: "sw_failed" };
-  await navigator.serviceWorker.ready;
+    const reg = await ensureServiceWorker();
+    if (!reg) return { ok: false, reason: "sw_failed" };
+    await navigator.serviceWorker.ready;
 
-  const perm = await Notification.requestPermission();
-  if (perm !== "granted") return { ok: false, reason: "denied" };
-
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
-    });
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
+      });
+    }
+    const { keys } = sub.toJSON();
+    if (!sub.endpoint || !keys?.p256dh || !keys?.auth) {
+      return { ok: false, reason: "invalid_subscription" };
+    }
+    const { error } = await supabase.from("courier_push_subscriptions").upsert({
+      courier_id: courierId,
+      endpoint: sub.endpoint,
+      p256dh: keys.p256dh,
+      auth: keys.auth,
+      user_agent: navigator.userAgent,
+    }, { onConflict: "endpoint" });
+    if (error) return { ok: false, reason: "save_failed" };
+    return { ok: true };
+  } catch {
+    return { ok: false, reason: "subscription_failed" };
   }
-  const json = sub.toJSON();
-  const endpoint = sub.endpoint;
-  const p256dh = (json.keys && json.keys.p256dh) || "";
-  const auth = (json.keys && json.keys.auth) || "";
-
-  // Upsert by endpoint
-  const { data: existing } = await supabase
-    .from("courier_push_subscriptions")
-    .select("id")
-    .eq("endpoint", endpoint)
-    .limit(1);
-  if (existing && existing.length) {
-    await supabase.from("courier_push_subscriptions").delete().eq("id", existing[0].id);
-  }
-  const { error } = await supabase.from("courier_push_subscriptions").insert({
-    courier_id: courierId,
-    endpoint,
-    p256dh,
-    auth,
-    user_agent: navigator.userAgent,
-  });
-  if (error && (error as any).code !== "23505") {
-    console.error("[courier-push] save failed", error);
-    return { ok: false, reason: "save_failed" };
-  }
-  return { ok: true };
 };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import { subscribeCourierPush } from "@/lib/courierPush";
 import CourierSignup, { saveCourierRegistration, type CourierRegistration } from "@/components/courier/CourierSignup";
 import PasswordInput from "@/components/courier/PasswordInput";
 import { authErrorHe } from "@/lib/authErrors";
-import { ensureServiceWorker, iosNeedsInstall, isPushSupported } from "@/lib/push";
+import { ensureServiceWorker, iosNeedsInstall, isPushSupported, isIos } from "@/lib/push";
 
 type Courier = {
   id: string;
@@ -68,6 +68,7 @@ const CourierApp = () => {
   const [openReqs, setOpenReqs] = useState<DeliveryReq[]>([]);
   const [myReqs, setMyReqs] = useState<DeliveryReq[]>([]);
   const [pushEnabled, setPushEnabled] = useState(false);
+  const pushAttempt = useRef<{ courierId: string; promise: ReturnType<typeof subscribeCourierPush> } | null>(null);
   const [gpsOn, setGpsOn] = useState(true);
   const [installed, setInstalled] = useState<boolean>(() => isStandalone());
   const [dismissed, setDismissed] = useState<Record<string, number>>({});
@@ -194,27 +195,72 @@ const CourierApp = () => {
     return () => navigator.geolocation.clearWatch(id);
   }, [gpsOn, courier?.id]);
 
-  // ─── Auto request push permission for approved couriers ───
+  const registerPush = (courierId: string, requestPermission: boolean) => {
+    if (pushAttempt.current?.courierId === courierId) return pushAttempt.current.promise;
+    const promise = subscribeCourierPush(courierId, requestPermission).finally(() => {
+      if (pushAttempt.current?.promise === promise) pushAttempt.current = null;
+    });
+    pushAttempt.current = { courierId, promise };
+    return promise;
+  };
+
+  // Permission alone is not proof that this device can receive courier pushes.
   useEffect(() => {
+    setPushEnabled(false);
     if (courier?.status !== "approved") return;
-    if (typeof Notification === "undefined") return;
-    if (Notification.permission === "granted") setPushEnabled(true);
-  }, [courier?.status]);
+    let cancelled = false;
+    let permission: PermissionStatus | undefined;
+    let syncing = false;
+    const sync = async () => {
+      if (typeof Notification === "undefined" || Notification.permission !== "granted" || syncing) return;
+      syncing = true;
+      const res = await registerPush(courier.id, false);
+      syncing = false;
+      if (cancelled) return;
+      setPushEnabled(res.ok);
+      if (!res.ok) toast({
+        title: "לא ניתן להפעיל התראות",
+        description: res.reason === "ios_needs_install"
+          ? "כדי לקבל התראות באייפון, פתחו את האפליקציה מהאייקון במסך הבית"
+          : "ההתראות לא נשמרו. לחצו על הפעל התראות כדי לנסות שוב.",
+        variant: "destructive",
+      });
+    };
+    const check = () => {
+      if (typeof Notification !== "undefined" && Notification.permission !== "granted") setPushEnabled(false);
+      void sync();
+    };
+    void sync();
+    navigator.permissions?.query({ name: "notifications" as PermissionName }).then((p) => {
+      if (cancelled) return;
+      permission = p;
+      p.addEventListener("change", check);
+      check();
+    }).catch(() => { /* Safari falls back to focus and visibility checks. */ });
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      cancelled = true;
+      permission?.removeEventListener("change", check);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [courier?.id, courier?.status, installed]);
 
   const enablePush = async () => {
     if (!courier) return;
-    const res = await subscribeCourierPush(courier.id);
+    const res = await registerPush(courier.id, true);
+    setPushEnabled(res.ok);
     if (res.ok) {
-      setPushEnabled(true);
       toast({ title: "התראות הופעלו ✅" });
-    } else if (res.reason === "ios_needs_install") {
+    } else {
       toast({
-        title: "צריך להוסיף למסך הבית",
-        description: "פתח באייפון: שתף ← 'הוסף למסך הבית', ואז פתח את האפליקציה מסמל הבית.",
+        title: "לא ניתן להפעיל התראות",
+        description: res.reason === "ios_needs_install"
+          ? "כדי לקבל התראות באייפון, פתחו את האפליקציה מהאייקון במסך הבית"
+          : "בדקו שההתראות מותרות ונסו שוב.",
         variant: "destructive",
       });
-    } else {
-      toast({ title: "לא ניתן להפעיל התראות", description: res.reason, variant: "destructive" });
     }
   };
 
@@ -379,7 +425,7 @@ const CourierApp = () => {
               <div className="grid grid-cols-2 gap-2 mt-4">
                 <button type="button" onClick={enablePush} disabled={pushEnabled}
                   className={`h-12 rounded-full font-black flex items-center justify-center gap-1.5 ${pushEnabled ? "bg-white text-[#2f9e5a] border-2 border-[#d6f0de]" : "bg-[#e8502f] text-white"}`}>
-                  <Bell size={17} />{pushEnabled ? "התראות פעילות" : "להפעיל התראות"}
+                  <Bell size={17} />{pushEnabled ? "התראות פעילות" : "הפעל התראות"}
                 </button>
                 <button type="button" onClick={() => setGpsOn((v) => !v)}
                   className={`h-12 rounded-full font-black flex items-center justify-center gap-1.5 ${gpsOn ? "bg-white text-[#2f9e5a] border-2 border-[#d6f0de]" : "bg-white text-[#e8502f] border-2 border-[#ffe0cc]"}`}>
@@ -591,8 +637,7 @@ const InstallGate = () => {
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
-    const ua = navigator.userAgent || "";
-    setIsIOS(/iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream);
+    setIsIOS(isIos());
     const onPrompt = (e: any) => { e.preventDefault(); setDeferred(e); };
     window.addEventListener("beforeinstallprompt", onPrompt);
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
@@ -620,6 +665,7 @@ const InstallGate = () => {
 
           {isIOS ? (
             <div className="bg-primary/10 border border-primary/30 rounded-lg p-3 space-y-2">
+              <p>כדי לקבל התראות באייפון, פתחו את האפליקציה מהאייקון במסך הבית</p>
               <p className="font-semibold">איך מתקינים באייפון:</p>
               <ol className="list-decimal pr-5 space-y-1 text-muted-foreground">
                 <li>לחץ על כפתור השיתוף בתחתית ספארי (ריבוע עם חץ למעלה).</li>

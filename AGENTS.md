@@ -19,3 +19,5 @@
 - Contract signatures must be plain base64 image data URLs (checked in `submit-event-booking`) and are set on `<img>` elements as properties in `eventContract.ts`, never interpolated into HTML, because the admin renders stored customer signatures.
 - Customer-name validation has one pure implementation in edge `_shared/nameValidation.ts`, re-exported by `src/lib/nameValidation.ts`, because edge deployments cannot import src; staff exceptions require server-verified admin/kitchen roles, never a client source flag.
 - Hebrew SEO articles (/hamburger-kasher-netivot, /eat-evening-otef, /faq, /our-story) render through the shared `src/pages/ArticlePage.tsx` with all text in `SEO_PAGES`, so the visible page and prerendered crawler HTML stay identical.
+
+- Courier push readiness is synchronized through `src/lib/courierPush.ts`; permission alone never enables the UI, because only a saved device subscription is deliverable.
