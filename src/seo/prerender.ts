@@ -53,6 +53,6 @@ export function prerenderPage(template: string, page: SeoPage, bodyHtml?: string
     const ld = `<script type="application/ld+json" id="seo-jsonld">${JSON.stringify(page.jsonLd).replace(/</g, "\\u003c")}</script>`;
     html = html.replace(/<script type="application\/ld\+json" id="site-jsonld">[\s\S]*?<\/script>/, ld);
   }
-  if (bodyHtml) html = html.replace('<div id="root"></div>', `<div id="root">${bodyHtml}</div>`);
+  if (bodyHtml) html = html.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${bodyHtml}</div>`);
   return html;
 }

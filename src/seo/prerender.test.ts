@@ -21,6 +21,11 @@ describe("public page prerender", () => {
   it("static index.html has no canonical (it is the fallback for every route)", () => {
     expect(count(tpl, /rel="canonical"/g)).toBe(0);
   });
+  it("static index.html contains the home metadata and crawler text", () => {
+    expect(tpl).toContain(`<title>${SEO_PAGES.home.title}</title>`);
+    expect(tpl).toContain(`<meta name="description" content="${SEO_PAGES.home.description}" />`);
+    expect(tpl).toContain(`<div id="root">${renderBody(SEO_PAGES.home)}</div>`);
+  });
   it.each([SEO_PAGES.home, ...addedPages])("$path has exactly one self canonical", (page) => {
     const html = prerenderPage(tpl, page, renderBody(page));
     expect(count(html, /rel="canonical"/g)).toBe(1);
