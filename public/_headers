@@ -1,6 +1,8 @@
 # Copies of the site on other hosts must not be indexed (canonical is habikta-burger.com).
 https://habikta-burger.pages.dev/*
   X-Robots-Tag: noindex
+https://habikta.pages.dev/*
+  X-Robots-Tag: noindex
 https://www.habikta-burger.com/*
   X-Robots-Tag: noindex
 
