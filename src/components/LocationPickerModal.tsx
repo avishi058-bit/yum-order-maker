@@ -11,8 +11,12 @@ const loadMaps = (): Promise<void> => {
   mapsLoaderPromise = new Promise<void>((resolve, reject) => {
     if (typeof window === "undefined") return reject(new Error("no window"));
     if ((window as any).google?.maps) return resolve();
-    const key = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY;
-    const channel = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID;
+    // The Lovable connector key only works on Lovable hosts. habikta-burger.com is
+    // served by Cloudflare, so it uses the owner's own key (Cloudflare Pages env var
+    // VITE_GOOGLE_MAPS_KEY, restricted to habikta-burger.com) when it is set.
+    const ownKey = import.meta.env.VITE_GOOGLE_MAPS_KEY as string | undefined;
+    const key = ownKey || import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY;
+    const channel = ownKey ? "" : import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID;
     if (!key) return reject(new Error("missing browser key"));
     (window as any).__initDeliveryMap = () => resolve();
     const s = document.createElement("script");
