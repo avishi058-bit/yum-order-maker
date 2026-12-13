@@ -13,3 +13,7 @@ https://www.habikta-burger.com/*
 # Browsers always use https for this site.
 /*
   Strict-Transport-Security: max-age=31536000
+
+# Self-hosted fonts of the groups page.
+/groups-page/fonts/*
+  Cache-Control: public, max-age=31536000
