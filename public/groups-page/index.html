@@ -641,7 +641,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
         <svg class="route" id="routeSvg" aria-hidden="true"><path id="routePath" d="M0 0" fill="none" stroke="#e5391b" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 22"/></svg>
         <svg class="plane" id="plane" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c3 0 5 4 5 9v12l20 12v6l-20-6v11l7 5v5l-12-3-12 3v-5l7-5V37L7 43v-6l20-12V13c0-5 2-9 5-9z" fill="#fbf3e8" stroke="#3e0d14" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="16" r="2.5" fill="#e5391b"/></svg>
         <div class="stop"><span class="city" data-k="t61">ארה״ב</span><span class="sub" data-k="t62">משלחות</span><div class="snap" style="--r:-3deg"><img src="img/delegation.jpg" alt="קבוצה בונה המבורגרים בשולחן השוק"></div></div>
-        <div class="stop"><span class="city" data-k="t63">קנדה</span><span class="sub" data-k="t64">קבוצות תיירים</span><div class="snap vid" style="--r:3deg"><video id="canadaVid" src="img/canada.mp4" poster="img/canada.jpg" autoplay muted loop playsinline preload="auto" aria-label="תיירים מקנדה בדוכן של הבקתה"></video><button type="button" class="snd" id="sndBtn" aria-label="הפעלת סאונד"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="sndOn" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" hidden/><path id="sndOff" d="m16 9 5 6m0-6-5 6"/></svg></button></div></div>
+        <div class="stop"><span class="city" data-k="t63">קנדה</span><span class="sub" data-k="t64">קבוצות תיירים</span><div class="snap vid" style="--r:3deg"><video id="canadaVid" src="img/canada.mp4" poster="img/canada.jpg" muted loop playsinline preload="none" aria-label="תיירים מקנדה בדוכן של הבקתה"></video><button type="button" class="snd" id="sndBtn" aria-label="הפעלת סאונד"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="sndOn" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" hidden/><path id="sndOff" d="m16 9 5 6m0-6-5 6"/></svg></button></div></div>
         <div class="stop"><span class="city" data-k="t65">סין</span><span class="sub" data-k="t66">קבוצות תיירים</span><div class="snap" style="--r:-2deg"><img src="img/buffet.jpg" alt="שולחן שוק מוכן לקבוצה"></div></div>
         <div class="stop"><span class="city" data-k="t67">ישראל</span><span class="sub" data-k="t68">סיורים וקבוצות מכל הארץ</span><div class="snap" style="--r:3deg"><img src="img/lawn.jpg" alt="ארוחה על הדשא"></div></div>
       </div>
@@ -842,8 +842,8 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
   var vid = $('#canadaVid'), snd = $('#sndBtn');
   if(vid){
     var tryPlay = function(){ var p = vid.play(); if(p && p.catch) p.catch(function(){}); };
-    tryPlay();
-    if('IntersectionObserver' in window){ new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) tryPlay(); else if(!vid.muted) vid.pause(); }); }, {threshold: .25}).observe(vid); }
+    // the 3MB reel downloads only when it is about to scroll into view
+    if('IntersectionObserver' in window){ new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) tryPlay(); else if(!vid.muted) vid.pause(); }); }, {rootMargin: '400px 0px', threshold: 0}).observe(vid); } else { tryPlay(); }
     snd.addEventListener('click', function(){ vid.muted = !vid.muted; if(!vid.muted){ vid.currentTime = 0; } tryPlay(); $('#sndOn').hidden = vid.muted; $('#sndOff').hidden = !vid.muted; snd.setAttribute('aria-label', vid.muted ? 'הפעלת סאונד' : 'השתקה'); });
   }
 
