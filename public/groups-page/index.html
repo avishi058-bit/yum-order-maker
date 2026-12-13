@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Fredoka:wght@600;700&family=Heebo:wght@400;500;700;900&display=swap">
+<link rel="preload" as="image" href="img/buffet.jpg" fetchpriority="high">
 <style>
 /* Layout: one RTL scroll on a beige ground; bold color bands (flame, mustard) cut in with moving wavy edges; condensed display type for headlines, a bubbly face for the wordmark and stickers */
 :root{
@@ -451,6 +452,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
 }
 @media (max-width:400px){.pill.call{font-size:14px;padding:0 10px;letter-spacing:0}}
 .pill.lang{padding:0 14px;min-width:48px;justify-content:center;font-family:var(--body);font-size:15px;font-weight:900;letter-spacing:.02em}
+:where(img[width][height]){width:auto;height:auto}
 </style>
 
 <div class="loader nojs" id="loader" aria-hidden="true">
@@ -464,7 +466,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
 
 <header class="top" id="hdr">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="img/logo.jpg" alt="הבקתה - המבורגר של מושבניקים"><b data-k="t01">הבקתה</b></a>
+    <a class="brand" href="#top"><img width="500" height="500" src="img/logo.jpg" alt="הבקתה - המבורגר של מושבניקים"><b data-k="t01">הבקתה</b></a>
     <div class="hbtns">
       <a class="pill line-b lang" href="/en/groups" target="_top" hreflang="en" lang="en" aria-label="English version">EN</a>
       <a class="pill call" href="tel:+972539311200" aria-label="חיוג להבקתה 053-9311200"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1Z"/></svg><span>053-9311200</span></a>
@@ -549,14 +551,14 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     </div>
     <div class="cards">
       <div class="row" id="cardsRow">
-        <figure class="pcard" style="--r:-4deg"><img src="img/buffettall.jpg" alt="שולחן שוק עם צ׳יפס ולחמניות"><figcaption><span data-k="t25">שולחן שוק</span></figcaption></figure>
-        <figure class="pcard" style="--r:3deg"><img src="img/delegation.jpg" alt="קבוצה בונה המבורגרים"><figcaption><span data-k="t26">כל אחד בונה לעצמו את המנה</span></figcaption></figure>
-        <figure class="pcard" style="--r:-2deg"><img src="img/smash.jpg" alt="המבורגר כפול"><figcaption><span data-k="t27">המבורגר כפול</span></figcaption></figure>
-        <figure class="pcard" style="--r:4deg"><img src="img/trees.jpg" alt="קבוצה אוכלת תחת העצים"><figcaption><span data-k="t28">בצל העצים</span></figcaption></figure>
-        <figure class="pcard" style="--r:-3deg"><img src="img/buffet.jpg" alt="הבקתה ושולחן השוק"><figcaption><span data-k="t29">הבקתה</span></figcaption></figure>
-        <figure class="pcard" style="--r:2deg"><img src="img/lawn.jpg" alt="ארוחה על הדשא"><figcaption><span data-k="t30">על הדשא</span></figcaption></figure>
-        <figure class="pcard" style="--r:-3deg"><img src="img/bunpile.jpg" alt="ערימת המבורגרים וצ׳יפס מוכנים לקבוצה"><figcaption><span data-k="t90">מוכן לקבוצה</span></figcaption></figure>
-        <figure class="pcard" style="--r:3deg"><img src="img/canopy.jpg" alt="קבוצה יושבת על הדשא מתחת לאוהל"><figcaption><span data-k="t91">מנוחה בצל</span></figcaption></figure>
+        <figure class="pcard" style="--r:-4deg"><img width="675" height="1200" src="img/buffettall.jpg" alt="שולחן שוק עם צ׳יפס ולחמניות"><figcaption><span data-k="t25">שולחן שוק</span></figcaption></figure>
+        <figure class="pcard" style="--r:3deg"><img width="1200" height="800" src="img/delegation.jpg" alt="קבוצה בונה המבורגרים"><figcaption><span data-k="t26">כל אחד בונה לעצמו את המנה</span></figcaption></figure>
+        <figure class="pcard" style="--r:-2deg"><img width="1200" height="675" src="img/smash.jpg" alt="המבורגר כפול"><figcaption><span data-k="t27">המבורגר כפול</span></figcaption></figure>
+        <figure class="pcard" style="--r:4deg"><img width="675" height="1200" src="img/trees.jpg" alt="קבוצה אוכלת תחת העצים"><figcaption><span data-k="t28">בצל העצים</span></figcaption></figure>
+        <figure class="pcard" style="--r:-3deg"><img width="1200" height="800" src="img/buffet.jpg" alt="הבקתה ושולחן השוק"><figcaption><span data-k="t29">הבקתה</span></figcaption></figure>
+        <figure class="pcard" style="--r:2deg"><img width="675" height="1200" src="img/lawn.jpg" alt="ארוחה על הדשא"><figcaption><span data-k="t30">על הדשא</span></figcaption></figure>
+        <figure class="pcard" style="--r:-3deg"><img width="1400" height="933" src="img/bunpile.jpg" alt="ערימת המבורגרים וצ׳יפס מוכנים לקבוצה"><figcaption><span data-k="t90">מוכן לקבוצה</span></figcaption></figure>
+        <figure class="pcard" style="--r:3deg"><img width="1100" height="1375" src="img/canopy.jpg" alt="קבוצה יושבת על הדשא מתחת לאוהל"><figcaption><span data-k="t91">מנוחה בצל</span></figcaption></figure>
       </div>
     </div>
   </section>
@@ -567,10 +569,10 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
       <p class="eyebrow" data-k="t31">החוויה</p>
       <h2 class="display reveal" data-k="t32">ארוחה<br>אמיתית.<br>לא מנת<br>תיירים.</h2>
       <div class="exp-stage">
-        <div class="ph hut"><div class="walls"><img class="par" src="img/hero.jpg" alt="שתי ידיים מחזיקות המבורגר עסיסי"></div></div>
-        <img class="ing a wob" src="img/ing-tomato.webp" alt="">
-        <img class="ing b wob" src="img/ing-fries.webp" alt="">
-        <img class="ing c wob" src="img/ing-pickles.webp" alt="">
+        <div class="ph hut"><div class="walls"><img width="1200" height="801" class="par" src="img/hero.jpg" alt="שתי ידיים מחזיקות המבורגר עסיסי"></div></div>
+        <img width="420" height="318" class="ing a wob" src="img/ing-tomato.webp" alt="">
+        <img width="420" height="408" class="ing b wob" src="img/ing-fries.webp" alt="">
+        <img width="420" height="245" class="ing c wob" src="img/ing-pickles.webp" alt="">
         <span class="stk ink s3" style="--fh:20px"><span class="face">כשר</span><span class="flap"></span></span>
       </div>
       <div class="exp-stats">
@@ -589,7 +591,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
   </section>
 
   <div class="photoband band">
-    <img class="par" src="img/trees.jpg" alt="קבוצה גדולה אוכלת על הדשא תחת העצים">
+    <img width="675" height="1200" class="par" src="img/trees.jpg" alt="קבוצה גדולה אוכלת על הדשא תחת העצים">
     <div class="wave in-bot"><svg viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path class="wpath" fill="#f4e4d0" data-dir="top" d="M0 62 C 240 40, 480 80, 720 62 S 1200 40, 1440 62 L1440 100 L0 100Z"/></svg></div>
   </div>
 
@@ -602,11 +604,11 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     <span class="w display" data-k="t45">לפני</span>
     <span class="w display" data-k="t46">שאתם מגיעים.</span>
     <p class="lead note reveal" data-k="t47">מדשאות, עצים וסככה מקורה בלב המושב. ישיבה על הדשא, על מחצלות או ליד שולחנות וכיסאות - לפי אופי הקבוצה.</p>
-    <img class="rider" src="img/ing-tomato.webp" alt="">
-    <img class="rider" src="img/ing-pickles.webp" alt="">
-    <img class="rider" src="img/ing-patty.webp" alt="">
-    <img class="rider" src="img/ing-rings2.webp" alt="">
-    <img class="rider" src="img/ing-waffle.webp" alt="">
+    <img width="420" height="318" class="rider" src="img/ing-tomato.webp" alt="">
+    <img width="420" height="245" class="rider" src="img/ing-pickles.webp" alt="">
+    <img width="420" height="197" class="rider" src="img/ing-patty.webp" alt="">
+    <img width="420" height="288" class="rider" src="img/ing-rings2.webp" alt="">
+    <img width="420" height="200" class="rider" src="img/ing-waffle.webp" alt="">
   </section>
 
   <section class="routes wrap" id="routes">
@@ -617,7 +619,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     <div class="rnote"><span class="vatpill" data-k="rvat">כל המחירים כוללים מע״מ</span><span data-k="rnote">הצצה במסלולים והמחירים • מינימום הזמנה 2,000 ₪</span></div>
     <div class="rtrack" id="rtrack">
       <svg class="rpath-svg" id="rpathSvg" aria-hidden="true"><path id="rpathBase" d="M0 0" fill="none" stroke="#e5391b" stroke-opacity=".35" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 16"/><path id="rpathDone" d="M0 0" fill="none" stroke="#e5391b" stroke-width="5" stroke-linecap="round"/></svg>
-      <div class="plate" id="plate" aria-hidden="true"><img class="pl-c pl-burger" src="img/t/burger.webp" alt=""></div>
+      <div class="plate" id="plate" aria-hidden="true"><img width="300" height="268" class="pl-c pl-burger" src="img/t/burger.webp" alt=""></div>
     <div class="rcards">
       <article class="rcard"><div class="bd"><span class="num">1</span><h3 data-k="r1n">המסלול הקלאסי</h3><span class="pricewrap"><span class="price" data-k="r1p">69 ₪ לאדם</span><span class="vat" data-k="r1v">כולל מע״מ</span></span><p data-k="r1d">המבורגר עסיסי, צ׳יפס קלאסי, ירקות ורטבים</p><ul class="incl"><li data-k="r1i1">המבורגר</li><li data-k="r1i2">צ׳יפס קלאסי</li><li data-k="r1i3">ירקות טריים: חסה, עגבנייה, בצל, חמוצים</li><li data-k="r1i4">רטבים בסקוויזרים</li></ul><a href="#book" data-k="r1c">לקבל הצעה ←</a></div></article>
       <article class="rcard"><div class="bd"><span class="num">2</span><h3 data-k="r2n">המסלול המשודרג</h3><span class="pricewrap"><span class="price" data-k="r2p">82 ₪ לאדם</span><span class="vat" data-k="r2v">כולל מע״מ</span></span><p data-k="r2d">שדרוג עם מטוגנים ושתייה קרה</p><ul class="incl"><li data-k="r2i1">המבורגר</li><li data-k="r2i2">צ׳יפס, טבעות בצל, וופל צ׳יפס</li><li data-k="r2i3">פחית שתייה קרה לבחירה</li><li data-k="r2i4">כד מים קרים עם קרח</li><li data-k="r2i5">ירקות טריים + רטבים</li></ul><a href="#book" data-k="r2c">לקבל הצעה ←</a></div></article>
@@ -640,10 +642,10 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
       <div class="journey" id="journey">
         <svg class="route" id="routeSvg" aria-hidden="true"><path id="routePath" d="M0 0" fill="none" stroke="#e5391b" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 22"/></svg>
         <svg class="plane" id="plane" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c3 0 5 4 5 9v12l20 12v6l-20-6v11l7 5v5l-12-3-12 3v-5l7-5V37L7 43v-6l20-12V13c0-5 2-9 5-9z" fill="#fbf3e8" stroke="#3e0d14" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="16" r="2.5" fill="#e5391b"/></svg>
-        <div class="stop"><span class="city" data-k="t61">ארה״ב</span><span class="sub" data-k="t62">משלחות</span><div class="snap" style="--r:-3deg"><img src="img/delegation.jpg" alt="קבוצה בונה המבורגרים בשולחן השוק"></div></div>
+        <div class="stop"><span class="city" data-k="t61">ארה״ב</span><span class="sub" data-k="t62">משלחות</span><div class="snap" style="--r:-3deg"><img width="1200" height="800" src="img/delegation.jpg" alt="קבוצה בונה המבורגרים בשולחן השוק"></div></div>
         <div class="stop"><span class="city" data-k="t63">קנדה</span><span class="sub" data-k="t64">קבוצות תיירים</span><div class="snap vid" style="--r:3deg"><video id="canadaVid" src="img/canada.mp4" poster="img/canada.jpg" muted loop playsinline preload="none" aria-label="תיירים מקנדה בדוכן של הבקתה"></video><button type="button" class="snd" id="sndBtn" aria-label="הפעלת סאונד"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="sndOn" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" hidden/><path id="sndOff" d="m16 9 5 6m0-6-5 6"/></svg></button></div></div>
-        <div class="stop"><span class="city" data-k="t65">סין</span><span class="sub" data-k="t66">קבוצות תיירים</span><div class="snap" style="--r:-2deg"><img src="img/buffet.jpg" alt="שולחן שוק מוכן לקבוצה"></div></div>
-        <div class="stop"><span class="city" data-k="t67">ישראל</span><span class="sub" data-k="t68">סיורים וקבוצות מכל הארץ</span><div class="snap" style="--r:3deg"><img src="img/lawn.jpg" alt="ארוחה על הדשא"></div></div>
+        <div class="stop"><span class="city" data-k="t65">סין</span><span class="sub" data-k="t66">קבוצות תיירים</span><div class="snap" style="--r:-2deg"><img width="1200" height="800" src="img/buffet.jpg" alt="שולחן שוק מוכן לקבוצה"></div></div>
+        <div class="stop"><span class="city" data-k="t67">ישראל</span><span class="sub" data-k="t68">סיורים וקבוצות מכל הארץ</span><div class="snap" style="--r:3deg"><img width="675" height="1200" src="img/lawn.jpg" alt="ארוחה על הדשא"></div></div>
       </div>
     </div>
     <div class="wave bot"><svg viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path class="wpath" fill="#f7c948" data-dir="bot" d="M0 38 C 240 60, 480 20, 720 38 S 1200 60, 1440 38 L1440 0 L0 0Z"/></svg></div>
@@ -656,24 +658,24 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     </div>
     <div class="gstrip" id="gstrip" aria-label="תמונות מקבוצות שאירחנו - אפשר לגלול הצידה">
       <div class="grow">
-        <figure class="gpic"><img src="img/g-table1.jpg" alt="קבוצה סביב שולחן עם מפה משובצת על הדשא" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-tent2.jpg" alt="קבוצה אוכלת מתחת לאוהל לבן" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-hut.jpg" alt="קבוצה סביב שולחן ליד הבקתה" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-girls.jpg" alt="קבוצת בנות אוכלת על הדשא בצל" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-tent3.jpg" alt="קבוצה יושבת על הדשא מתחת לאוהל" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-line2.jpg" alt="קבוצה מגיעה לשולחן השוק" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-tables.jpg" alt="שולחנות עם מפות משובצות על הדשא" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-serve.jpg" alt="קבוצה ניגשת לשולחן השוק מתחת לאוהל" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-buffet.jpg" alt="קבוצה בונה המבורגרים בשולחן השוק" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-line.jpg" alt="קבוצה בתור לשולחן השוק עם מפה משובצת" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/upgraded.jpg" alt="קבוצה בונה המבורגרים בשולחן עם ירקות, רטבים, צ׳יפס וטבעות בצל" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-shade.jpg" alt="קבוצה אוכלת על הדשא בצל הסככה" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-umbrellas.jpg" alt="ישיבה על מחצלות ופופים מתחת לשמשיות" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/canopy.jpg" alt="קבוצה יושבת על הדשא מתחת לאוהל" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/bunpile.jpg" alt="ערימת המבורגרים ומטוגנים מוכנים לקבוצה" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/delegation.jpg" alt="קבוצה בונה המבורגרים" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/trees.jpg" alt="קבוצה גדולה אוכלת תחת העצים" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/lawn.jpg" alt="ארוחה על הדשא" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-table1.jpg" alt="קבוצה סביב שולחן עם מפה משובצת על הדשא" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-tent2.jpg" alt="קבוצה אוכלת מתחת לאוהל לבן" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-hut.jpg" alt="קבוצה סביב שולחן ליד הבקתה" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-girls.jpg" alt="קבוצת בנות אוכלת על הדשא בצל" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-tent3.jpg" alt="קבוצה יושבת על הדשא מתחת לאוהל" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="1000" height="667" src="img/g-line2.jpg" alt="קבוצה מגיעה לשולחן השוק" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-tables.jpg" alt="שולחנות עם מפות משובצות על הדשא" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-serve.jpg" alt="קבוצה ניגשת לשולחן השוק מתחת לאוהל" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="1100" height="733" src="img/g-buffet.jpg" alt="קבוצה בונה המבורגרים בשולחן השוק" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="619" height="1100" src="img/g-line.jpg" alt="קבוצה בתור לשולחן השוק עם מפה משובצת" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="750" height="1000" src="img/upgraded.jpg" alt="קבוצה בונה המבורגרים בשולחן עם ירקות, רטבים, צ׳יפס וטבעות בצל" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="619" height="1100" src="img/g-shade.jpg" alt="קבוצה אוכלת על הדשא בצל הסככה" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="619" height="1100" src="img/g-umbrellas.jpg" alt="ישיבה על מחצלות ופופים מתחת לשמשיות" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="1100" height="1375" src="img/canopy.jpg" alt="קבוצה יושבת על הדשא מתחת לאוהל" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="1400" height="933" src="img/bunpile.jpg" alt="ערימת המבורגרים ומטוגנים מוכנים לקבוצה" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="1200" height="800" src="img/delegation.jpg" alt="קבוצה בונה המבורגרים" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="675" height="1200" src="img/trees.jpg" alt="קבוצה גדולה אוכלת תחת העצים" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="675" height="1200" src="img/lawn.jpg" alt="ארוחה על הדשא" loading="lazy" draggable="false"></figure>
       </div>
     </div>
     <p class="ghint">גוללים הצידה לעוד תמונות ←</p>
@@ -723,12 +725,12 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     </nav>
     <div class="fwm" id="fwm">
       <div class="word" data-k="t89">הַבִּקְתָּה</div>
-      <img class="drop" src="img/ing-tomato.webp" alt="" style="right:4%">
-      <img class="drop" src="img/ing-fries.webp" alt="" style="right:20%">
-      <img class="drop" src="img/ing-pickles.webp" alt="" style="right:36%">
-      <img class="drop" src="img/ing-waffle.webp" alt="" style="right:52%">
-      <img class="drop" src="img/ing-rings2.webp" alt="" style="right:68%">
-      <img class="drop big" src="img/ing-burger2.webp" alt="" style="right:82%">
+      <img width="420" height="318" class="drop" src="img/ing-tomato.webp" alt="" style="right:4%">
+      <img width="420" height="408" class="drop" src="img/ing-fries.webp" alt="" style="right:20%">
+      <img width="420" height="245" class="drop" src="img/ing-pickles.webp" alt="" style="right:36%">
+      <img width="420" height="200" class="drop" src="img/ing-waffle.webp" alt="" style="right:52%">
+      <img width="420" height="288" class="drop" src="img/ing-rings2.webp" alt="" style="right:68%">
+      <img width="460" height="411" class="drop big" src="img/ing-burger2.webp" alt="" style="right:82%">
     </div>
     <div class="ffoot">
       <span data-k="t88">המבורגר של מושבניקים</span>

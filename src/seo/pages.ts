@@ -344,6 +344,8 @@ export const SEO_PAGES = {
         description:
           "מסעדת המבורגרים כשרה בכפר מימון שבמועצה האזורית שדות נגב, בלב עוטף עזה, המארחת קבוצות, משלחות וסיורים בתיאום מראש.",
         url: `${SITE_URL}/groups`,
+        "@id": `${SITE_URL}/#restaurant`,
+        hasMap: "https://www.google.com/maps?q=31.4347276,34.5416983",
         telephone: "+972584633555",
         logo: `${SITE_URL}/icons/icon-512.png`,
         image: `${SITE_URL}/icons/icon-512.png`,
@@ -381,6 +383,8 @@ export const SEO_PAGES = {
         description:
           "Kosher burger restaurant in Kfar Maimon, Sdot Negev, in the Gaza Envelope, hosting tour groups and delegations by advance booking.",
         url: `${SITE_URL}/en/groups`,
+        "@id": `${SITE_URL}/#restaurant`,
+        hasMap: "https://www.google.com/maps?q=31.4347276,34.5416983",
         telephone: "+972584633555",
         logo: `${SITE_URL}/icons/icon-512.png`,
         image: `${SITE_URL}/icons/icon-512.png`,

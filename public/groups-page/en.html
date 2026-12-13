@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Fredoka:wght@600;700&family=Heebo:wght@400;500;700;900&display=swap">
+<link rel="preload" as="image" href="img/buffet.jpg" fetchpriority="high">
 <style>
 /* Layout: one RTL scroll on a beige ground; bold color bands (flame, mustard) cut in with moving wavy edges; condensed display type for headlines, a bubbly face for the wordmark and stickers */
 :root{
@@ -453,6 +454,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
 @media (max-width:400px){.pill.call{font-size:14px;padding:0 10px;letter-spacing:0}.pill.call .n{display:none}.pill.call .c{display:inline}}
 .pill.lang{padding:0 14px;min-width:48px;justify-content:center;font-family:var(--body);font-size:15px;font-weight:900;letter-spacing:.02em}
 .incl li{padding-right:0;padding-left:24px}.incl li::before{right:auto;left:0}.fact .rule{transform-origin:left center}.typed::after{margin-right:0;margin-left:4px}
+:where(img[width][height]){width:auto;height:auto}
 </style>
 
 <div class="loader nojs" id="loader" aria-hidden="true">
@@ -466,7 +468,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
 
 <header class="top" id="hdr">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="img/logo.jpg" alt="HaBikta - the moshav burger"><b data-k="t01">HaBikta</b></a>
+    <a class="brand" href="#top"><img width="500" height="500" src="img/logo.jpg" alt="HaBikta - the moshav burger"><b data-k="t01">HaBikta</b></a>
     <div class="hbtns">
       <a class="pill line-b lang" href="/groups" target="_top" hreflang="he" lang="he" aria-label="גרסה בעברית">עב</a>
       <a class="pill call" href="tel:+972539311200" aria-label="Call HaBikta +972-53-931-1200"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1Z"/></svg><span class="n">+972-53-931-1200</span><span class="c">Call us</span></a>
@@ -551,14 +553,14 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     </div>
     <div class="cards">
       <div class="row" id="cardsRow">
-        <figure class="pcard" style="--r:-4deg"><img src="img/buffettall.jpg" alt="Market table with fries and buns"><figcaption><span data-k="t25">Market table</span></figcaption></figure>
-        <figure class="pcard" style="--r:3deg"><img src="img/delegation.jpg" alt="Group building burgers"><figcaption><span data-k="t26">Everyone builds their own plate</span></figcaption></figure>
-        <figure class="pcard" style="--r:-2deg"><img src="img/smash.jpg" alt="Double burger"><figcaption><span data-k="t27">Double burger</span></figcaption></figure>
-        <figure class="pcard" style="--r:4deg"><img src="img/trees.jpg" alt="A group eating under the trees"><figcaption><span data-k="t28">In the shade of the trees</span></figcaption></figure>
-        <figure class="pcard" style="--r:-3deg"><img src="img/buffet.jpg" alt="HaBikta and the market table"><figcaption><span data-k="t29">HaBikta</span></figcaption></figure>
-        <figure class="pcard" style="--r:2deg"><img src="img/lawn.jpg" alt="Lunch on the lawn"><figcaption><span data-k="t30">On the lawn</span></figcaption></figure>
-        <figure class="pcard" style="--r:-3deg"><img src="img/bunpile.jpg" alt="A pile of burgers and fries ready for the group"><figcaption><span data-k="t90">Ready for the group</span></figcaption></figure>
-        <figure class="pcard" style="--r:3deg"><img src="img/canopy.jpg" alt="A group sitting on the lawn under a tent"><figcaption><span data-k="t91">Rest in the shade</span></figcaption></figure>
+        <figure class="pcard" style="--r:-4deg"><img width="675" height="1200" src="img/buffettall.jpg" alt="Market table with fries and buns"><figcaption><span data-k="t25">Market table</span></figcaption></figure>
+        <figure class="pcard" style="--r:3deg"><img width="1200" height="800" src="img/delegation.jpg" alt="Group building burgers"><figcaption><span data-k="t26">Everyone builds their own plate</span></figcaption></figure>
+        <figure class="pcard" style="--r:-2deg"><img width="1200" height="675" src="img/smash.jpg" alt="Double burger"><figcaption><span data-k="t27">Double burger</span></figcaption></figure>
+        <figure class="pcard" style="--r:4deg"><img width="675" height="1200" src="img/trees.jpg" alt="A group eating under the trees"><figcaption><span data-k="t28">In the shade of the trees</span></figcaption></figure>
+        <figure class="pcard" style="--r:-3deg"><img width="1200" height="800" src="img/buffet.jpg" alt="HaBikta and the market table"><figcaption><span data-k="t29">HaBikta</span></figcaption></figure>
+        <figure class="pcard" style="--r:2deg"><img width="675" height="1200" src="img/lawn.jpg" alt="Lunch on the lawn"><figcaption><span data-k="t30">On the lawn</span></figcaption></figure>
+        <figure class="pcard" style="--r:-3deg"><img width="1400" height="933" src="img/bunpile.jpg" alt="A pile of burgers and fries ready for the group"><figcaption><span data-k="t90">Ready for the group</span></figcaption></figure>
+        <figure class="pcard" style="--r:3deg"><img width="1100" height="1375" src="img/canopy.jpg" alt="A group sitting on the lawn under a tent"><figcaption><span data-k="t91">Rest in the shade</span></figcaption></figure>
       </div>
     </div>
   </section>
@@ -569,10 +571,10 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
       <p class="eyebrow" data-k="t31">The experience</p>
       <h2 class="display reveal" data-k="t32">A real<br>meal.<br>Not a<br>tourist meal.</h2>
       <div class="exp-stage">
-        <div class="ph hut"><div class="walls"><img class="par" src="img/hero.jpg" alt="Two hands holding a juicy burger"></div></div>
-        <img class="ing a wob" src="img/ing-tomato.webp" alt="">
-        <img class="ing b wob" src="img/ing-fries.webp" alt="">
-        <img class="ing c wob" src="img/ing-pickles.webp" alt="">
+        <div class="ph hut"><div class="walls"><img width="1200" height="801" class="par" src="img/hero.jpg" alt="Two hands holding a juicy burger"></div></div>
+        <img width="420" height="318" class="ing a wob" src="img/ing-tomato.webp" alt="">
+        <img width="420" height="408" class="ing b wob" src="img/ing-fries.webp" alt="">
+        <img width="420" height="245" class="ing c wob" src="img/ing-pickles.webp" alt="">
         <span class="stk ink s3" style="--fh:20px"><span class="face">Kosher</span><span class="flap"></span></span>
       </div>
       <div class="exp-stats">
@@ -591,7 +593,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
   </section>
 
   <div class="photoband band">
-    <img class="par" src="img/trees.jpg" alt="A large group eating on the lawn under the trees">
+    <img width="675" height="1200" class="par" src="img/trees.jpg" alt="A large group eating on the lawn under the trees">
     <div class="wave in-bot"><svg viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path class="wpath" fill="#f4e4d0" data-dir="top" d="M0 62 C 240 40, 480 80, 720 62 S 1200 40, 1440 62 L1440 100 L0 100Z"/></svg></div>
   </div>
 
@@ -604,11 +606,11 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     <span class="w display" data-k="t45">before</span>
     <span class="w display" data-k="t46">you arrive.</span>
     <p class="lead note reveal" data-k="t47">Lawns, shade trees and a covered pergola in the heart of the moshav. Sit on the grass, on picnic mats, or at tables and chairs - whatever suits your group.</p>
-    <img class="rider" src="img/ing-tomato.webp" alt="">
-    <img class="rider" src="img/ing-pickles.webp" alt="">
-    <img class="rider" src="img/ing-patty.webp" alt="">
-    <img class="rider" src="img/ing-rings2.webp" alt="">
-    <img class="rider" src="img/ing-waffle.webp" alt="">
+    <img width="420" height="318" class="rider" src="img/ing-tomato.webp" alt="">
+    <img width="420" height="245" class="rider" src="img/ing-pickles.webp" alt="">
+    <img width="420" height="197" class="rider" src="img/ing-patty.webp" alt="">
+    <img width="420" height="288" class="rider" src="img/ing-rings2.webp" alt="">
+    <img width="420" height="200" class="rider" src="img/ing-waffle.webp" alt="">
   </section>
 
   <section class="routes wrap" id="routes">
@@ -619,7 +621,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     <div class="rnote"><span class="vatpill" data-k="rvat">All prices include VAT</span><span data-k="rnote">Menus and prices at a glance • Minimum order ₪2,000</span></div>
     <div class="rtrack" id="rtrack">
       <svg class="rpath-svg" id="rpathSvg" aria-hidden="true"><path id="rpathBase" d="M0 0" fill="none" stroke="#e5391b" stroke-opacity=".35" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 16"/><path id="rpathDone" d="M0 0" fill="none" stroke="#e5391b" stroke-width="5" stroke-linecap="round"/></svg>
-      <div class="plate" id="plate" aria-hidden="true"><img class="pl-c pl-burger" src="img/t/burger.webp" alt=""></div>
+      <div class="plate" id="plate" aria-hidden="true"><img width="300" height="268" class="pl-c pl-burger" src="img/t/burger.webp" alt=""></div>
     <div class="rcards">
       <article class="rcard"><div class="bd"><span class="num">1</span><h3 data-k="r1n">Classic</h3><span class="pricewrap"><span class="price" data-k="r1p">₪69 per person</span><span class="vat" data-k="r1v">incl. VAT</span></span><p data-k="r1d">A juicy burger with classic fries, vegetables and sauces</p><ul class="incl"><li data-k="r1i1">Burger</li><li data-k="r1i2">Classic fries</li><li data-k="r1i3">Fresh vegetables: lettuce, tomato, onion, pickles</li><li data-k="r1i4">Squeeze-bottle sauces</li></ul><a href="#book" data-k="r1c">Get a quote →</a></div></article>
       <article class="rcard"><div class="bd"><span class="num">2</span><h3 data-k="r2n">Upgraded</h3><span class="pricewrap"><span class="price" data-k="r2p">₪82 per person</span><span class="vat" data-k="r2v">incl. VAT</span></span><p data-k="r2d">Stepped up with fried sides and a cold drink</p><ul class="incl"><li data-k="r2i1">Burger</li><li data-k="r2i2">Fries, onion rings, waffle fries</li><li data-k="r2i3">A cold canned drink of your choice</li><li data-k="r2i4">A jug of ice water</li><li data-k="r2i5">Fresh vegetables + sauces</li></ul><a href="#book" data-k="r2c">Get a quote →</a></div></article>
@@ -642,10 +644,10 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
       <div class="journey" id="journey">
         <svg class="route" id="routeSvg" aria-hidden="true"><path id="routePath" d="M0 0" fill="none" stroke="#e5391b" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 22"/></svg>
         <svg class="plane" id="plane" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c3 0 5 4 5 9v12l20 12v6l-20-6v11l7 5v5l-12-3-12 3v-5l7-5V37L7 43v-6l20-12V13c0-5 2-9 5-9z" fill="#fbf3e8" stroke="#3e0d14" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="16" r="2.5" fill="#e5391b"/></svg>
-        <div class="stop"><span class="city" data-k="t61">USA</span><span class="sub" data-k="t62">Delegations</span><div class="snap" style="--r:-3deg"><img src="img/delegation.jpg" alt="A group building burgers at the market table"></div></div>
+        <div class="stop"><span class="city" data-k="t61">USA</span><span class="sub" data-k="t62">Delegations</span><div class="snap" style="--r:-3deg"><img width="1200" height="800" src="img/delegation.jpg" alt="A group building burgers at the market table"></div></div>
         <div class="stop"><span class="city" data-k="t63">Canada</span><span class="sub" data-k="t64">Tour groups</span><div class="snap vid" style="--r:3deg"><video id="canadaVid" src="img/canada.mp4" poster="img/canada.jpg" muted loop playsinline preload="none" aria-label="Tourists from Canada at HaBikta"></video><button type="button" class="snd" id="sndBtn" aria-label="Turn sound on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="sndOn" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" hidden/><path id="sndOff" d="m16 9 5 6m0-6-5 6"/></svg></button></div></div>
-        <div class="stop"><span class="city" data-k="t65">China</span><span class="sub" data-k="t66">Tour groups</span><div class="snap" style="--r:-2deg"><img src="img/buffet.jpg" alt="Market table ready for a group"></div></div>
-        <div class="stop"><span class="city" data-k="t67">Israel</span><span class="sub" data-k="t68">Tours and groups from across the country</span><div class="snap" style="--r:3deg"><img src="img/lawn.jpg" alt="Lunch on the lawn"></div></div>
+        <div class="stop"><span class="city" data-k="t65">China</span><span class="sub" data-k="t66">Tour groups</span><div class="snap" style="--r:-2deg"><img width="1200" height="800" src="img/buffet.jpg" alt="Market table ready for a group"></div></div>
+        <div class="stop"><span class="city" data-k="t67">Israel</span><span class="sub" data-k="t68">Tours and groups from across the country</span><div class="snap" style="--r:3deg"><img width="675" height="1200" src="img/lawn.jpg" alt="Lunch on the lawn"></div></div>
       </div>
     </div>
     <div class="wave bot"><svg viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path class="wpath" fill="#f7c948" data-dir="bot" d="M0 38 C 240 60, 480 20, 720 38 S 1200 60, 1440 38 L1440 0 L0 0Z"/></svg></div>
@@ -658,24 +660,24 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     </div>
     <div class="gstrip" id="gstrip" aria-label="Photos of groups we have hosted - scroll sideways">
       <div class="grow">
-        <figure class="gpic"><img src="img/g-table1.jpg" alt="A group around a table with a checked cloth on the lawn" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-tent2.jpg" alt="A group eating under a white tent" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-hut.jpg" alt="A group around a table next to HaBikta" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-girls.jpg" alt="A group of girls eating on the lawn in the shade" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-tent3.jpg" alt="A group sitting on the lawn under a tent" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-line2.jpg" alt="A group arriving at the market table" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-tables.jpg" alt="Tables with checked cloths on the lawn" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-serve.jpg" alt="A group heading to the market table under a tent" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-buffet.jpg" alt="A group building burgers at the market table" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-line.jpg" alt="A group lining up at the market table" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/upgraded.jpg" alt="A group building burgers at a table of vegetables, sauces, fries and onion rings" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-shade.jpg" alt="A group eating on the lawn in the shade of the pergola" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/g-umbrellas.jpg" alt="Seating on mats and beanbags under umbrellas" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/canopy.jpg" alt="A group sitting on the lawn under a tent" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/bunpile.jpg" alt="A pile of burgers and fries ready for the group" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/delegation.jpg" alt="Group building burgers" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/trees.jpg" alt="A large group eating under the trees" loading="lazy" draggable="false"></figure>
-        <figure class="gpic"><img src="img/lawn.jpg" alt="Lunch on the lawn" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-table1.jpg" alt="A group around a table with a checked cloth on the lawn" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-tent2.jpg" alt="A group eating under a white tent" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-hut.jpg" alt="A group around a table next to HaBikta" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-girls.jpg" alt="A group of girls eating on the lawn in the shade" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-tent3.jpg" alt="A group sitting on the lawn under a tent" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="1000" height="667" src="img/g-line2.jpg" alt="A group arriving at the market table" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-tables.jpg" alt="Tables with checked cloths on the lawn" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="563" height="1000" src="img/g-serve.jpg" alt="A group heading to the market table under a tent" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="1100" height="733" src="img/g-buffet.jpg" alt="A group building burgers at the market table" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="619" height="1100" src="img/g-line.jpg" alt="A group lining up at the market table" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="750" height="1000" src="img/upgraded.jpg" alt="A group building burgers at a table of vegetables, sauces, fries and onion rings" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="619" height="1100" src="img/g-shade.jpg" alt="A group eating on the lawn in the shade of the pergola" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="619" height="1100" src="img/g-umbrellas.jpg" alt="Seating on mats and beanbags under umbrellas" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="1100" height="1375" src="img/canopy.jpg" alt="A group sitting on the lawn under a tent" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="1400" height="933" src="img/bunpile.jpg" alt="A pile of burgers and fries ready for the group" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="1200" height="800" src="img/delegation.jpg" alt="Group building burgers" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="675" height="1200" src="img/trees.jpg" alt="A large group eating under the trees" loading="lazy" draggable="false"></figure>
+        <figure class="gpic"><img width="675" height="1200" src="img/lawn.jpg" alt="Lunch on the lawn" loading="lazy" draggable="false"></figure>
       </div>
     </div>
     <p class="ghint">Swipe for more photos →</p>
@@ -725,12 +727,12 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     </nav>
     <div class="fwm" id="fwm">
       <div class="word" data-k="t89">HaBikta</div>
-      <img class="drop" src="img/ing-tomato.webp" alt="" style="right:4%">
-      <img class="drop" src="img/ing-fries.webp" alt="" style="right:20%">
-      <img class="drop" src="img/ing-pickles.webp" alt="" style="right:36%">
-      <img class="drop" src="img/ing-waffle.webp" alt="" style="right:52%">
-      <img class="drop" src="img/ing-rings2.webp" alt="" style="right:68%">
-      <img class="drop big" src="img/ing-burger2.webp" alt="" style="right:82%">
+      <img width="420" height="318" class="drop" src="img/ing-tomato.webp" alt="" style="right:4%">
+      <img width="420" height="408" class="drop" src="img/ing-fries.webp" alt="" style="right:20%">
+      <img width="420" height="245" class="drop" src="img/ing-pickles.webp" alt="" style="right:36%">
+      <img width="420" height="200" class="drop" src="img/ing-waffle.webp" alt="" style="right:52%">
+      <img width="420" height="288" class="drop" src="img/ing-rings2.webp" alt="" style="right:68%">
+      <img width="460" height="411" class="drop big" src="img/ing-burger2.webp" alt="" style="right:82%">
     </div>
     <div class="ffoot">
       <span data-k="t88">The moshav burger</span>
