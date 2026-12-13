@@ -171,6 +171,7 @@ const SAME_AS = [
   "https://www.tiktok.com/@habikta",
 ];
 const AREA_SERVED = ["עוטף עזה", "Gaza Envelope", "שדות נגב", "כפר מימון", "תושיה", "תקומה", "אתר הנובה", "Nova festival site"];
+const GROUPS_AREA_SERVED = ["עוטף עזה", "Gaza Envelope", "שדות נגב", "כפר מימון", "תושיה", "נתיבות", "שדרות"];
 const GROUP_MENUS = [
   { name: "המסלול הקלאסי / Classic", price: 69 },
   { name: "המסלול המשודרג / Upgraded", price: 82 },
@@ -348,14 +349,14 @@ export const SEO_PAGES = {
         image: `${SITE_URL}/icons/icon-512.png`,
         geo: GEO,
         sameAs: SAME_AS,
-        areaServed: AREA_SERVED,
+        areaServed: GROUPS_AREA_SERVED,
         servesCuisine: ["המבורגרים", "Burgers"],
         acceptsReservations: true,
         priceRange: "₪₪",
         address: ADDRESS_HE,
         maximumAttendeeCapacity: 200,
         hasOfferCatalog: groupOffers,
-        keywords: "איפה לאכול בסיור בעוטף, ארוחת צהריים לקבוצות בעוטף עזה, מסעדה ליד אתר הנובה, where to eat Gaza Envelope tour, lunch near Nova festival site, kosher restaurant Otef",
+        keywords: "איפה לאכול בסיור בעוטף, ארוחת צהריים לקבוצות בעוטף עזה, מסעדה לקבוצות ליד נתיבות, where to eat Gaza Envelope tour, group lunch near Netivot, kosher restaurant Otef",
       },
       faqLd(GROUPS_FAQ_HE),
     ],
@@ -385,7 +386,7 @@ export const SEO_PAGES = {
         image: `${SITE_URL}/icons/icon-512.png`,
         geo: GEO,
         sameAs: SAME_AS,
-        areaServed: AREA_SERVED,
+        areaServed: GROUPS_AREA_SERVED,
         servesCuisine: ["Burgers"],
         acceptsReservations: true,
         priceRange: "₪₪",
@@ -399,7 +400,7 @@ export const SEO_PAGES = {
         },
         maximumAttendeeCapacity: 200,
         hasOfferCatalog: groupOffers,
-        keywords: "איפה לאכול בסיור בעוטף, ארוחת צהריים לקבוצות בעוטף עזה, מסעדה ליד אתר הנובה, where to eat Gaza Envelope tour, lunch near Nova festival site, kosher restaurant Otef",
+        keywords: "איפה לאכול בסיור בעוטף, ארוחת צהריים לקבוצות בעוטף עזה, מסעדה לקבוצות ליד נתיבות, where to eat Gaza Envelope tour, group lunch near Netivot, kosher restaurant Otef",
       },
       faqLd(GROUPS_FAQ_EN),
     ],
