@@ -844,7 +844,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     cloneMarquee();
   }
   cloneMarquee();
-  var copyReady = fetch('/groups-page/copy.json', {cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : {}; }).then(function(m){ if(m && typeof m === 'object') applyCopy(m); }).catch(function(){});
+  var copyReady = fetch('copy.json', {cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : {}; }).then(function(m){ if(m && typeof m === 'object') applyCopy(m); }).catch(function(){});
 
   /* ---------- Canada reel: plays on its own (muted), tap for sound ---------- */
   var vid = $('#canadaVid'), snd = $('#sndBtn');
