@@ -1,6 +1,7 @@
 # Task roadmap
 
 ## Done
+- [x] Visitor-IP rate limits: validate gateway visitor IPs, extract unchanged Cloudflare ranges, preserve geo-check, and verify 28 tests; nine functions pass Deno check, create-order retains four confirmed baseline errors outside this change.
 - [x] Groups campaign only: WhatsApp contact, reversible booking disablement, uploaded video and first-frame poster
 - [x] Kiosk soldier fund: visible entry action, kiosk-sized donation dialog, cart editing and donation-only checkout
 - [x] Kiosk menu: compact white navigation on the right, with click navigation and continuous category scrolling

@@ -5,7 +5,8 @@
 - Keep the groups campaign booking gate local to the groups page, retaining its disabled form for reactivation without affecting other ordering flows.
 
 - Keep `orders.order_number` as an internal tracking/payment key only; never expose it in UI, notifications, invoices, or printouts. Use the daily `bon_queue_number` for staff-facing identification because it resets each business day and avoids confusing customers.
-- Keep inventory workflows progressive: daily actions stay visible, while reports and destructive or uncommon item actions remain behind labeled menus to prevent operational mistakes.- Edge functions get the client IP only via `_shared/clientIp.ts` (cf-connecting-ip, else right-most x-forwarded-for), because left-most forwarded values are caller-controlled.
+- Keep inventory workflows progressive: daily actions stay visible, while reports and destructive or uncommon item actions remain behind labeled menus to prevent operational mistakes.
+- Rate-limit callers use `_shared/clientIp.ts`: validated gateway-overwritten sb-forwarded-for only when cf-connecting-ip is absent or Cloudflare-owned, otherwise cf then right-most x-forwarded-for; geo-check retains its legacy IP selection so rate-limit fixes do not change country gating. Cloudflare ranges live in `_shared/cloudflareIp.ts` to avoid drift.
 - The business signature lives only in the admin-only `business_private_settings` table and is attached to event contracts by `submit-event-booking`, so clients can never supply or read it.
 - Inventory access tokens are stored as SHA-256 hashes and compared by hash, so a database leak does not expose working links.
 - Browser CORS for shared edge helpers is an exact-origin allowlist (ALLOWED_ORIGINS env, else built-in list, plus PUBLIC_APP_URL and localhost), never wildcard subdomains, so other hosted sites cannot call our functions.
