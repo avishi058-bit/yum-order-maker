@@ -366,7 +366,7 @@ export const SEO_PAGES = {
     lang: "en",
     title: "Lunch for Groups on a Gaza Envelope Tour | HaBikta Burger, Kfar Maimon",
     description:
-      "Organizing a Gaza Envelope (Otef Aza) tour? HaBikta in Kfar Maimon hosts groups and delegations near the Nova site and Tkuma - up to 200 people, kosher, 30-45 min lunch stop. WhatsApp us.",
+      "Organizing a Gaza Envelope (Otef Aza) tour? HaBikta in Kfar Maimon hosts groups and delegations - up to 200 people, kosher, 30-45 min lunch stop. WhatsApp us.",
     alternates: GROUPS_ALTERNATES,
     h1: "Where to eat on your Gaza Envelope tour",
     intro: "Lunch for groups, delegations and tours - up to 200 people, booked in advance, without breaking your schedule.",
