@@ -29,11 +29,22 @@ export async function onRequest({ request, env }) {
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
 
   if (request.method !== "GET" && request.method !== "HEAD") return env.ASSETS.fetch(request);
-  // A file that is not in the static list (new file, typo): let Pages decide.
-  if (/\.[a-z0-9]+$/i.test(path)) return env.ASSETS.fetch(request);
   if (path === "/" || APP_ROUTES.some((re) => re.test(path))) return env.ASSETS.fetch(request);
 
-  const shell = await env.ASSETS.fetch(new URL("/", url));
+  // A file that is not in the static list (new file, typo): let Pages decide,
+  // but a missing file (e.g. /.well-known/x.json, /page.md) comes back as the
+  // app's HTML shell with 200 - turn that into a real 404.
+  if (/\.[a-z0-9]+$/i.test(path)) {
+    const res = await env.ASSETS.fetch(request);
+    const isHtml = (res.headers.get("content-type") || "").includes("text/html");
+    if (!isHtml || /\.html?$/i.test(path) || res.status !== 200) return res;
+    return notFound(res, request);
+  }
+
+  return notFound(await env.ASSETS.fetch(new URL("/", url)), request);
+}
+
+function notFound(shell, request) {
   const headers = new Headers(shell.headers);
   headers.set("X-Robots-Tag", "noindex");
   headers.set("Cache-Control", "no-store");
