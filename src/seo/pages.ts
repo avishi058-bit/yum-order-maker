@@ -6,7 +6,7 @@
  */
 export const SITE_URL = "https://habikta-burger.com";
 
-export type Faq = { q: string; a: string };
+export type Faq = { q: string; a: string; img?: { src: string; alt: string; width: number; height: number } };
 export type Section = { h2: string; paragraphs: string[] };
 
 export interface SeoPage {
@@ -27,7 +27,7 @@ export interface SeoPage {
 export const GROUPS_FAQ_HE: Faq[] = [
   {
     q: "איפה אוכלים צהריים בסיור בעוטף?",
-    a: "הבקתה בכפר מימון (תושיה) נמצאת במרחק נסיעה קצר מאתר הנובה ומתקומה, ולכן משתלבת בקלות במסלול הסיור. מתאמים מראש בוואטסאפ, יש חניה קרובה לאוטובוסים, והשולחנות מוכנים כשהקבוצה מגיעה.",
+    a: "הבקתה בכפר מימון (תושיה), ליד נתיבות, נמצאת בלב מסלול הסיור בעוטף. מתאמים מראש בוואטסאפ, יש חניה צמודה לאוטובוסים, והשולחנות מוכנים כשהקבוצה מגיעה.",
   },
   {
     q: "מה גודל הקבוצה המינימלי והמקסימלי?",
@@ -38,16 +38,41 @@ export const GROUPS_FAQ_HE: Faq[] = [
     a: "מינימום ההזמנה לקבוצה הוא 2,000 ₪ כולל מע״מ. המסלולים מתומחרים לפי אדם ומאפשרים לבחור מראש את רמת האירוח בהתאם לתקציב ולצרכים של הקבוצה.",
   },
   {
+    q: "כמה זמן מראש צריך להזמין?",
+    a: "עדיף לפחות 3 ימים לפני מועד הסיור. גם אם נשאר פחות זמן שווה לשאול, ולפעמים זה מסתדר.",
+  },
+  {
     q: "כמה זמן לוקחת עצירת האוכל לקבוצה?",
     a: "כאשר קבוצה ממהרת והכול מתואם מראש, ניתן לסיים אצלנו עצירת אוכל מלאה בתוך כ-30-45 דקות ולהמשיך לתחנה הבאה בסיור.",
   },
   {
     q: "איפה האוטובוס עוצר?",
-    a: "יש חניה קרובה ונוחה לאוטובוסים ליד הבקתה, כך שהמשתתפים יורדים בסמוך למקום ולא צריכים ללכת מרחק משמעותי.",
+    a: "יש חניה צמודה לבקתה ל-3-4 אוטובוסים, כך שהמשתתפים יורדים ממש ליד המקום.",
+  },
+  {
+    q: "באילו ימים מקבלים קבוצות?",
+    a: "בשעות הצהריים, בכל ימות השבוע כולל שישי. בשבת ובחגים סגור.",
+  },
+  {
+    q: "איך משלמים?",
+    a: "מקדמה של 15% מעלות האירוע, באשראי או בהעברה בנקאית. את היתרה אפשר לשלם בהעברה בנקאית או בצ'ק של חברה. מוציאים חשבונית מס. אנחנו לא עובדים בשוטף פלוס.",
+  },
+  {
+    q: "מה מדיניות הביטול?",
+    a: "אפשר לבטל בלי חיוב עד 3 ימי עסקים לפני האירוע. ביטול מאוחר יותר, בלי דחייה למועד אחר, מחויב בגובה המקדמה (15%).",
+  },
+  {
+    q: "מה קורה כשיורד גשם?",
+    a: "האזור המקורה מכיל עד 30 איש. לקבוצות גדולות יותר אפשר לשכור מבנה במושב בתוספת תשלום.",
+  },
+  {
+    q: "מה עם הנהג והמדריך?",
+    a: "בקבוצה של 60 איש ומעלה הארוחה לנהג ולמדריך בחצי מחיר.",
   },
   {
     q: "האם המקום כשר?",
     a: "הבקתה פועלת בכשרות רגילה בהשגחת הרבנות שדות נגב. קציצת ההמבורגר עצמה עשויה מבשר חלק רבנות והירקות הם גוש קטיף. תעודת הכשרות של המקום היא כשרות רגילה, בין היתר מכיוון שתוספת הרוסטביף האופציונלית אינה מבשר חלק.",
+    img: { src: "img/kosher-certificate.webp", alt: "תעודת הכשרות של הבקתה - רבנות שדות נגב", width: 932, height: 1400 },
   },
   {
     q: "יש אפשרויות צמחוניות, טבעוניות או ללא גלוטן?",
@@ -95,7 +120,7 @@ export const GROUPS_SECTIONS_HE: Section[] = [
 export const GROUPS_FAQ_EN: Faq[] = [
   {
     q: "Where can a group eat lunch on a Gaza Envelope tour?",
-    a: "HaBikta is in Kfar Maimon (Tushiya), a short drive from the Nova festival site and Tkuma. Book ahead on WhatsApp, the bus parks right next to us, and the tables are set when your group arrives.",
+    a: "HaBikta is in Kfar Maimon (Tushiya), near Netivot, right on the Gaza Envelope tour route. Book ahead on WhatsApp, the bus parks right next to us, and the tables are set when your group arrives.",
   },
   {
     q: "What group sizes do you host?",
@@ -106,12 +131,41 @@ export const GROUPS_FAQ_EN: Faq[] = [
     a: "The minimum for a group is ₪2,000 including VAT. Menus are priced per person, so the guide or organizer can pick the level of hospitality that fits the budget.",
   },
   {
+    q: "How far in advance should we book?",
+    a: "Ideally at least 3 days before your tour. If it's sooner, ask us anyway - it can often be arranged.",
+  },
+  {
     q: "How long does the lunch stop take?",
     a: "When everything is arranged in advance, a group in a hurry can finish a full meal in about 30-45 minutes and move on to the next stop.",
   },
   {
+    q: "Where does the bus park?",
+    a: "Right next to us, with room for 3-4 buses.",
+  },
+  {
+    q: "Which days do you host groups?",
+    a: "At lunchtime, every day including Friday. Closed on Shabbat and Jewish holidays.",
+  },
+  {
+    q: "How do we pay?",
+    a: "A 15% deposit by credit card or bank transfer. The balance can be paid by bank transfer or company check. A tax invoice is issued. We don't work with net-payment terms.",
+  },
+  {
+    q: "What is the cancellation policy?",
+    a: "Free cancellation up to 3 business days before the event. Later cancellations that are not rescheduled are charged the 15% deposit.",
+  },
+  {
+    q: "What if it rains?",
+    a: "Our covered area seats up to 30. For larger groups, a building in the moshav can be rented for an extra fee.",
+  },
+  {
+    q: "What about the driver and guide?",
+    a: "For groups of 60 or more, the driver's and guide's meals are half price.",
+  },
+  {
     q: "Is the food kosher?",
     a: "Yes. HaBikta operates under regular kosher supervision of the Sdot Negev rabbinate. The burger patty itself is made from glatt (chalak) beef; the certificate is regular kosher because the optional roast-beef topping is not glatt.",
+    img: { src: "img/kosher-certificate.webp", alt: "HaBikta kosher certificate - Sdot Negev rabbinate", width: 932, height: 1400 },
   },
   {
     q: "Do you have vegetarian, vegan or gluten-free options?",
