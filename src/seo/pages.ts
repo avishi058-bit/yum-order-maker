@@ -72,7 +72,7 @@ export const GROUPS_FAQ_HE: Faq[] = [
   {
     q: "האם המקום כשר?",
     a: "הבקתה פועלת בכשרות רגילה בהשגחת הרבנות שדות נגב. קציצת ההמבורגר עצמה עשויה מבשר חלק רבנות והירקות הם גוש קטיף. תעודת הכשרות של המקום היא כשרות רגילה, בין היתר מכיוון שתוספת הרוסטביף האופציונלית אינה מבשר חלק.",
-    img: { src: "img/kosher-certificate.webp", alt: "תעודת הכשרות של הבקתה - רבנות שדות נגב", width: 932, height: 1400 },
+    img: { src: "img/kosher-certificate.webp", alt: "תעודת הכשרות של הבקתה - רבנות שדות נגב", width: 480, height: 721 },
   },
   {
     q: "יש אפשרויות צמחוניות, טבעוניות או ללא גלוטן?",
@@ -165,7 +165,7 @@ export const GROUPS_FAQ_EN: Faq[] = [
   {
     q: "Is the food kosher?",
     a: "Yes. HaBikta operates under regular kosher supervision of the Sdot Negev rabbinate. The burger patty itself is made from glatt (chalak) beef; the certificate is regular kosher because the optional roast-beef topping is not glatt.",
-    img: { src: "img/kosher-certificate.webp", alt: "HaBikta kosher certificate - Sdot Negev rabbinate", width: 932, height: 1400 },
+    img: { src: "img/kosher-certificate.webp", alt: "HaBikta kosher certificate - Sdot Negev rabbinate", width: 480, height: 721 },
   },
   {
     q: "Do you have vegetarian, vegan or gluten-free options?",

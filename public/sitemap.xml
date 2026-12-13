@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://habikta-burger.com/</loc>
     <changefreq>weekly</changefreq>
@@ -7,12 +7,18 @@
   </url>
   <url>
     <loc>https://habikta-burger.com/groups</loc>
+    <xhtml:link rel="alternate" hreflang="he" href="https://habikta-burger.com/groups"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://habikta-burger.com/en/groups"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://habikta-burger.com/groups"/>
     <lastmod>2026-12-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://habikta-burger.com/en/groups</loc>
+    <xhtml:link rel="alternate" hreflang="he" href="https://habikta-burger.com/groups"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://habikta-burger.com/en/groups"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://habikta-burger.com/groups"/>
     <lastmod>2026-12-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -55,12 +61,18 @@
   </url>
   <url>
     <loc>https://habikta-burger.com/otef-tour-lunch</loc>
+    <xhtml:link rel="alternate" hreflang="he" href="https://habikta-burger.com/otef-tour-lunch"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://habikta-burger.com/en/otef-tour-lunch"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://habikta-burger.com/otef-tour-lunch"/>
     <lastmod>2026-10-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://habikta-burger.com/en/otef-tour-lunch</loc>
+    <xhtml:link rel="alternate" hreflang="he" href="https://habikta-burger.com/otef-tour-lunch"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://habikta-burger.com/en/otef-tour-lunch"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://habikta-burger.com/otef-tour-lunch"/>
     <lastmod>2026-10-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
