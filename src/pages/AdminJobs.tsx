@@ -37,6 +37,8 @@ export default function AdminJobs() {
         <div className="flex flex-wrap justify-between gap-2"><h2 className="font-bold text-lg">{application.full_name}</h2><Badge variant={application.status === "done" ? "default" : "secondary"}>{application.status === "done" ? "טופל" : "חדש"}</Badge></div>
         <p className="text-sm">גיל: {application.age}</p>
         <p className="text-sm">ערבים: {application.evening_available ? "כן" : "לא"} | צהריים: {application.noon_available ? "כן" : "לא"}</p>
+      <p className="text-sm">מקום מגורים: {application.city}</p>
+      {application.travel_mode && <p className="text-sm">דרך התניידות: {application.travel_mode}</p>}
         <p className="text-sm">עיסוק נוסף: {application.occupation === "אחר" ? application.occupation_other : application.occupation}</p>
         {application.about && <p className="text-sm text-muted-foreground whitespace-pre-wrap break-words">{application.about}</p>}
         <p className="text-xs text-muted-foreground">התקבל: {receivedTime(application.created_at)}</p>

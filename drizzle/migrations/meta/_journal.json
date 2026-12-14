@@ -36,6 +36,13 @@
       "when": 1797253095215,
       "tag": "0004_job_applications_staff_owners",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797253348272,
+      "tag": "0005_job_application_residence_travel",
+      "breakpoints": true
     }
   ]
 }

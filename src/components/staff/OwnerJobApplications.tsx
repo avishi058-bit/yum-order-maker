@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import type { Tables } from "@/integrations/supabase/types";
 
-type Application = Pick<Tables<"job_applications">, "id" | "full_name" | "phone" | "age" | "evening_available" | "noon_available" | "occupation" | "occupation_other" | "about" | "status" | "created_at">;
+type Application = Pick<Tables<"job_applications">, "city" | "travel_mode" | "id" | "full_name" | "phone" | "age" | "evening_available" | "noon_available" | "occupation" | "occupation_other" | "about" | "status" | "created_at">;
 export default function OwnerJobApplications({ token }: { token: string }) {
   const client = useQueryClient();
   const [deleting, setDeleting] = useState<Application | null>(null);
@@ -29,6 +29,8 @@ export default function OwnerJobApplications({ token }: { token: string }) {
     {query.data?.map(application => <article key={application.id} className="rounded-2xl bg-[#fff7f0] p-4 space-y-2">
       <div className="flex justify-between gap-2"><h3 className="font-black">{application.full_name}</h3><span className="text-xs font-bold">{application.status === "new" ? "חדש" : "טופל"}</span></div>
       <p className="text-sm">גיל: {application.age} | ערבים: {application.evening_available ? "כן" : "לא"} | צהריים: {application.noon_available ? "כן" : "לא"}</p>
+      <p className="text-sm">מקום מגורים: {application.city}</p>
+      {application.travel_mode && <p className="text-sm">דרך התניידות: {application.travel_mode}</p>}
       <p className="text-sm">עיסוק נוסף: {application.occupation === "אחר" ? application.occupation_other : application.occupation}</p>
       {application.about && <p className="text-sm whitespace-pre-wrap break-words">{application.about}</p>}
       <p className="text-xs text-[#7a5e50]">התקבל: {new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", dateStyle: "short", timeStyle: "short" }).format(new Date(application.created_at))}</p>

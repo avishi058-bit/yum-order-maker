@@ -1168,6 +1168,7 @@ export type Database = {
           phone: string
           preferred_role: string
           status: string
+          travel_mode: string | null
         }
         Insert: {
           about?: string | null
@@ -1184,6 +1185,7 @@ export type Database = {
           phone: string
           preferred_role?: string
           status?: string
+          travel_mode?: string | null
         }
         Update: {
           about?: string | null
@@ -1200,6 +1202,7 @@ export type Database = {
           phone?: string
           preferred_role?: string
           status?: string
+          travel_mode?: string | null
         }
         Relationships: []
       }
