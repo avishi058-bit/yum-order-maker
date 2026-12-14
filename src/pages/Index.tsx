@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect, lazy, Suspense } from "react";
+import { Link } from "react-router-dom";
 import { noteHesitation, clearHesitation } from "@/lib/hesitation";
 import { usePattyGrams } from "@/lib/pattyGrams";
 import { AnimatePresence, motion } from "framer-motion";
@@ -621,6 +622,19 @@ const Index = () => {
         </div>
       )}
 
+      {/* Recruitment link - slim strip under the top row, opens /jobs */}
+      {!isStation && (
+        <Link
+          to="/jobs"
+          dir="rtl"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-primary/10 border-b border-border text-sm font-bold text-primary hover:bg-primary/20 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <span aria-hidden>👋</span>
+          רוצים לעבוד איתנו?
+          <span aria-hidden>←</span>
+        </Link>
+      )}
+
       {/* "Welcome back" hero strip + favorite-order CTA - full-width row, logged-in customers only */}
       {!isStation && isLoggedIn && customer && !isClosed && (
         <div className="w-full px-4 py-3 bg-gradient-to-l from-green-500/10 via-primary/5 to-transparent border-b border-border" dir="rtl">
@@ -1010,6 +1024,7 @@ const Index = () => {
               <a href="/otef-aza" className="hover:text-foreground transition-colors">המבורגר בעוטף עזה</a>
               <a href="/otef-tour-lunch" className="hover:text-foreground transition-colors">איפה לאכול בסיור בעוטף</a>
               <a href="/groups" className="hover:text-foreground transition-colors">אוכל לקבוצות</a>
+              <a href="/jobs" className="hover:text-foreground transition-colors">רוצים לעבוד איתנו?</a>
               <a href="/events" className="hover:text-foreground transition-colors">אירועים ושולחן שוק</a>
               <a href="/en/groups" lang="en" className="hover:text-foreground transition-colors">Groups in English</a>
             </div>

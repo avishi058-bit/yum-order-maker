@@ -20,9 +20,17 @@ export default function OwnerJobApplications({ token }: { token: string }) {
     const { error } = await staffDb.rpc("staff_owner_job_application_update", { p_token: token, p_application_id: id, p_action: action });
     if (error) throw new Error("לא הצלחנו לעדכן את הפנייה. נסו שוב.");
   }, onSuccess: () => { setDeleting(null); client.invalidateQueries({ queryKey: key }); client.invalidateQueries({ queryKey: ["job-applications"] }); }, onError: (error: Error) => toast.error(error.message) });
+  const stats = useQuery({ queryKey: ["staff-owner-job-page-stats", token], queryFn: async () => {
+    const { data, error } = await staffDb.rpc("staff_owner_job_page_stats", { p_token: token });
+    if (error) throw new Error("stats");
+    return data as { views: number; started: number; submitted: number };
+  }, refetchOnWindowFocus: true });
   const count = query.data?.filter(application => application.status === "new").length ?? 0;
   return <section aria-labelledby="staff-jobs-heading" className="rounded-[28px] p-4 border border-[#f0e6df] bg-white space-y-3">
     <div className="flex justify-between items-center"><h2 id="staff-jobs-heading" className="text-lg font-black">פניות לעבודה</h2><span aria-label={`${count} פניות חדשות`} className="rounded-full px-3 py-1 bg-[#fff0e6] text-[#e8502f] font-bold">{count}</span></div>
+    {stats.data && <dl aria-label="כניסות לדף הדרושים" className="grid grid-cols-4 gap-2 text-center">
+      {[["נכנסו לדף", stats.data.views], ["התחילו למלא", stats.data.started], ["שלחו", stats.data.submitted], ["התחילו ולא שלחו", Math.max(0, stats.data.started - stats.data.submitted)]].map(([label, value]) => <div key={label} className="rounded-2xl bg-[#fff7f0] px-1 py-2"><dt className="text-[11px] leading-tight text-[#7a5e50]">{label}</dt><dd className="text-lg font-black">{value}</dd></div>)}
+    </dl>}
     {query.isLoading && <p role="status">טוען...</p>}
     {query.isError && <div role="alert"><p>לא הצלחנו לטעון את הפניות</p><Button variant="outline" onClick={() => query.refetch()}>נסה שוב</Button></div>}
     {query.isSuccess && !query.data.length && <p className="text-sm text-[#7a5e50]">אין פניות עדיין</p>}
