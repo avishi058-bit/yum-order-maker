@@ -26,6 +26,7 @@ export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")):
         ...otefRest.map((b) => (b.length < 90 && !/[.:!]$/.test(b) ? `<h2>${esc(b)}</h2>` : `<p>${esc(b)}</p>`)),
       ];
       const pages = [
+        { page: SEO_PAGES.jobs, body: renderBody(SEO_PAGES.jobs) },
         { page: SEO_PAGES.home, body: renderBody(SEO_PAGES.home) },
         { page: SEO_PAGES.events, body: renderBody(SEO_PAGES.events) },
         { page: SEO_PAGES.about, body: renderBody(SEO_PAGES.about) },

@@ -46,6 +46,8 @@ const EventsAdmin = lazy(() => import("./pages/EventsAdmin"));
 const EventsKitchen = lazy(() => import("./pages/EventsKitchen"));
 const Groups = lazy(() => import("./pages/Groups"));
 const AdminLeads = lazy(() => import("./pages/AdminLeads"));
+const Jobs = lazy(() => import("./pages/Jobs"));
+const AdminJobs = lazy(() => import("./pages/AdminJobs"));
 const Staff = lazy(() => import("./pages/Staff"));
 const AdminShifts = lazy(() => import("./pages/AdminShifts"));
 
@@ -106,6 +108,8 @@ const App = () => (
               <Route path="/kiosk" element={<Kiosk />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/about" element={<About />} />
+              <Route path="/jobs" element={<Jobs />} />
+              <Route path="/admin/jobs" element={<ProtectedRoute requiredRole="admin"><AdminJobs /></ProtectedRoute>} />
               <Route path="/hamburger-kasher-netivot" element={<ArticlePage pageKey="hamburgerKasherNetivot" />} />
               <Route path="/eat-evening-otef" element={<ArticlePage pageKey="eatEveningOtef" />} />
               <Route path="/faq" element={<ArticlePage pageKey="faq" />} />

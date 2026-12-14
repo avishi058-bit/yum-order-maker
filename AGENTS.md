@@ -22,3 +22,5 @@
 - Hebrew SEO articles (/hamburger-kasher-netivot, /eat-evening-otef, /faq, /our-story) render through the shared `src/pages/ArticlePage.tsx` with all text in `SEO_PAGES`, so the visible page and prerendered crawler HTML stay identical.
 
 - Courier push readiness is synchronized through `src/lib/courierPush.ts`; permission alone never enables the UI, because only a saved device subscription is deliverable.
+
+- Recruitment validation is shared from submit-job-application/schema.ts with a local Deno import map; only the server inserts applications, and administrator RLS controls all reading and processing. Existing notifications without private admin targeting must not receive recruitment details.

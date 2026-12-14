@@ -284,6 +284,15 @@ const GROUPS_ALTERNATES = [
 ];
 
 export const SEO_PAGES = {
+  jobs: {
+    path: "/jobs",
+    lang: "he",
+    title: "דרושים - המבורגר הבקתה כפר מימון",
+    description: "רוצים לעבוד בבקתה בכפר מימון? עבודה בשעות הערב, משרת סטודנט, שכר טוב ואווירה משפחתית. השאירו פרטים למשרות מטבח, קופה והגשה או שליחויות.",
+    h1: "דרושים עובדים תותחים",
+    intro: "המבורגר הבקתה - כפר מימון. עבודה בשעות הערב, משרת סטודנט, שכר טוב ואווירה משפחתית. השאירו פרטים ונחזור אליכם.",
+    links: [{ href: "/privacy", label: "מדיניות פרטיות" }],
+  },
   hamburgerKasherNetivot: {
     path: "/hamburger-kasher-netivot",
     lang: "he",

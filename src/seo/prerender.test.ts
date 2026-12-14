@@ -9,6 +9,7 @@ import { prerenderPage, renderBody } from "./prerender";
 const tpl = readFileSync("index.html", "utf8");
 const count = (s: string, re: RegExp) => (s.match(re) || []).length;
 const addedPages = [
+  SEO_PAGES.jobs,
   SEO_PAGES.events,
   SEO_PAGES.about,
   SEO_PAGES.privacy,

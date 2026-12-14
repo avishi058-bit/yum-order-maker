@@ -19,6 +19,7 @@
 - [x] Website evening states: additive migration, dated hours, customer messaging, kitchen close-tonight control and targeted verification
 
 ## Open
+- [x] Recruitment: public form, private admin list, additive storage and validated handler, SEO, draft end-to-end checks
 - [ ] Targeted customer-name validation: shared rules, customer/staff inputs, server enforcement, minimum-letter DB guard and concrete tests
 - [ ] Paybox: turn the switch on in "הגדרות עמדה" on the kitchen screen, then test an order (blocked: needs staff action on the till)
 - [ ] Invoice by email: run a 0.10 ₪ test charge with an email so the invoice can be confirmed (blocked: Z-Credit returns -80 "Transaction was not found" for the till's transaction id)

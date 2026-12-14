@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,7 @@ const AdminLeads = () => {
     <div dir="rtl" className="min-h-screen bg-background p-6">
       <div className="max-w-4xl mx-auto space-y-4">
         <h1 className="text-3xl font-bold">לידים - קבוצות ואירועים</h1>
+        <Link to="/admin/jobs" className="inline-block text-primary underline">פניות לעבודה</Link>
         {loading && <p className="text-muted-foreground">טוען...</p>}
         {!loading && leads.length === 0 && <p className="text-muted-foreground">אין פניות עדיין</p>}
         {leads.map((l) => (
