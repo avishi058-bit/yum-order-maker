@@ -23,4 +23,4 @@
 
 - Courier push readiness is synchronized through `src/lib/courierPush.ts`; permission alone never enables the UI, because only a saved device subscription is deliverable.
 
-- Recruitment validation is shared from submit-job-application/schema.ts with a local Deno import map; only the server inserts applications, and administrator RLS controls all reading and processing. Existing notifications without private admin targeting must not receive recruitment details.
+- Recruitment validation is shared from submit-job-application/schema.ts with a local Deno import map; only the server inserts applications, and administrator RLS controls all reading and processing. Recruitment staff RPCs verify active owners via staff_owner_by_token, and the insert trigger uses staff_send_messages with a /staff?tab=manage link, catching notification errors so submissions always persist.

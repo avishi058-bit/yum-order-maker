@@ -3,11 +3,12 @@
 // ones ticked, upcoming ones open), next week's availability with one submit
 // button, reminders and calendar. Light, colourful look of its own.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Bell, CalendarPlus, Check, Loader2 } from "lucide-react";
 import { isIos, isStandalonePwa } from "@/lib/push";
 import StaffWaste from "@/components/staff/StaffWaste";
+import OwnerJobApplications from "@/components/staff/OwnerJobApplications";
 import OwnerSchedule, { fetchOwnerWeek, type OwnerWeek } from "@/components/staff/OwnerSchedule";
 import OwnerTasks from "@/components/staff/OwnerTasks";
 import PaymentRequests from "@/components/staff/PaymentRequests";
@@ -65,7 +66,10 @@ const Staff = () => {
   const [editTasks, setEditTasks] = useState(false);
   const [calAdded, setCalAdded] = useState(() => { try { return localStorage.getItem("habikta_staff_cal") === "1"; } catch { return false; } });
   const markCalAdded = () => { setCalAdded(true); try { localStorage.setItem("habikta_staff_cal", "1"); } catch { /* ignore */ } };
-  const [tab, setTab] = useState<"home" | "shifts" | "meals" | "stock" | "tasks">("home");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const tab: "home" | "shifts" | "meals" | "stock" | "tasks" | "manage" = ["home", "shifts", "meals", "stock", "tasks", "manage"].includes(requestedTab ?? "") ? requestedTab as "home" | "shifts" | "meals" | "stock" | "tasks" | "manage" : "home";
+  const setTab = (value: typeof tab) => setSearchParams(previous => { previous.set("tab", value); return previous; });
   const [tasks, setTasks] = useState<{ on_shift: boolean; tasks: ShiftTask[]; closing_nudge?: boolean } | null>(null);
   const [counting, setCounting] = useState<{ task: ShiftTask; values: Record<string, number> } | null>(null);
   const [appeal, setAppeal] = useState<{ id: string; clockIn: string; time: string } | null>(null);
@@ -347,7 +351,7 @@ const Staff = () => {
       <nav aria-label="ניווט" className="sticky top-0 z-40 bg-white/95 backdrop-blur px-3 pt-2 pb-2">
         <div className="max-w-lg mx-auto flex gap-0.5 rounded-[18px] bg-[#f7f3f0] p-1">
           {tabs.map((t) => (
-            <button key={t.id} type="button" onClick={() => { if (t.id === "manage") { window.location.href = "/admin/shifts"; return; } setTab(t.id); window.scrollTo(0, 0); }} aria-current={tab === t.id ? "page" : undefined}
+            <button key={t.id} type="button" onClick={() => { setTab(t.id); window.scrollTo(0, 0); }} aria-current={tab === t.id ? "page" : undefined}
               className={`relative flex-1 min-w-0 px-0.5 py-2 rounded-[14px] ${tabs.length > 5 ? "text-[12px]" : "text-[13px]"} whitespace-nowrap transition-colors ${tab === t.id ? `bg-white ${C.accent} font-black shadow-sm` : `${C.muted} font-semibold`}`}>
               {t.label}
               {((t.id === "tasks" && openTasks > 0) || (t.id === "stock" && stockOpenCount > 0)) && (
@@ -361,6 +365,10 @@ const Staff = () => {
       </nav>
 
       <div className="px-4 pt-4 max-w-lg mx-auto space-y-4">
+        {tab === "manage" && data.me.is_owner && <>
+          <Link to="/admin/shifts" className="block rounded-[28px] p-4 border border-[#f0e6df] font-bold text-[#e8502f]">ניהול משמרות ואישורים</Link>
+          <OwnerJobApplications token={token} />
+        </>}
         {/* Quiet-time task, or the next closing task after 22:00 - same as the kitchen screen. */}
         {(() => {
           if (!tasks?.on_shift || !data.open_since) return null;

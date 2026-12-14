@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { JOB_DAYS, JOB_ROLES, jobApplicationSchema, type JobApplicationInput } from "@/lib/jobApplication";
+import { JOB_OCCUPATIONS, jobApplicationSchema, type JobApplicationInput } from "@/lib/jobApplication";
 
 type Errors = Partial<Record<keyof JobApplicationInput | "form", string>>;
-const initial: JobApplicationInput = { full_name: "", phone: "", age: 0, city: "", available_days: [], preferred_role: "לא משנה לי", about: "", website: "" };
+type FormValues = Omit<JobApplicationInput, "evening_available" | "noon_available" | "occupation"> & { evening_available?: boolean; noon_available?: boolean; occupation: JobApplicationInput["occupation"] | "" };
+const initial: FormValues = { full_name: "", phone: "", age: 0, evening_available: undefined, noon_available: undefined, occupation: "", occupation_other: "", about: "", website: "" };
 
 export default function JobApplicationForm() {
   const [values, setValues] = useState(initial);
@@ -31,7 +32,7 @@ export default function JobApplicationForm() {
     onSuccess: () => { setSent(true); requestAnimationFrame(() => successRef.current?.focus()); },
     onError: (error: Error) => setErrors({ form: error.message }),
   });
-  const update = <K extends keyof JobApplicationInput>(key: K, value: JobApplicationInput[K]) => {
+  const update = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues(current => ({ ...current, [key]: value }));
     setErrors(current => ({ ...current, [key]: undefined, form: undefined }));
   };
@@ -56,16 +57,14 @@ export default function JobApplicationForm() {
     setErrors({}); mutation.mutate(parsed.data);
   }}>
     <div className="space-y-1"><h2 className="text-2xl font-black">בואו לעבוד איתנו</h2><p className="text-sm text-muted-foreground">כמה פרטים קצרים ואנחנו חוזרים אליכם.</p></div>
-    <div className="grid sm:grid-cols-2 gap-4">
+    <div className="space-y-4">
       <div className="space-y-2"><Label htmlFor="full_name">שם מלא</Label><Input id="full_name" autoComplete="name" required maxLength={100} value={values.full_name} onChange={e => update("full_name", e.target.value)} {...accessibility("full_name")} />{fieldError("full_name")}</div>
       <div className="space-y-2"><Label htmlFor="phone">טלפון</Label><Input id="phone" type="tel" dir="ltr" autoComplete="tel" required maxLength={20} value={values.phone} onChange={e => update("phone", e.target.value)} {...accessibility("phone")} />{fieldError("phone")}</div>
-      <div className="space-y-2"><Label htmlFor="age">גיל</Label><Input id="age" type="number" inputMode="numeric" required min={15} max={80} step={1} value={values.age || ""} onChange={e => update("age", e.target.value === "" ? 0 : Number(e.target.value))} {...accessibility("age")} />{fieldError("age")}</div>
-      <div className="space-y-2"><Label htmlFor="city">יישוב מגורים</Label><Input id="city" autoComplete="address-level2" required maxLength={80} value={values.city} onChange={e => update("city", e.target.value)} {...accessibility("city")} />{fieldError("city")}</div>
+      <div className="space-y-2"><Label htmlFor="age">גיל</Label><select id="age" required className="w-full h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={values.age || ""} onChange={e => update("age", Number(e.target.value))} {...accessibility("age")}><option value="">בחרו גיל</option>{Array.from({ length: 55 }, (_, index) => index + 16).map(age => <option key={age} value={age}>{age}</option>)}</select>{fieldError("age")}</div>
     </div>
-    <fieldset className="space-y-3"><legend className="text-sm font-medium mb-2">באילו ערבים אפשר לעבוד</legend><div className="flex flex-wrap gap-2">
-      {JOB_DAYS.map(day => <Button key={day} type="button" variant={values.available_days.includes(day) ? "default" : "outline"} className="rounded-full min-h-11" aria-pressed={values.available_days.includes(day)} {...accessibility("available_days")} onClick={() => update("available_days", values.available_days.includes(day) ? values.available_days.filter(value => value !== day) : [...values.available_days, day])}>{day}</Button>)}
-    </div>{fieldError("available_days")}</fieldset>
-    <div className="space-y-2"><Label htmlFor="preferred_role">תפקיד מועדף</Label><select id="preferred_role" className="w-full h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={values.preferred_role} onChange={e => update("preferred_role", e.target.value as JobApplicationInput["preferred_role"])} {...accessibility("preferred_role")}>{JOB_ROLES.map(role => <option key={role}>{role}</option>)}</select>{fieldError("preferred_role")}</div>
+    {([{ key: "evening_available", label: "האם אתה פנוי לעבודה בערבים?", hint: "המשמרות בין 18:30 ל-00:00" }, { key: "noon_available", label: "האם אתה פנוי לעבודות מזדמנות בצהריים?", hint: null }] as const).map(({ key, label, hint }) => <fieldset key={key} className="space-y-2"><legend className="text-sm font-medium">{label}</legend>{hint && <p className="text-xs text-muted-foreground">{hint}</p>}<div className="flex gap-2">{[{ label: "כן", value: true }, { label: "לא", value: false }].map(choice => <Button key={choice.label} type="button" className="flex-1 min-h-11" variant={values[key] === choice.value ? "default" : "outline"} aria-pressed={values[key] === choice.value} {...accessibility(key)} onClick={() => update(key, choice.value)}>{choice.label}</Button>)}</div>{fieldError(key)}</fieldset>)}
+    <div className="space-y-2"><Label htmlFor="occupation">מה העיסוק הנוסף שלך?</Label><select id="occupation" required className="w-full h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={values.occupation} onChange={e => { update("occupation", e.target.value as FormValues["occupation"]); update("occupation_other", ""); }} {...accessibility("occupation")}><option value="">בחרו עיסוק</option>{JOB_OCCUPATIONS.map(occupation => <option key={occupation}>{occupation}</option>)}</select>{fieldError("occupation")}</div>
+    {values.occupation === "אחר" && <div className="space-y-2"><Label htmlFor="occupation_other">פירוט העיסוק הנוסף</Label><Input id="occupation_other" required maxLength={80} value={values.occupation_other || ""} onChange={e => update("occupation_other", e.target.value)} {...accessibility("occupation_other")} />{fieldError("occupation_other")}</div>}
     <div className="space-y-2"><Label htmlFor="about">ספר/י לנו קצת על עצמך <span className="text-muted-foreground font-normal">(לא חובה)</span></Label><Textarea id="about" rows={3} maxLength={500} value={values.about} onChange={e => update("about", e.target.value)} {...accessibility("about")} />{fieldError("about")}<p className="text-xs text-muted-foreground text-left">{values.about?.length || 0}/500</p></div>
     <div hidden aria-hidden="true"><label htmlFor="website">Website</label><input id="website" tabIndex={-1} autoComplete="off" value={values.website} onChange={e => update("website", e.target.value)} /></div>
     <p className="text-xs leading-relaxed text-muted-foreground">הפרטים משמשים רק לגיוס לבקתה ונמחקים בסיום התהליך. <Link to="/privacy" className="underline text-primary focus-visible:outline focus-visible:outline-2">מדיניות פרטיות</Link></p>

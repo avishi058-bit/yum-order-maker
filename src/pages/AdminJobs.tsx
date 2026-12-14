@@ -35,9 +35,9 @@ export default function AdminJobs() {
       {query.isSuccess && query.data.length === 0 && <p className="text-muted-foreground">אין פניות עדיין</p>}
       {query.data?.map(application => <Card key={application.id}><CardContent className="p-4 space-y-3">
         <div className="flex flex-wrap justify-between gap-2"><h2 className="font-bold text-lg">{application.full_name}</h2><Badge variant={application.status === "done" ? "default" : "secondary"}>{application.status === "done" ? "טופל" : "חדש"}</Badge></div>
-        <p className="text-sm">גיל: {application.age} | יישוב: {application.city}</p>
-        <p className="text-sm">ערבים: {application.available_days.join(", ")}</p>
-        <p className="text-sm">תפקיד מועדף: {application.preferred_role}</p>
+        <p className="text-sm">גיל: {application.age}</p>
+        <p className="text-sm">ערבים: {application.evening_available ? "כן" : "לא"} | צהריים: {application.noon_available ? "כן" : "לא"}</p>
+        <p className="text-sm">עיסוק נוסף: {application.occupation === "אחר" ? application.occupation_other : application.occupation}</p>
         {application.about && <p className="text-sm text-muted-foreground whitespace-pre-wrap break-words">{application.about}</p>}
         <p className="text-xs text-muted-foreground">התקבל: {receivedTime(application.created_at)}</p>
         <div className="flex flex-wrap gap-2">

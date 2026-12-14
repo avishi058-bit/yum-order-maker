@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     const { website: _website, ...application } = parsed.data;
     const { error } = await client.from("job_applications").insert({ ...application, about: application.about || null });
     if (error) return json({ error: "save_failed" }, 500);
-    // Existing push channels target kitchen/couriers, not private admin recipients.
+    // An AFTER INSERT trigger notifies active staff owners without failing this insert.
     return json({ ok: true });
   } catch {
     return json({ error: "server_error" }, 500);

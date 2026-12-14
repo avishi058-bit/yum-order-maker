@@ -1159,8 +1159,12 @@ export type Database = {
           available_days: string[]
           city: string
           created_at: string
+          evening_available: boolean
           full_name: string
           id: string
+          noon_available: boolean
+          occupation: string
+          occupation_other: string | null
           phone: string
           preferred_role: string
           status: string
@@ -1168,13 +1172,17 @@ export type Database = {
         Insert: {
           about?: string | null
           age: number
-          available_days: string[]
-          city: string
+          available_days?: string[]
+          city?: string
           created_at?: string
+          evening_available?: boolean
           full_name: string
           id?: string
+          noon_available?: boolean
+          occupation?: string
+          occupation_other?: string | null
           phone: string
-          preferred_role: string
+          preferred_role?: string
           status?: string
         }
         Update: {
@@ -1183,8 +1191,12 @@ export type Database = {
           available_days?: string[]
           city?: string
           created_at?: string
+          evening_available?: boolean
           full_name?: string
           id?: string
+          noon_available?: boolean
+          occupation?: string
+          occupation_other?: string | null
           phone?: string
           preferred_role?: string
           status?: string
@@ -4048,6 +4060,11 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      staff_owner_job_application_update: {
+        Args: { p_action: string; p_application_id: string; p_token: string }
+        Returns: undefined
+      }
+      staff_owner_job_applications: { Args: { p_token: string }; Returns: Json }
       staff_owner_order_reminders: { Args: never; Returns: undefined }
       staff_owner_payreq_create: {
         Args: { p_amount: number; p_description?: string; p_token: string }

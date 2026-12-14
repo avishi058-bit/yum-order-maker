@@ -19,6 +19,7 @@
 - [x] Website evening states: additive migration, dated hours, customer messaging, kitchen close-tonight control and targeted verification
 
 ## Open
+- [x] Revised recruitment fields, active-owner staff RPCs and push, private management card, end-to-end verification
 - [x] Recruitment: public form, private admin list, additive storage and validated handler, SEO, draft end-to-end checks
 - [ ] Targeted customer-name validation: shared rules, customer/staff inputs, server enforcement, minimum-letter DB guard and concrete tests
 - [ ] Paybox: turn the switch on in "הגדרות עמדה" on the kitchen screen, then test an order (blocked: needs staff action on the till)
