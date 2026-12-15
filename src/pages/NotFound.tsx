@@ -1,8 +1,20 @@
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { EVENT_DEPOSIT_KEY } from "@/lib/eventDeposit";
 import { useEffect } from "react";
 
 const NotFound = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+
+  // The payment page sends a cancelled payment to /checkout. After an event
+  // deposit, go back to the booking so it can be paid again.
+  useEffect(() => {
+    if (!location.pathname.startsWith("/checkout")) return;
+    try {
+      const ev = JSON.parse(sessionStorage.getItem(EVENT_DEPOSIT_KEY) ?? "{}");
+      if (ev.bookingId) navigate(`/events?booking=${encodeURIComponent(ev.bookingId)}&cancelled=1`, { replace: true });
+    } catch { /* nothing saved */ }
+  }, [location.pathname, navigate]);
 
   useEffect(() => {
     console.error("404 Error: User attempted to access non-existent route:", location.pathname);

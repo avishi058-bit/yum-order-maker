@@ -1,0 +1,148 @@
+/* The events booking site (/events) in the look of the groups page
+   (public/groups-page): beige paper, flame red, mustard, Karantina titles.
+   Everything is scoped to .theme-groups, so no other page changes. Dialogs and
+   menus are portaled out of the page, so they get the class too. */
+@font-face { font-family: "Karantina"; font-weight: 700; font-display: swap; src: url(/groups-page/fonts/karantina-hebrew-700.woff2) format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Karantina"; font-weight: 700; font-display: swap; src: url(/groups-page/fonts/karantina-latin-700.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Karantina"; font-weight: 400; font-display: swap; src: url(/groups-page/fonts/karantina-hebrew-400.woff2) format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Fredoka"; font-weight: 700; font-display: swap; src: url(/groups-page/fonts/fredoka-hebrew.woff2) format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Fredoka"; font-weight: 700; font-display: swap; src: url(/groups-page/fonts/fredoka-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+
+.theme-groups {
+  --g-beige: #f4e4d0;
+  --g-beige-2: #fbf3e8;
+  --g-flame: #e5391b;
+  --g-flame-deep: #b42a10;
+  --g-mustard: #f7c948;
+  --g-maroon: #3e0d14;
+  --g-ink: #1d1210;
+  --g-leaf: #1f8f4e;
+  --g-display: "Karantina", "Heebo", system-ui, sans-serif;
+  --g-bubble: "Fredoka", "Heebo", system-ui, sans-serif;
+
+  --background: 33 62% 89%;
+  --foreground: 9 29% 9%;
+  --card: 35 70% 95%;
+  --card-foreground: 9 29% 9%;
+  --popover: 35 70% 95%;
+  --popover-foreground: 9 29% 9%;
+  --primary: 9 80% 50%;
+  --primary-foreground: 35 70% 95%;
+  --secondary: 44 92% 63%;
+  --secondary-foreground: 9 29% 9%;
+  --muted: 34 51% 85%;
+  --muted-foreground: 9 20% 32%;
+  --accent: 44 92% 63%;
+  --accent-foreground: 9 29% 9%;
+  --destructive: 10 84% 38%;
+  --destructive-foreground: 35 70% 95%;
+  --border: 34 45% 78%;
+  --input: 34 40% 72%;
+  --ring: 9 80% 50%;
+  --radius: 1.25rem;
+
+  font-family: "Heebo", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  color: var(--g-ink);
+}
+.theme-groups.g-page { background: var(--g-beige); }
+
+.theme-groups .g-display,
+.theme-groups h1,
+.theme-groups h2,
+.theme-groups h3 {
+  font-family: var(--g-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+}
+.theme-groups h3 { font-size: clamp(30px, 4.4vw, 40px); }
+.theme-groups .g-eyebrow { font-family: var(--g-bubble); font-weight: 700; color: var(--g-flame); }
+
+/* Cards: the rounded paper cards of the groups page. */
+.theme-groups .g-card {
+  background: var(--g-beige-2);
+  border: 0;
+  border-radius: 28px;
+  box-shadow: 0 30px 50px -36px rgba(60, 10, 0, 0.6);
+}
+
+/* Buttons: pills with the display font. */
+.theme-groups .g-pill {
+  font-family: var(--g-display);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.03em;
+  min-height: 48px;
+  border-radius: 999px;
+  padding-inline: 24px;
+}
+.theme-groups .g-pill:not(.g-line) { background: var(--g-flame); color: var(--g-beige); }
+.theme-groups .g-pill:not(.g-line):hover { background: var(--g-ink); color: var(--g-beige); }
+.theme-groups .g-pill.g-line { background: transparent; border: 1.5px solid rgba(29, 18, 16, 0.25); color: var(--g-ink); }
+.theme-groups .g-pill.g-line:hover { background: var(--g-ink); color: var(--g-beige); }
+.theme-groups .g-pill.g-mus { background: var(--g-mustard); color: var(--g-ink); }
+
+.theme-groups .g-price {
+  display: inline-block;
+  background: var(--g-mustard);
+  color: var(--g-ink);
+  font-family: var(--g-display);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1;
+  padding: 7px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.theme-groups .g-num {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--g-bubble);
+  font-weight: 700;
+  font-size: 16px;
+  border: 3px solid #fff;
+}
+
+/* Header band and the tilted flame strip under it. */
+.theme-groups .g-hero { position: relative; text-align: center; padding: 28px 0 8px; }
+.theme-groups .g-hero h1 { font-size: clamp(56px, 11vw, 112px); line-height: 0.86; color: var(--g-ink); }
+.theme-groups .g-hero h1 .g-red { color: var(--g-flame); }
+.theme-groups .g-hero .g-logo { width: 84px; height: 84px; margin: 0 auto 10px; border-radius: 50%; }
+.theme-groups .g-blob {
+  width: min(100%, 520px);
+  aspect-ratio: 6 / 5;
+  margin: 18px auto 0;
+  border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
+  overflow: hidden;
+  box-shadow: 0 30px 50px -36px rgba(60, 10, 0, 0.7);
+}
+.theme-groups .g-blob img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.theme-groups .g-marquee {
+  background: var(--g-flame);
+  color: var(--g-beige);
+  transform: rotate(-1.4deg);
+  margin: 26px -16px 26px;
+  padding: 12px 10px;
+  font-family: var(--g-display);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.theme-groups .g-marquee i { font-style: normal; color: var(--g-mustard); margin-inline: 10px; font-size: 14px; vertical-align: middle; }
+
+.theme-groups .g-sum { background: var(--g-maroon); color: var(--g-beige); border-radius: 24px; }
+.theme-groups .g-sum .g-muted { color: rgba(251, 243, 232, 0.72); }
+.theme-groups .g-sum .g-big { font-family: var(--g-display); font-size: 34px; line-height: 1; color: var(--g-mustard); }
+.theme-groups .g-option { border-radius: 22px; background: var(--g-beige-2); border: 2px solid transparent; }
+.theme-groups .g-option[data-on="true"] { border-color: var(--g-flame); box-shadow: 0 18px 30px -24px rgba(180, 42, 16, 0.9); }
+.theme-groups input,
+.theme-groups textarea,
+.theme-groups button[role="combobox"] { background-color: #fff; }

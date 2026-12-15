@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
 import SignatureCanvas from "react-signature-canvas";
@@ -12,10 +13,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { CalendarSearch, CheckCircle2, ChevronLeft, ChevronRight, Download, PartyPopper } from "lucide-react";
+import { CalendarSearch, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EVENT_ADDONS, EVENT_PACKAGES, EVENT_TYPES, EVENT_DRINK_OPTIONS, PACKAGES_WITH_DRINKS } from "@/data/eventPackages";
-import { fillTemplate, generateContractPdf, downloadBlob, type ContractData } from "@/lib/eventContract";
+import { fillTemplate, generateContractPdf, applyDepositTerms, type ContractData } from "@/lib/eventContract";
+import { addMinutes, splitDeposit } from "@/lib/eventDeposit";
+import { EventDepositPayStep, EventDepositReturn } from "@/components/events/EventDeposit";
+import "@/styles/groups-theme.css";
 import { cn } from "@/lib/utils";
 import EventStoryGallery from "@/components/EventStoryGallery";
 import Seo from "@/components/Seo";
@@ -23,6 +27,9 @@ import { SEO_PAGES } from "@/seo/pages";
 
 const VENUE_ADDRESS = "אצלינו במקום (המבורגר הבקתה)";
 const VENUE_MIN_GUESTS = 25;
+// Tour groups (from the groups page) come from 20 people and always eat here.
+const GROUP_MIN_GUESTS = 20;
+const GROUP_STOP_MINUTES = 90;
 const SEATING_OPTIONS = [
   { value: "mats", label: "🧺 ישיבה על הדשא עם מחצלות (יש צל)" },
   { value: "tables", label: "🪑 ישיבה על הדשא עם כיסאות ושולחנות" },
@@ -38,10 +45,14 @@ const STEP_LABELS: Record<Step, string> = {
   3: "פרטים",
   4: "חוזה",
   5: "חתימה",
-  6: "סיום",
+  6: "מקדמה",
 };
 
 const EventBooking = () => {
+  const [params] = useSearchParams();
+  const returnBooking = params.get("booking");
+  const isGroup = params.get("for") === "group";
+  const minGuests = isGroup ? GROUP_MIN_GUESTS : 10;
   const [step, setStep] = useState<Step>(1);
   const [blockedDates, setBlockedDates] = useState<Date[]>([]);
   const [contractTemplate, setContractTemplate] = useState("");
@@ -72,7 +83,29 @@ const EventBooking = () => {
   const [acceptTerms, setAcceptTerms] = useState(false);
 
   const customerSigRef = useRef<SignatureCanvas | null>(null);
-  
+
+  // Coming from the groups page: its form fills in what it already knows.
+  useEffect(() => {
+    if (!isGroup) return;
+    setEventType("group-tour");
+    setAtVenue(true);
+    const size = Math.round(Number(params.get("size")));
+    if (size) setGuests(Math.max(GROUP_MIN_GUESTS, Math.min(300, size)));
+    const name = (params.get("name") ?? "").trim().slice(0, 80);
+    if (name) setCustomerName(name);
+    const date = params.get("date") ?? "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      const d = new Date(date + "T00:00:00");
+      if (!isNaN(d.getTime()) && d >= new Date(new Date().setHours(0, 0, 0, 0))) setEventDate(d);
+    }
+    const time = params.get("time") ?? "";
+    if (/^\d{1,2}:\d{2}$/.test(time)) {
+      setStartTime(time.padStart(5, "0"));
+      setEndTime(addMinutes(time, GROUP_STOP_MINUTES));
+    }
+    // Read once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -98,9 +131,9 @@ const EventBooking = () => {
     [selectedAddons]
   );
   const addonQty = (a: typeof EVENT_ADDONS[number]) =>
-    a.partial ? Math.min(guests, Math.max(0, addonQuantities[a.id] ?? 0)) : guests;
+    a.partial ? Math.min(guests, Math.max(0, Math.floor(addonQuantities[a.id] ?? 0))) : guests;
 
-  const venueAllowed = guests > VENUE_MIN_GUESTS;
+  const venueAllowed = isGroup || guests > VENUE_MIN_GUESTS;
   useEffect(() => {
     if (!venueAllowed && atVenue) {
       setAtVenue(false);
@@ -123,6 +156,7 @@ const EventBooking = () => {
   }, [selectedPackage, chosenAddons, guests, addonQuantities]);
   const minApplied = subtotal < minimumAmount;
   const total = Math.max(subtotal, minimumAmount);
+  const { deposit, balance } = splitDeposit(total);
 
   const filledContract = useMemo<string>(() => {
     if (!contractTemplate) return "";
@@ -141,7 +175,7 @@ const EventBooking = () => {
       addons_list: chosenAddons.map((a) => `${a.name}${a.partial ? ` (×${addonQty(a)})` : ""}`).join(", "),
       total_price: total,
     };
-    return fillTemplate(contractTemplate, data);
+    return applyDepositTerms(fillTemplate(contractTemplate, data), total);
   }, [contractTemplate, customerName, invoiceName, customerPhone, customerEmail, eventType, eventDate, startTime, endTime, atVenue, eventAddress, guests, selectedPackage, chosenAddons, total]);
 
   const isDateBlocked = (d: Date) => {
@@ -151,7 +185,7 @@ const EventBooking = () => {
 
   const validateStep = (s: Step): string | null => {
     if (s === 1) {
-      if (!guests || guests < 10) return "מינימום 10 אורחים";
+      if (!guests || guests < minGuests) return `מינימום ${minGuests} ${isGroup ? "משתתפים" : "אורחים"}`;
       if (!packageId) return "יש לבחור מסלול";
     }
     if (s === 2) {
@@ -249,17 +283,57 @@ const EventBooking = () => {
     }
   };
 
+  const hero = (
+    <header className="g-hero mb-2">
+      <a href={isGroup ? "/groups" : "/"} aria-label="המבורגר הבקתה">
+        <img className="g-logo" src="/groups-page/img/logo.webp" width={84} height={84} alt="הבקתה - המבורגר של מושבניקים" />
+      </a>
+      <p className="g-eyebrow text-lg md:text-xl mb-2">
+        {isGroup ? "סיורים בעוטף · כפר מימון · מ-20 עד 200 איש" : "אירועים · שולחן שוק · המבורגר הבקתה"}
+      </p>
+      <h1>
+        {isGroup ? <>הזמנת עצירה <span className="g-red">לקבוצה.</span></> : <>הזמנת <span className="g-red">אירוע.</span></>}
+      </h1>
+      {step === 1 && !returnBooking && (
+        <div className="g-blob">
+          <img src="/groups-page/img/buffet.jpg" width={1200} height={1000} alt="שולחן שוק של הבקתה" fetchPriority="high" />
+        </div>
+      )}
+    </header>
+  );
+  const marquee = (
+    <div className="g-marquee" aria-hidden="true">
+      בוחרים מסלול<i>●</i>חותמים אונליין<i>●</i>מקדמה 15% בכרטיס<i>●</i>היתרה ביום האירוע
+    </div>
+  );
+
+  // Back from the payment page: show whether the deposit went through.
+  if (returnBooking) {
+    return (
+      <div dir="rtl" className="theme-groups g-page min-h-screen py-6 px-4">
+        <Seo page={SEO_PAGES.events} />
+        <div className="max-w-3xl mx-auto">
+          {hero}
+          {marquee}
+          <Card className="g-card">
+            <CardContent className="p-6 md:p-8">
+              <EventDepositReturn bookingId={returnBooking} cancelled={params.get("cancelled") === "1"} />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div dir="rtl" className="min-h-screen bg-gradient-to-br from-background via-background to-muted/30 py-6 px-4">
+    <div dir="rtl" className="theme-groups g-page min-h-screen py-6 px-4">
       <Seo page={SEO_PAGES.events} />
       <div className="max-w-3xl mx-auto">
-        <header className="text-center mb-4">
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">🚜🍔 הזמנת אירוע - הבקתה</h1>
-          <p className="text-muted-foreground">שולחן שוק • המבורגר הבקתה</p>
-        </header>
+        {hero}
+        {marquee}
 
         {/* Kosher certification banner */}
-        <div className="mb-6 rounded-xl border-2 border-primary/30 bg-primary/5 p-4 text-sm leading-relaxed">
+        <div className="g-card mb-6 p-4 text-sm leading-relaxed">
           <div className="flex items-center gap-2 font-bold text-base mb-2">
             <span>✡️</span>
             <span>כשרות</span>
@@ -286,10 +360,10 @@ const EventBooking = () => {
             <div key={s} className="flex-1 flex flex-col items-center gap-1">
               <div className="flex items-center gap-1 w-full">
                 <div className={cn(
-                  "w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0",
-                  step >= s ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                  "g-num",
+                  step > s ? "bg-[var(--g-mustard)] text-[var(--g-ink)]" : step === s ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                 )}>{s}</div>
-                {s < 6 && <div className={cn("h-1 flex-1 rounded", step > s ? "bg-primary" : "bg-muted")} />}
+                {s < 6 && <div className={cn("h-1.5 flex-1 rounded-full", step > s ? "bg-primary" : "bg-muted")} />}
               </div>
               <span className={cn("text-[10px] md:text-xs", step >= s ? "text-primary font-bold" : "text-muted-foreground")}>{STEP_LABELS[s]}</span>
             </div>
@@ -298,15 +372,15 @@ const EventBooking = () => {
 
         {/* STEP 1 - Packages */}
         {step === 1 && (
-          <Card>
+          <Card className="g-card">
             <CardHeader>
               <CardTitle>🍔 בחירת מסלול ומחיר</CardTitle>
-              <CardDescription>הצצה במסלולים והמחירים • כל המחירים כוללים מע״מ • מינימום הזמנה {minimumAmount.toLocaleString()} ₪</CardDescription>
+              <CardDescription>כל המחירים כוללים מע״מ • מינימום הזמנה {minimumAmount.toLocaleString()} ₪ • מקדמה 15% בכרטיס, היתרה ביום האירוע</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label>מספר אורחים משוער</Label>
-                <Input type="number" min={10} value={guests} onChange={(e) => setGuests(Number(e.target.value))} />
+                <Label>{isGroup ? "מספר משתתפים בקבוצה" : "מספר אורחים משוער"}</Label>
+                <Input type="number" min={minGuests} value={guests} onChange={(e) => setGuests(Number(e.target.value))} />
               </div>
 
               <div className="grid gap-3">
@@ -314,14 +388,13 @@ const EventBooking = () => {
                   <button
                     key={p.id}
                     onClick={() => setPackageId(p.id)}
-                    className={cn(
-                      "text-right p-4 rounded-lg border-2 transition-all",
-                      packageId === p.id ? "border-primary bg-primary/5 shadow-md" : "border-border hover:border-primary/40"
-                    )}
+                    data-on={packageId === p.id}
+                    aria-pressed={packageId === p.id}
+                    className="g-option text-right p-4 transition-all hover:border-primary/40"
                   >
                     <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-                      <span className="text-xl font-bold">{p.emoji} {p.name}</span>
-                      <Badge variant={packageId === p.id ? "default" : "secondary"}>{p.pricePerPerson} ₪ לאדם</Badge>
+                      <span className="g-display text-3xl">{p.emoji} {p.name}</span>
+                      <span className="g-price">{p.pricePerPerson} ₪ לאדם</span>
                     </div>
                     <p className="text-sm text-muted-foreground mb-2">{p.description}</p>
                     <ul className="text-sm space-y-1">
@@ -332,12 +405,12 @@ const EventBooking = () => {
               </div>
 
               <div>
-                <h3 className="font-bold mb-2 mt-4">✨ תוספות ושדרוגים</h3>
+                <h3 className="mb-2 mt-4">✨ תוספות ושדרוגים</h3>
                 <div className="space-y-2">
                   {EVENT_ADDONS.map((a) => {
                     const checked = selectedAddons.includes(a.id);
                     return (
-                      <div key={a.id} className="p-3 rounded-md border">
+                      <div key={a.id} className="g-option p-3">
                         <label className="flex items-center gap-3 cursor-pointer">
                           <Checkbox
                             checked={checked}
@@ -373,31 +446,36 @@ const EventBooking = () => {
                 </div>
               </div>
 
-              <Card className="bg-primary/5 border-primary">
-                <CardContent className="p-4 space-y-1">
-                  <div className="flex justify-between text-sm"><span>מסלול × {guests} אורחים</span><span>{(selectedPackage.pricePerPerson * guests).toLocaleString()} ₪</span></div>
+              <div className="g-sum">
+                <div className="p-5 space-y-1">
+                  <div className="flex justify-between text-sm"><span>מסלול × {guests} {isGroup ? "משתתפים" : "אורחים"}</span><span>{(selectedPackage.pricePerPerson * guests).toLocaleString()} ₪</span></div>
                   {chosenAddons.map((a) => {
                     const q = addonQty(a);
                     return (
-                      <div key={a.id} className="flex justify-between text-sm text-muted-foreground"><span>{a.name} × {q}</span><span>+{(a.pricePerPerson * q).toLocaleString()} ₪</span></div>
+                      <div key={a.id} className="flex justify-between text-sm g-muted"><span>{a.name} × {q}</span><span>+{(a.pricePerPerson * q).toLocaleString()} ₪</span></div>
                     );
                   })}
-                  <div className="border-t pt-2 flex justify-between font-bold"><span>סה״כ</span><span>{subtotal.toLocaleString()} ₪</span></div>
+                  <div className="border-t border-white/20 pt-2 flex justify-between font-bold"><span>סה״כ</span><span>{subtotal.toLocaleString()} ₪</span></div>
                   {minApplied && (
-                    <div className="text-xs text-destructive bg-destructive/10 rounded p-2 mt-2">
+                    <div className="text-xs rounded-lg p-2 mt-2 bg-[var(--g-mustard)] text-[var(--g-ink)]">
                       ⚠️ הסכום נמוך ממינימום ההזמנה. הסכום עודכן ל-{minimumAmount.toLocaleString()} ₪.
                     </div>
                   )}
-                  <div className="text-lg font-bold text-primary flex justify-between pt-2 border-t">
-                    <span>לתשלום</span><span>{total.toLocaleString()} ₪</span>
-
+                  <div className="flex justify-between items-end pt-2 border-t border-white/20">
+                    <span className="font-bold">סה״כ להזמנה</span><span className="g-big">{total.toLocaleString()} ₪</span>
                   </div>
-                </CardContent>
-              </Card>
+                  <div className="flex justify-between text-sm g-muted">
+                    <span>מקדמה בכרטיס בהזמנה (15%)</span><span>{deposit.toLocaleString()} ₪</span>
+                  </div>
+                  <div className="flex justify-between text-sm g-muted">
+                    <span>היתרה, ביום האירוע</span><span>{balance.toLocaleString()} ₪</span>
+                  </div>
+                </div>
+              </div>
 
               <Button
                 variant="outline"
-                className="w-full"
+                className="g-pill g-line w-full"
                 onClick={() => setAvailOpen(true)}
               >
                 <CalendarSearch className="ml-2 w-4 h-4" />
@@ -409,7 +487,7 @@ const EventBooking = () => {
 
         {/* STEP 2 - Date & Time */}
         {step === 2 && (
-          <Card>
+          <Card className="g-card">
             <CardHeader>
               <CardTitle>📅 בחירת תאריך ושעה</CardTitle>
               <CardDescription>תאריכים אדומים תפוסים ולא ניתנים לבחירה</CardDescription>
@@ -436,7 +514,7 @@ const EventBooking = () => {
                 <div><Label>שעת התחלה</Label><Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} /></div>
                 <div><Label>שעת סיום</Label><Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} /></div>
               </div>
-              <Button variant="outline" className="w-full" onClick={() => setAvailOpen(true)}>
+              <Button variant="outline" className="g-pill g-line w-full" onClick={() => setAvailOpen(true)}>
                 <CalendarSearch className="ml-2 w-4 h-4" /> תצוגת כל התאריכים הזמינים
               </Button>
             </CardContent>
@@ -445,7 +523,7 @@ const EventBooking = () => {
 
         {/* STEP 3 - Details */}
         {step === 3 && (
-          <Card>
+          <Card className="g-card">
             <CardHeader>
               <CardTitle>📝 פרטי הלקוח</CardTitle>
               <CardDescription>פרטים אישיים לחוזה ולחשבונית</CardDescription>
@@ -461,13 +539,16 @@ const EventBooking = () => {
                   <Label>סוג אירוע</Label>
                   <Select value={eventType} onValueChange={setEventType}>
                     <SelectTrigger><SelectValue placeholder="בחרו..." /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="theme-groups">
                       {EVENT_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="md:col-span-2 space-y-2">
-                  {venueAllowed && (
+                  {isGroup && (
+                    <div className="g-option p-3 font-medium">🏠 העצירה אצלנו במקום: כפר מימון, עם חניה לאוטובוסים</div>
+                  )}
+                  {venueAllowed && !isGroup && (
                     <label className="flex items-center gap-2 p-3 rounded-lg border-2 border-primary/40 bg-primary/5 cursor-pointer hover:bg-primary/10">
                       <Checkbox checked={atVenue} onCheckedChange={(v) => { setAtVenue(!!v); if (!v) setSeatingPreference(""); }} />
                       <span className="font-medium">🏠 {VENUE_ADDRESS}</span>
@@ -478,7 +559,7 @@ const EventBooking = () => {
                       <Label>סוג ישיבה באירוע אצלנו</Label>
                       <Select value={seatingPreference} onValueChange={setSeatingPreference}>
                         <SelectTrigger><SelectValue placeholder="בחרו סוג ישיבה..." /></SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="theme-groups">
                           {SEATING_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                         </SelectContent>
                       </Select>
@@ -536,14 +617,17 @@ const EventBooking = () => {
 
         {/* STEP 4 - Contract */}
         {step === 4 && (
-          <Card>
+          <Card className="g-card">
             <CardHeader>
               <CardTitle>📃 חוזה האירוע</CardTitle>
               <CardDescription>קראו בעיון לפני החתימה</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="bg-muted/40 rounded-lg p-4 max-h-96 overflow-y-auto whitespace-pre-wrap text-sm leading-7">
+              <div className="bg-white rounded-2xl p-4 max-h-96 overflow-y-auto whitespace-pre-wrap text-sm leading-7">
                 {filledContract}
+              </div>
+              <div className="g-option p-3 text-sm">
+                💳 אחרי החתימה משלמים מקדמה של 15% בכרטיס אשראי: <b>{deposit.toLocaleString()} ₪</b>. היתרה, <b>{balance.toLocaleString()} ₪</b>, משולמת ביום האירוע.
               </div>
               <label className="flex items-start gap-3 cursor-pointer">
                 <Checkbox checked={acceptTerms} onCheckedChange={(v) => setAcceptTerms(!!v)} />
@@ -555,7 +639,7 @@ const EventBooking = () => {
 
         {/* STEP 5 - Signatures */}
         {step === 5 && (
-          <Card>
+          <Card className="g-card">
             <CardHeader>
               <CardTitle>✍️ חתימות דיגיטליות</CardTitle>
               <CardDescription>שני הצדדים חותמים כדי להשלים את החוזה</CardDescription>
@@ -574,29 +658,18 @@ const EventBooking = () => {
                   החתימה תצורף אוטומטית לחוזה לאחר החתימה שלך
                 </div>
               </div>
-              <Button onClick={submitBooking} disabled={submitting} className="w-full" size="lg">
-                {submitting ? "שומר..." : "חתום וסיים"}
+              <Button onClick={submitBooking} disabled={submitting} className="g-pill w-full" size="lg">
+                {submitting ? "שומר..." : "חתימה ומעבר לתשלום מקדמה"}
               </Button>
             </CardContent>
           </Card>
         )}
 
-        {/* STEP 6 - Success */}
-        {step === 6 && (
-          <Card>
-            <CardContent className="p-8 text-center space-y-4">
-              <PartyPopper className="w-16 h-16 mx-auto text-primary" />
-              <h2 className="text-2xl font-bold">האירוע נקבע! 🎉</h2>
-              <p>החוזה החתום נשמר במערכת. ניתן להוריד עותק PDF.</p>
-              {pdfBlob && (
-                <Button onClick={() => downloadBlob(pdfBlob, `contract-${bookingId}.pdf`)} size="lg">
-                  <Download className="ml-2" /> הורדת החוזה
-                </Button>
-              )}
-              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground pt-2">
-                <CheckCircle2 className="w-4 h-4 text-green-600" />
-                <span>נציג יצור איתך קשר בקרוב לתיאום פרטי תשלום</span>
-              </div>
+        {/* STEP 6 - Deposit */}
+        {step === 6 && bookingId && (
+          <Card className="g-card">
+            <CardContent className="p-6 md:p-8">
+              <EventDepositPayStep bookingId={bookingId} phone={customerPhone} total={total} pdfBlob={pdfBlob} />
             </CardContent>
           </Card>
         )}
@@ -604,11 +677,11 @@ const EventBooking = () => {
         {/* Navigation */}
         {step < 6 && (
           <div className="flex justify-between mt-6">
-            <Button variant="outline" onClick={prev} disabled={step === 1}>
+            <Button variant="outline" className="g-pill g-line" onClick={prev} disabled={step === 1}>
               <ChevronRight className="ml-1 w-4 h-4" /> חזרה
             </Button>
             {step < 5 && (
-              <Button onClick={next}>
+              <Button className="g-pill" onClick={next}>
                 המשך <ChevronLeft className="mr-1 w-4 h-4" />
               </Button>
             )}
@@ -617,7 +690,7 @@ const EventBooking = () => {
 
         {/* Available dates dialog */}
         <Dialog open={availOpen} onOpenChange={setAvailOpen}>
-          <DialogContent dir="rtl" className="max-w-md">
+          <DialogContent dir="rtl" className="theme-groups max-w-md">
             <DialogHeader>
               <DialogTitle>🗓️ תאריכים זמינים</DialogTitle>
               <DialogDescription>

@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import { depositContractLines, splitDeposit } from "@/lib/eventDeposit";
 
 export interface ContractData {
   customer_name: string;
@@ -34,6 +35,22 @@ export function fillTemplate(template: string, data: ContractData): string {
     total_price: String(data.total_price),
   };
   return template.replace(/\{\{(\w+)\}\}/g, (_, key) => map[key] ?? "");
+}
+
+/**
+ * Online bookings pay a 15% deposit by card right after signing and the rest
+ * on the day. The contract's own payment clause (the older "30% at signing,
+ * the rest 7 days before") is replaced with these terms; a contract without
+ * such a clause gets them as a section at the end.
+ */
+export function applyDepositTerms(contract: string, total: number): string {
+  if (!contract) return contract;
+  const { deposit, balance } = splitDeposit(total);
+  const f = (n: number) => n.toLocaleString("he-IL");
+  const clause = `מקדמה של 15% (${f(deposit)} ₪) תשולם בכרטיס אשראי מיד לאחר החתימה, וההזמנה נסגרת עם קבלתה. היתרה (${f(balance)} ₪) תשולם ביום האירוע.`;
+  const re = /מקדמה של \d+%[^\n]*/;
+  if (re.test(contract)) return contract.replace(re, clause);
+  return `${contract.trimEnd()}\n\n${depositContractLines(total)}`;
 }
 
 function escapeHtml(s: string): string {

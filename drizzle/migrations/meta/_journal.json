@@ -50,6 +50,13 @@
       "when": 1797254064592,
       "tag": "0006_job_page_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797341003176,
+      "tag": "0007_event_deposit",
+      "breakpoints": true
     }
   ]
 }

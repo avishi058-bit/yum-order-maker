@@ -100,6 +100,9 @@ export const EVENT_ADDONS: EventAddon[] = [
   { id: "gluten-free", name: "לחמנייה ללא גלוטן (חלקי)", pricePerPerson: 4, emoji: "🌾", partial: true },
 ];
 
+/** Event type of a tour-group lunch stop (also used in drizzle/migrations/0007). */
+export const GROUP_TOUR_EVENT_LABEL = "עצירת צהריים לקבוצת סיור";
+
 export const EVENT_TYPES = [
   { value: "wedding", label: "חתונה" },
   { value: "bar-mitzvah", label: "בר/בת מצווה" },
@@ -107,6 +110,9 @@ export const EVENT_TYPES = [
   { value: "conference", label: "כנס / אירוע חברה" },
   { value: "brit", label: "ברית / בריתה" },
   { value: "other", label: "אחר" },
+  // Bookings from the groups page (/groups -> /events?for=group). The label is
+  // matched in SQL (event_deposit_start) to mark the booking as a group stop.
+  { value: "group-tour", label: GROUP_TOUR_EVENT_LABEL },
 ];
 
 /** מסלולים שכוללים שתייה במחיר. במסלול הקלאסי אין שתייה. */

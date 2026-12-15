@@ -37,7 +37,7 @@ const EventsKitchenPanel = () => {
 
   const load = async () => {
     const [b, s] = await Promise.all([
-      supa.from("event_bookings").select("*").eq("status", "signed").order("event_date", { ascending: true }),
+      supa.from("event_bookings").select("*").in("status", ["signed", "deposit_paid"]).order("event_date", { ascending: true }),
       supa.from("event_settings").select("kitchen_prep").eq("id", 1).maybeSingle(),
     ]);
     setBookings(b.data || []);

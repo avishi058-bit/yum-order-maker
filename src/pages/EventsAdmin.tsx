@@ -139,8 +139,9 @@ const EventsAdmin = () => {
                         {format(new Date(b.event_date), "EEEE, d בMMMM yyyy", { locale: he })} • {b.start_time}-{b.end_time}
                       </p>
                     </div>
-                    <Badge variant={b.status === "signed" ? "default" : b.status === "cancelled" ? "destructive" : "secondary"}>
-                      {b.status === "signed" ? "נחתם" : b.status === "cancelled" ? "בוטל" : "ממתין"}
+                    <Badge variant={b.status === "deposit_paid" || b.status === "signed" ? "default" : b.status === "cancelled" ? "destructive" : "secondary"}
+                      className={b.status === "deposit_paid" ? "bg-green-600 hover:bg-green-600" : undefined}>
+                      {b.status === "deposit_paid" ? "מקדמה שולמה" : b.status === "signed" ? "נחתם, מקדמה לא שולמה" : b.status === "cancelled" ? "בוטל" : "ממתין"}
                     </Badge>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
@@ -148,6 +149,13 @@ const EventsAdmin = () => {
                     <div>✉️ {b.customer_email}</div>
                     <div>👥 {b.guests_count} אורחים</div>
                     <div>💰 {Number(b.total_price).toLocaleString()} ₪</div>
+                    {b.booking_source === "groups" && <div className="col-span-2">🚌 הזמנה מאתר הקבוצות</div>}
+                    {b.deposit_paid_at && (
+                      <div className="col-span-2 md:col-span-4 rounded-md bg-green-600/10 p-2">
+                        ✅ מקדמה שולמה: <b>{Number(b.deposit_amount).toLocaleString()} ₪</b> ({format(new Date(b.deposit_paid_at), "dd/MM/yyyy HH:mm")})
+                        {" • "}נשאר לתשלום ביום האירוע: <b>{Number(b.balance_due).toLocaleString()} ₪</b>
+                      </div>
+                    )}
                     <div className="col-span-2">📍 {b.at_venue ? "🏠 אצלנו במקום" : b.event_address}</div>
                     <div className="col-span-2">🍔 {b.package_name}</div>
                     {b.invoice_name && b.invoice_name !== b.customer_name && (
@@ -158,7 +166,7 @@ const EventsAdmin = () => {
                   <div className="flex gap-2 mt-3 flex-wrap">
                     <Button size="sm" onClick={() => downloadPdf(b)}><Download className="ml-1 w-4 h-4" /> הורד PDF</Button>
                     {b.status !== "cancelled" && <Button size="sm" variant="destructive" onClick={() => setStatus(b.id, "cancelled")}>בטל</Button>}
-                    {b.status === "cancelled" && <Button size="sm" variant="outline" onClick={() => setStatus(b.id, "signed")}>שחזר</Button>}
+                    {b.status === "cancelled" && <Button size="sm" variant="outline" onClick={() => setStatus(b.id, b.deposit_paid_at ? "deposit_paid" : "signed")}>שחזר</Button>}
                   </div>
                 </CardContent>
               </Card>
