@@ -77,7 +77,9 @@ export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")):
 
       // Cloudflare Pages: run functions/[[path]].js (real 404 for unknown paths)
       // only for paths that are not static files, so assets never invoke it.
-      const exclude = ["/", "/__l5e/*"];
+      // /__l5e/* must NOT be excluded: functions/__l5e/[[path]].js serves the
+      // menu photos uploaded in Lovable (crispy chicken and others).
+      const exclude = ["/"];
       for (const entry of fs.readdirSync(dist, { withFileTypes: true })) {
         if (entry.name.startsWith("_")) continue;
         if (entry.isDirectory()) exclude.push(`/${entry.name}`, `/${entry.name}/*`);
