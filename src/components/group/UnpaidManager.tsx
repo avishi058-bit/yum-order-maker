@@ -6,6 +6,8 @@ import type { GroupMember } from "@/lib/groupSession";
 
 type Props = {
   unpaid: GroupMember[];
+  /** Unpaid people who are on the card page right now. */
+  payingNames: string[];
   paidCount: number;
   busy: string | null;
   initiallyOpen: boolean;
@@ -16,7 +18,7 @@ type Props = {
 
 const pill = "h-12 rounded-[2rem] font-black transition-all active:scale-[0.98] disabled:opacity-50";
 
-const UnpaidManager = ({ unpaid, paidCount, busy, initiallyOpen, onPay, onRemove, onSendWithout }: Props) => {
+const UnpaidManager = ({ unpaid, payingNames, paidCount, busy, initiallyOpen, onPay, onRemove, onSendWithout }: Props) => {
   const [open, setOpen] = useState(initiallyOpen);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [confirmSend, setConfirmSend] = useState(false);
@@ -64,6 +66,14 @@ const UnpaidManager = ({ unpaid, paidCount, busy, initiallyOpen, onPay, onRemove
               <div className="space-y-2 rounded-xl border-2 border-destructive/50 bg-destructive/10 p-3 text-center">
                 <p className="text-lg font-black">
                   {count === 1 ? "בטוח? אדם אחד לא ייכלל בהזמנה" : `בטוח? ${count} אנשים לא ייכללו בהזמנה`}
+                </p>
+                {/* Someone may be on the card page right now (we only sometimes know who). */}
+                <p className="text-sm font-bold">
+                  {payingNames.length === 1
+                    ? `${payingNames[0]} באמצע תשלום עכשיו. אם התשלום יעבור, המנה תגיע למטבח בנפרד.`
+                    : payingNames.length > 1
+                      ? `${payingNames.join(", ")} באמצע תשלום עכשיו. אם התשלום יעבור, המנות יגיעו למטבח בנפרד.`
+                      : "אם מישהו באמצע תשלום והתשלום יעבור, המנה שלו תגיע למטבח בנפרד."}
                 </p>
                 <div className="flex gap-2">
                   <button

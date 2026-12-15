@@ -17,8 +17,8 @@ import { SignInSheet, SheetTitle, SheetSub, CodeBoxes, ResendLine, SheetFine } f
 import heroBurger from "@/assets/hero-burger.webp";
 import logo from "@/assets/logo.webp";
 import {
-  canManage, createGroup, fetchGroup, groupKeys, isMine, lockGroup, payGroupOrder,
-  rememberMyName, removeFromGroup, sendWithoutUnpaid, setActiveGroup, takeManageToken, type GroupInfo,
+  canManage, chooseLateSend, createGroup, fetchGroup, groupKeys, isMine, lockGroup, payGroupOrder,
+  rememberMyName, removeFromGroup, sendWithoutUnpaid, sentToday, setActiveGroup, takeManageToken, type GroupInfo,
 } from "@/lib/groupSession";
 import UnpaidManager from "@/components/group/UnpaidManager";
 
@@ -342,6 +342,12 @@ const GroupView = ({ code }: { code: string }) => {
   // On the menu right now but nothing in the group yet: shown like "typing...".
   const ghosts = open ? presence.filter((p) => !memberNames.has(p.name)) : [];
   const stillBuilding = open ? presence.map((p) => p.name) : [];
+  // Unpaid people who are on the card page right now (for the organizer's "are you sure").
+  const payingNames = unpaid.filter((m) => liveOf(m.name)?.state === "paying").map((m) => m.name);
+  // The group went to the kitchen without my order; I can still pay today.
+  const myLate = group.status === "sent" && !closed && sentToday(group.sent_at)
+    ? unpaid.filter((m) => isMine(code, m.order_id))
+    : [];
 
   return (
     <Shell title={`הקבוצה של ${group.organizer}`} subtitle={group.dine_in ? "יושבים בבקתה" : "לוקחים מהבקתה"}>
@@ -354,7 +360,7 @@ const GroupView = ({ code }: { code: string }) => {
         >
           <CheckCircle2 className="mx-auto h-16 w-16 text-green-500" strokeWidth={2.5} />
           <p className="mt-3 text-3xl font-black text-green-500">ההזמנה נשלחה למטבח!</p>
-          <p className="mt-1 text-lg">כולם שילמו. בתאבון!</p>
+          <p className="mt-1 text-lg">{unpaid.length === 0 ? "כולם שילמו. בתאבון!" : "בתאבון!"}</p>
         </motion.div>
       ) : group.status === "cancelled" ? (
         <div className="rounded-3xl border border-border bg-card p-6 text-center text-xl font-black">הקבוצה בוטלה</div>
@@ -375,11 +381,44 @@ const GroupView = ({ code }: { code: string }) => {
         </div>
       ) : null}
 
+      {/* Late: the group was sent without my order - send it with the group or on its own */}
+      {myLate.map((m) => (
+        <div key={`late-${m.order_id}`} className="space-y-3 rounded-2xl border-2 border-primary/60 bg-card p-4 text-center">
+          <p className="text-xl font-black">הקבוצה כבר נשלחה למטבח</p>
+          <p className="leading-relaxed text-muted-foreground">
+            המנה של {m.name} עוד לא שולמה. אפשר לשלם עכשיו, והיא תגיע למטבח אחרי הקבוצה. איך לשלוח אותה?
+          </p>
+          <button
+            onClick={() => void run(`pay-${m.order_id}`, async () => {
+              await chooseLateSend(code, m.order_id, false);
+              try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ orderId: m.order_id, code })); } catch { /* ignore */ }
+              await payGroupOrder(code, m.order_id);
+            }, "לא הצלחנו לפתוח את דף התשלום")}
+            disabled={!!busy}
+            className={`${bigBtn} bg-primary text-primary-foreground`}
+          >
+            {busy === `pay-${m.order_id}` ? "פותח תשלום..." : `לשלם ולשלוח יחד עם הקבוצה של ${group.organizer}`}
+          </button>
+          <button
+            onClick={() => void run(`pay-${m.order_id}`, async () => {
+              await chooseLateSend(code, m.order_id, true);
+              try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ orderId: m.order_id, code })); } catch { /* ignore */ }
+              await payGroupOrder(code, m.order_id);
+            }, "לא הצלחנו לפתוח את דף התשלום")}
+            disabled={!!busy}
+            className="w-full rounded-[2rem] border-2 border-primary py-3 font-black text-primary disabled:opacity-50"
+          >
+            לשלם ולשלוח בנפרד
+          </button>
+        </div>
+      ))}
+
       {/* Organizer: who has not paid, and what to do about it */}
       {manager && (open || group.status === "locked") && unpaid.length > 0 && !closed && (
         <div id="unpaid-manager">
         <UnpaidManager
           unpaid={unpaid}
+          payingNames={payingNames}
           paidCount={paidCount}
           busy={busy}
           initiallyOpen={fromSms}

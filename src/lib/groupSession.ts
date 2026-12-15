@@ -17,6 +17,7 @@ export type GroupInfo = {
   organizer: string;
   dine_in: boolean;
   status: "open" | "locked" | "sent" | "cancelled";
+  sent_at?: string | null;
   members: GroupMember[];
 };
 export type ActiveGroup = { code: string; name: string; organizer: string; dineIn: boolean };
@@ -98,6 +99,26 @@ export const takeManageToken = (code: string): boolean => {
   saveKeys(code, { ...groupKeys(code), secret: m[1] });
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
   return true;
+};
+
+/**
+ * The group was already sent without this order. Its owner (or the organizer)
+ * says how it goes once paid: with the group (the kitchen ticket names the
+ * group) or separately (a plain order). See group_late_choice.
+ */
+export const chooseLateSend = async (code: string, orderId: string, separate: boolean) => {
+  const k = groupKeys(code);
+  const secret = k.tokens[orderId] ?? k.secret ?? "";
+  const { error } = await rpc("group_late_choice", { p_code: code, p_order: orderId, p_secret: secret, p_separate: separate });
+  if (error) throw new Error("late_choice_failed");
+};
+
+/** Same business day as the group was sent (the day starts at 06:00 Israel time). */
+export const sentToday = (sentAt?: string | null) => {
+  if (!sentAt) return false;
+  const day = (d: Date) =>
+    new Date(d.getTime() - 6 * 3600_000).toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+  return day(new Date(sentAt)) === day(new Date());
 };
 
 /** Organizer, or the person who ordered it, removes an unpaid dish. */
