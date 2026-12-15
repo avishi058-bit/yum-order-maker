@@ -455,7 +455,9 @@ const EventBooking = () => {
                       <div key={a.id} className="flex justify-between text-sm g-muted"><span>{a.name} × {q}</span><span>+{(a.pricePerPerson * q).toLocaleString()} ₪</span></div>
                     );
                   })}
-                  <div className="border-t border-white/20 pt-2 flex justify-between font-bold"><span>סה״כ</span><span>{subtotal.toLocaleString()} ₪</span></div>
+                  {minApplied && (
+                    <div className="border-t border-white/20 pt-2 flex justify-between"><span>סה״כ לפי המסלול</span><span>{subtotal.toLocaleString()} ₪</span></div>
+                  )}
                   {minApplied && (
                     <div className="text-xs rounded-lg p-2 mt-2 bg-[var(--g-mustard)] text-[var(--g-ink)]">
                       ⚠️ הסכום נמוך ממינימום ההזמנה. הסכום עודכן ל-{minimumAmount.toLocaleString()} ₪.
