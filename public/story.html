@@ -661,14 +661,18 @@ document.querySelectorAll('.cgal').forEach(function(g){
   var ds=ims.map(function(im,i){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','תמונה '+(i+1)+' מתוך '+ims.length);b.onclick=function(){go(i);hold();};dw.appendChild(b);return b;});
   g.appendChild(dw);
   var cur=0,vis=false,until=0;
-  function go(i){var r=ims[i].getBoundingClientRect(),q=tr.getBoundingClientRect();slide(tr,r.left-q.left);cur=i;ds.forEach(function(b,j){b.classList.toggle('on',j===i);});}
+  function go(i,now){var r=ims[i].getBoundingClientRect(),q=tr.getBoundingClientRect(),dx=(r.left+r.width/2)-(q.left+q.width/2);if(now){if(Math.abs(dx)>=2){tr.style.scrollSnapType='none';tr.style.scrollBehavior='auto';tr.scrollLeft+=dx;setTimeout(function(){tr.style.scrollSnapType='';tr.style.scrollBehavior='';},80);}}else slide(tr,dx);cur=i;ds.forEach(function(b,j){b.classList.toggle('on',j===i);});}
   function mark(){var q=tr.getBoundingClientRect(),c=q.left+q.width/2,best=0,bd=1e9;ims.forEach(function(im,i){var r=im.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-c);if(d<bd){bd=d;best=i;}});cur=best;ds.forEach(function(b,i){b.classList.toggle('on',i===best);});}
   function hold(){until=Date.now()+5000;}
   tr.addEventListener('scroll',function(){mark();},{passive:true});
   ['pointerdown','pointerup','touchstart','touchend','wheel','keydown'].forEach(function(e){tr.addEventListener(e,hold,{passive:true});});
   if('IntersectionObserver' in window)new IntersectionObserver(function(es){vis=es[0].isIntersecting;},{threshold:.5}).observe(g);else vis=true;
-  mark();
-  setInterval(function(){if(Date.now()>until&&!(window.a11yStill&&a11yStill()))go((cur+1)%ims.length);},3600);
+  go(0,true);
+  var wasIn=false,next=0;
+  function inView(){var r=g.getBoundingClientRect(),h=window.innerHeight||document.documentElement.clientHeight;return r.bottom>h*0.15&&r.top<h*0.85;}
+  setInterval(function(){var n=Date.now();if(!inView()){if(wasIn&&n>until)go(0,true);wasIn=false;return;}
+    if(!wasIn){wasIn=true;next=n+3600;return;}
+    if(n>until&&n>next&&!(window.a11yStill&&a11yStill())){go((cur+1)%ims.length);next=n+3600;}},300);
 });
 
 document.querySelectorAll('.gal').forEach(function(tr){
