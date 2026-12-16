@@ -22,6 +22,7 @@ import { mergeGroupOrders } from "@/lib/groupOrders";
 import { useStuckGroups } from "@/hooks/useStuckGroups";
 import StuckGroupCard from "@/components/kitchen/StuckGroupCard";
 import { printInvoiceInWindow } from "@/lib/invoiceHtml";
+import { loadInvoiceFromDb, describeInvoiceCallError } from "@/lib/invoiceData";
 import { printReceipt, buildReceiptHtml, buildRoundSummaryHtml, printRoundSummary, buildRoundChefSummaryHtml, printRoundChefSummary, extractOwnerName, applyVeggieShortcut, isBurgerItemName, sortByQueue, type RoundOrder } from "@/lib/kitchenReceipt";
 import {
   isWebBluetoothSupported,
@@ -1931,24 +1932,33 @@ const Kitchen = () => {
     if (printWin) printWin.document.write('<p dir="rtl" style="font-family:Arial">מכין חשבונית...</p>');
     let printed = false;
     try {
-      const { data, error } = await supabase.functions.invoke("issue-invoice", {
-        body: { orderId: order.id },
-      });
-      if (error) throw error;
-      if (!data?.success) {
-        toast.error(data?.message || "לא ניתן להפיק חשבונית להזמנה זו");
-        return;
+      // Stored number: print straight from the database. Only when it is
+      // missing ask the server to look it up at Z-Credit (website orders).
+      let inv = await loadInvoiceFromDb(order.id).catch(() => null);
+      if (!inv) {
+        const { data, error } = await supabase.functions.invoke("issue-invoice", {
+          body: { orderId: order.id },
+        });
+        if (error) {
+          console.error("[Kitchen] issue-invoice failed", error);
+          toast.error(await describeInvoiceCallError(error));
+          return;
+        }
+        if (!data?.success) {
+          toast.error(data?.message || "לא ניתן להפיק חשבונית להזמנה זו");
+          return;
+        }
+        inv = {
+          invoiceNumber: data.invoiceNumber ?? null,
+          issuedAt: data.issuedAt ?? null,
+          orderNumber: data.orderNumber ?? null,
+          customerName: data.customerName ?? null,
+          customerPhone: data.customerPhone ?? null,
+          total: Number(data.total ?? 0),
+          taxRate: Number(data.taxRate ?? 18),
+          items: (data.items ?? []) as { name: string; qty: number; price: number }[],
+        };
       }
-      const inv = {
-        invoiceNumber: data.invoiceNumber ?? null,
-        issuedAt: data.issuedAt ?? null,
-        orderNumber: data.orderNumber ?? null,
-        customerName: data.customerName ?? null,
-        customerPhone: data.customerPhone ?? null,
-        total: Number(data.total ?? 0),
-        taxRate: Number(data.taxRate ?? 18),
-        items: (data.items ?? []) as { name: string; qty: number; price: number }[],
-      };
 
       if (isPrinterConnected()) {
         await printBluetoothInvoice(inv);
@@ -1970,7 +1980,7 @@ const Kitchen = () => {
       toast.error("אין מדפסת מוגדרת להדפסה");
     } catch (e) {
       console.error("[Kitchen] invoice print failed", e);
-      toast.error("שגיאה בהפקת החשבונית");
+      toast.error("ההדפסה של החשבונית נכשלה - בדוק שהמדפסת מחוברת ונסה שוב");
     } finally {
       if (printWin && !printed) printWin.close();
       setInvoiceBusyId(null);
