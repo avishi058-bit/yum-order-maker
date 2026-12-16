@@ -19,7 +19,9 @@ const CHANNEL_NAME = "customer-activity";
  * The presence entry is dropped automatically when `active` flips to false
  * or when the tab/component unmounts.
  */
-export function useTrackCustomerActivity(active: boolean) {
+export type ActivitySource = "kiosk" | "website";
+
+export function useTrackCustomerActivity(active: boolean, source: ActivitySource = "website") {
   const channelRef = useRef<RealtimeChannel | null>(null);
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export function useTrackCustomerActivity(active: boolean) {
 
     channel.subscribe(async (status) => {
       if (status === "SUBSCRIBED") {
-        await channel.track({ role: "customer", startedAt: Date.now() });
+        await channel.track({ role: "customer", source, startedAt: Date.now() });
       }
     });
 
@@ -56,7 +58,7 @@ export function useTrackCustomerActivity(active: boolean) {
       if (document.visibilityState === "hidden") {
         try { channel.untrack(); } catch { /* noop */ }
       } else if (document.visibilityState === "visible") {
-        try { channel.track({ role: "customer", startedAt: Date.now() }); } catch { /* noop */ }
+        try { channel.track({ role: "customer", source, startedAt: Date.now() }); } catch { /* noop */ }
       }
     };
     document.addEventListener("visibilitychange", handleVisibility);
@@ -73,29 +75,35 @@ export function useTrackCustomerActivity(active: boolean) {
       supabase.removeChannel(channel);
       channelRef.current = null;
     };
-  }, [active]);
+  }, [active, source]);
 }
 
 /**
- * Kitchen side: subscribes as a passive observer and returns the number
- * of anonymous customers currently building an order.
+ * Kitchen side: subscribes as a passive observer and returns how many
+ * anonymous customers are building an order, split by kiosk and website.
  */
-export function useActiveCustomerCount(): number {
-  const [count, setCount] = useState(0);
+export type CustomerActivity = { total: number; kiosk: number; website: number };
+
+export function useActiveCustomerCount(): CustomerActivity {
+  const [count, setCount] = useState<CustomerActivity>({ total: 0, kiosk: 0, website: 0 });
 
   useEffect(() => {
     const channel = supabase.channel(CHANNEL_NAME);
 
     const recompute = () => {
-      const state = channel.presenceState<{ role?: string }>();
-      let n = 0;
+      const state = channel.presenceState<{ role?: string; source?: string }>();
+      let kiosk = 0;
+      let website = 0;
       for (const key of Object.keys(state)) {
-        const entries = state[key] as Array<{ role?: string }>;
+        const entries = state[key] as Array<{ role?: string; source?: string }>;
         for (const p of entries) {
-          if (p?.role === "customer") n++;
+          if (p?.role !== "customer") continue;
+          // Older pages send no source: they are the website.
+          if (p.source === "kiosk") kiosk++;
+          else website++;
         }
       }
-      setCount(n);
+      setCount({ total: kiosk + website, kiosk, website });
     };
 
     channel

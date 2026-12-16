@@ -368,7 +368,15 @@ function persistPrintedOrder(id: string, printed: boolean) {
 
 const Kitchen = () => {
   useWakeLock(true);
-  const activeCustomers = useActiveCustomerCount();
+  const customerActivity = useActiveCustomerCount();
+  const activeCustomers = customerActivity.total;
+  // Website only keeps the old wording; the kiosk is named.
+  const customerPlace =
+    customerActivity.kiosk > 0 && customerActivity.website > 0
+      ? " בקיוסק ובאתר"
+      : customerActivity.kiosk > 0
+        ? " בקיוסק"
+        : "";
   const { status: restaurantStatus, toggleWebsite, toggleStation, toggleCash, toggleCredit, toggleKioskCash, toggleKioskCredit, toggleKioskPaybox, toggleHighLoad, togglePreorder, setPreorderWindow, toggleDelivery, toggleSoldierFund, closeAll, openAll, setPattyWeight, setClosedTonight } = useRestaurantStatus();
   const [orders, setOrders] = useState<Order[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("active");
@@ -2062,7 +2070,7 @@ const Kitchen = () => {
           {activeCustomers > 0 && (
             <div
               className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-sm font-bold animate-pulse"
-              title="לקוחות שכרגע בונים הזמנה באתר"
+              title="לקוחות שכרגע בונים הזמנה באתר או בקיוסק"
             >
               <span className="relative flex h-2.5 w-2.5">
                 <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75 animate-ping" />
@@ -2070,8 +2078,8 @@ const Kitchen = () => {
               </span>
               <span>
                 {activeCustomers === 1
-                  ? "לקוח בונה הזמנה כרגע"
-                  : `${activeCustomers} לקוחות בונים הזמנה כרגע`}
+                  ? `לקוח בונה הזמנה כרגע${customerPlace}`
+                  : `${activeCustomers} לקוחות בונים הזמנה כרגע${customerPlace}`}
               </span>
             </div>
           )}
