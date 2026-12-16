@@ -166,14 +166,6 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
   const [route, setRoute] = useState<{ km: number; minutes: number } | null>(null);
 
   const runCalculate = async (payload: { lat: number; lng: number; displayAddress?: string }) => {
-    if (name.trim().length < 2) {
-      toast({ title: "שם חסר", variant: "destructive" });
-      return;
-    }
-    if (phone.trim().length < 7) {
-      toast({ title: "טלפון חסר", variant: "destructive" });
-      return;
-    }
     setCalculating(true);
     try {
       const res = await computeDeliveryRoute(payload.lat, payload.lng);
@@ -264,6 +256,14 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
       return;
     }
     if (!pickedCoords || !route) return;
+    if (name.trim().length < 2) {
+      toast({ title: "שם חסר", variant: "destructive" });
+      return;
+    }
+    if (phone.trim().length < 7) {
+      toast({ title: "טלפון חסר", variant: "destructive" });
+      return;
+    }
     setSubmitting(true);
     // The database checks the route against the straight-line distance and
     // sets the price itself - the price shown here is never trusted.
@@ -281,7 +281,7 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
     if (error || !data || data.error || !data.id) {
       toast({
         title: "שגיאה בשליחת בקשה",
-        description: data?.message || (data?.error === "invalid_route" ? "המסלול לא אומת - נסו לבחור מיקום שוב" : error?.message || data?.error),
+        description: data?.message || (data?.error === "invalid_route" ? "המסלול לא אומת - נסו לבחור מיקום שוב" : data?.error === "invalid_phone" ? "מספר הטלפון לא תקין" : data?.error === "invalid_name" ? "נא למלא שם מלא" : error?.message || data?.error),
         variant: "destructive",
       });
       return;
@@ -344,28 +344,7 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
 
           {stage === "address" && (
             <div className="space-y-4 mt-4">
-              <p className="text-sm text-muted-foreground">מלא/י פרטים לחישוב עלות המשלוח</p>
-              <div>
-                <label className="block text-xs font-bold mb-1 text-foreground">שם מלא</label>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground"
-                  placeholder="ישראל ישראלי"
-                  maxLength={80}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold mb-1 text-foreground">טלפון</label>
-                <input
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground"
-                  placeholder="050-0000000"
-                  inputMode="tel"
-                  maxLength={20}
-                />
-              </div>
+              <p className="text-sm text-muted-foreground">בחר/י מיקום לחישוב עלות המשלוח</p>
               <div className="space-y-2">
                 <label className="block text-xs font-bold text-foreground flex items-center gap-1">
                   <MapPin size={14} /> מיקום למשלוח
@@ -417,6 +396,27 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
                 התשלום על המשלוח <b>אינו מתבצע באתר</b>.
                 התשלום יתבצע ישירות לשליח בעת קבלת ההזמנה באמצעות <b>Bit</b> או במזומן.
               </div>
+              <div>
+                <label className="block text-xs font-bold mb-1 text-foreground">שם מלא</label>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground"
+                  placeholder="ישראל ישראלי"
+                  maxLength={80}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1 text-foreground">טלפון</label>
+                <input
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground"
+                  placeholder="050-0000000"
+                  inputMode="tel"
+                  maxLength={20}
+                />
+              </div>
               <label className="flex items-start gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -440,7 +440,7 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
                 onClick={() => setStage("address")}
                 className="w-full text-sm text-muted-foreground hover:text-foreground"
               >
-                חזרה לעריכת פרטים
+                חזרה לבחירת מיקום
               </button>
             </div>
           )}
