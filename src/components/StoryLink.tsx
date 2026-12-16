@@ -13,7 +13,7 @@ const WRITE_CSS = `
 @keyframes story-hand{0%{left:100%;opacity:1}8%{transform:translateY(-3px)}20%{transform:translateY(3px)}32%{transform:translateY(-2px)}44%{transform:translateY(3px)}56%{transform:translateY(-3px)}68%{transform:translateY(2px)}80%{transform:translateY(-2px)}88%{left:0;opacity:1;transform:translateY(0)}100%{left:0;opacity:0}}
 .story-title[data-write="armed"] .story-text{clip-path:inset(-20% 0 -20% 100%)}
 .story-title[data-write="play"] .story-text{animation:story-write 1.6s linear forwards}
-.story-hand{position:absolute;top:50%;width:76px;height:76px;margin:-19px 0 0 -3px;pointer-events:none;opacity:0;left:100%}
+.story-hand{position:absolute;top:50%;width:80px;height:auto;margin:-16px 0 0 0;pointer-events:none;opacity:0;left:100%}
 .story-title[data-write="play"] .story-hand{animation:story-hand 1.9s linear forwards}
 `;
 
@@ -62,7 +62,7 @@ const StoryLink = () => {
           style={{ fontFamily: "'Amatic SC', 'Heebo', cursive", fontSize: "3.25rem", lineHeight: 1.1, fontWeight: 700 }}
         >
           <span className="story-text inline-block">הסיפור שלנו</span>
-          {write !== "off" && <img src="/hand-pencil.svg" alt="" aria-hidden="true" className="story-hand" />}
+          {write !== "off" && <img src="/hand-pencil.webp" alt="" aria-hidden="true" className="story-hand" />}
         </span>
         <svg
           aria-hidden="true"
