@@ -38,10 +38,77 @@ const BodySchema = z.object({
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-function pickInvoiceNumber(result: Record<string, unknown>): string | null {
-  const found = findDocumentNumber(result);
-  // Field names only (no values), so a missing number can be diagnosed.
-  if (!found) console.warn("pinpad-charge: invoice number not found", { keys: keyNames(result) });
+// Second try when no "...Number" field exists: an invoice/receipt/document
+// "...Id" field holding digits only (never card, transaction or reference ids).
+const DOC_ID_KEY = /(invoice|reciept|receipt|document|doc)\w*id$/i;
+const NOT_DOC_ID = /(approval|card|voucher|transaction|session|reference|unique|customer|terminal|holder|phone|zip|type)/i;
+
+function findDocumentId(obj: unknown, depth = 0): string | null {
+  if (obj == null || typeof obj !== "object" || depth > 4) return null;
+  const entries = Array.isArray(obj)
+    ? obj.map((v, i) => [String(i), v] as const)
+    : Object.entries(obj as Record<string, unknown>);
+  for (const [k, v] of entries) {
+    if (DOC_ID_KEY.test(k) && !NOT_DOC_ID.test(k) && (typeof v === "string" || typeof v === "number")) {
+      const s = String(v).trim();
+      if (/^\d{3,}$/.test(s)) return s;
+    }
+  }
+  for (const [, v] of entries) {
+    const found = findDocumentId(v, depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+
+// Z-Credit may wrap the answer in a JSON string under Data.
+function unwrapData(result: Record<string, unknown>): Record<string, unknown> {
+  const data = result?.Data;
+  if (typeof data !== "string") return result;
+  try {
+    return { ...result, Data: JSON.parse(data) };
+  } catch {
+    return result;
+  }
+}
+
+// Shape of the answer without any values (key -> kind and length), so the
+// field that holds the invoice number can be identified safely.
+function describeShape(obj: unknown, prefix = "", depth = 0, out: Record<string, string> = {}): Record<string, string> {
+  if (obj == null || typeof obj !== "object" || depth > 3 || Object.keys(out).length > 80) return out;
+  const entries = Array.isArray(obj) ? obj.slice(0, 1).map((v) => ["[0]", v] as const) : Object.entries(obj as Record<string, unknown>);
+  for (const [k, v] of entries) {
+    const name = prefix ? `${prefix}.${k}` : k;
+    if (v == null) out[name] = "null";
+    else if (typeof v === "object") describeShape(v, name, depth + 1, out);
+    else if (typeof v === "boolean") out[name] = "bool";
+    else {
+      const s = String(v);
+      out[name] = `${/^\d+$/.test(s) ? "digits" : "text"}:${s.length}`;
+    }
+  }
+  return out;
+}
+
+async function pickInvoiceNumber(
+  supabase: ReturnType<typeof createClient>,
+  raw: Record<string, unknown>,
+): Promise<string | null> {
+  const result = unwrapData(raw);
+  const found = findDocumentNumber(result) ?? findDocumentId(result);
+  if (!found) {
+    // Field names only (no values), so a missing number can be diagnosed.
+    console.warn("pinpad-charge: invoice number not found", { keys: keyNames(result) });
+    try {
+      await supabase.from("internal_config").upsert({
+        key: "zcredit_invoice_response_shape",
+        value: JSON.stringify(describeShape(result)),
+        updated_at: new Date().toISOString(),
+      });
+    } catch (_) {
+      // Diagnostics must never affect a completed charge.
+    }
+  }
   return found;
 }
 
@@ -350,7 +417,7 @@ Deno.serve(async (req) => {
       } else {
         invoiceCreated = true;
         invoiceEmailed = Boolean(parsed.data.invoiceEmail);
-        invoiceNumber = pickInvoiceNumber(partResult ?? {});
+        invoiceNumber = await pickInvoiceNumber(supabase, partResult ?? {});
         if (paymentRow?.id) {
           await supabase.from("order_payments").update({ invoice_number: invoiceNumber }).eq("id", paymentRow.id);
         }
@@ -429,7 +496,7 @@ Deno.serve(async (req) => {
       } else {
         invoiceCreated = true;
         invoiceEmailed = Boolean(parsed.data.invoiceEmail);
-        invoiceNumber = pickInvoiceNumber(invoiceResult ?? {});
+        invoiceNumber = await pickInvoiceNumber(supabase, invoiceResult ?? {});
         const issuedAt = new Date().toISOString();
         const { error: invoiceUpdateError } = await supabase
           .from("orders")
