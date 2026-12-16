@@ -6,6 +6,7 @@ import { toast } from "@/hooks/use-toast";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { isPushSupported, iosNeedsInstall, isIos, ensureServiceWorker } from "@/lib/push";
 import LocationPickerModal, { isExcludedText } from "./LocationPickerModal";
+import { computeDeliveryRoute } from "@/lib/deliveryRoute";
 
 export interface DeliveryApprovedData {
   requestId: string;
@@ -68,6 +69,7 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
     setRequestId(null);
     setClientToken(null);
     setPickedCoords(null);
+    setRoute(null);
     setAddress("");
     supabase
       .from("delivery_zones")
@@ -159,7 +161,11 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
   const [pickedCoords, setPickedCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locatingQuick, setLocatingQuick] = useState(false);
 
-  const runCalculate = async (payload: { address?: string; lat?: number; lng?: number; displayAddress?: string }) => {
+  // Route from the restaurant, calculated in the browser with the site's own
+  // Google key (no Lovable). The database recomputes the price when the request is opened.
+  const [route, setRoute] = useState<{ km: number; minutes: number } | null>(null);
+
+  const runCalculate = async (payload: { lat: number; lng: number; displayAddress?: string }) => {
     if (name.trim().length < 2) {
       toast({ title: "שם חסר", variant: "destructive" });
       return;
@@ -170,58 +176,43 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
     }
     setCalculating(true);
     try {
-      const { data, error } = await supabase.functions.invoke("calculate-delivery-price", {
-        body: payload,
-      });
-      // Out-of-range (25 min limit) - surface friendly message
-      const errAny = error as any;
-      if (errAny) {
-        try {
-          const details = errAny?.context ? await errAny.context.json() : null;
-          if (details?.error === "out_of_range") {
-            toast({
-              title: "מחוץ לאזור המשלוח",
-              description: details.message ?? "אנחנו מבצעים משלוחים עד 25 דקות נסיעה בלבד.",
-              variant: "destructive",
-            });
-            return true; // handled - don't fall through to zones
-          }
-        } catch { /* ignore */ }
-      }
-      if (!error && data && typeof data.price === "number") {
-        const resolvedAddress = payload.displayAddress || data.address || "";
-        if (isExcludedText(resolvedAddress)) {
+      const res = await computeDeliveryRoute(payload.lat, payload.lng);
+      if (res.ok === false) {
+        if (res.reason === "out_of_range") {
           toast({
-            title: "אין משלוחים לאזור זה",
-            description: "לצערנו איננו מבצעים משלוחים לתושיה / כפר מימון.",
+            title: "מחוץ לאזור המשלוח",
+            description: "אנחנו מבצעים משלוחים עד 25 דקות נסיעה בלבד.",
             variant: "destructive",
           });
-          return true;
+        } else {
+          console.warn("delivery route failed", res.detail);
+          toast({
+            title: "לא הצלחנו לחשב כרגע את מחיר המשלוח",
+            description: "נסו שוב בעוד רגע, או התקשרו אלינו: 058-4633-555",
+            variant: "destructive",
+          });
         }
-        if (payload.displayAddress) setAddress(payload.displayAddress);
-        else if (data.address) setAddress(data.address);
-        setMatchedZone({
-          id: "auto",
-          name: `${data.km} ק"מ · ${data.minutes} דק'`,
-          price: data.price,
-          keywords: [],
-          active: true,
-        });
-        setStage("quoted");
-        return true;
+        return;
       }
-      console.warn("Auto price failed", error);
-      // Picked on the map / current location: there is no typed address to
-      // fall back on, so say so instead of leaving the customer on the same screen.
-      if (payload.lat != null) {
+      const resolvedAddress = payload.displayAddress || res.address || "";
+      if (isExcludedText(resolvedAddress)) {
         toast({
-          title: "לא הצלחנו לחשב כרגע את מחיר המשלוח",
-          description: "נסו שוב בעוד רגע, או התקשרו אלינו: 058-4633-555",
+          title: "אין משלוחים לאזור זה",
+          description: "לצערנו איננו מבצעים משלוחים לתושיה / כפר מימון.",
           variant: "destructive",
         });
-        return true;
+        return;
       }
-      return false;
+      setAddress(resolvedAddress);
+      setRoute({ km: res.km, minutes: res.minutes });
+      setMatchedZone({
+        id: "auto",
+        name: `${Math.round(res.km * 10) / 10} ק"מ · ${Math.round(res.minutes)} דק'`,
+        price: res.price,
+        keywords: [],
+        active: true,
+      });
+      setStage("quoted");
     } finally {
       setCalculating(false);
     }
@@ -259,24 +250,11 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
   };
 
   const handleCalculate = async () => {
-    const a = address.trim();
-    if (!pickedCoords && a.length < 5) {
+    if (!pickedCoords) {
       toast({ title: "בחר/י מיקום למשלוח", description: "השתמש/י במיקום הנוכחי או בחר/י על המפה", variant: "destructive" });
       return;
     }
-    const ok = await runCalculate(
-      pickedCoords ? { lat: pickedCoords.lat, lng: pickedCoords.lng } : { address: a },
-    );
-    if (ok) return;
-
-    // Fallback: keyword-based zone matching
-    const z = matchZone(a, zones);
-    if (!z) {
-      toast({ title: "לצערנו איננו מגיעים לאזור זה", description: "נסה/י מיקום אחר", variant: "destructive" });
-      return;
-    }
-    setMatchedZone(z);
-    setStage("quoted");
+    await runCalculate({ lat: pickedCoords.lat, lng: pickedCoords.lng, displayAddress: address.trim() || undefined });
   };
 
   const handleFindCourier = async () => {
@@ -285,29 +263,31 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
       toast({ title: "יש לאשר את ההודעה", variant: "destructive" });
       return;
     }
+    if (!pickedCoords || !route) return;
     setSubmitting(true);
-    // Price/payout are computed SERVER-SIDE inside the edge function.
-    // We never trust the client-provided price - the edge function calls
-    // Google Maps directly and inserts with service_role.
-    const { data, error } = await supabase.functions.invoke("create-delivery-request", {
-      body: {
-        customer_name: name.trim(),
-        customer_phone: phone.trim(),
-        address: address.trim(),
-        zone_id: matchedZone.id === "auto" ? null : matchedZone.id,
-        zone_name: matchedZone.name,
-        lat: pickedCoords?.lat ?? null,
-        lng: pickedCoords?.lng ?? null,
-      },
-    });
+    // The database checks the route against the straight-line distance and
+    // sets the price itself - the price shown here is never trusted.
+    const { data: res, error } = await supabase.rpc("delivery_request_create" as never, {
+      p_name: name.trim(),
+      p_phone: phone.trim(),
+      p_address: address.trim(),
+      p_lat: pickedCoords.lat,
+      p_lng: pickedCoords.lng,
+      p_km: route.km,
+      p_minutes: route.minutes,
+    } as never);
     setSubmitting(false);
-    if (error || !data || (data as any).error) {
+    const data = res as unknown as { id?: string; client_token?: string; price?: number; error?: string; message?: string } | null;
+    if (error || !data || data.error || !data.id) {
       toast({
         title: "שגיאה בשליחת בקשה",
-        description: error?.message || (data as any)?.message || (data as any)?.error,
+        description: data?.message || (data?.error === "invalid_route" ? "המסלול לא אומת - נסו לבחור מיקום שוב" : error?.message || data?.error),
         variant: "destructive",
       });
       return;
+    }
+    if (typeof data.price === "number" && data.price !== matchedZone.price) {
+      setMatchedZone({ ...matchedZone, price: data.price });
     }
     setRequestId((data as { id: string }).id);
     // client_token is the ownership proof for later finalize/cancel. Without

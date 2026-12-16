@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 // Load the Google Maps JS API once, using the browser (referrer-restricted) key.
 let mapsLoaderPromise: Promise<void> | null = null;
-const loadMaps = (): Promise<void> => {
+export const loadMaps = (): Promise<void> => {
   if (mapsLoaderPromise) return mapsLoaderPromise;
   mapsLoaderPromise = new Promise<void>((resolve, reject) => {
     if (typeof window === "undefined") return reject(new Error("no window"));
@@ -36,7 +36,7 @@ interface Props {
 }
 
 // Default: הבקתה - המבורגר של מושבניקים (כפר מימון / תושיה)
-const DEFAULT_CENTER = { lat: 31.4347276, lng: 34.5416983 };
+export const DEFAULT_CENTER = { lat: 31.4347276, lng: 34.5416983 };
 
 interface Suggestion {
   placeId: string;
