@@ -219,7 +219,7 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
 .stamp text.mid{font:700 30px 'Amatic SC',Heebo,sans-serif}
 @keyframes spin{to{transform:rotate(-360deg)}}
 
-#hand{position:fixed;left:0;top:0;width:clamp(130px,36vw,180px);height:clamp(130px,36vw,180px);z-index:60;pointer-events:none;opacity:0;transition:opacity .25s;display:none;will-change:transform}
+#hand{position:fixed;left:0;top:0;width:clamp(130px,36vw,180px);height:auto;z-index:60;pointer-events:none;opacity:0;transition:opacity .25s;display:none;will-change:transform}
 .js #hand{display:block}
 #hand.on{opacity:1}
 .js .ill.scrub path,.js .ill.scrub circle,.js .ill.scrub ellipse{transition:none}
@@ -356,36 +356,7 @@ html.a11y-still *,html.a11y-still *::before,html.a11y-still *::after{animation:n
 </head>
 <body>
 <div id="bar"></div>
-<svg id="hand" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><defs><clipPath id="hbody"><path d="M70,70 C80,40 110,22 140,24 C165,26 175,40 190,44 C215,38 245,40 262,58 C280,80 282,120 290,160 C300,210 330,250 370,290 C392,312 394,340 372,356 C350,372 320,366 300,348 C270,320 240,300 200,290 C160,280 120,268 92,240 C66,214 60,180 56,150 C52,120 58,92 70,70 Z"/></clipPath></defs>
-<g stroke="#4a2412" stroke-linejoin="round" stroke-linecap="round">
-<path d="M70,70 C80,40 110,22 140,24 C165,26 175,40 190,44 C215,38 245,40 262,58 C280,80 282,120 290,160 C300,210 330,250 370,290 C392,312 394,340 372,356 C350,372 320,366 300,348 C270,320 240,300 200,290 C160,280 120,268 92,240 C66,214 60,180 56,150 C52,120 58,92 70,70 Z" fill="#e0904f" stroke-width="8"/>
-<g clip-path="url(#hbody)" stroke="none">
-<path d="M118,150 C170,168 224,210 262,276 L312,248 C278,196 232,160 178,128 Z" fill="#b8692f" opacity=".85"/>
-<path d="M60,200 C90,260 160,284 220,296 C270,306 320,340 360,370 L400,400 L0,400 Z" fill="#c27637"/>
-<path d="M150,32 C190,30 240,40 262,70 C276,90 280,110 284,140" fill="none" stroke="#f0b57f" stroke-width="10" opacity=".7"/>
-</g>
-<path d="M214,96 C228,110 236,130 238,152" fill="none" stroke-width="5"/>
-<path d="M178,58 C192,70 200,84 204,98" fill="none" stroke-width="5"/>
-<g transform="translate(14,90) rotate(14)">
-<path d="M0,0 L56,-15 L56,15 Z" fill="#f4d3a4" stroke-width="6"/>
-<path d="M0,0 L17,-4.6 L17,4.6 Z" fill="#3b3b3b" stroke="none"/>
-<path d="M56,-15 L60,-6 L56,0 L60,6 L56,15" fill="none" stroke-width="3" opacity=".7"/>
-<rect x="56" y="-15" width="236" height="30" fill="#f6a93a" stroke-width="6"/>
-<rect x="59" y="-12" width="230" height="8" fill="#fbcf6e" stroke="none"/>
-<rect x="59" y="5" width="230" height="7" fill="#dc8722" stroke="none"/>
-<path d="M59,-4 H289 M59,5 H289" stroke="#c97a1c" stroke-width="2" fill="none"/>
-<rect x="292" y="-16" width="32" height="32" rx="2" fill="#cfcfcf" stroke-width="6"/>
-<path d="M300,-14 V14 M308,-14 V14 M316,-14 V14" stroke="#8e8e8e" stroke-width="3" fill="none"/>
-<path d="M294,-12 H322" stroke="#f2f2f2" stroke-width="4" fill="none"/>
-<path d="M324,-16 H352 Q368,-16 368,0 Q368,16 352,16 H324 Z" fill="#f29aa7" stroke-width="6"/>
-<path d="M330,-10 H350" stroke="#fbd0d6" stroke-width="4" fill="none"/>
-</g>
-<path d="M206,64 C172,56 124,56 92,64 C66,70 54,90 64,106 C72,118 92,114 106,108 C132,98 168,98 208,104" fill="#e59a5c" stroke-width="8"/>
-<path d="M70,84 C74,76 84,74 92,78 C96,84 92,92 84,94 C76,96 70,92 70,84 Z" fill="#f1b88a" stroke-width="4"/>
-<path d="M120,64 C116,72 116,84 120,92" fill="none" stroke-width="4"/>
-<path d="M160,166 C138,158 114,144 98,132 C82,120 66,126 66,142 C66,158 86,168 108,176 C130,184 152,184 164,176 Z" fill="#d98648" stroke-width="8"/>
-<path d="M74,140 C78,132 88,132 94,138" fill="none" stroke-width="4"/>
-</g></svg>
+<img id="hand" src="/story/hand.webp" alt="" aria-hidden="true" width="340" height="306" decoding="async">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter></svg>
 <header id="hd">
   <a class="brand" href="#top"><img src="/story/tractor.svg" alt=""><span><b>הַבִּקְתָּה</b><small>המבורגר של מושבניקים</small></span></a>
@@ -664,8 +635,8 @@ html.a11y-still *,html.a11y-still *::before,html.a11y-still *::after{animation:n
           }
         }
       }
-      const S=(hand.offsetWidth||180)/400;
-      if(tip){hand.style.transform='translate('+(tip.x-14*S)+'px,'+(tip.y-90*S)+'px)';hand.classList.add('on')}
+      const S=(hand.offsetWidth||180)/340;
+      if(tip){hand.style.transform='translate('+(tip.x-2.4*S)+'px,'+(tip.y-50*S)+'px)';hand.classList.add('on')}
       else if(!moving)hand.classList.remove('on');
       if(moving)requestAnimationFrame(frame);else run=false;
     };
