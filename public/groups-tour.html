@@ -98,6 +98,7 @@ p{margin:0}
 .go.on{display:inline-block}
 .btn{font:inherit;font-weight:800;border:0;border-radius:999px;padding:11px 18px;text-decoration:none;display:inline-block;background:var(--ink);color:var(--paper);cursor:pointer}
 .btn.wa{background:var(--wa);color:#fff}
+.btn.book{display:block;text-align:center;margin-top:10px;background:var(--ink);color:var(--paper)}
 
 /* road sign */
 .sign{position:absolute;z-index:24;top:76px;left:50%;transform:translate(-50%,-30px) scale(.4);opacity:0;background:var(--sign);color:#fff;border:3px solid #fff;outline:3px solid var(--sign);border-radius:8px;padding:6px 16px 8px;text-align:center;transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .2s}
@@ -610,6 +611,8 @@ html.embed .band:not(.book),html.embed .lang,html.embed .skip,html.embed .menu-b
         <p class="note">ההודעה שתישלח:</p>
         <div class="chat"><div class="bub"><span id="msg"></span><span class="meta">✓✓</span></div></div>
         <a class="btn wa" id="send" href="https://wa.me/972584633555" target="_blank" rel="noopener noreferrer">שליחה בוואטסאפ</a>
+        <a class="btn book" id="bookOnline" href="/groups?book=1#book">להזמנה ותשלום מקדמה אונליין</a>
+        <p class="note">או מזמינים באתר: בוחרים מסלול ותאריך, חותמים ומשלמים מקדמה של 15% בכרטיס. היתרה ביום ההגעה.</p>
         <p class="note">או התקשרו: <b style="user-select:all">058-4633555</b></p>
         <p class="note">הפרטים לא נשמרים באתר. הם נשלחים ישירות מהטלפון שלכם בוואטסאפ. <a href="/privacy" target="_blank" rel="noopener noreferrer">מדיניות הפרטיות</a></p>
       </div>
@@ -901,6 +904,11 @@ html.embed .band:not(.book),html.embed .lang,html.embed .skip,html.embed .menu-b
     lines.push('תודה!');
     const text=lines.join('\n'); f('msg').textContent=text;
     f('send').href='https://wa.me/972584633555?text='+encodeURIComponent(text);
+    const bq=new URLSearchParams({book:'1',size:String(n)});
+    if(f('fDate').value) bq.set('date',f('fDate').value);
+    if(f('fTime').value) bq.set('time',f('fTime').value);
+    if(name) bq.set('name',name);
+    f('bookOnline').href='/groups?'+bq.toString()+'#book';
   }
   f('fSizeRange').addEventListener('input',()=>{ f('fSize').value=f('fSizeRange').value; });
   f('f').addEventListener('input',build); f('f').addEventListener('submit',e=>e.preventDefault()); build();

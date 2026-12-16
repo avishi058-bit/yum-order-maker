@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { EVENT_ADDONS, EVENT_PACKAGES, EVENT_TYPES, EVENT_DRINK_OPTIONS, PACKAGES_WITH_DRINKS } from "@/data/eventPackages";
 import { fillTemplate, generateContractPdf, applyDepositTerms, type ContractData } from "@/lib/eventContract";
 import { addMinutes, splitDeposit } from "@/lib/eventDeposit";
+import { endsTooLate, isClosedDay, latestEndTime } from "@/lib/jewishCalendar";
 import { EventDepositPayStep, EventDepositReturn } from "@/components/events/EventDeposit";
 import "@/styles/groups-theme.css";
 import { cn } from "@/lib/utils";
@@ -98,7 +99,7 @@ const EventBooking = () => {
     const date = params.get("date") ?? "";
     if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       const d = new Date(date + "T00:00:00");
-      if (!isNaN(d.getTime()) && d >= new Date(new Date().setHours(0, 0, 0, 0))) setEventDate(d);
+      if (!isNaN(d.getTime()) && d >= new Date(new Date().setHours(0, 0, 0, 0)) && !isClosedDay(d)) setEventDate(d);
     }
     const time = params.get("time") ?? "";
     if (/^\d{1,2}:\d{2}$/.test(time)) {
@@ -181,6 +182,7 @@ const EventBooking = () => {
   }, [contractTemplate, customerName, invoiceName, customerPhone, customerEmail, eventType, eventDate, startTime, endTime, atVenue, eventAddress, guests, selectedPackage, chosenAddons, total]);
 
   const isDateBlocked = (d: Date) => {
+    if (isClosedDay(d)) return true;
     const t = new Date(d).setHours(0, 0, 0, 0);
     return blockedDates.some((b) => new Date(b).setHours(0, 0, 0, 0) === t);
   };
@@ -193,6 +195,7 @@ const EventBooking = () => {
     if (s === 2) {
       if (!eventDate) return "יש לבחור תאריך";
       if (!startTime || !endTime) return "יש להזין שעות התחלה וסיום";
+      if (endsTooLate(eventDate, endTime)) return `ביום הזה מסיימים עד ${latestEndTime(eventDate)}, שעתיים לפני כניסת השבת או החג`;
     }
     if (s === 3) {
       if (!customerName.trim()) return "יש להזין שם מלא / שם החברה";
@@ -385,9 +388,14 @@ const EventBooking = () => {
               <CardDescription>כל המחירים כוללים מע״מ • מינימום הזמנה {minimumAmount.toLocaleString()} ₪ • מקדמה 15% בכרטיס, היתרה ביום האירוע</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <Label>{isGroup ? "מספר משתתפים בקבוצה" : "מספר אורחים משוער"}</Label>
-                <Input type="number" min={minGuests} value={guests} onChange={(e) => setGuests(Number(e.target.value))} />
+              <div className="g-option p-4 text-center space-y-3">
+                <Label htmlFor="guests" className="g-display text-3xl block">{isGroup ? "כמה משתתפים תהיו?" : "כמה אורחים יהיו?"}</Label>
+                <div className="flex items-center justify-center gap-3">
+                  <Button type="button" variant="outline" className="g-pill g-line h-12 w-12 text-2xl" aria-label="פחות" onClick={() => setGuests((g) => Math.max(minGuests, (g || 0) - 5))}>−</Button>
+                  <Input id="guests" type="number" inputMode="numeric" min={minGuests} value={guests || ""} onChange={(e) => setGuests(Number(e.target.value))} className="h-14 w-28 text-center text-3xl font-bold" />
+                  <Button type="button" variant="outline" className="g-pill g-line h-12 w-12 text-2xl" aria-label="יותר" onClick={() => setGuests((g) => (g || 0) + 5)}>+</Button>
+                </div>
+                <p className="text-sm text-muted-foreground">אחר כך גוללים ובוחרים מסלול. המחיר לכל הקבוצה מתעדכן לפי המספר.</p>
               </div>
 
               <div className="grid gap-3">
@@ -404,6 +412,11 @@ const EventBooking = () => {
                       <span className="g-price">{p.pricePerPerson} ₪ לאדם</span>
                     </div>
                     <p className="text-sm text-muted-foreground mb-2">{p.description}</p>
+                    {guests >= minGuests && (
+                      <p className="font-bold mb-2">
+                        סה״כ {Math.max(p.pricePerPerson * guests, minimumAmount).toLocaleString()} ₪ ל-{guests} {isGroup ? "משתתפים" : "אורחים"}
+                      </p>
+                    )}
                     <ul className="text-sm space-y-1">
                       {p.items.map((it, i) => <li key={i}>• {it}</li>)}
                     </ul>
@@ -499,7 +512,7 @@ const EventBooking = () => {
           <Card className="g-card">
             <CardHeader>
               <CardTitle>📅 בחירת תאריך ושעה</CardTitle>
-              <CardDescription>תאריכים אדומים תפוסים ולא ניתנים לבחירה</CardDescription>
+              <CardDescription>שבתות וחגים סגורים, ותאריכים אדומים כבר תפוסים. אפשר לבחור רק ימים פנויים.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-center">
@@ -509,14 +522,19 @@ const EventBooking = () => {
                   onSelect={setEventDate}
                   locale={he}
                   disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0)) || isDateBlocked(new Date(d))}
-                  modifiers={{ blocked: blockedDates }}
-                  modifiersClassNames={{ blocked: "bg-destructive/20 text-destructive line-through" }}
+                  modifiers={{ blocked: blockedDates, closed: isClosedDay }}
+                  modifiersClassNames={{ blocked: "bg-destructive/20 text-destructive line-through", closed: "opacity-40 line-through" }}
                   className="pointer-events-auto rounded-md border"
                 />
               </div>
               {eventDate && (
                 <p className="text-center text-sm">
                   נבחר: <b>{format(eventDate, "EEEE, d בMMMM yyyy", { locale: he })}</b>
+                </p>
+              )}
+              {eventDate && latestEndTime(eventDate) && (
+                <p className="g-option p-3 text-center text-sm">
+                  🕯️ ביום הזה מסיימים עד <b>{latestEndTime(eventDate)}</b>, שעתיים לפני כניסת השבת או החג.
                 </p>
               )}
               <div className="grid grid-cols-2 gap-4">

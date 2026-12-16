@@ -902,6 +902,15 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     var L = window.__groupsLenis;
     setTimeout(function(){ if(L) L.scrollTo(panel, {offset: -70, duration: 1.2}); else panel.scrollIntoView({behavior: 'smooth'}); }, 30);
   });
+  // Coming from the tour page with ?book=1: fill in what it sent and open the booking.
+  (function(){
+    var u = new URLSearchParams(location.search);
+    if(u.get('book') !== '1') return;
+    [['name','f-name'],['size','f-size'],['date','f-date'],['time','f-time']].forEach(function(p){
+      var v = u.get(p[0]); if(v) $('#' + p[1]).value = v;
+    });
+    window.addEventListener('load', function(){ setTimeout(function(){ $('#bookOnline').click(); }, 400); });
+  })();
   $('#bookClose').addEventListener('click', function(){
     $('#bookPanel').hidden = true;
     if(window.ScrollTrigger) ScrollTrigger.refresh();
