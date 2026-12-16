@@ -403,11 +403,11 @@ const EventBooking = () => {
               <div className="g-option p-4 text-center space-y-3">
                 <Label htmlFor="guests" className="g-display text-3xl block">{isGroup ? "כמה משתתפים תהיו?" : "כמה אורחים יהיו?"}</Label>
                 <div className="flex items-center justify-center gap-3">
-                  <Button type="button" variant="outline" className="g-pill g-line h-12 w-12 text-2xl" aria-label="פחות" onClick={() => setGuests((g) => Math.max(minGuests, (g || 0) - 5))}>−</Button>
-                  <Input id="guests" type="number" inputMode="numeric" min={minGuests} value={guests || ""} onChange={(e) => setGuests(Number(e.target.value))} className="h-14 w-28 text-center text-3xl font-bold" />
-                  <Button type="button" variant="outline" className="g-pill g-line h-12 w-12 text-2xl" aria-label="יותר" onClick={() => setGuests((g) => (g || 0) + 5)}>+</Button>
+                  <Button type="button" variant="outline" className="g-pill g-line h-12 w-12 text-2xl" aria-label="פחות" onClick={() => setGuests((g) => Math.max(minGuests, Math.ceil((g || 0) / 5) * 5 - 5))}>−</Button>
+                  <Input id="guests" type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={guests || ""} onFocus={(e) => { const el = e.currentTarget; setTimeout(() => el.select(), 0); }} onChange={(e) => setGuests(Number(e.target.value.replace(/\D/g, "").slice(0, 3)))} className="h-14 w-28 text-center text-3xl font-bold" />
+                  <Button type="button" variant="outline" className="g-pill g-line h-12 w-12 text-2xl" aria-label="יותר" onClick={() => setGuests((g) => Math.min(300, Math.floor((g || 0) / 5) * 5 + 5))}>+</Button>
                 </div>
-                <p className="text-sm text-muted-foreground">בשלב הבא בוחרים מסלול, ורואים את המחיר לכל הקבוצה.</p>
+                <p className="text-sm text-muted-foreground">אפשר ללחוץ על המספר ולהקליד, או לשנות בקפיצות של 5. בשלב הבא בוחרים מסלול ורואים את המחיר לכל הקבוצה.</p>
               </div>
               ) : (
               <>
@@ -418,7 +418,7 @@ const EventBooking = () => {
                 </div>
               )}
 
-              <div className="grid gap-3">
+              <div className="grid gap-4">
                 {EVENT_PACKAGES.map((p) => (
                   <button
                     key={p.id}

@@ -141,8 +141,8 @@
 .theme-groups .g-sum { background: var(--g-maroon); color: var(--g-beige); border-radius: 24px; }
 .theme-groups .g-sum .g-muted { color: rgba(251, 243, 232, 0.72); }
 .theme-groups .g-sum .g-big { font-family: var(--g-display); font-size: 34px; line-height: 1; color: var(--g-mustard); }
-.theme-groups .g-option { border-radius: 22px; background: var(--g-beige-2); border: 2px solid transparent; }
-.theme-groups .g-option[data-on="true"] { border-color: var(--g-flame); box-shadow: 0 18px 30px -24px rgba(180, 42, 16, 0.9); }
+.theme-groups .g-option { border-radius: 22px; background: #fff; border: 2px solid rgba(30, 20, 15, 0.14); box-shadow: 0 6px 16px -12px rgba(30, 20, 15, 0.45); }
+.theme-groups .g-option[data-on="true"] { border-color: var(--g-flame); background: #fff7f2; box-shadow: 0 0 0 3px rgba(226, 64, 28, 0.18), 0 18px 30px -24px rgba(180, 42, 16, 0.9); }
 .theme-groups input,
 .theme-groups textarea,
 .theme-groups button[role="combobox"] { background-color: #fff; }
