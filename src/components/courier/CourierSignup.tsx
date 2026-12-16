@@ -140,6 +140,7 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
 
   const pickDoc = (kind: CourierDocumentKind) => async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     try {
       const url = await compressImage(file, 1600, 0.75);
@@ -231,11 +232,20 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
           <div className="space-y-3 rounded-2xl border bg-card p-4">
             <p className="font-black text-lg">נספח א' - מסמכים</p>
             {COURIER_DOCUMENTS.filter((doc) => doc.asked).map((doc) => (
-              <label key={doc.kind} className="block rounded-xl border p-3">
+              <div key={doc.kind} className="rounded-xl border p-3">
                 <span className="font-bold">{doc.label}{doc.required ? " *" : ""}</span>
-                <input type="file" accept="image/*" capture="environment" onChange={pickDoc(doc.kind)} className="mt-2 block w-full text-sm" />
+                <div className="mt-2 flex gap-2">
+                  <label className="flex-1 cursor-pointer rounded-lg border bg-background px-3 py-2 text-center text-sm font-bold">
+                    צילום במצלמה
+                    <input type="file" accept="image/*" capture="environment" onChange={pickDoc(doc.kind)} className="sr-only" />
+                  </label>
+                  <label className="flex-1 cursor-pointer rounded-lg border bg-background px-3 py-2 text-center text-sm font-bold">
+                    בחירה מהגלריה
+                    <input type="file" accept="image/*" onChange={pickDoc(doc.kind)} className="sr-only" />
+                  </label>
+                </div>
                 {docs[doc.kind] && <img src={docs[doc.kind]} alt={doc.label} className="mt-2 max-h-40 rounded" />}
-              </label>
+              </div>
             ))}
           </div>
         )}
