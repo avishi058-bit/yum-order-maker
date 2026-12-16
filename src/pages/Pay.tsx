@@ -15,7 +15,7 @@ const db = supabase as any;
 interface Req { amount: number; description: string | null; paid: boolean; failed: boolean }
 
 const ERRORS: Record<string, string> = {
-  invalid_name: "צריך שם מלא לקבלה",
+  invalid_name: "צריך שם מלא לחשבונית",
   invalid_email: "כתובת המייל לא תקינה",
   already_paid: "הדרישה הזו כבר שולמה",
   not_found: "הקישור לא נמצא",
@@ -135,7 +135,7 @@ const Pay = () => {
       {req.failed && <p className="text-center text-red-600 font-bold">התשלום הקודם לא עבר. אפשר לנסות שוב.</p>}
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); pay(); }}>
         <label className="block">
-          <span className="text-sm font-bold">שם לקבלה</span>
+          <span className="text-sm font-bold">שם על החשבונית</span>
           <input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={80} autoComplete="name"
             className="mt-1 w-full h-12 rounded-2xl border-2 border-[#f0e6df] px-4 text-lg focus:border-[#e8502f] outline-none" />
         </label>
