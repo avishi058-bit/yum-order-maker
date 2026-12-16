@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>הבקתה - המבורגר של מושבניקים</title>
-<link rel="canonical" href="https://habikta-burger.com/story">
 <meta name="description" content="המבורגר הבקתה - המבורגר של מושבניקים. פודטראק בוטיק באווירה כפרית בכפר מימון, כמה דקות מנתיבות. הסיפור שלנו, הזמנות, קבוצות ואירועים.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,8 +33,9 @@ header.on{background:rgba(30,18,10,.92);backdrop-filter:blur(6px)}
 @keyframes nudge{0%,80%,100%{transform:none}86%{transform:translateY(-4px) rotate(-1deg)}92%{transform:translateY(0) rotate(1deg)}}
 .ordbar{display:none}
 @media (max-width:820px){
-.ordbar{display:flex;position:fixed;z-index:30;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:56px;align-items:center;justify-content:center;border-radius:999px;background:var(--or);color:#1d0f05;font-weight:900;font-size:21px;text-decoration:none;border:2px solid #1d0f05;box-shadow:0 4px 0 #8a4a10,0 10px 24px rgba(0,0,0,.45)}
-body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.ordbar{display:flex;position:fixed;z-index:30;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));height:44px;padding:0 18px;align-items:center;justify-content:center;border-radius:999px;background:var(--or);color:#1d0f05;font-weight:900;font-size:16px;text-decoration:none;border:2px solid #1d0f05;box-shadow:0 3px 0 #8a4a10,0 6px 14px rgba(0,0,0,.35);opacity:0;visibility:hidden;transform:translateY(16px);pointer-events:none;transition:opacity .25s,transform .25s,visibility 0s .25s}
+.ordbar.on{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .25s,transform .25s}
+body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 header .btn.or{display:none}
 }
 .btn.line{border-color:currentColor}
@@ -298,7 +298,7 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
 .a11yb{position:fixed;z-index:31;left:14px;bottom:16px;width:40px;height:40px;border-radius:50%;background:#fbf6ec;border:1.5px solid #3a2418;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:.9}
 .a11yb:hover,.a11yb:focus-visible{opacity:1}
 .a11yb svg{width:28px;height:28px;fill:none;stroke:#3a2418;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media (max-width:820px){.a11yb{bottom:calc(82px + env(safe-area-inset-bottom));left:10px;width:36px;height:36px}.a11yb svg{width:25px;height:25px}}
+@media (max-width:820px){.a11yb{bottom:calc(18px + env(safe-area-inset-bottom));left:10px;width:36px;height:36px}.a11yb svg{width:25px;height:25px}}
 :focus-visible{outline:3px solid #f39a1e;outline-offset:2px}
 .a11yov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60}
 .a11yp{position:fixed;top:0;bottom:0;left:0;width:320px;max-width:90vw;z-index:61;background:#fbf6ec;color:#2a1a10;display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.35);font-family:Heebo,Arial,sans-serif;font-size:15px}
@@ -342,6 +342,7 @@ html.a11y-still *,html.a11y-still *::before,html.a11y-still *::after{animation:n
 .kcdlg img{display:block;width:100%;height:auto;max-height:88svh;object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .kcdlg .x{position:absolute;top:-14px;left:-10px;width:44px;height:44px;border-radius:50%;border:1.5px solid #3a2418;background:#fbf6ec;color:#2a1a10;font-size:22px;cursor:pointer}
 </style>
+<link rel="canonical" href="https://habikta-burger.com/story">
 </head>
 <body>
 <div id="bar"></div>
@@ -736,6 +737,17 @@ var qd=false;function q(){if(qd)return;qd=true;requestAnimationFrame(function(){
 o.addEventListener('click',function(){if(d.showModal)d.showModal();else d.setAttribute('open','')});
 c.addEventListener('click',function(){d.close?d.close():d.removeAttribute('open');o.focus()});
 d.addEventListener('click',function(e){if(e.target===d){d.close();}});d.addEventListener('close',function(){o.focus()});})();
+</script>
+<script>
+(function(){var bar=document.querySelector('.ordbar');if(!bar)return;
+var hero=document.querySelector('.btn.or.big');
+var others=[].slice.call(document.querySelectorAll('a[href="https://habikta-burger.com"]')).filter(function(a){return a!==bar&&a!==hero});
+var q=0;function chk(){q=0;var h=window.innerHeight||document.documentElement.clientHeight;
+var show=!hero||hero.getBoundingClientRect().bottom<0;
+if(show)for(var i=0;i<others.length;i++){var r=others[i].getBoundingClientRect();if(r.width&&r.height&&r.bottom>0&&r.top<h){show=false;break}}
+bar.classList.toggle('on',show);bar.setAttribute('aria-hidden',show?'false':'true');bar.tabIndex=show?0:-1}
+function req(){if(!q){q=1;requestAnimationFrame(chk)}}
+window.addEventListener('scroll',req,{passive:true});window.addEventListener('resize',req);setInterval(chk,600);chk()})();
 </script>
 </body>
 </html>
