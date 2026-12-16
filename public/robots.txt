@@ -13,6 +13,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: Googlebot
 Allow: /
@@ -26,6 +27,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: Google-Extended
 Allow: /
@@ -39,6 +41,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: Bingbot
 Allow: /
@@ -52,6 +55,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: GPTBot
 Allow: /
@@ -65,6 +69,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: OAI-SearchBot
 Allow: /
@@ -78,6 +83,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: ChatGPT-User
 Allow: /
@@ -91,6 +97,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: ClaudeBot
 Allow: /
@@ -104,6 +111,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: Claude-SearchBot
 Allow: /
@@ -117,6 +125,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: Claude-User
 Allow: /
@@ -130,6 +139,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: anthropic-ai
 Allow: /
@@ -143,6 +153,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: PerplexityBot
 Allow: /
@@ -156,6 +167,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: Perplexity-User
 Allow: /
@@ -169,6 +181,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: Applebot
 Allow: /
@@ -182,6 +195,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: Applebot-Extended
 Allow: /
@@ -195,6 +209,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: meta-externalagent
 Allow: /
@@ -208,6 +223,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: Meta-ExternalFetcher
 Allow: /
@@ -221,6 +237,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: Amazonbot
 Allow: /
@@ -234,6 +251,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: DuckAssistBot
 Allow: /
@@ -247,6 +265,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: MistralAI-User
 Allow: /
@@ -260,6 +279,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: cohere-ai
 Allow: /
@@ -273,6 +293,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: YouBot
 Allow: /
@@ -286,6 +307,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: CCBot
 Allow: /
@@ -299,6 +321,7 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 User-agent: Bytespider
 Allow: /
@@ -312,5 +335,6 @@ Disallow: /inventory
 Disallow: /courier
 Disallow: /events/admin
 Disallow: /events/kitchen
+Disallow: /story/p/
 
 Sitemap: https://habikta-burger.com/sitemap.xml

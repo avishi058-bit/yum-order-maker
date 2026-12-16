@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://habikta-burger.com/</loc>
     <changefreq>weekly</changefreq>
@@ -101,5 +101,32 @@
     <loc>https://habikta-burger.com/jobs</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://habikta-burger.com/story</loc>
+    <image:image>
+      <image:loc>https://habikta-burger.com/story/avishai.jpg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://habikta-burger.com/story/cabin.jpg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://habikta-burger.com/story/eggburger.jpg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://habikta-burger.com/story/shuk2.jpg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://habikta-burger.com/story/ev1.jpg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://habikta-burger.com/story/out1.jpg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://habikta-burger.com/story/feb0.jpg</image:loc>
+    </image:image>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
   </url>
 </urlset>

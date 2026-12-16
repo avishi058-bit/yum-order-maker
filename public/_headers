@@ -17,3 +17,7 @@ https://www.habikta-burger.com/*
 # Self-hosted fonts of the groups page.
 /groups-page/fonts/*
   Cache-Control: public, max-age=31536000
+
+# Photos of people on /story: shown on the page, not indexed.
+/story/p/*
+  X-Robots-Tag: noindex, noimageindex
