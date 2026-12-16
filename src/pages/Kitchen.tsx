@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { mergeGroupOrders } from "@/lib/groupOrders";
 import { useStuckGroups } from "@/hooks/useStuckGroups";
 import StuckGroupCard from "@/components/kitchen/StuckGroupCard";
+import { printInvoiceInWindow } from "@/lib/invoiceHtml";
 import { printReceipt, buildReceiptHtml, buildRoundSummaryHtml, printRoundSummary, buildRoundChefSummaryHtml, printRoundChefSummary, extractOwnerName, applyVeggieShortcut, isBurgerItemName, sortByQueue, type RoundOrder } from "@/lib/kitchenReceipt";
 import {
   isWebBluetoothSupported,
@@ -1923,6 +1924,12 @@ const Kitchen = () => {
   const printInvoiceBon = async (order: { id: string }) => {
     if (invoiceBusyId) return;
     setInvoiceBusyId(order.id);
+    // Browser print modes: open the window inside the click, so the popup
+    // isn't blocked after the server answers.
+    const useBrowser = !isPrinterConnected() && (printMode === "agent" || printMode === "browser");
+    const printWin = useBrowser ? window.open("", "_blank", "width=380,height=700") : null;
+    if (printWin) printWin.document.write('<p dir="rtl" style="font-family:Arial">מכין חשבונית...</p>');
+    let printed = false;
     try {
       const { data, error } = await supabase.functions.invoke("issue-invoice", {
         body: { orderId: order.id },
@@ -1955,11 +1962,17 @@ const Kitchen = () => {
         setRawbtDebug(await printRawBTInvoice(inv));
         return;
       }
+      if (printWin) {
+        printInvoiceInWindow(printWin, inv);
+        printed = true;
+        return;
+      }
       toast.error("אין מדפסת מוגדרת להדפסה");
     } catch (e) {
       console.error("[Kitchen] invoice print failed", e);
       toast.error("שגיאה בהפקת החשבונית");
     } finally {
+      if (printWin && !printed) printWin.close();
       setInvoiceBusyId(null);
     }
   };
