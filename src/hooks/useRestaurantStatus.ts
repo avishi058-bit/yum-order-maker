@@ -14,6 +14,8 @@ export interface RestaurantStatus {
   kiosk_credit_enabled: boolean;
   kiosk_paybox_enabled: boolean;
   high_load: boolean;
+  /** Kitchen still has new/preparing orders (kitchen_has_open_orders RPC). */
+  has_open_orders: boolean;
   preorder_enabled: boolean;
   preorder_start_time: string; // "HH:MM" or "HH:MM:SS"
   preorder_end_time: string;
@@ -26,7 +28,7 @@ const SELECT_COLS = "website_opened_at, closed_tonight_date, website_open, stati
 
 const CACHE_KEY = "habakta_restaurant_status";
 
-const DEFAULT_STATUS: RestaurantStatus = { website_opened_at: null, closed_tonight_date: null, website_open: true, station_open: true, cash_enabled: true, credit_enabled: true, kiosk_cash_enabled: true, kiosk_credit_enabled: true, kiosk_paybox_enabled: false, high_load: false, preorder_enabled: false, preorder_start_time: "10:00", preorder_end_time: "22:00", delivery_enabled: false, soldier_fund_enabled: true, patty_grams: 220 };
+const DEFAULT_STATUS: RestaurantStatus = { website_opened_at: null, closed_tonight_date: null, website_open: true, station_open: true, cash_enabled: true, credit_enabled: true, kiosk_cash_enabled: true, kiosk_credit_enabled: true, kiosk_paybox_enabled: false, high_load: false, has_open_orders: true, preorder_enabled: false, preorder_start_time: "10:00", preorder_end_time: "22:00", delivery_enabled: false, soldier_fund_enabled: true, patty_grams: 220 };
 
 // Read the last known status synchronously so a closed restaurant never
 // flashes as "open" for the ~1.5s the network request takes.
@@ -81,8 +83,15 @@ export const useRestaurantStatus = () => {
         if (!data) await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
       }
       if (data) {
-        setStatus(data as RestaurantStatus);
-        writeCache(data as RestaurantStatus);
+        // Only asked when the website is closed - it decides "busy" vs "done for today".
+        let hasOpen = true;
+        if (!(data as RestaurantStatus).website_open) {
+          const r = (await supabase.rpc("kitchen_has_open_orders" as never)) as unknown as { data: unknown; error: unknown };
+          if (!r.error && typeof r.data === "boolean") hasOpen = r.data;
+        }
+        const next = { ...(data as RestaurantStatus), has_open_orders: hasOpen };
+        setStatus(next);
+        writeCache(next);
         setPattyGrams((data as RestaurantStatus).patty_grams);
       }
       setResolved(true);
@@ -126,12 +135,14 @@ export const useRestaurantStatus = () => {
               delivery_enabled: n.delivery_enabled ?? prev.delivery_enabled,
               soldier_fund_enabled: n.soldier_fund_enabled ?? prev.soldier_fund_enabled,
               patty_grams: n.patty_grams ?? prev.patty_grams,
+              has_open_orders: prev.has_open_orders,
             };
             setPattyGrams(next.patty_grams);
             writeCache(next);
             return next;
           });
-
+          // Website or kiosk just closed: re-check whether the kitchen still has orders.
+          if (n.website_open === false || n.station_open === false) fetch();
         }
       )
       .subscribe();

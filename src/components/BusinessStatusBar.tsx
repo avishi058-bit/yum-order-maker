@@ -17,7 +17,7 @@ const BusinessStatusBar = () => {
   const { comingDays, status, now, loading } = useBusinessHours({ closedTonightDate: restaurantStatus.closed_tonight_date });
   const state = resolved ? siteOpenState(restaurantStatus, status, now) : "outsideHours";
   const isOpen = resolved && state === "open";
-  const label = !resolved ? "בודקים זמינות" : ({ open: "פתוחים עכשיו להזמנות", closedTonight: "סגורים הערב", busy: "סגור זמנית עקב עומס", opening: "עוד רגע פותחים", outsideHours: "כרגע סגור" })[state];
+  const label = !resolved ? "בודקים זמינות" : ({ open: "פתוחים עכשיו להזמנות", closedTonight: "סגורים הערב", busy: "סגור זמנית עקב עומס", doneToday: "סגרנו להיום", opening: "עוד רגע פותחים", outsideHours: "כרגע סגור" })[state];
   const [open, setOpen] = useState(false);
 
   if (loading) return null;

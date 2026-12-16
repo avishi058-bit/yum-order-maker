@@ -90,7 +90,7 @@ const ClosedOrderCard = ({
           : `נפתחים ביום ${DAY_NAMES_HE[nextOpenDay]} ב-${nextOpenAt}`
       : null;
 
-  const showCountdown = state !== "busy" && state !== "opening" && minutesUntilOpen !== null && nextOpenAt !== null && nextOpenDay !== null;
+  const showCountdown = state !== "busy" && state !== "doneToday" && state !== "opening" && minutesUntilOpen !== null && nextOpenAt !== null && nextOpenDay !== null;
 
   const target = useMemo(
     () => (showCountdown && nextOpenDay !== null && nextOpenAt !== null ? nextOpenTime ?? nextOpeningTime(nextOpenDay, nextOpenAt, new Date()).getTime() : null),
@@ -121,7 +121,7 @@ const ClosedOrderCard = ({
           <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
         </span>
         <span>
-          {state === "busy" ? "סגור כרגע עקב עומס · נחזור בקרוב" : state === "opening" ? "עוד רגע פותחים! המטבח מתארגן לערב" : state === "closedTonight" ? `הבקתה סגורה הערב${opensLabel ? ` · ${opensLabel}` : ""}` : opensLabel ? `סגור כרגע · ${opensLabel}` : "סגור כרגע"}
+          {state === "busy" ? "סגור כרגע עקב עומס · נחזור בקרוב" : state === "doneToday" ? (opensLabel && nextOpenDay !== null && nextOpenDay !== todayIndex && nextOpenDay !== (todayIndex + 1) % 7 ? `סגרנו להיום · ${opensLabel}` : "סגרנו להיום · נתראה מחר!") : state === "opening" ? "עוד רגע פותחים! המטבח מתארגן לערב" : state === "closedTonight" ? `הבקתה סגורה הערב${opensLabel ? ` · ${opensLabel}` : ""}` : opensLabel ? `סגור כרגע · ${opensLabel}` : "סגור כרגע"}
         </span>
       </div>
 

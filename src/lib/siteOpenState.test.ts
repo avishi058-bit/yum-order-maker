@@ -33,6 +33,13 @@ describe("website evening states", () => {
     expect(israelBusinessDate(new Date("2026-12-13T04:00:00Z"))).toBe("2026-12-13");
     expect(siteOpenState({ ...restaurant, closed_tonight_date: "2026-12-12" }, { ...hours, isOpen: false }, new Date("2026-12-13T04:00:00Z"))).toBe("outsideHours");
   });
+  it("says done for today when website + kiosk are closed and the kitchen is empty", () => {
+    const opened = { ...restaurant, website_opened_at: "2026-12-12T17:30:00Z" };
+    expect(siteOpenState({ ...opened, station_open: false, has_open_orders: false }, hours, now)).toBe("doneToday");
+    expect(siteOpenState({ ...opened, station_open: false, has_open_orders: true }, hours, now)).toBe("busy");
+    expect(siteOpenState({ ...opened, station_open: true, has_open_orders: false }, hours, now)).toBe("busy");
+    expect(siteOpenState({ ...opened, station_open: false }, hours, now)).toBe("busy");
+  });
   it("keeps outside-hours closure independent of opening history", () => {
     expect(siteOpenState({ ...restaurant, website_opened_at: now.toISOString() }, { ...hours, isOpen: false }, now)).toBe("outsideHours");
   });
