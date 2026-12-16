@@ -7,11 +7,24 @@ The repo is public: this file holds names of secrets only, never values, and no 
 
 - מה עוד תלוי ב-Lovable: מסד הנתונים כולו (הזמנות, תפריט, מלאי, עובדים, שליחים), 29 פונקציות שרת (17 מהן האתר קורא היום, בהן הזמנה, תשלום, פינפד וחשבונית), כניסת עובדים ושליחים, והכתובת `*.lovable.cloud` שהאתר מדבר איתה.
 - כבר לא תלוי: SMS (ה-worker שלנו), משלוחים (מאז היום), אחסון האתר (Cloudflare).
-- ההצעה: פרויקט Supabase משלך (לא דרך Lovable). אותו קוד בדיוק, בלי לכתוב מחדש. הפונקציות עולות לפרויקט החדש כמו שהן. מעבר ל-Cloudflare Workers אפשר אחר כך, בנחת.
+- כבר יש לך פרויקט Supabase משלך מניסיון קודם (23.10, הענף `migration`, פרויקט `zadnzblfjdcaufkvwptd`). הוא חי, אבל העותק בו מאוקטובר. התוכנית בונה עליו: משלימים את מה שנוסף מאז ומעתיקים את הנתונים מחדש.
+- ההצעה: להמשיך עם הפרויקט הזה, ולא דרך Lovable. אותו קוד בדיוק, בלי לכתוב מחדש. הפונקציות עולות לפרויקט החדש כמו שהן. מעבר ל-Cloudflare Workers אפשר אחר כך, בנחת.
 - השבתה: כשעה, בשעה שהבקתה סגורה. אפשר לחזור אחורה תוך דקות (מחזירים את הכתובת הישנה).
 - עלות: 25 דולר לחודש (Supabase Pro). חינם אפשרי, אבל אז המסד נרדם אחרי שבוע בלי פעילות - לא מתאים לעסק.
-- מה רק אתה עושה: פותח חשבון Supabase, מזין את המפתחות (Z-Credit, Turnstile, VAPID ועוד), מעדכן ב-Z-Credit אם צריך, ומאשר כל שלב.
+- מה רק אתה עושה: בודק באיזו תוכנית הפרויקט (חינם או Pro), מזין את המפתחות (Z-Credit, Turnstile, VAPID ועוד), מעדכן ב-Z-Credit אם צריך, ומאשר כל שלב.
 - הסיכון הגדול: העתקת הנתונים. ל-Lovable Cloud אין גישה ישירה למסד, והפונקציות נעולות. לכן שלב 0 הוא ניסיון קטן לפני הכול.
+
+## 0. Earlier attempt (23.10.2026) - the starting point
+
+- Branch `origin/migration` (4 own commits on top of `cea2a995`, 23.10). It is **358 commits behind `main`**: do not merge it or push it to `main`.
+- Target project already exists and belongs to the owner: **`zadnzblfjdcaufkvwptd`** (`https://zadnzblfjdcaufkvwptd.supabase.co`). It is alive. Tables like `orders` and `delivery_requests` are there; `caspit_sales` (added after October) is not, so schema and data are an October copy.
+- Workflow `.github/workflows/deploy-supabase-functions.yml` (on that branch only): runs `supabase functions deploy --project-ref zadnzblfjdcaufkvwptd --use-api` on pushes to `migration`. Its three runs on 23.10 **succeeded** (GitHub Actions logs: "Deployed Functions on project zadnzblfjdcaufkvwptd: ..."), so the GitHub secret `SUPABASE_ACCESS_TOKEN` is set and works. The functions there are the October versions.
+- Useful commits to carry over (cherry-pick onto a fresh branch from `main`, not the whole branch):
+  - `6a171590` the deploy workflow;
+  - `c64c9072` `_shared/vapid.ts`: push functions read VAPID keys from `internal_config` when the env secrets are not set, so the VAPID values come over with the data and the owner does not have to re-type them;
+  - `dc6d0a3b` the Lovable-hosted images copied into `public/media/` (solves 1.7 `/__l5e`);
+  - `d17435b6` `.env` pointing at the new project - apply only at cut-over, and re-check the `cors.ts` origins it added (`habikta.pages.dev`).
+- What is missing in the new project: the 63 migrations added to `main` since that copy (151 -> 214 files; first check which ones it really has, see step 0), every function change since 23.10, the secrets that were never set there, and two months of data.
 
 ## 1. Inventory: what still depends on Lovable
 
@@ -114,11 +127,24 @@ SELECT md5(string_agg(p.proname||':'||md5(pg_get_functiondef(p.oid)), ',' ORDER 
 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prokind='f';
 ```
 
+In the NEW project (`zadnzblfjdcaufkvwptd`, its own SQL editor, read-only):
+
+```sql
+-- which migrations it thinks it has (exists if they were applied with the CLI)
+SELECT version FROM supabase_migrations.schema_migrations ORDER BY version DESC LIMIT 10;
+-- what is there now
+SELECT relname, n_live_tup FROM pg_stat_user_tables WHERE schemaname='public' ORDER BY relname;
+SELECT count(*) FROM auth.users;
+SELECT jobname, schedule FROM cron.job;   -- must be empty or harmless before cut-over
+SELECT key FROM public.internal_config ORDER BY key;
+```
+Also note its plan (Free pauses after a week idle) and region in the dashboard, and the list of secrets under Edge Functions -> Secrets (names only).
+
 Also ask Lovable (support / Cloud settings) whether they give a `pg_dump` or a direct connection string for a Cloud project, and look at Lovable's database backup / export screen. If they do, the copy is a standard `pg_dump` / `pg_restore` and section 4.2 gets much simpler.
 
 ## 3. Target
 
-**Recommended: the owner's own Supabase project (Pro plan), region Frankfurt (eu-central-1), same Postgres major version as today.**
+**Recommended: the owner's own Supabase project - the existing `zadnzblfjdcaufkvwptd` from October (section 0), on the Pro plan.** Check its region and Postgres version in step 0; a fresh project is the fallback.
 
 - Same engine, same RLS, same RPCs, same realtime, same auth, same `supabase-js` client: no code rewrite. The site only needs new `VITE_SUPABASE_*` values.
 - Edge functions go to the new project's own Edge Functions with `supabase functions deploy` (same Deno code). This removes the lock: we can deploy fixes again (invoice number, pinpad auth, server OTP check).
@@ -131,15 +157,17 @@ Alternative considered: Postgres elsewhere (Neon, own server) + rewrite auth / r
 
 ### 4.1 Preparation (no downtime, live site untouched)
 
-1. Owner opens a Supabase account + Pro org, creates project `habikta-prod` (Frankfurt). Owner keeps the DB password; Claude never types it.
-2. Build the schema in the new project: `supabase db push` of `supabase/migrations/` (on an empty project). Fix any migration that fails (Lovable-generated ones may assume roles/extensions). Then compare with the live fingerprint from step 0 and with `pg_get_functiondef` per function; recreate anything that exists live but not in the repo.
+1. Use the existing project `zadnzblfjdcaufkvwptd`. Owner upgrades it to Pro if it is on Free (or right before cut-over). Owner keeps the DB password; Claude never types it. If its region is far from Israel or its Postgres version differs a lot from Lovable's, decide with the owner whether to start a fresh project instead (same steps, empty start).
+2. Catch the schema up: new branch `move-db` from `main`, cherry-pick the 4 commits in section 0 (without the `.env` change). Apply the migrations the project does not have yet, in file order (`supabase db push` uses `schema_migrations`; if that table is missing or wrong, mark the October ones as applied with `supabase migration repair` and push the rest). Fix any migration that fails. Then compare with the live fingerprint from step 0 and with `pg_get_functiondef` per function; recreate anything that exists live but not in the repo. Simpler alternative if many migrations clash with the October state: reset the new project and push all 214 from scratch - the data is re-copied anyway.
 3. Rewrite the hard-coded `kdkcygokopwvutwvrgnp.supabase.co` in the new project's functions / cron commands (one new migration, `<NEW_REF>`), so pg_net calls go to the new functions.
-4. Deploy the 20 functions (section 1.2) with `supabase functions deploy`, keeping `verify_jwt = false` for `pinpad-charge`, `get-payment-status`, `submit-job-application` (and `payment-callback`, which Z-Credit calls without a JWT - check its current setting).
+4. Deploy the 20 functions (section 1.2) with the existing workflow (change its trigger to the `move-db` branch; it uses `SUPABASE_ACCESS_TOKEN`, already in GitHub), and delete from the new project the 9 dead ones the October run deployed. Keep keeping `verify_jwt = false` for `pinpad-charge`, `get-payment-status`, `submit-job-application` (and `payment-callback`, which Z-Credit calls without a JWT - check its current setting).
 5. Owner sets the secrets (1.4) in the new project's dashboard (Edge Functions -> Secrets).
-6. Branch `move-db` with new `.env` values -> preview `move-db.habikta-burger.pages.dev` talks to the EMPTY new project. Test with test data: menu loads, OTP SMS, order cash, Z-Credit test payment (callback reaches the new project), pinpad (no real charge), kitchen realtime, courier sign-in, staff page, push. Note: the Google Maps key allows only habikta-burger.com, so delivery cannot be tested on the preview.
+6. On a separate test branch (not `move-db`, so `.env` is not carried to `main` by accident), `.env` pointing at the new project -> preview `move-db.habikta-burger.pages.dev` talks to the new project (October data - do not send SMS to real customers from it; set `sms_ready_mode` off there and use test phones). Test: menu loads, OTP SMS, order cash, Z-Credit test payment (callback reaches the new project), pinpad (no real charge), kitchen realtime, courier sign-in, staff page, push. Note: the Google Maps key allows only habikta-burger.com, so delivery cannot be tested on the preview.
 7. Rehearsal: run the full data copy (4.2) into the new project once, measure the time, check counts, then wipe it.
 
 ### 4.2 Data copy route (decided by step 0)
+
+The October data in the new project is stale and is NOT topped up: at cut-over every public table and the auth users are emptied (`TRUNCATE ... CASCADE`, after a backup of the new project) and copied again in full from the live DB. An incremental top-up is not worth the risk of half-old rows.
 
 In order of preference:
 - **A. Lovable gives a dump / connection string**: `pg_dump --data-only` of `public` + `auth.users` / `auth.identities`, `pg_restore` into the new project.
@@ -178,15 +206,15 @@ After real orders: same revert, plus copy the new orders back to the old DB (sam
 
 ## 5. What only the owner can do
 
-- Open the Supabase account, choose the plan, enter the card.
+- Confirm the project `zadnzblfjdcaufkvwptd` is his and upgrade it to Pro (card).
 - Keep the DB password, service key and every secret in 1.4; type them into the dashboard himself.
-- Find the current VAPID keys and Z-Credit values (Z-Credit portal / own records). Check with Z-Credit whether the callback address must be registered on their side or is taken from each request (the code sends it per request).
+- Find the Z-Credit values and set them in the new project (VAPID can come from `internal_config` thanks to `_shared/vapid.ts`) (Z-Credit portal / own records). Check with Z-Credit whether the callback address must be registered on their side or is taken from each request (the code sends it per request).
 - Approve each push to `main`, each SQL run, and the cut-over time.
 - Disconnect Lovable's GitHub integration afterwards.
 
 ## 6. Cost (rough, check supabase.com/pricing)
 
-- Supabase Pro: about $25 a month per organization (includes a Micro compute, 8 GB DB, 250 GB egress; no pausing). The Free plan pauses after a week without activity and has no backups: not suitable.
+- Supabase Pro for the existing project: about $25 a month per organization (includes a Micro compute, 8 GB DB, 250 GB egress; no pausing). The Free plan pauses after a week without activity and has no backups: not suitable.
 - Cloudflare (Pages, worker): unchanged, free today.
 - Lovable: no credits needed for the backend after the move. Keep the free project for history and rollback.
 - Work: preparation 1-2 sessions, rehearsal 1 session, cut-over evening ~1-2 hours with the owner.
@@ -202,6 +230,7 @@ After real orders: same revert, plus copy the new orders back to the old DB (sam
 | Push notifications | VAPID keys must match saved subscriptions | Keep the same keys; else re-subscribe devices |
 | Realtime (kitchen, courier, availability) | New publication + new websocket URL | Check publication list vs step 0; kitchen screens hard-reload after the switch |
 | Sign-ins | Old sessions invalid; password hashes may not export | Re-login planned; fallback = new passwords for a handful of staff/couriers |
+| Stale October copy | Old rows, old functions, maybe old cron jobs in `zadnzblfjdcaufkvwptd` | Full wipe + re-copy at cut-over; redeploy all functions; check `cron.job` there in step 0 |
 | Schema drift | Live DB may differ from the migrations (Lovable SQL editor edits) | Fingerprint compare in 4.1 step 2 |
 | Lovable bot | Could push an old `.env` to `main` | Disconnect the integration right after cut-over; check `.env` after every pull |
 | Hard-coded URLs | 16 migrations embed the old project URL | Rewrite migration in 4.1 step 3; the step 0 query lists the live ones |
