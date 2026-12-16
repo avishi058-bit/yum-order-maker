@@ -52,6 +52,8 @@ const EventBooking = () => {
   const [params] = useSearchParams();
   const returnBooking = params.get("booking");
   const isGroup = params.get("for") === "group";
+  // Shown inside the groups page (/groups): the booking only, without the page's own header.
+  const embed = params.get("embed") === "1" && typeof window !== "undefined" && window.self !== window.top;
   const minGuests = isGroup ? GROUP_MIN_GUESTS : 10;
   const [step, setStep] = useState<Step>(1);
   const [blockedDates, setBlockedDates] = useState<Date[]>([]);
@@ -214,6 +216,11 @@ const EventBooking = () => {
   };
   const prev = () => setStep((s) => Math.max(1, s - 1) as Step);
 
+  // In the groups page's frame each step starts at its top.
+  useEffect(() => {
+    if (embed) window.scrollTo({ top: 0 });
+  }, [step, embed]);
+
   const submitBooking = async () => {
     if (!customerSigRef.current || customerSigRef.current.isEmpty()) {
       toast.error("חסרה חתימת לקוח"); return;
@@ -283,7 +290,7 @@ const EventBooking = () => {
     }
   };
 
-  const hero = (
+  const hero = embed ? null : (
     <header className="g-hero mb-2">
       <a href={isGroup ? "/groups" : "/"} aria-label="המבורגר הבקתה">
         <img className="g-logo" src="/groups-page/img/logo.webp" width={84} height={84} alt="הבקתה - המבורגר של מושבניקים" />
@@ -301,7 +308,7 @@ const EventBooking = () => {
       )}
     </header>
   );
-  const marquee = (
+  const marquee = embed ? null : (
     <div className="g-marquee" aria-hidden="true">
       בוחרים מסלול<i>●</i>חותמים אונליין<i>●</i>מקדמה 15% בכרטיס<i>●</i>היתרה ביום האירוע
     </div>
@@ -310,7 +317,7 @@ const EventBooking = () => {
   // Back from the payment page: show whether the deposit went through.
   if (returnBooking) {
     return (
-      <div dir="rtl" className="theme-groups g-page min-h-screen py-6 px-4">
+      <div dir="rtl" className={cn("theme-groups g-page min-h-screen px-4", embed ? "py-4" : "py-6")}>
         <Seo page={SEO_PAGES.events} />
         <div className="max-w-3xl mx-auto">
           {hero}
@@ -326,14 +333,14 @@ const EventBooking = () => {
   }
 
   return (
-    <div dir="rtl" className="theme-groups g-page min-h-screen py-6 px-4">
+    <div dir="rtl" className={cn("theme-groups g-page min-h-screen px-4", embed ? "py-4" : "py-6")}>
       <Seo page={SEO_PAGES.events} />
       <div className="max-w-3xl mx-auto">
         {hero}
         {marquee}
 
         {/* Kosher certification banner */}
-        <div className="g-card mb-6 p-4 text-sm leading-relaxed">
+        {!embed && <div className="g-card mb-6 p-4 text-sm leading-relaxed">
           <div className="flex items-center gap-2 font-bold text-base mb-2">
             <span>✡️</span>
             <span>כשרות</span>
@@ -344,10 +351,10 @@ const EventBooking = () => {
             <span className="text-muted-foreground"> (תוספת רצועות רוסטביף - לא חלק)</span>.
           </p>
           <p className="text-xs text-muted-foreground mt-2">תעודת כשרות מעודכנת מוצגת במקום ותצורף לחוזה.</p>
-        </div>
+        </div>}
 
 
-        {step === 1 && (
+        {step === 1 && !embed && (
           <div className="mb-6 max-w-sm mx-auto">
             <EventStoryGallery />
             <p className="text-center text-sm text-muted-foreground mt-2">רגעים מאירועים שכבר עשינו 👆</p>

@@ -316,6 +316,13 @@ form.lead-form .wa:hover{background:var(--ink)}
 form.lead-form .wa svg{width:22px;height:22px}
 form.lead-form small{grid-column:1/-1;color:#6b5040;font-size:13px}
 form.lead-form .book-online{grid-column:1/-1;justify-content:center;font-size:22px;min-height:58px}
+.book-panel{margin-top:56px}
+.book-panel[hidden]{display:none}
+.book-panel .bp-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.book-panel h3{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(40px,5vw,64px);line-height:.9;color:var(--beige)}
+.book-panel .bp-close{border:1.5px solid var(--beige);background:transparent;color:var(--beige);border-radius:999px;padding:8px 18px;font:700 15px var(--body);cursor:pointer;min-height:44px}
+.book-panel .bp-close:hover{background:var(--beige);color:var(--flame)}
+.book-panel iframe{display:block;width:100%;height:min(900px,calc(100dvh - 120px));min-height:520px;border:0;border-radius:30px;background:var(--beige);box-shadow:0 40px 60px -30px rgba(60,0,0,.55)}
 
 /* ---------- footer ---------- */
 footer{padding-block:90px 30px;position:relative}
@@ -723,6 +730,13 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
         <small>או: מזמינים וחותמים כאן באתר, ומשלמים מקדמה של 15% בכרטיס. היתרה ביום ההגעה.</small>
       </form>
     </div>
+    <div class="wrap book-panel" id="bookPanel" hidden>
+      <div class="bp-head">
+        <h3>הזמנה ותשלום מקדמה</h3>
+        <button class="bp-close" type="button" id="bookClose">סגירה</button>
+      </div>
+      <iframe id="bookFrame" title="הזמנת עצירה לקבוצה ותשלום מקדמה" loading="lazy"></iframe>
+    </div>
   </section>
 </main>
 
@@ -869,13 +883,30 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     try{ navigator.clipboard.writeText(n).then(done, sel); }catch(e){ sel(); }
   });
 
-  // Online booking: the events site, with what the form already has filled in.
-  $('#bookOnline').addEventListener('click', function(){
+  // Online booking opens right here, under the form (the events booking in a
+  // frame), with what the form already has filled in. The payment page itself
+  // opens in the whole window. Without scripts the link goes to /events.
+  $('#bookOnline').addEventListener('click', function(e){
+    if(document.body.classList.contains('editing')) return;
     var q = new URLSearchParams({ 'for': 'group' });
     [['name','f-name'],['size','f-size'],['date','f-date'],['time','f-time']].forEach(function(p){
       var x = ($('#' + p[1]).value || '').trim(); if(x) q.set(p[0], x);
     });
     this.href = '/events?' + q.toString();
+    e.preventDefault();
+    q.set('embed', '1');
+    var panel = $('#bookPanel'), frame = $('#bookFrame'), src = '/events?' + q.toString();
+    if(frame.getAttribute('src') !== src) frame.setAttribute('src', src);
+    panel.hidden = false;
+    if(window.ScrollTrigger) ScrollTrigger.refresh();
+    var L = window.__groupsLenis;
+    setTimeout(function(){ if(L) L.scrollTo(panel, {offset: -70, duration: 1.2}); else panel.scrollIntoView({behavior: 'smooth'}); }, 30);
+  });
+  $('#bookClose').addEventListener('click', function(){
+    $('#bookPanel').hidden = true;
+    if(window.ScrollTrigger) ScrollTrigger.refresh();
+    var L = window.__groupsLenis;
+    if(L) L.scrollTo('#book', {offset: -70, duration: 1}); else $('#book').scrollIntoView({behavior: 'smooth'});
   });
   $('#leadForm').addEventListener('submit', function(e){
     e.preventDefault();
@@ -925,6 +956,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
   var lenis = null;
   if(window.Lenis){
     lenis = new Lenis({lerp: .1, smoothWheel: true});
+    window.__groupsLenis = lenis;
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add(function(t){ lenis.raf(t * 1000); });
     gsap.ticker.lagSmoothing(0);

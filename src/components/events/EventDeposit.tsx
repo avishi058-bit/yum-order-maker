@@ -53,7 +53,10 @@ export async function startEventDeposit(bookingId: string, phone: string): Promi
   });
   const result = await res.json().catch(() => ({}));
   if (!res.ok || !result.sessionUrl) throw new Error("לא הצלחנו לפתוח את דף התשלום, נסו שוב");
-  window.location.href = result.sessionUrl;
+  // From the frame on the groups page, the payment page opens in the whole window.
+  let target: Window = window;
+  try { if (window.top && window.top !== window) target = window.top; } catch { /* other origin: stay in the frame */ }
+  target.location.href = result.sessionUrl;
 }
 
 function Summary({ total, deposit, balance, paid }: { total: number; deposit: number; balance: number; paid: boolean }) {
