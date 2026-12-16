@@ -11,8 +11,9 @@ window.scrollTo = () => {};
 const fill = (placeholder: string, value: string) =>
   fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });
 
-const firstStep = (plate: string, plate2 = "") => {
+const firstStep = (plate: string, plate2 = "", readIntro = true) => {
   render(<CourierSignup embedded />);
+  if (readIntro) fireEvent.click(screen.getByRole("checkbox"));
   fill("שם מלא", "ישראל ישראלי");
   fill("מספר תעודת זהות", "123456782");
   fill("כתובת", "דרך ערבי נחל 1");
@@ -37,6 +38,11 @@ describe("courier sign-up plate", () => {
   it("leaves the second plate optional", () => {
     firstStep("1234567", "");
     expect(screen.getByText(/שלב 2 מתוך/)).toBeTruthy();
+  });
+  it("asks to tick the intro before the agreement", () => {
+    firstStep("1234567", "", false);
+    expect(screen.getByText("צריך לסמן שקראת את ההסבר")).toBeTruthy();
+    expect(screen.getByText(/שלב 1 מתוך/)).toBeTruthy();
   });
   it("has no initials field", () => {
     render(<CourierSignup embedded />);

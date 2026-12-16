@@ -79,14 +79,11 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
   // Poll request status
   useEffect(() => {
     if (!requestId || stage !== "searching") return;
-    const channel = supabase
-      .channel(`delivery-req-${requestId}`)
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "delivery_requests", filter: `id=eq.${requestId}` },
-        async (payload) => {
-          const row = payload.new as { status: string };
-          if (row.status === "approved") {
+    let handled = false;
+    const onStatus = async (status: string) => {
+          if (handled) return;
+          if (status === "approved") {
+            handled = true;
             // Fire local/push notification if user opted in
             try {
               if (typeof Notification !== "undefined" && Notification.permission === "granted") {
@@ -109,14 +106,30 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
               customerName: name,
               customerPhone: phone,
             });
-          } else if (row.status === "rejected") {
+          } else if (status === "rejected" || status === "cancelled") {
+            handled = true;
             setStage("rejected");
           }
-        }
+    };
+    // Customers cannot read delivery_requests, so realtime rarely reaches
+    // them: poll the status with the request's client token as well.
+    const poll = async () => {
+      if (!clientToken) return;
+      const { data } = await supabase.rpc("delivery_request_status" as never, { p_id: requestId, p_token: clientToken } as never);
+      if (typeof data === "string") onStatus(data);
+    };
+    poll();
+    const timer = window.setInterval(poll, 4000);
+    const channel = supabase
+      .channel(`delivery-req-${requestId}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "delivery_requests", filter: `id=eq.${requestId}` },
+        (payload) => { onStatus((payload.new as { status: string }).status); }
       )
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [requestId, stage, address, matchedZone, name, phone, onApproved]);
+    return () => { window.clearInterval(timer); supabase.removeChannel(channel); };
+  }, [requestId, clientToken, stage, address, matchedZone, name, phone, onApproved]);
 
   const [calculating, setCalculating] = useState(false);
   const [notifyStatus, setNotifyStatus] = useState<"idle" | "enabled" | "denied" | "unsupported" | "ios_install">(() => {

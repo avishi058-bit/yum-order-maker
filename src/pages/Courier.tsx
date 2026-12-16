@@ -28,6 +28,7 @@ type DeliveryReq = {
   price: number;
   payout: number | null;
   status: string;
+  order_id: string | null;
   courier_id: string | null;
   lat: number | null;
   lng: number | null;
@@ -134,6 +135,7 @@ const CourierApp = () => {
   }, [courier]);
 
   // ─── Load deliveries when approved ───
+  const prevMine = useRef<Map<string, { status: string; order_id: string | null }> | null>(null);
   const loadDeliveries = async () => {
     if (!courier || courier.status !== "approved") return;
     const [openRes, mineRes] = await Promise.all([
@@ -143,7 +145,22 @@ const CourierApp = () => {
     setOpenReqs((openRes.data as DeliveryReq[]) ?? []);
     const { data: orderInfo } = await supabase.rpc("courier_my_deliveries");
     const statusById = new Map((orderInfo ?? []).map((o) => [o.id, o.order_status]));
-    setMyReqs(((mineRes.data as DeliveryReq[]) ?? []).map((d) => ({ ...d, order_status: statusById.get(d.id) ?? null })));
+    const mine = ((mineRes.data as DeliveryReq[]) ?? []).map((d) => ({ ...d, order_status: statusById.get(d.id) ?? null }));
+    // In-app news on my deliveries: the customer finished ordering, or the delivery was cancelled.
+    const before = prevMine.current;
+    if (before) {
+      for (const d of mine) {
+        const old = before.get(d.id);
+        if (!old) continue;
+        if (old.status !== "cancelled" && d.status === "cancelled") {
+          toast({ title: "המשלוח בוטל", description: "המשלוח בוטל, כי הלקוח לא המשיך בהזמנה.", variant: "destructive" });
+        } else if (!old.order_id && d.order_id) {
+          toast({ title: "הלקוח סיים להזמין ✅", description: "נעדכן אותך מתי לצאת לבקתה." });
+        }
+      }
+    }
+    prevMine.current = new Map(mine.map((d) => [d.id, { status: d.status, order_id: d.order_id }]));
+    setMyReqs(mine);
   };
 
   useEffect(() => {
@@ -241,7 +258,7 @@ const CourierApp = () => {
     if (!data || data.length === 0) {
       toast({ title: "מישהו אחר לקח את זה 😔", variant: "destructive" });
     } else {
-      toast({ title: "לקחת את המשלוח! 🛵", description: "ברגע שהלקוח ישלם נעדכן אותך מתי להגיע לבקתה." });
+      toast({ title: "שמרנו לך את המשלוח 🛵", description: "הלקוח בונה כרגע את ההזמנה. נעדכן אותך כשהוא יסיים להזמין, ונעדכן אותך מתי לצאת." });
       loadDeliveries();
       setTab("onway");
     }
@@ -453,7 +470,7 @@ const CourierApp = () => {
                   <div className="flex-1 min-w-0">
                     <p className="font-bold truncate">{r.address}</p>
                     <p className="text-[13px] text-[#9a8478]">
-                      {r.claimed_at ? new Date(r.claimed_at).toLocaleDateString("he-IL") : ""} · {r.delivered_at ? `נמסר בשעה ${hhmm(r.delivered_at)}` : r.status === "completed" ? "הושלם" : r.status === "approved" ? "בביצוע" : r.status}
+                      {r.claimed_at ? new Date(r.claimed_at).toLocaleDateString("he-IL") : ""} · {r.delivered_at ? `נמסר בשעה ${hhmm(r.delivered_at)}` : r.status === "completed" ? "הושלם" : r.status === "approved" ? "בביצוע" : r.status === "cancelled" ? "בוטל" : r.status}
                     </p>
                   </div>
                   <p className="font-black">₪{Number(r.payout ?? r.price)}</p>
@@ -482,6 +499,7 @@ const CourierStage = ({ r }: { r: DeliveryReq }) => {
   if (isOut(r.order_status)) return <p className="text-sm font-bold text-green-600">ההזמנה אצלך, בדרך ללקוח</p>;
   if (r.courier_called_at) return <p className="text-sm font-bold rounded-md bg-orange-500/15 text-orange-600 px-2 py-1">המטבח קורא לך - צא לבקתה</p>;
   if (r.order_status) return <p className="text-sm text-muted-foreground">ההזמנה בהכנה, נקרא לך כשתהיה כמעט מוכנה</p>;
+  if (!r.order_id) return <p className="text-sm text-muted-foreground">הלקוח בונה כרגע את ההזמנה. נעדכן אותך כשיסיים להזמין, ונעדכן אותך מתי לצאת.</p>;
   return <p className="text-sm text-muted-foreground">ממתין לתשלום הלקוח</p>;
 };
 

@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect, lazy, Suspense } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { noteHesitation, clearHesitation } from "@/lib/hesitation";
 import { usePattyGrams } from "@/lib/pattyGrams";
 import { AnimatePresence, motion } from "framer-motion";
@@ -54,6 +55,17 @@ const OrderLiveTracker = lazy(() => import("@/components/OrderLiveTracker"));
 const FavoriteOrderModal = lazy(() => import("@/components/FavoriteOrderModal"));
 const DeliveryFlow = lazy(() => import("@/components/DeliveryFlow"));
 import type { DeliveryApprovedData } from "@/components/DeliveryFlow";
+
+const DELIVERY_KEY = "habakta_delivery";
+/** An approved delivery saved less than 3 hours ago, restored after a reload. */
+const loadSavedDelivery = (): DeliveryApprovedData | null => {
+  try {
+    const raw = localStorage.getItem(DELIVERY_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as { at: number; data: DeliveryApprovedData };
+    return Date.now() - saved.at < 3 * 60 * 60 * 1000 && saved.data?.requestId && saved.data.clientToken ? saved.data : null;
+  } catch { return null; }
+};
 
 import IosInstallModal from "@/components/IosInstallModal";
 import { isStandalonePwa, isIos } from "@/lib/push";
@@ -138,7 +150,7 @@ const Index = () => {
   }, [isStation]);
   const [dineIn, setDineIn] = useState<boolean | null>(isStation ? true : activeGroup ? activeGroup.dineIn : null);
   const [deliveryFlowOpen, setDeliveryFlowOpen] = useState(false);
-  const [deliveryInfo, setDeliveryInfo] = useState<DeliveryApprovedData | null>(null);
+  const [deliveryInfo, setDeliveryInfo] = useState<DeliveryApprovedData | null>(loadSavedDelivery);
   const [sauceSelectorOpen, setSauceSelectorOpen] = useState(false);
   const [selectedSauces, setSelectedSauces] = useState<{ id: string; name: string; quantity: number }[]>([]);
   const [previewItem, setPreviewItem] = useState<MenuItem | null>(null);
@@ -544,6 +556,49 @@ const Index = () => {
   const handleDeliveryChoice = () => {
     setDeliveryFlowOpen(true);
   };
+
+  // Keep an approved delivery across a page reload.
+  useEffect(() => {
+    try {
+      if (deliveryInfo) localStorage.setItem(DELIVERY_KEY, JSON.stringify({ at: Date.now(), data: deliveryInfo }));
+      else localStorage.removeItem(DELIVERY_KEY);
+    } catch { /* storage unavailable */ }
+  }, [deliveryInfo]);
+  useEffect(() => { if (deliveryInfo) setDineIn(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const dropCancelledDelivery = useCallback((status: string | null) => {
+    if (status !== "cancelled" && status !== "rejected" && status !== "completed") return;
+    setDeliveryInfo(null);
+    if (status === "completed") return;
+    setDineIn(null);
+    toast.error("המשלוח בוטל", {
+      description: status === "cancelled" ? "לא התחלת להזמין תוך 10 דקות. אפשר לבקש משלוח מחדש." : "אפשר לבקש משלוח מחדש.",
+    });
+  }, []);
+
+  // Tell the server the customer started ordering (first item in the cart),
+  // so the delivery is not cancelled after 10 minutes.
+  const cartStartedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!deliveryInfo || cart.length === 0 || cartStartedFor.current === deliveryInfo.requestId) return;
+    cartStartedFor.current = deliveryInfo.requestId;
+    supabase
+      .rpc("delivery_cart_started" as never, { p_id: deliveryInfo.requestId, p_token: deliveryInfo.clientToken } as never)
+      .then(({ data }) => dropCancelledDelivery(typeof data === "string" ? data : null));
+  }, [deliveryInfo, cart.length, dropCancelledDelivery]);
+
+  // Notice a delivery that was cancelled while the customer was choosing.
+  useEffect(() => {
+    if (!deliveryInfo) return;
+    const check = () => {
+      supabase
+        .rpc("delivery_request_status" as never, { p_id: deliveryInfo.requestId, p_token: deliveryInfo.clientToken } as never)
+        .then(({ data }) => { if (data === null) setDeliveryInfo(null); else dropCancelledDelivery(typeof data === "string" ? data : null); });
+    };
+    check();
+    const timer = window.setInterval(check, 20000);
+    return () => window.clearInterval(timer);
+  }, [deliveryInfo, dropCancelledDelivery]);
 
   const handleDeliveryApproved = (data: DeliveryApprovedData) => {
     setDeliveryInfo(data);
