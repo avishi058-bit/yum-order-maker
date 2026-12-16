@@ -92,7 +92,7 @@ const Kiosk = () => {
   const [dishNameSkipped, setDishNameSkipped] = useState(false);
   useEffect(() => { if (cart.length === 0) setDishNameSkipped(false); }, [cart.length]);
   // Someone ordering at the kiosk: the kitchen holds quiet-time tasks.
-  useTrackCustomerActivity(cart.length > 0);
+  useTrackCustomerActivity(cart.length > 0, "kiosk");
   const [orderSuccess, setOrderSuccess] = useState<number | null>(null);
   const [successPaymentMethod, setSuccessPaymentMethod] = useState<"cash" | "credit" | "counter" | "paybox" | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
