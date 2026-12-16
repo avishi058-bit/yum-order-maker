@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Loader2, MapPin, Bike, Bell, BellRing, Check, Crosshair } from "lucide-react";
+import { X, Loader2, MapPin, Bike, Crosshair, MessageSquare } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
-import { isPushSupported, iosNeedsInstall, isIos, ensureServiceWorker } from "@/lib/push";
 import LocationPickerModal, { isExcludedText } from "./LocationPickerModal";
 import { computeDeliveryRoute } from "@/lib/deliveryRoute";
+import type { DeliverySearch } from "@/lib/deliverySearch";
 
 export interface DeliveryApprovedData {
   requestId: string;
@@ -32,6 +32,10 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onApproved: (data: DeliveryApprovedData) => void;
+  /** A search already running in the background - the window reopens on it. */
+  activeSearch?: DeliverySearch | null;
+  onSearchStarted: (s: DeliverySearch) => void;
+  onSearchEnded: () => void;
 }
 
 type Stage = "address" | "quoted" | "searching" | "rejected";
@@ -48,7 +52,7 @@ const matchZone = (address: string, zones: DeliveryZone[]): DeliveryZone | null 
   return null;
 };
 
-const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
+const DeliveryFlow = ({ open, onClose, activeSearch, onSearchStarted, onSearchEnded }: Props) => {
   const { customer, isLoggedIn } = useCustomerAuth();
   const [stage, setStage] = useState<Stage>("address");
   const [address, setAddress] = useState("");
@@ -63,6 +67,16 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
 
   useEffect(() => {
     if (!open) return;
+    if (activeSearch) {
+      setStage("searching");
+      setRequestId(activeSearch.requestId);
+      setClientToken(activeSearch.clientToken);
+      setAddress(activeSearch.address);
+      setPhone(activeSearch.customerPhone);
+      setName(activeSearch.customerName);
+      setMatchedZone({ id: "auto", name: activeSearch.zoneName, price: activeSearch.fee, keywords: [], active: true });
+      return;
+    }
     setStage("address");
     setAckDelivery(false);
     setMatchedZone(null);
@@ -76,85 +90,11 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
       .select("id,name,price,keywords,active")
       .eq("active", true)
       .then(({ data }) => setZones((data as DeliveryZone[]) ?? []));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Poll request status
-  useEffect(() => {
-    if (!requestId || stage !== "searching") return;
-    const channel = supabase
-      .channel(`delivery-req-${requestId}`)
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "delivery_requests", filter: `id=eq.${requestId}` },
-        async (payload) => {
-          const row = payload.new as { status: string };
-          if (row.status === "approved") {
-            // Fire local/push notification if user opted in
-            try {
-              if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-                const reg = await navigator.serviceWorker?.getRegistration("/sw.js");
-                const title = "🛵 נמצא שליח!";
-                const body = "השליח בדרך אליך - פתח/י את האפליקציה להשלמת ההזמנה";
-                if (reg) {
-                  reg.showNotification(title, { body, icon: "/favicon.ico", badge: "/favicon.ico", tag: "delivery-approved" });
-                } else {
-                  new Notification(title, { body, icon: "/favicon.ico" });
-                }
-              }
-            } catch (e) { console.warn("notify failed", e); }
-            onApproved({
-              requestId,
-              clientToken: clientToken ?? "",
-              address,
-              fee: matchedZone?.price ?? 0,
-              zoneName: matchedZone?.name ?? "",
-              customerName: name,
-              customerPhone: phone,
-            });
-          } else if (row.status === "rejected") {
-            setStage("rejected");
-          }
-        }
-      )
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [requestId, stage, address, matchedZone, name, phone, onApproved]);
 
   const [calculating, setCalculating] = useState(false);
-  const [notifyStatus, setNotifyStatus] = useState<"idle" | "enabled" | "denied" | "unsupported" | "ios_install">(() => {
-    if (typeof Notification === "undefined") return "unsupported";
-    if (Notification.permission === "granted") return "enabled";
-    return "idle";
-  });
-  const [notifyBusy, setNotifyBusy] = useState(false);
-  const [showNotifyHelp, setShowNotifyHelp] = useState(false);
-
-  const handleEnableNotify = async () => {
-    if (!isPushSupported()) {
-      setNotifyStatus("unsupported");
-      setShowNotifyHelp(true);
-      return;
-    }
-    if (iosNeedsInstall()) {
-      setNotifyStatus("ios_install");
-      setShowNotifyHelp(true);
-      return;
-    }
-    setNotifyBusy(true);
-    try {
-      await ensureServiceWorker();
-      const perm = await Notification.requestPermission();
-      if (perm === "granted") {
-        setNotifyStatus("enabled");
-        toast({ title: "מעולה! נעדכן אותך כשיימצא שליח 🛵" });
-      } else {
-        setNotifyStatus("denied");
-        setShowNotifyHelp(true);
-      }
-    } finally {
-      setNotifyBusy(false);
-    }
-  };
 
 
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -295,6 +235,16 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
     // anon updates). It stays only in this browser session.
     setClientToken((data as { client_token: string }).client_token);
     setStage("searching");
+    onSearchStarted({
+      requestId: (data as { id: string }).id,
+      clientToken: (data as { client_token: string }).client_token,
+      address: address.trim() || `${pickedCoords.lat.toFixed(6)},${pickedCoords.lng.toFixed(6)}`,
+      fee: typeof data.price === "number" ? data.price : matchedZone.price,
+      zoneName: matchedZone.name,
+      customerName: name.trim(),
+      customerPhone: phone.trim(),
+      startedAt: Date.now(),
+    });
   };
 
   const handleCancelSearch = async () => {
@@ -309,6 +259,7 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
         console.warn("cancel-delivery-request failed", e);
       }
     }
+    onSearchEnded();
     onClose();
   };
 
@@ -330,7 +281,7 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
           className="bg-card rounded-2xl w-full max-w-md p-6 shadow-2xl relative"
         >
           <button
-            onClick={stage === "searching" ? handleCancelSearch : onClose}
+            onClick={onClose}
             className="absolute top-3 left-3 p-2 rounded-full hover:bg-secondary text-muted-foreground"
             aria-label="סגור"
           >
@@ -449,64 +400,19 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
             <div className="space-y-4 mt-6 text-center py-6">
               <Loader2 className="mx-auto animate-spin text-primary" size={48} />
               <p className="text-xl font-black text-foreground">🔍 מחפשים לך שליח</p>
+              <div className="rounded-xl bg-green-500/10 border border-green-500/40 p-3 text-sm text-foreground leading-relaxed flex items-start gap-2 text-right">
+                <MessageSquare size={18} className="text-green-600 shrink-0 mt-0.5" />
+                <span>נשלח לך SMS{phone ? <> ל-<b dir="ltr">{phone}</b></> : null} ברגע שיימצא שליח.</span>
+              </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                נשלח לך SMS ברגע שיימצא שליח. כדאי להשאיר את המסך פתוח - ההזמנה תיפתח אוטומטית.
+                אפשר לסגור את החלון ולהמשיך לבחור מנות - החיפוש ממשיך ברקע, בפס שלמעלה.
               </p>
-
-              {notifyStatus === "enabled" ? (
-                <div className="rounded-xl bg-green-500/10 border border-green-500/40 p-3 text-sm text-foreground flex items-center justify-center gap-2">
-                  <Check size={18} className="text-green-500" />
-                  ההתראות מופעלות - נעדכן אותך ברגע שיימצא שליח
-                </div>
-              ) : (
-                <>
-                  <button
-                    onClick={handleEnableNotify}
-                    disabled={notifyBusy}
-                    className="w-full bg-primary/15 border-2 border-primary/40 text-foreground font-bold py-3 rounded-xl hover:bg-primary/25 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                  >
-                    {notifyBusy ? <Loader2 className="animate-spin" size={18} /> : <BellRing size={18} className="text-primary" />}
-                    עדכנו אותי כשמגיע שליח
-                  </button>
-                  <button
-                    onClick={() => setShowNotifyHelp((v) => !v)}
-                    className="text-xs text-muted-foreground hover:text-foreground underline"
-                  >
-                    {showNotifyHelp ? "הסתר הוראות" : "איך זה עובד?"}
-                  </button>
-                </>
-              )}
-
-              {showNotifyHelp && notifyStatus !== "enabled" && (
-                <div className="rounded-lg bg-secondary/60 border border-border p-3 text-right text-xs text-foreground leading-relaxed space-y-2">
-                  <p className="font-bold flex items-center gap-1 justify-end">
-                    <Bell size={14} className="text-primary" />
-                    כדי לקבל התראה כשיימצא שליח:
-                  </p>
-                  {notifyStatus === "ios_install" || isIos() ? (
-                    <ol className="list-decimal pr-5 space-y-1">
-                      <li>לחצו על כפתור השיתוף בסאפארי <b>⬆︎</b> ובחרו <b>"הוסף למסך הבית"</b>.</li>
-                      <li>פתחו את האפליקציה מהאייקון שנוצר במסך הבית.</li>
-                      <li>חזרו למסך זה ולחצו שוב על <b>"עדכנו אותי"</b> ואשרו התראות.</li>
-                      <li>אפשר לצאת מהאפליקציה - נשלח לכם התראה כשיימצא שליח.</li>
-                    </ol>
-                  ) : notifyStatus === "denied" ? (
-                    <ol className="list-decimal pr-5 space-y-1">
-                      <li>ההתראות חסומות בדפדפן. פתחו את הגדרות האתר (סמל 🔒 בסרגל הכתובת).</li>
-                      <li>שנו את "התראות" ל<b>"אפשר"</b>.</li>
-                      <li>רעננו את הדף ולחצו שוב על <b>"עדכנו אותי"</b>.</li>
-                    </ol>
-                  ) : notifyStatus === "unsupported" ? (
-                    <p>הדפדפן שלכם לא תומך בהתראות. השאירו את המסך פתוח - ההזמנה תיפתח אוטומטית כשיימצא שליח.</p>
-                  ) : (
-                    <ol className="list-decimal pr-5 space-y-1">
-                      <li>לחצו על <b>"עדכנו אותי כשמגיע שליח"</b>.</li>
-                      <li>אשרו את בקשת ההתראות שתופיע בדפדפן.</li>
-                      <li>אפשר לסגור את המסך - נשלח לכם התראה ברגע שיימצא שליח 🛵</li>
-                    </ol>
-                  )}
-                </div>
-              )}
+              <button
+                onClick={onClose}
+                className="w-full bg-primary text-primary-foreground font-black py-3 rounded-xl hover:bg-primary/90 transition-colors"
+              >
+                בינתיים אני מסתכל/ת בתפריט
+              </button>
 
               <a
                 href="tel:0584633555"

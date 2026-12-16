@@ -54,6 +54,7 @@ const OrderLiveTracker = lazy(() => import("@/components/OrderLiveTracker"));
 const FavoriteOrderModal = lazy(() => import("@/components/FavoriteOrderModal"));
 const DeliveryFlow = lazy(() => import("@/components/DeliveryFlow"));
 import type { DeliveryApprovedData } from "@/components/DeliveryFlow";
+import { loadDeliverySearch, saveDeliverySearch, fetchDeliveryStatus, type DeliverySearch } from "@/lib/deliverySearch";
 
 import IosInstallModal from "@/components/IosInstallModal";
 import { isStandalonePwa, isIos } from "@/lib/push";
@@ -139,6 +140,11 @@ const Index = () => {
   const [dineIn, setDineIn] = useState<boolean | null>(isStation ? true : activeGroup ? activeGroup.dineIn : null);
   const [deliveryFlowOpen, setDeliveryFlowOpen] = useState(false);
   const [deliveryInfo, setDeliveryInfo] = useState<DeliveryApprovedData | null>(null);
+  const [deliverySearch, setDeliverySearchState] = useState<DeliverySearch | null>(loadDeliverySearch);
+  const setDeliverySearch = useCallback((s: DeliverySearch | null) => {
+    saveDeliverySearch(s);
+    setDeliverySearchState(s);
+  }, []);
   const [sauceSelectorOpen, setSauceSelectorOpen] = useState(false);
   const [selectedSauces, setSelectedSauces] = useState<{ id: string; name: string; quantity: number }[]>([]);
   const [previewItem, setPreviewItem] = useState<MenuItem | null>(null);
@@ -545,6 +551,32 @@ const Index = () => {
     setDeliveryFlowOpen(true);
   };
 
+  // Courier search running in the background: check every few seconds and when
+  // the customer comes back to the tab (e.g. from the courier-found SMS).
+  useEffect(() => {
+    if (!deliverySearch) return;
+    let stopped = false;
+    const check = async () => {
+      if (stopped) return;
+      const status = await fetchDeliveryStatus(deliverySearch);
+      if (stopped || status === null || status === "pending") return;
+      setDeliverySearch(null);
+      if (status === "approved") {
+        const { startedAt: _s, ...data } = deliverySearch;
+        handleDeliveryApproved(data);
+      } else {
+        setDeliveryFlowOpen(false);
+        toast.error("מצטערים, לא נמצא שליח כרגע", { description: "אפשר לנסות שוב בעוד כמה דקות או לבחור באיסוף עצמי" });
+      }
+    };
+    check();
+    const t = setInterval(check, 5000);
+    const onVis = () => { if (document.visibilityState === "visible") check(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { stopped = true; clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deliverySearch?.requestId]);
+
   const handleDeliveryApproved = (data: DeliveryApprovedData) => {
     setDeliveryInfo(data);
     setDeliveryFlowOpen(false);
@@ -566,6 +598,18 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       {/* Persistent order tracking top bar */}
       {!isStation && <OrderTopBar />}
+
+      {deliverySearch && !deliveryFlowOpen && (
+        <button
+          type="button"
+          onClick={() => setDeliveryFlowOpen(true)}
+          className="sticky top-0 z-50 flex w-full items-center justify-between gap-3 bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
+          dir="rtl"
+        >
+          <span className="min-w-0 truncate">🛵 מחפשים לך שליח… נשלח SMS כשיימצא</span>
+          <span className="shrink-0 rounded-full bg-primary-foreground/20 px-3 py-1 text-xs">פרטים</span>
+        </button>
+      )}
 
       {activeGroup && (
         <div className="sticky top-0 z-50 flex items-center justify-between gap-3 bg-primary px-4 py-2 text-sm font-bold text-primary-foreground" dir="rtl">
@@ -1150,6 +1194,9 @@ const Index = () => {
             open={deliveryFlowOpen}
             onClose={() => setDeliveryFlowOpen(false)}
             onApproved={handleDeliveryApproved}
+            activeSearch={deliverySearch}
+            onSearchStarted={setDeliverySearch}
+            onSearchEnded={() => setDeliverySearch(null)}
           />
         )}
         <IosInstallModal
