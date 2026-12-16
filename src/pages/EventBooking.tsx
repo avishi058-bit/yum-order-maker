@@ -93,6 +93,8 @@ const EventBooking = () => {
 
   // Coming from the groups page: its form fills in what it already knows.
   useEffect(() => {
+    const pkg = params.get("pkg") ?? "";
+    if (EVENT_PACKAGES.some((p) => p.id === pkg)) setPackageId(pkg);
     if (!isGroup) return;
     setEventType("group-tour");
     const size = Math.round(Number(params.get("size")));
@@ -208,7 +210,7 @@ const EventBooking = () => {
       if (!customerEmail.includes("@")) m.push("אימייל");
       if (!eventType) m.push("סוג האירוע");
       if (venueAllowed && !venuePicked) m.push("איפה האירוע: אצלנו בבקתה או במקום אחר");
-      else if (!atVenue && !eventAddress.trim()) m.push("כתובת האירוע");
+      else if (!atVenue && !eventAddress.trim()) m.push("מיקום האירוע");
       if (atVenue && !seatingPreference) m.push("סוג ישיבה");
       if (needsDrinkSelection && drinksTotal !== guests) m.push(`בחירת שתייה: נבחרו ${drinksTotal} מתוך ${guests}`);
     }
@@ -603,10 +605,11 @@ const EventBooking = () => {
                       <Label>איפה האירוע?</Label>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <button type="button" className="g-option p-3 text-right font-medium" data-on={venuePicked && atVenue} aria-pressed={venuePicked && atVenue} onClick={() => { setAtVenue(true); setVenuePicked(true); }}>
-                          🏠 אצלנו בבקתה, כפר מימון{isGroup ? " (חניה לאוטובוסים)" : ""}
+                          <span className="block">📍 אצלנו בבקתה</span>
+                          <span className="block text-sm font-normal opacity-80">כפר מימון · יש חניה לאוטובוסים</span>
                         </button>
                         <button type="button" className="g-option p-3 text-right font-medium" data-on={venuePicked && !atVenue} aria-pressed={venuePicked && !atVenue} onClick={() => { setAtVenue(false); setVenuePicked(true); setSeatingPreference(""); }}>
-                          🚚 במקום אחר, אנחנו מגיעים אליכם
+                          🚚 משלוח למיקום אחר
                         </button>
                       </div>
                     </div>
@@ -624,7 +627,7 @@ const EventBooking = () => {
                   )}
 
                   {!atVenue && (venuePicked || !venueAllowed) && (
-                    <div><Label>כתובת האירוע</Label><Input value={eventAddress} onChange={(e) => setEventAddress(e.target.value)} placeholder="עיר, רחוב ומספר" /></div>
+                    <div><Label>מיקום האירוע</Label><Input value={eventAddress} onChange={(e) => setEventAddress(e.target.value)} placeholder="עיר, רחוב ומספר או שם המקום" /></div>
                   )}
                 </div>
               </div>
@@ -643,14 +646,32 @@ const EventBooking = () => {
                     {EVENT_DRINK_OPTIONS.map((d) => (
                       <div key={d.id} className="flex items-center gap-2 p-2 rounded-md border bg-background">
                         <span className="flex-1 text-sm">{d.emoji} {d.name}</span>
-                        <Input
-                          type="number"
-                          min={0}
-                          value={drinkSelections[d.id] ?? ""}
-                          onChange={(e) => setDrinkQty(d.id, Number(e.target.value))}
-                          className="w-20 text-center"
-                          placeholder="0"
-                        />
+                        <div className="flex items-center gap-1" dir="ltr">
+                          <button
+                            type="button"
+                            aria-label={`פחות ${d.name}`}
+                            className="g-pill g-line h-9 w-9 rounded-full border text-lg font-bold leading-none disabled:opacity-40"
+                            disabled={!(drinkSelections[d.id] > 0)}
+                            onClick={() => setDrinkQty(d.id, (drinkSelections[d.id] || 0) - 1)}
+                          >−</button>
+                          <Input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            aria-label={`כמה ${d.name}`}
+                            value={drinkSelections[d.id] ? String(drinkSelections[d.id]) : ""}
+                            onChange={(e) => setDrinkQty(d.id, Number(e.target.value.replace(/\D/g, "")))}
+                            onFocus={(e) => e.target.select()}
+                            className="w-14 text-center px-1"
+                            placeholder="0"
+                          />
+                          <button
+                            type="button"
+                            aria-label={`עוד ${d.name}`}
+                            className="g-pill g-line h-9 w-9 rounded-full border text-lg font-bold leading-none"
+                            onClick={() => setDrinkQty(d.id, (drinkSelections[d.id] || 0) + 1)}
+                          >+</button>
+                        </div>
                       </div>
                     ))}
                   </div>
