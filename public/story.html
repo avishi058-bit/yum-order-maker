@@ -221,7 +221,7 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
 
 #hand{position:fixed;left:0;top:0;width:clamp(112px,30vw,150px);height:auto;z-index:60;pointer-events:none;opacity:0;transition:opacity .25s;display:none;will-change:transform}
 .js #hand{display:block}
-#hand.on{opacity:1}#hand .hw{display:block;width:100%;height:auto;transform-origin:0 30.4%;animation:hwr 0.9s ease-in-out infinite alternate}@keyframes hwr{from{transform:rotate(-2.5deg) translate(0,0)}to{transform:rotate(2deg) translate(1px,-1px)}}
+#hand.on{opacity:1}#hand .hw{display:block;width:100%;height:auto;transform-origin:0 30.6%;animation:hwr 0.9s ease-in-out infinite alternate}@keyframes hwr{from{transform:rotate(-2.5deg) translate(0,0)}to{transform:rotate(2deg) translate(1px,-1px)}}
 .js .ill.scrub path,.js .ill.scrub circle,.js .ill.scrub ellipse{transition:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.card{opacity:1;transform:none}.note{transform:rotate(var(--r,0))!important}.ch .pic div{transform:none}}
 .kosher{margin:.2em 0 .4em;opacity:.92}
@@ -356,7 +356,7 @@ html.a11y-still *,html.a11y-still *::before,html.a11y-still *::after{animation:n
 </head>
 <body>
 <div id="bar"></div>
-<div id="hand" aria-hidden="true"><img class="hw" src="/story/hand.webp" alt="" width="420" height="363" decoding="async"></div>
+<div id="hand" aria-hidden="true"><img class="hw" src="/story/hand.webp" alt="" width="420" height="368" decoding="async"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter></svg>
 <header id="hd">
   <a class="brand" href="#top"><img src="/story/tractor.svg" alt=""><span><b>הַבִּקְתָּה</b><small>המבורגר של מושבניקים</small></span></a>
@@ -636,7 +636,7 @@ html.a11y-still *,html.a11y-still *::before,html.a11y-still *::after{animation:n
         }
       }
       const S=(hand.offsetWidth||140)/420;if(tip){const hw=hand.firstElementChild,want=lt?'/story/hand-light.webp':'/story/hand.webp';if(hw.getAttribute('src')!==want)hw.setAttribute('src',want)}
-      if(tip){hand.style.transform='translate('+(tip.x)+'px,'+(tip.y-110.4*S)+'px)';hand.classList.add('on')}
+      if(tip){hand.style.transform='translate('+(tip.x)+'px,'+(tip.y-112.8*S)+'px)';hand.classList.add('on')}
       else if(!moving)hand.classList.remove('on');
       if(moving)requestAnimationFrame(frame);else run=false;
     };
