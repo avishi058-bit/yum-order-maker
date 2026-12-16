@@ -31,3 +31,16 @@ export function friedPackLines(r: { chipsKg: number; waffleKg: number; onionRing
   if (p.onionRings) out.push(`טבעות בצל: ${p.onionRings} שקיות (700 גרם)`);
   return out;
 }
+
+/** Beef patties fit 18 to a round on the plancha. Veg patties are cooked apart. */
+export const PATTIES_PER_ROUND = 18;
+
+/** Exact number of plancha rounds for the regular patties (52 -> 2.89). */
+export function pattyRounds(regularPatties: number): number {
+  return regularPatties > 0 ? Math.round((regularPatties / PATTIES_PER_ROUND) * 100) / 100 : 0;
+}
+
+export function pattyRoundsLine(regularPatties: number): string | null {
+  const n = pattyRounds(regularPatties);
+  return n ? `נגלות קציצות: ${n} (18 בנגלה)` : null;
+}

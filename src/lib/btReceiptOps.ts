@@ -1,4 +1,4 @@
-import { friedPackLines } from "./eventFriedPacks";
+import { friedPackLines, pattyRoundsLine } from "./eventFriedPacks";
 // Hybrid Bluetooth ESC/POS receipt builders.
 //
 // Builds a sequence of FastOps (text / hebrew-bitmap / sep / feed / cut) that
@@ -993,6 +993,8 @@ export function buildEventPrepOps(
 
   ops.push(asLine("קציצות ולחמניות", { align: "C", bold: true, size: 36 }));
   ops.push(asLine(`קציצה רגילה: ${r.regularPatties}`, { align: "R", bold: true, size: 42 }));
+  const roundsLine = pattyRoundsLine(r.regularPatties);
+  if (roundsLine) ops.push(asLine(roundsLine, { align: "R", bold: true, size: 39 }));
   if (r.vegPatties > 0) ops.push(asLine(`קציצה צמחונית: ${r.vegPatties}`, { align: "R", bold: true, size: 42 }));
   if (r.veganPatties > 0) ops.push(asLine(`קציצה טבעונית: ${r.veganPatties}`, { align: "R", bold: true, size: 42 }));
   ops.push(asLine(`לחמניות: ${r.regularBuns}`, { align: "R", bold: true, size: 42 }));

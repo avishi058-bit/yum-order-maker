@@ -12,3 +12,13 @@ describe("friedPacks", () => {
     expect(friedPackLines({ chipsKg: 4, waffleKg: 0, onionRingsKg: 0 })).toEqual([`צ'יפס: 1.6 חבילות (2.5 ק"ג)`]);
   });
 });
+
+import { pattyRounds, pattyRoundsLine } from "./eventFriedPacks";
+describe("pattyRounds", () => {
+  it("counts exact rounds of 18", () => {
+    expect(pattyRounds(52)).toBe(2.89);
+    expect(pattyRounds(36)).toBe(2);
+    expect(pattyRoundsLine(0)).toBeNull();
+    expect(pattyRoundsLine(52)).toBe("נגלות קציצות: 2.89 (18 בנגלה)");
+  });
+});

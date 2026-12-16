@@ -1,4 +1,4 @@
-import { friedPackLines } from "./eventFriedPacks";
+import { friedPackLines, pattyRounds } from "./eventFriedPacks";
 // Kitchen prep calculator for event bookings.
 // All numeric values live in event_settings.kitchen_prep so the kitchen can
 // tune them without a code change.
@@ -210,6 +210,7 @@ export function buildPrepHtml(b: EventBookingLike, r: PrepResult): string {
   <h2>🍔 קציצות ולחמניות</h2>
   <table>
     ${row("קציצה רגילה (בשר)", String(r.regularPatties))}
+    ${pattyRounds(r.regularPatties) ? row("נגלות קציצות (18 בנגלה)", String(pattyRounds(r.regularPatties))) : ""}
     ${r.vegPatties > 0 ? row("קציצה צמחונית", String(r.vegPatties)) : ""}
     ${r.veganPatties > 0 ? row("קציצה טבעונית", String(r.veganPatties)) : ""}
     ${row("לחמניות רגילות", String(r.regularBuns))}
