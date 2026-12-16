@@ -2,6 +2,18 @@
 <html lang="he" dir="rtl">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Z-Credit sends paying customers back to the old copy on lovable.app
+      // (create-payment's return address). Send them on to the real site,
+      // where the order and event-deposit screens live.
+      (function () {
+        var p = window.location.pathname;
+        if (window.location.hostname === 'habikta-burger.lovable.app' &&
+            (p.indexOf('/order-confirmation') === 0 || p.indexOf('/checkout') === 0)) {
+          window.location.replace('https://habikta-burger.com' + p + window.location.search + window.location.hash);
+        }
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>הבקתה - המבורגר של מושבניקים | המבורגר כשר בכפר מימון ליד נתיבות</title>
     <meta name="description" content="פודטראק המבורגרים כשר בכפר מימון (תושיה), כמה דקות מנתיבות. הזמנה אונליין, ישיבה בחוץ ואירוח קבוצות בסיורים בעוטף, עד 200 איש בתיאום מראש." />
