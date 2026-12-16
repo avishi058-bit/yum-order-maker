@@ -13,6 +13,7 @@ import { toast } from "@/hooks/use-toast";
 import {
   COURIER_AGREEMENT_PAGES, COURIER_AGREEMENT_VERSION, COURIER_CONFIRMATIONS, COURIER_DOCUMENTS, COURIER_S7_CONFIRM, COURIER_S9_CONFIRM,
   type CourierDocumentKind,
+  COURIER_INTRO, COURIER_INTRO_CONFIRM,
 } from "@/data/courierAgreement";
 import { compressImage } from "@/lib/compressImage";
 
@@ -62,7 +63,7 @@ export const saveCourierRegistration = async (userId: string, reg: CourierRegist
     initials: "", pages_initialed: 3,
     confirmations: {
       ...Object.fromEntries(COURIER_CONFIRMATIONS.map((c, i) => [String(i + 1), confirms[i] ? c : false])),
-      s7: COURIER_S7_CONFIRM, s9: COURIER_S9_CONFIRM,
+      s7: COURIER_S7_CONFIRM, s9: COURIER_S9_CONFIRM, intro: COURIER_INTRO_CONFIRM,
     },
     signature: sigs.main, signature_s7: sigs.s7, signature_s9: sigs.s9,
     user_agent: navigator.userAgent.slice(0, 300),
@@ -100,6 +101,7 @@ const SigPad = ({ label, padRef }: { label: string; padRef: React.MutableRefObje
 const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }: Props) => {
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Details>({ fullName: "", idNumber: "", address: "", phone: "", vehiclePlate: "", vehiclePlate2: "", businessNumber: "" });
+  const [okIntro, setOkIntro] = useState(false);
   const [ok7, setOk7] = useState(false);
   const [ok9, setOk9] = useState(false);
   const [sigs, setSigs] = useState<{ main: string; s7: string; s9: string } | null>(null);
@@ -123,7 +125,10 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
 
   const next = () => {
     setError("");
-    if (step === 0) { const e = detailsError(); if (e) { setError(e); return; } }
+    if (step === 0) {
+      if (!okIntro) { setError("צריך לסמן שקראת את ההסבר"); return; }
+      const e = detailsError(); if (e) { setError(e); return; }
+    }
     if (step === 4) {
       if (!ok7 || !ok9) { setError("צריך לסמן את האישור על סעיף 7 ועל סעיף 9"); return; }
       if (!sigMain.current || sigMain.current.isEmpty()) { setError("צריך לחתום"); return; }
@@ -177,6 +182,16 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
             {STEPS.map((s, i) => <div key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />)}
           </div>
         </div>
+
+        {step === 0 && (
+          <div className="space-y-3 rounded-2xl border-2 border-primary/50 bg-primary/5 p-4">
+            <p className="leading-relaxed">{COURIER_INTRO}</p>
+            <label className="flex items-start gap-3 font-bold">
+              <Checkbox checked={okIntro} onCheckedChange={(v) => setOkIntro(!!v)} className="mt-1" />
+              <span>{COURIER_INTRO_CONFIRM}</span>
+            </label>
+          </div>
+        )}
 
         {step === 0 && (
           <div className="space-y-3 rounded-2xl border bg-card p-4">
