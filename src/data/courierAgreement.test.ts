@@ -8,9 +8,11 @@ describe("courier agreement", () => {
     for (let n = 1; n <= 15; n++) expect(text).toContain(`${n}. `);
     expect(text).toContain("נספח א'");
     expect(text).toContain("70%");
+    expect(text).toContain("היחיד שמורשה לבצע משלוח");
   });
-  it("asks for the 4 confirmations and the 3 required documents (same kinds as the database)", () => {
+  it("asks for the 4 confirmations and only a valid driving license (same kinds as the database)", () => {
     expect(COURIER_CONFIRMATIONS).toHaveLength(4);
-    expect(COURIER_DOCUMENTS.filter((d) => d.required).map((d) => d.kind)).toEqual(["id_card", "driving_license", "compulsory_insurance"]);
+    expect(COURIER_DOCUMENTS.filter((d) => d.required).map((d) => d.kind)).toEqual(["driving_license"]);
+    expect(COURIER_DOCUMENTS.filter((d) => d.asked).map((d) => d.kind)).toEqual(["driving_license"]);
   });
 });

@@ -22,8 +22,11 @@ const db = supabase as unknown as Db;
 
 type Details = {
   fullName: string; idNumber: string; address: string; phone: string;
-  vehiclePlate: string; businessNumber: string; initials: string;
+  vehiclePlate: string; vehiclePlate2: string; businessNumber: string; initials: string;
 };
+
+/** An Israeli licence plate: 5 to 8 digits, dashes and spaces allowed. */
+const plateOk = (v: string) => /^\d{5,8}$/.test(v.replace(/[\s-]/g, ""));
 
 const STEPS = ["פרטים", "עמוד 1", "עמוד 2", "עמוד 3", "אישורים", "חתימות", "מסמכים"] as const;
 
@@ -49,7 +52,7 @@ export const saveCourierRegistration = async (userId: string, reg: CourierRegist
   const { error: e2 } = await db.from("courier_agreements").insert({
     courier_id: courierId, user_id: userId, agreement_version: COURIER_AGREEMENT_VERSION,
     full_name: d.fullName.trim(), id_number: d.idNumber.trim(), address: d.address.trim(), phone,
-    vehicle_plate: d.vehiclePlate.trim() || null, business_number: d.businessNumber.trim() || null,
+    vehicle_plate: [d.vehiclePlate, d.vehiclePlate2].map((x) => x.trim()).filter(Boolean).join(", ") || null, business_number: d.businessNumber.trim() || null,
     initials: d.initials.trim(), pages_initialed: 3,
     confirmations: Object.fromEntries(COURIER_CONFIRMATIONS.map((c, i) => [String(i + 1), confirms[i] ? c : false])),
     signature: sigs.main, signature_s7: sigs.s7, signature_s9: sigs.s9,
@@ -87,7 +90,7 @@ const SigPad = ({ label, padRef }: { label: string; padRef: React.MutableRefObje
 
 const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }: Props) => {
   const [step, setStep] = useState(0);
-  const [d, setD] = useState<Details>({ fullName: "", idNumber: "", address: "", phone: "", vehiclePlate: "", businessNumber: "", initials: "" });
+  const [d, setD] = useState<Details>({ fullName: "", idNumber: "", address: "", phone: "", vehiclePlate: "", vehiclePlate2: "", businessNumber: "", initials: "" });
   const [pagesOk, setPagesOk] = useState([false, false, false]);
   const [confirms, setConfirms] = useState<boolean[]>(COURIER_CONFIRMATIONS.map(() => false));
   const [sigs, setSigs] = useState<{ main: string; s7: string; s9: string } | null>(null);
@@ -105,6 +108,8 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
     if (!/^\d{5,9}$/.test(d.idNumber.trim())) return "מספר תעודת זהות לא תקין";
     if (d.address.trim().length < 3) return "מה הכתובת?";
     if (!/^05\d{8}$/.test(d.phone.replace(/\D/g, ""))) return "טלפון נייד לא תקין (05XXXXXXXX)";
+    if (!plateOk(d.vehiclePlate)) return "מספר הרישוי של כלי הרכב לא תקין";
+    if (d.vehiclePlate2.trim() && !plateOk(d.vehiclePlate2)) return "מספר הרישוי של כלי הרכב השני לא תקין";
     if (d.businessNumber && !/^\d{5,9}$/.test(d.businessNumber.trim())) return "מספר עוסק לא תקין";
     if (!d.initials.trim()) return "מה ראשי התיבות שלך?";
     return "";
@@ -177,7 +182,8 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
             <Input placeholder="מספר תעודת זהות" value={d.idNumber} onChange={set("idNumber")} inputMode="numeric" dir="ltr" />
             <Input placeholder="כתובת" value={d.address} onChange={set("address")} autoComplete="street-address" />
             <Input placeholder="טלפון נייד (05XXXXXXXX)" value={d.phone} onChange={set("phone")} inputMode="tel" dir="ltr" />
-            <Input placeholder="מספר רישוי של כלי הרכב (אם יש)" value={d.vehiclePlate} onChange={set("vehiclePlate")} dir="ltr" />
+            <Input placeholder="מספר רישוי של כלי הרכב שתעשה בו משלוחים" value={d.vehiclePlate} onChange={set("vehiclePlate")} dir="ltr" />
+            <Input placeholder="מספר רישוי של כלי רכב נוסף (אם יש)" value={d.vehiclePlate2} onChange={set("vehiclePlate2")} dir="ltr" />
             <Input placeholder="מספר עוסק (אם יש)" value={d.businessNumber} onChange={set("businessNumber")} inputMode="numeric" dir="ltr" />
             <Input placeholder="ראשי תיבות (למשל: י.כ.)" value={d.initials} onChange={set("initials")} maxLength={10} />
           </div>
@@ -220,7 +226,7 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
         {step === 6 && (
           <div className="space-y-3 rounded-2xl border bg-card p-4">
             <p className="font-black text-lg">נספח א' - מסמכים</p>
-            {COURIER_DOCUMENTS.map((doc) => (
+            {COURIER_DOCUMENTS.filter((doc) => doc.asked).map((doc) => (
               <label key={doc.kind} className="block rounded-xl border p-3">
                 <span className="font-bold">{doc.label}{doc.required ? " *" : ""}</span>
                 <input type="file" accept="image/*" capture="environment" onChange={pickDoc(doc.kind)} className="mt-2 block w-full text-sm" />
