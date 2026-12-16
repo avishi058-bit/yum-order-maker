@@ -22,6 +22,7 @@ interface SavedDeposit {
   orderId?: string;
   bookingId?: string;
   phone?: string;
+  email?: string;
 }
 
 function readSaved(): SavedDeposit {
@@ -33,12 +34,12 @@ function readSaved(): SavedDeposit {
 }
 
 /** Starts (or retries) the deposit payment and sends the browser to the payment page. */
-export async function startEventDeposit(bookingId: string, phone: string): Promise<void> {
+export async function startEventDeposit(bookingId: string, phone: string, email = ""): Promise<void> {
   const { data: raw, error } = await db.rpc("event_deposit_start", { p_booking: bookingId, p_phone: phone });
   const data = raw as { order_id?: string; total?: number; name?: string; phone?: string } | null;
   if (error || !data?.order_id) throw new Error(depositErrorMessage(error?.message));
   try {
-    sessionStorage.setItem(EVENT_DEPOSIT_KEY, JSON.stringify({ orderId: data.order_id, bookingId, phone }));
+    sessionStorage.setItem(EVENT_DEPOSIT_KEY, JSON.stringify({ orderId: data.order_id, bookingId, phone, email }));
   } catch { /* private mode: the return screen asks for the phone again */ }
   const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-payment`, {
     method: "POST",
@@ -48,6 +49,7 @@ export async function startEventDeposit(bookingId: string, phone: string): Promi
       items: [{ name: "מקדמה 15% להזמנת אירוע - המבורגר הבקתה", price: Number(data.total), quantity: 1 }],
       customerName: zcreditSafeText(data.name ?? ""),
       customerPhone: data.phone ?? phone,
+      customerEmail: email,
       orderId: data.order_id,
     }),
   });
@@ -76,8 +78,8 @@ function Summary({ total, deposit, balance, paid }: { total: number; deposit: nu
 
 /** Step after signing: download the contract and pay the deposit. */
 export function EventDepositPayStep({
-  bookingId, phone, total, pdfBlob,
-}: { bookingId: string; phone: string; total: number; pdfBlob: Blob | null }) {
+  bookingId, phone, email = "", total, pdfBlob,
+}: { bookingId: string; phone: string; email?: string; total: number; pdfBlob: Blob | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { deposit, balance } = splitDeposit(total);
@@ -86,7 +88,7 @@ export function EventDepositPayStep({
     setError("");
     setBusy(true);
     try {
-      await startEventDeposit(bookingId, phone);
+      await startEventDeposit(bookingId, phone, email);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -166,7 +168,7 @@ export function EventDepositReturn({ bookingId, cancelled }: { bookingId: string
     setError("");
     setBusy(true);
     try {
-      await startEventDeposit(bookingId, phone);
+      await startEventDeposit(bookingId, phone, readSaved().email ?? "");
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

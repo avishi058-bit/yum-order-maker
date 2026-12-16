@@ -29,6 +29,9 @@ const BodySchema = z.object({
   // don't collect a phone (kiosk / no-phone checkout) - in that case the
   // stored order must also have no real phone, otherwise we reject.
   customerPhone: z.string().max(30).optional().default(""),
+  // Where Z-Credit sends the invoice. Optional; anything that isn't a plain
+  // email address is dropped rather than failing the payment.
+  customerEmail: z.string().trim().max(255).optional().default(""),
   orderId: z.string().uuid(),
 });
 
@@ -128,7 +131,7 @@ Deno.serve(async (req) => {
       Customer: {
         Name: body.customerName,
         PhoneNumber: body.customerPhone,
-        Email: "",
+        Email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.customerEmail) ? body.customerEmail : "",
         Attributes: {
           HolderId: "optional",
           Name: "optional",
