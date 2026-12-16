@@ -953,6 +953,8 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
             items: zcreditItems,
             customerName: zcreditSafeText(form.name),
             customerPhone: form.phone,
+            // Optional: Z-Credit emails the invoice to this address.
+            customerEmail: !isKiosk ? resolveInvoiceEmail(invoiceEmail) ?? "" : "",
             orderId: order.orderId,
           }),
         }
@@ -1454,6 +1456,60 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
               <p className="rounded-xl bg-primary/10 p-3 text-center text-sm font-bold text-foreground">
                 הזמנה קבוצתית של {group.organizer}: משלמים באשראי על המנה שלך. ההזמנה יוצאת למטבח כשכולם שילמו.
               </p>
+            )}
+            {/* Website: optional invoice by email, passed to Z-Credit with the
+                card payment (same idea as the kiosk button). */}
+            {!isKiosk && !group && availablePaymentMethods.credit && localStorage.getItem("habakta_station") !== "true" && (
+              <div className={`rounded-xl border ${th.border} ${th.secondarySoft} p-3`}>
+                {!invoiceOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setInvoiceOpen(true)}
+                    className={`w-full text-sm font-bold ${th.textMain} hover:text-primary transition-colors`}
+                  >
+                    {resolveInvoiceEmail(invoiceEmail)
+                      ? `📧 החשבונית תישלח אל ${resolveInvoiceEmail(invoiceEmail)} - לעריכה`
+                      : "📧 לשלוח לי את החשבונית למייל"}
+                  </button>
+                ) : (
+                  <div className="space-y-2">
+                    <label htmlFor="checkout-invoice-email" className={`block text-sm font-bold ${th.textMain}`}>
+                      המייל לחשבונית (בתשלום באשראי, לא חובה)
+                    </label>
+                    <input
+                      id="checkout-invoice-email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      dir="ltr"
+                      value={invoiceEmail}
+                      onChange={(e) => setInvoiceEmail(e.target.value)}
+                      placeholder="name@gmail.com"
+                      className={`w-full ${th.inputBg} border ${th.inputBorder} rounded-lg px-4 py-2.5 text-center ${th.textMain} focus:outline-none focus:ring-2 ${th.inputFocus}`}
+                    />
+                    {invoiceEmail.trim() && !resolveInvoiceEmail(invoiceEmail) && (
+                      <p className="text-xs font-bold text-destructive text-center">כתובת המייל אינה תקינה</p>
+                    )}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={!resolveInvoiceEmail(invoiceEmail)}
+                        onClick={() => setInvoiceOpen(false)}
+                        className="flex-1 rounded-lg bg-primary py-2 text-sm font-bold text-primary-foreground disabled:opacity-50"
+                      >
+                        שמירה
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setInvoiceOpen(false); setInvoiceEmail(""); }}
+                        className={`flex-1 rounded-lg border ${th.border} py-2 text-sm font-bold ${th.textMain}`}
+                      >
+                        בלי חשבונית במייל
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
             <div className={isKiosk ? "grid grid-cols-2 gap-4" : "grid grid-cols-1 gap-3"}>
               {/* קיוסק: אשראי מימין, מזומן משמאל (RTL). אתר: סדר קודם. */}
