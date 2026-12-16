@@ -69,13 +69,8 @@ const CourierApp = () => {
   const [myReqs, setMyReqs] = useState<DeliveryReq[]>([]);
   const [pushEnabled, setPushEnabled] = useState(false);
   const pushAttempt = useRef<{ courierId: string; promise: ReturnType<typeof subscribeCourierPush> } | null>(null);
-  const [gpsOn, setGpsOn] = useState(true);
   const [installed, setInstalled] = useState<boolean>(() => isStandalone());
   const [dismissed, setDismissed] = useState<Record<string, number>>({});
-  // iPhone web apps report "prompt" on every launch even after the courier
-  // allowed location, so a past grant on this device is remembered here and
-  // only a real "denied" brings the location screen back.
-  const [geoState, setGeoState] = useState<PermissionState | "unknown">(() => (geoRemembered() ? "granted" : "unknown"));
 
   // ─── Watch for install / display mode changes ───
   useEffect(() => {
@@ -88,27 +83,6 @@ const CourierApp = () => {
       window.removeEventListener("visibilitychange", onChange);
     };
   }, []);
-
-  // ─── Watch geolocation permission ───
-  useEffect(() => {
-    if (!installed) return;
-    let cancelled = false;
-    const check = async () => {
-      try {
-        // @ts-ignore
-        const p = await navigator.permissions?.query?.({ name: "geolocation" as PermissionName });
-        if (cancelled || !p) return;
-        const apply = () => {
-          if (p.state === "denied") forgetGeo();
-          setGeoState(p.state === "prompt" && geoRemembered() ? "granted" : p.state);
-        };
-        apply();
-        p.onchange = apply;
-      } catch { /* older browsers */ }
-    };
-    check();
-    return () => { cancelled = true; };
-  }, [installed]);
 
   // ─── Auth session tracking ───
   useEffect(() => {
@@ -182,25 +156,6 @@ const CourierApp = () => {
       return () => { supabase.removeChannel(ch); };
     }
   }, [courier?.id, courier?.status]);
-
-  // ─── GPS tracking ───
-  useEffect(() => {
-    if (!gpsOn || !courier || courier.status !== "approved") return;
-    if (!("geolocation" in navigator)) return;
-    const id = navigator.geolocation.watchPosition(
-      async (pos) => {
-        await supabase.from("courier_locations").upsert({
-          courier_id: courier.id,
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          updated_at: new Date().toISOString(),
-        });
-      },
-      (e) => { if (e.code === e.PERMISSION_DENIED) { forgetGeo(); setGeoState("denied"); } },
-      { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 },
-    );
-    return () => navigator.geolocation.clearWatch(id);
-  }, [gpsOn, courier?.id]);
 
   const registerPush = (courierId: string, requestPermission: boolean) => {
     if (pushAttempt.current?.courierId === courierId) return pushAttempt.current.promise;
@@ -329,7 +284,6 @@ const CourierApp = () => {
 
   // Gates render only after every hook above has run (rules of hooks).
   if (!installed) return <InstallGate />;
-  if (geoState !== "granted") return <LocationGate state={geoState} onGranted={() => setGeoState("granted")} />;
 
   if (loading) {
     return (
@@ -429,14 +383,10 @@ const CourierApp = () => {
               <p className="text-sm font-semibold text-[#b0705a]">הרווח שלך החודש</p>
               <h2 className="text-4xl font-black mt-1">₪{monthEarnings.toFixed(0)}</h2>
               <p className="text-[15px] text-[#7a5e50] mt-0.5">{monthDeliveries.length} משלוחים</p>
-              <div className="grid grid-cols-2 gap-2 mt-4">
+              <div className="grid grid-cols-1 gap-2 mt-4">
                 <button type="button" onClick={enablePush} disabled={pushEnabled}
                   className={`h-12 rounded-full font-black flex items-center justify-center gap-1.5 ${pushEnabled ? "bg-white text-[#2f9e5a] border-2 border-[#d6f0de]" : "bg-[#e8502f] text-white"}`}>
                   <Bell size={17} />{pushEnabled ? "התראות פעילות" : "הפעל התראות"}
-                </button>
-                <button type="button" onClick={() => setGpsOn((v) => !v)}
-                  className={`h-12 rounded-full font-black flex items-center justify-center gap-1.5 ${gpsOn ? "bg-white text-[#2f9e5a] border-2 border-[#d6f0de]" : "bg-white text-[#e8502f] border-2 border-[#ffe0cc]"}`}>
-                  <MapPin size={17} />{gpsOn ? "מיקום פעיל" : "לשתף מיקום"}
                 </button>
               </div>
             </section>
@@ -584,64 +534,6 @@ const Screen = ({ children }: { children: React.ReactNode }) => (
 );
 
 // ─── Install gate: forces PWA install before use ───
-const GEO_KEY = "courier-location-ok";
-const geoRemembered = () => { try { return localStorage.getItem(GEO_KEY) === "1"; } catch { return false; } };
-const rememberGeo = () => { try { localStorage.setItem(GEO_KEY, "1"); } catch { /* storage off */ } };
-const forgetGeo = () => { try { localStorage.removeItem(GEO_KEY); } catch { /* storage off */ } };
-
-// ─── Location gate: forces GPS permission before use ───
-const LocationGate = ({ state, onGranted }: { state: PermissionState | "unknown"; onGranted: () => void }) => {
-  const [busy, setBusy] = useState(false);
-  const request = () => {
-    if (!("geolocation" in navigator)) {
-      toast({ title: "המכשיר לא תומך במיקום", variant: "destructive" });
-      return;
-    }
-    setBusy(true);
-    navigator.geolocation.getCurrentPosition(
-      () => { setBusy(false); rememberGeo(); onGranted(); },
-      (err) => {
-        setBusy(false);
-        toast({
-          title: "צריך לאשר גישה למיקום",
-          description: err.message || "פתח את הגדרות הטלפון ואפשר מיקום לאפליקציה.",
-          variant: "destructive",
-        });
-      },
-      { enableHighAccuracy: true, timeout: 15000 },
-    );
-  };
-
-  return (
-    <Screen>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><MapPin className="h-5 w-5" /> אשר גישה למיקום</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          <p className="text-muted-foreground">
-            אפליקציית השליחים חייבת גישה למיקום כדי לשלוח לך משלוחים קרובים ולעדכן את המנהל איפה אתה. ללא אישור מיקום לא ניתן להשתמש באפליקציה.
-          </p>
-          {state === "denied" ? (
-            <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-3 space-y-2">
-              <p className="font-semibold text-destructive">המיקום חסום</p>
-              <p className="text-muted-foreground">
-                פתח את הגדרות הטלפון ← הרשאות ← אפשר "מיקום" לאפליקציית הבקתה, ואז חזור לאפליקציה.
-              </p>
-            </div>
-          ) : (
-            <Button className="w-full h-12" onClick={request} disabled={busy}>
-              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <><MapPin className="ml-2 h-5 w-5" /> אפשר מיקום</>}
-            </Button>
-          )}
-          <p className="text-xs text-muted-foreground text-center">
-            המיקום משמש רק לשליחת משלוחים ולניווט. אין שיתוף עם צד שלישי.
-          </p>
-        </CardContent>
-      </Card>
-    </Screen>
-  );
-};
 
 const InstallGate = () => {
 

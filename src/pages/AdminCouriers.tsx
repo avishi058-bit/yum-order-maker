@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Check, MapPin, Pause, Play, Trash2, Bike, FileText } from "lucide-react";
+import { Check, Pause, Play, Trash2, Bike, FileText } from "lucide-react";
 import CourierAgreementView from "@/components/courier/CourierAgreementView";
 
 type Courier = {
@@ -17,23 +17,14 @@ type Courier = {
   created_at: string;
 };
 
-type Loc = { courier_id: string; lat: number; lng: number; updated_at: string };
-
 const AdminCouriers = () => {
   const [couriers, setCouriers] = useState<Courier[]>([]);
-  const [locations, setLocations] = useState<Record<string, Loc>>({});
   const [loading, setLoading] = useState(true);
   const [viewing, setViewing] = useState<string | null>(null);
 
   const load = async () => {
-    const [cRes, lRes] = await Promise.all([
-      supabase.from("couriers").select("*").order("created_at", { ascending: false }),
-      supabase.from("courier_locations").select("*"),
-    ]);
+    const cRes = await supabase.from("couriers").select("*").order("created_at", { ascending: false });
     setCouriers((cRes.data as Courier[]) ?? []);
-    const map: Record<string, Loc> = {};
-    ((lRes.data as Loc[]) ?? []).forEach(l => { map[l.courier_id] = l; });
-    setLocations(map);
     setLoading(false);
   };
 
@@ -41,7 +32,6 @@ const AdminCouriers = () => {
     load();
     const ch = supabase.channel("admin-couriers")
       .on("postgres_changes", { event: "*", schema: "public", table: "couriers" }, load)
-      .on("postgres_changes", { event: "*", schema: "public", table: "courier_locations" }, load)
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, []);
@@ -85,8 +75,6 @@ const AdminCouriers = () => {
       <div className="space-y-3 max-w-3xl">
         {couriers.length === 0 && <p className="text-muted-foreground">אין בקשות שליחים.</p>}
         {couriers.map(c => {
-          const loc = locations[c.id];
-          const wazeUrl = loc ? `https://waze.com/ul?ll=${loc.lat},${loc.lng}&navigate=yes` : null;
           return (
             <Card key={c.id}>
               <CardHeader className="pb-2 flex-row items-center justify-between">
@@ -102,13 +90,6 @@ const AdminCouriers = () => {
                   <a href={`tel:${c.phone}`} className="underline">{c.phone}</a>
                   {" · נרשם: "}{new Date(c.created_at).toLocaleDateString("he-IL")}
                 </p>
-                {loc && (
-                  <p className="text-xs">
-                    <a href={wazeUrl!} target="_blank" rel="noreferrer" className="text-primary underline inline-flex items-center gap-1">
-                      <MapPin className="h-3 w-3" /> מיקום אחרון · {new Date(loc.updated_at).toLocaleTimeString("he-IL")}
-                    </a>
-                  </p>
-                )}
                 <div className="flex gap-2 flex-wrap">
                   {c.status !== "approved" && (
                     <Button size="sm" onClick={() => setStatus(c, "approved")}>
