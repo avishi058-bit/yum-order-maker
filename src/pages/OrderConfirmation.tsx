@@ -5,6 +5,7 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { setTrackedOrder } from "@/components/OrderTopBar";
 import { confirmLocalOrder } from "@/lib/localOrderHistory";
+import { EVENT_DEPOSIT_KEY } from "@/lib/eventDeposit";
 
 /**
  * Payment confirmation screen shown after returning from the hosted checkout.
@@ -31,6 +32,13 @@ const OrderConfirmation = () => {
         navigate(`/group/${g.code}?paid=${orderId}`, { replace: true });
       }
     } catch { /* not a group order */ }
+    // Back from paying an event deposit: the events page shows what is left to pay.
+    try {
+      const ev = JSON.parse(sessionStorage.getItem(EVENT_DEPOSIT_KEY) ?? "{}");
+      if (ev.orderId && ev.orderId === orderId && ev.bookingId) {
+        navigate(`/events?booking=${encodeURIComponent(ev.bookingId)}`, { replace: true });
+      }
+    } catch { /* not an event deposit */ }
   }, [orderId, navigate]);
 
   useEffect(() => {

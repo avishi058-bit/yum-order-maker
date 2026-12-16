@@ -315,6 +315,7 @@ form.lead-form .wa{grid-column:1/-1;justify-content:center;background:var(--leaf
 form.lead-form .wa:hover{background:var(--ink)}
 form.lead-form .wa svg{width:22px;height:22px}
 form.lead-form small{grid-column:1/-1;color:#6b5040;font-size:13px}
+form.lead-form .book-online{grid-column:1/-1;justify-content:center;font-size:22px;min-height:58px}
 
 /* ---------- footer ---------- */
 footer{padding-block:90px 30px;position:relative}
@@ -720,6 +721,8 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
           <span data-k="t85">Send on WhatsApp</span>
         </button>
         <small data-k="t86">Your details open as a ready-to-send WhatsApp message - one tap and it's sent.</small>
+        <a class="pill red book-online" id="bookOnline" href="/events?for=group" target="_top">Book &amp; pay a 15% deposit online</a>
+        <small>Or book and sign here on the site and pay a 15% card deposit; the rest is paid on the day (form in Hebrew).</small>
       </form>
     </div>
   </section>
@@ -868,6 +871,14 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     try{ navigator.clipboard.writeText(n).then(done, sel); }catch(e){ sel(); }
   });
 
+  // Online booking: the events site, with what the form already has filled in.
+  $('#bookOnline').addEventListener('click', function(){
+    var q = new URLSearchParams({ 'for': 'group' });
+    [['name','f-name'],['size','f-size'],['date','f-date'],['time','f-time']].forEach(function(p){
+      var x = ($('#' + p[1]).value || '').trim(); if(x) q.set(p[0], x);
+    });
+    this.href = '/events?' + q.toString();
+  });
   $('#leadForm').addEventListener('submit', function(e){
     e.preventDefault();
     if(document.body.classList.contains('editing')) return;
