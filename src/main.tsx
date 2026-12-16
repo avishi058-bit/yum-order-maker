@@ -6,6 +6,7 @@ import { initIngredientAvailability } from "./lib/ingredientAvailability";
 import { preloadSelectorIcons } from "./lib/preloadSelectorIcons";
 import { prefetchCustomerFlow } from "./lib/prefetchCustomerFlow";
 import { reloadForNewVersion } from "./lib/chunkReload";
+import { watchForNewVersion } from "./lib/appUpdate";
 
 // A file of the old version is gone after a deploy: reload to the new one
 // instead of crashing (see lib/chunkReload).
@@ -64,6 +65,9 @@ if (!window.location.pathname.startsWith("/kiosk")) {
     window.matchMedia("(display-mode: standalone)").addEventListener("change", apply);
   } catch {}
 })();
+
+// Installed apps pick up a new publish when they come back after a while.
+watchForNewVersion();
 
 // Capture the Android install prompt as EARLY as possible - before React
 // mounts - otherwise Chrome may fire it before our useEffect attaches and we
