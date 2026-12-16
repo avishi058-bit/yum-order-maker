@@ -151,14 +151,9 @@
     <script type="application/ld+json" id="site-jsonld">
       {"@context": "https://schema.org", "@type": "Restaurant", "@id": "https://habikta-burger.com/#restaurant", "name": "הבקתה - המבורגר של מושבניקים", "alternateName": ["המבורגר הבקתה", "HaBikta Burger"], "url": "https://habikta-burger.com/", "logo": "https://habikta-burger.com/icons/icon-512.png", "image": "https://habikta-burger.com/icons/icon-512.png", "geo": {"@type": "GeoCoordinates", "latitude": 31.4347276, "longitude": 34.5416983}, "sameAs": ["https://www.instagram.com/habikta_burgers/", "https://www.tiktok.com/@habikta"], "telephone": "+972584633555", "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], "opens": "19:00", "closes": "23:00"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday"], "opens": "19:00", "closes": "00:00"}], "email": "habiktaburger@gmail.com", "servesCuisine": ["המבורגרים", "Burgers"], "priceRange": "₪₪", "acceptsReservations": true, "description": "מסעדת המבורגרים כשרה באווירה כפרית בכפר מימון, שדות נגב, עוטף עזה. קציצה עבה, אירוח קבוצות וסיורים בעוטף עד 200 איש בתיאום מראש, אפשרויות צמחוניות, טבעוניות ולחמנייה ללא גלוטן.", "address": {"@type": "PostalAddress", "streetAddress": "דרך ערבי נחל 21", "addressLocality": "תושיה (כפר מימון)", "postalCode": "8523000", "addressRegion": "מועצה אזורית שדות נגב", "addressCountry": "IL"}, "areaServed": ["עוטף עזה", "שדות נגב", "כפר מימון", "תושיה", "תקומה", "יער שוקדה"], "founder": {"@type": "Person", "name": "אבישי שלזינגר"}, "hasMenu": "https://habikta-burger.com/", "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": "ישיבה בחוץ ובסככה", "value": true}, {"@type": "LocationFeatureSpecification", "name": "חניה לאוטובוסים", "value": true}], "subjectOf": {"@type": "WebPage", "url": "https://habikta-burger.com/otef-aza"}}
     </script>
-    <!-- Google Ads tag: keeps the ad click id so WhatsApp leads on /groups count as conversions -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17739623593"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'AW-17739623593');
-    </script>
+    <!-- Google Ads tag: loads only after the visitor accepts cookies (habakta_cookie_consent = accepted).
+         Until then gtag() drops calls. The cookie banner calls habiktaLoadAds() on accept. -->
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){if(window.__habiktaAds)dataLayer.push(arguments);}window.habiktaLoadAds=function(){if(window.__habiktaAds)return;window.__habiktaAds=1;gtag('js',new Date());gtag('config','AW-17739623593');var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=AW-17739623593';document.head.appendChild(s);};try{if(localStorage.getItem('habakta_cookie_consent')==='accepted')window.habiktaLoadAds();}catch(e){}</script>
   </head>
 
   <body>

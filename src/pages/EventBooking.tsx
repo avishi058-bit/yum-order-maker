@@ -588,6 +588,10 @@ const EventBooking = () => {
                 <div><Label>שם מלא / שם החברה</Label><Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="שם פרטי ומשפחה או שם עסק" /></div>
                 <div><Label>טלפון</Label><Input value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="05XXXXXXXX" /></div>
                 <div className="md:col-span-2"><Label>אימייל</Label><Input type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} /></div>
+                <p className="md:col-span-2 text-xs text-muted-foreground">
+                  הפרטים משמשים להזמנה, לחוזה ולחשבונית, לפי{" "}
+                  <a href="/privacy" target="_blank" rel="noopener" className="underline">מדיניות הפרטיות</a>.
+                </p>
                 <div><Label>מס׳ ח.פ / עוסק <span className="text-muted-foreground text-xs">(אופציונלי)</span></Label><Input value={businessId} onChange={(e) => setBusinessId(e.target.value)} placeholder="9 ספרות" /></div>
                 <div><Label>שם על החשבונית <span className="text-muted-foreground text-xs">(אופציונלי)</span></Label><Input value={invoiceName} onChange={(e) => setInvoiceName(e.target.value)} placeholder="אם ריק - יופיע השם מלמעלה" /></div>
                 <div className="md:col-span-2">

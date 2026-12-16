@@ -6,16 +6,24 @@ import { uiPositions, cookieBannerAnimation, timing } from "@/config/uiConfig";
 
 const COOKIE_KEY = "habakta_cookie_consent";
 
-// Routes where the cookie banner is allowed to appear.
-// Kiosk, kitchen, admin, login, station-setup etc. should NEVER show it -
-// those are internal/in-store surfaces with no public web visitors.
-const WEBSITE_ROUTES = new Set<string>(["/", "/index"]);
+// The banner shows on every public page. Kiosk, kitchen, admin, login,
+// station-setup etc. never show it - those are internal/in-store surfaces.
+const INTERNAL_PREFIXES = [
+  "/kiosk", "/kitchen", "/pos", "/admin", "/station-setup", "/login", "/install",
+  "/inventory", "/staff", "/courier", "/events/admin", "/events/kitchen",
+];
+const isInternal = (path: string) =>
+  INTERNAL_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+
+declare global {
+  interface Window { habiktaLoadAds?: () => void }
+}
 
 const CookieBanner = () => {
   const location = useLocation();
   const [visible, setVisible] = useState(false);
 
-  const isWebsiteRoute = WEBSITE_ROUTES.has(location.pathname);
+  const isWebsiteRoute = !isInternal(location.pathname);
 
   useEffect(() => {
     if (!isWebsiteRoute) {
@@ -31,6 +39,7 @@ const CookieBanner = () => {
 
   const accept = () => {
     localStorage.setItem(COOKIE_KEY, "accepted");
+    window.habiktaLoadAds?.();
     setVisible(false);
   };
 
@@ -55,7 +64,7 @@ const CookieBanner = () => {
               <div className="flex-1">
                 <h3 className="font-bold text-foreground text-sm mb-1">האתר משתמש בעוגיות 🍪</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                  אנו משתמשים בעוגיות הכרחיות לתפעול האתר ולשמירת ההעדפות שלך. 
+                  אנו משתמשים בעוגיות הכרחיות לתפעול האתר ולשמירת ההעדפות שלך, ובאישורך גם בעוגיות של Google Ads למדידת פרסום. 
                   <a href="/cookie-policy" className="text-primary hover:underline mr-1">מדיניות עוגיות</a>
                 </p>
                 <div className="flex gap-2">
