@@ -187,37 +187,48 @@ const EventBooking = () => {
     return blockedDates.some((b) => new Date(b).setHours(0, 0, 0, 0) === t);
   };
 
-  const validateStep = (s: Step): string | null => {
+  // Everything still missing on a step, so the customer sees the whole list at once.
+  const missingOn = (s: Step): string[] => {
+    const m: string[] = [];
     if (s === 1) {
-      if (!guests || guests < minGuests) return `מינימום ${minGuests} ${isGroup ? "משתתפים" : "אורחים"}`;
-      if (!packageId) return "יש לבחור מסלול";
+      if (!guests || guests < minGuests) m.push(`מספר ${isGroup ? "משתתפים" : "אורחים"} (מינימום ${minGuests})`);
+      if (!packageId) m.push("מסלול");
     }
     if (s === 2) {
-      if (!eventDate) return "יש לבחור תאריך";
-      if (!startTime || !endTime) return "יש להזין שעות התחלה וסיום";
-      if (endsTooLate(eventDate, endTime)) return `ביום הזה מסיימים עד ${latestEndTime(eventDate)}, שעתיים לפני כניסת השבת או החג`;
+      if (!eventDate) m.push("תאריך");
+      if (!startTime || !endTime) m.push("שעת התחלה ושעת סיום");
+      else if (eventDate && endsTooLate(eventDate, endTime)) m.push(`שעת סיום עד ${latestEndTime(eventDate)} (שעתיים לפני כניסת השבת או החג)`);
     }
     if (s === 3) {
-      if (!customerName.trim()) return "יש להזין שם מלא / שם החברה";
-      if (!/^05\d{8}$/.test(customerPhone.replace(/[-\s]/g, ""))) return "טלפון לא תקין (05...)";
-      if (!customerEmail.includes("@")) return "אימייל לא תקין";
-      if (!eventType) return "יש לבחור סוג אירוע";
-      if (!atVenue && !eventAddress.trim()) return "יש להזין כתובת או לסמן שהאירוע אצלנו";
-      if (atVenue && !seatingPreference) return "יש לבחור סוג ישיבה לאירוע אצלנו";
-      if (needsDrinkSelection && drinksTotal !== guests) {
-        return `בחירת שתייה: נבחרו ${drinksTotal} מתוך ${guests} - יש להתאים לפי מספר האורחים`;
-      }
+      if (!customerName.trim()) m.push("שם מלא או שם החברה");
+      if (!/^05\d{8}$/.test(customerPhone.replace(/[-\s]/g, ""))) m.push("טלפון נייד תקין (05...)");
+      if (!customerEmail.includes("@")) m.push("אימייל");
+      if (!eventType) m.push("סוג האירוע");
+      if (!atVenue && !eventAddress.trim()) m.push("כתובת האירוע, או לסמן שהאירוע אצלנו");
+      if (atVenue && !seatingPreference) m.push("סוג ישיבה");
+      if (needsDrinkSelection && drinksTotal !== guests) m.push(`בחירת שתייה: נבחרו ${drinksTotal} מתוך ${guests}`);
     }
-    if (s === 4 && !acceptTerms) return "יש לאשר את תנאי החוזה";
-    return null;
+    if (s === 4 && !acceptTerms) m.push("אישור תנאי החוזה");
+    return m;
   };
 
+  const [missing, setMissing] = useState<string[]>([]);
+  // Groups answer one question first (how many), then see the packages.
+  const [countDone, setCountDone] = useState(!isGroup);
+
   const next = () => {
-    const err = validateStep(step);
-    if (err) { toast.error(err); return; }
+    if (step === 1 && !countDone) {
+      if (!guests || guests < minGuests) { setMissing([`מספר משתתפים (מינימום ${minGuests})`]); return; }
+      setMissing([]); setCountDone(true);
+      if (embed) window.scrollTo({ top: 0 });
+      return;
+    }
+    const m = missingOn(step);
+    setMissing(m);
+    if (m.length) { toast.error("עוד לא מילאתם הכל"); return; }
     setStep((s) => Math.min(6, s + 1) as Step);
   };
-  const prev = () => setStep((s) => Math.max(1, s - 1) as Step);
+  const prev = () => { setMissing([]); if (step === 1 && isGroup) { setCountDone(false); return; } setStep((s) => Math.max(1, s - 1) as Step); };
 
   // In the groups page's frame each step starts at its top.
   useEffect(() => {
@@ -388,6 +399,7 @@ const EventBooking = () => {
               <CardDescription>כל המחירים כוללים מע״מ • מינימום הזמנה {minimumAmount.toLocaleString()} ₪ • מקדמה 15% בכרטיס, היתרה ביום האירוע</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {!countDone ? (
               <div className="g-option p-4 text-center space-y-3">
                 <Label htmlFor="guests" className="g-display text-3xl block">{isGroup ? "כמה משתתפים תהיו?" : "כמה אורחים יהיו?"}</Label>
                 <div className="flex items-center justify-center gap-3">
@@ -395,8 +407,16 @@ const EventBooking = () => {
                   <Input id="guests" type="number" inputMode="numeric" min={minGuests} value={guests || ""} onChange={(e) => setGuests(Number(e.target.value))} className="h-14 w-28 text-center text-3xl font-bold" />
                   <Button type="button" variant="outline" className="g-pill g-line h-12 w-12 text-2xl" aria-label="יותר" onClick={() => setGuests((g) => (g || 0) + 5)}>+</Button>
                 </div>
-                <p className="text-sm text-muted-foreground">אחר כך גוללים ובוחרים מסלול. המחיר לכל הקבוצה מתעדכן לפי המספר.</p>
+                <p className="text-sm text-muted-foreground">בשלב הבא בוחרים מסלול, ורואים את המחיר לכל הקבוצה.</p>
               </div>
+              ) : (
+              <>
+              {isGroup && (
+                <div className="flex items-center justify-between g-option p-3">
+                  <span><b>{guests}</b> משתתפים</span>
+                  <Button type="button" variant="outline" className="g-pill g-line h-8" onClick={() => setCountDone(false)}>שינוי</Button>
+                </div>
+              )}
 
               <div className="grid gap-3">
                 {EVENT_PACKAGES.map((p) => (
@@ -503,6 +523,8 @@ const EventBooking = () => {
                 <CalendarSearch className="ml-2 w-4 h-4" />
                 בדיקת תאריכים זמינים
               </Button>
+              </>
+              )}
             </CardContent>
           </Card>
         )}
@@ -699,6 +721,14 @@ const EventBooking = () => {
               <EventDepositPayStep bookingId={bookingId} phone={customerPhone} total={total} pdfBlob={pdfBlob} />
             </CardContent>
           </Card>
+        )}
+
+        {/* What is still missing on this step */}
+        {step < 6 && missing.length > 0 && (
+          <div role="alert" className="g-option mt-6 p-4 border-2 border-[var(--g-flame)]">
+            <p className="font-bold mb-1">עוד לא מילאתם:</p>
+            <ul className="text-sm space-y-1">{missing.map((x) => <li key={x}>• {x}</li>)}</ul>
+          </div>
         )}
 
         {/* Navigation */}
