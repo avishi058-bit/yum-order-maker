@@ -72,7 +72,10 @@ const CourierApp = () => {
   const [gpsOn, setGpsOn] = useState(true);
   const [installed, setInstalled] = useState<boolean>(() => isStandalone());
   const [dismissed, setDismissed] = useState<Record<string, number>>({});
-  const [geoState, setGeoState] = useState<PermissionState | "unknown">("unknown");
+  // iPhone web apps report "prompt" on every launch even after the courier
+  // allowed location, so a past grant on this device is remembered here and
+  // only a real "denied" brings the location screen back.
+  const [geoState, setGeoState] = useState<PermissionState | "unknown">(() => (geoRemembered() ? "granted" : "unknown"));
 
   // ─── Watch for install / display mode changes ───
   useEffect(() => {
@@ -95,8 +98,12 @@ const CourierApp = () => {
         // @ts-ignore
         const p = await navigator.permissions?.query?.({ name: "geolocation" as PermissionName });
         if (cancelled || !p) return;
-        setGeoState(p.state);
-        p.onchange = () => setGeoState(p.state);
+        const apply = () => {
+          if (p.state === "denied") forgetGeo();
+          setGeoState(p.state === "prompt" && geoRemembered() ? "granted" : p.state);
+        };
+        apply();
+        p.onchange = apply;
       } catch { /* older browsers */ }
     };
     check();
@@ -189,7 +196,7 @@ const CourierApp = () => {
           updated_at: new Date().toISOString(),
         });
       },
-      (e) => console.warn("gps", e),
+      (e) => { if (e.code === e.PERMISSION_DENIED) { forgetGeo(); setGeoState("denied"); } },
       { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 },
     );
     return () => navigator.geolocation.clearWatch(id);
@@ -577,6 +584,11 @@ const Screen = ({ children }: { children: React.ReactNode }) => (
 );
 
 // ─── Install gate: forces PWA install before use ───
+const GEO_KEY = "courier-location-ok";
+const geoRemembered = () => { try { return localStorage.getItem(GEO_KEY) === "1"; } catch { return false; } };
+const rememberGeo = () => { try { localStorage.setItem(GEO_KEY, "1"); } catch { /* storage off */ } };
+const forgetGeo = () => { try { localStorage.removeItem(GEO_KEY); } catch { /* storage off */ } };
+
 // ─── Location gate: forces GPS permission before use ───
 const LocationGate = ({ state, onGranted }: { state: PermissionState | "unknown"; onGranted: () => void }) => {
   const [busy, setBusy] = useState(false);
@@ -587,7 +599,7 @@ const LocationGate = ({ state, onGranted }: { state: PermissionState | "unknown"
     }
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
-      () => { setBusy(false); onGranted(); },
+      () => { setBusy(false); rememberGeo(); onGranted(); },
       (err) => {
         setBusy(false);
         toast({
