@@ -210,7 +210,17 @@ const DeliveryFlow = ({ open, onClose, onApproved }: Props) => {
         setStage("quoted");
         return true;
       }
-      console.warn("Auto price failed, falling back to zones", error);
+      console.warn("Auto price failed", error);
+      // Picked on the map / current location: there is no typed address to
+      // fall back on, so say so instead of leaving the customer on the same screen.
+      if (payload.lat != null) {
+        toast({
+          title: "לא הצלחנו לחשב כרגע את מחיר המשלוח",
+          description: "נסו שוב בעוד רגע, או התקשרו אלינו: 058-4633-555",
+          variant: "destructive",
+        });
+        return true;
+      }
       return false;
     } finally {
       setCalculating(false);
