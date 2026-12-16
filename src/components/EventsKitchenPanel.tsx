@@ -18,6 +18,7 @@ import {
   type KitchenPrepSettings,
   type EventBookingLike,
 } from "@/lib/eventKitchenPrep";
+import { friedPackLines, pattyRounds } from "@/lib/eventFriedPacks";
 import { isPrinterConnected, printBluetoothEventPrep } from "@/lib/bluetoothPrinter";
 import { getPrintMode, printRawBTEventPrep } from "@/lib/rawbtPrinter";
 
@@ -188,6 +189,7 @@ const EventsKitchenPanel = () => {
 
               <div className="rounded-lg bg-muted/40 p-3 text-sm grid grid-cols-2 md:grid-cols-4 gap-y-1 gap-x-3">
                 <div>קציצה רגילה: <b>{prep.regularPatties}</b></div>
+                {pattyRounds(prep.regularPatties) > 0 && <div>נגלות: <b>{pattyRounds(prep.regularPatties)}</b></div>}
                 {prep.vegPatties > 0 && <div>צמחוני: <b>{prep.vegPatties}</b></div>}
                 {prep.veganPatties > 0 && <div>טבעוני: <b>{prep.veganPatties}</b></div>}
                 <div>לחמניות: <b>{prep.regularBuns}</b></div>
@@ -200,6 +202,9 @@ const EventsKitchenPanel = () => {
                 {prep.potatoesKg > 0 && <div>פוטטוס: <b>{prep.potatoesKg.toFixed(2)} ק״ג</b></div>}
                 {prep.onionRingsKg > 0 && <div>טבעות: <b>{prep.onionRingsKg.toFixed(2)} ק״ג</b></div>}
                 {prep.waffleKg > 0 && <div>וופל: <b>{prep.waffleKg.toFixed(2)} ק״ג</b></div>}
+                {friedPackLines(prep).length > 0 && (
+                  <div className="col-span-full text-xs pt-1">📦 {friedPackLines(prep).join(" · ")}</div>
+                )}
                 {isPremium && <div>ביצים: <b>{prep.eggs}</b></div>}
                 {isPremium && <div>קינוח: <b>{prep.desserts}</b></div>}
               </div>
