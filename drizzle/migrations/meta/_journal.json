@@ -57,6 +57,13 @@
       "when": 1797341003176,
       "tag": "0007_event_deposit",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797460760402,
+      "tag": "0008_delivery_cart_timeout",
+      "breakpoints": true
     }
   ]
 }

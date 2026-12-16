@@ -41,3 +41,42 @@ export const fetchDeliveryStatus = async (s: DeliverySearch): Promise<string | n
   if (error) return null;
   return (data as unknown as string | null) ?? "gone";
 };
+
+// A delivery a courier already took, kept across a reload while the customer orders.
+const APPROVED_KEY = "habikta_delivery_approved";
+
+export const loadApprovedDelivery = (): DeliveryApprovedData | null => {
+  try {
+    const raw = localStorage.getItem(APPROVED_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as { at: number; data: DeliveryApprovedData };
+    if (!s?.data?.requestId || !s.data.clientToken || Date.now() - (s.at || 0) > MAX_AGE_MS) {
+      localStorage.removeItem(APPROVED_KEY);
+      return null;
+    }
+    return s.data;
+  } catch {
+    return null;
+  }
+};
+
+export const saveApprovedDelivery = (d: DeliveryApprovedData | null) => {
+  try {
+    if (d) localStorage.setItem(APPROVED_KEY, JSON.stringify({ at: Date.now(), data: d }));
+    else localStorage.removeItem(APPROVED_KEY);
+  } catch { /* private mode */ }
+};
+
+/** Status of an approved delivery; null = could not check, "gone" = not found. */
+export const fetchApprovedStatus = (d: DeliveryApprovedData) =>
+  fetchDeliveryStatus({ ...d, startedAt: 0 });
+
+/** First item in the cart: the delivery is no longer cancelled after 10 minutes. Returns its status. */
+export const reportCartStarted = async (d: DeliveryApprovedData): Promise<string | null> => {
+  const { data, error } = await supabase.rpc("delivery_cart_started" as never, {
+    p_id: d.requestId,
+    p_token: d.clientToken,
+  } as never);
+  if (error) return null;
+  return (data as unknown as string | null) ?? "gone";
+};

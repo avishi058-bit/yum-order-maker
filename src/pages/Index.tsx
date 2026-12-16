@@ -54,7 +54,7 @@ const OrderLiveTracker = lazy(() => import("@/components/OrderLiveTracker"));
 const FavoriteOrderModal = lazy(() => import("@/components/FavoriteOrderModal"));
 const DeliveryFlow = lazy(() => import("@/components/DeliveryFlow"));
 import type { DeliveryApprovedData } from "@/components/DeliveryFlow";
-import { loadDeliverySearch, saveDeliverySearch, fetchDeliveryStatus, type DeliverySearch } from "@/lib/deliverySearch";
+import { loadDeliverySearch, saveDeliverySearch, fetchDeliveryStatus, type DeliverySearch, loadApprovedDelivery, saveApprovedDelivery, fetchApprovedStatus, reportCartStarted } from "@/lib/deliverySearch";
 
 import IosInstallModal from "@/components/IosInstallModal";
 import { isStandalonePwa, isIos } from "@/lib/push";
@@ -139,7 +139,7 @@ const Index = () => {
   }, [isStation]);
   const [dineIn, setDineIn] = useState<boolean | null>(isStation ? true : activeGroup ? activeGroup.dineIn : null);
   const [deliveryFlowOpen, setDeliveryFlowOpen] = useState(false);
-  const [deliveryInfo, setDeliveryInfo] = useState<DeliveryApprovedData | null>(null);
+  const [deliveryInfo, setDeliveryInfo] = useState<DeliveryApprovedData | null>(loadApprovedDelivery);
   const [deliverySearch, setDeliverySearchState] = useState<DeliverySearch | null>(loadDeliverySearch);
   const setDeliverySearch = useCallback((s: DeliverySearch | null) => {
     saveDeliverySearch(s);
@@ -576,6 +576,37 @@ const Index = () => {
     return () => { stopped = true; clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deliverySearch?.requestId]);
+
+  // Keep an approved delivery across a reload, and restore takeaway pricing with it.
+  useEffect(() => { saveApprovedDelivery(deliveryInfo); }, [deliveryInfo]);
+  useEffect(() => { if (deliveryInfo) setDineIn(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const dropEndedDelivery = useCallback((status: string | null) => {
+    if (status === null || status === "pending" || status === "approved") return;
+    setDeliveryInfo(null);
+    if (status === "completed") return;
+    setDineIn(null);
+    toast.error("המשלוח בוטל", {
+      description: status === "cancelled" ? "לא התחלת להזמין תוך 10 דקות. אפשר לבקש משלוח מחדש." : "אפשר לבקש משלוח מחדש.",
+    });
+  }, []);
+
+  // First item in the cart: tell the server, so the delivery is not cancelled after 10 minutes.
+  const cartStartedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!deliveryInfo || cart.length === 0 || cartStartedFor.current === deliveryInfo.requestId) return;
+    cartStartedFor.current = deliveryInfo.requestId;
+    reportCartStarted(deliveryInfo).then(dropEndedDelivery);
+  }, [deliveryInfo, cart.length, dropEndedDelivery]);
+
+  // Notice a delivery that was cancelled while the customer was choosing.
+  useEffect(() => {
+    if (!deliveryInfo) return;
+    const check = () => { fetchApprovedStatus(deliveryInfo).then(dropEndedDelivery); };
+    check();
+    const t = setInterval(check, 20000);
+    return () => clearInterval(t);
+  }, [deliveryInfo, dropEndedDelivery]);
 
   const handleDeliveryApproved = (data: DeliveryApprovedData) => {
     setDeliveryInfo(data);
