@@ -18,6 +18,7 @@ import {
   type KitchenPrepSettings,
   type EventBookingLike,
 } from "@/lib/eventKitchenPrep";
+import { friedPackLines } from "@/lib/eventFriedPacks";
 import { isPrinterConnected, printBluetoothEventPrep } from "@/lib/bluetoothPrinter";
 import { getPrintMode, printRawBTEventPrep } from "@/lib/rawbtPrinter";
 
@@ -200,6 +201,9 @@ const EventsKitchenPanel = () => {
                 {prep.potatoesKg > 0 && <div>פוטטוס: <b>{prep.potatoesKg.toFixed(2)} ק״ג</b></div>}
                 {prep.onionRingsKg > 0 && <div>טבעות: <b>{prep.onionRingsKg.toFixed(2)} ק״ג</b></div>}
                 {prep.waffleKg > 0 && <div>וופל: <b>{prep.waffleKg.toFixed(2)} ק״ג</b></div>}
+                {friedPackLines(prep).length > 0 && (
+                  <div className="col-span-full text-xs pt-1">📦 {friedPackLines(prep).join(" · ")}</div>
+                )}
                 {isPremium && <div>ביצים: <b>{prep.eggs}</b></div>}
                 {isPremium && <div>קינוח: <b>{prep.desserts}</b></div>}
               </div>

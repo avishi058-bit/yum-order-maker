@@ -1,3 +1,4 @@
+import { friedPackLines } from "./eventFriedPacks";
 // Kitchen prep calculator for event bookings.
 // All numeric values live in event_settings.kitchen_prep so the kitchen can
 // tune them without a code change.
@@ -241,6 +242,11 @@ export function buildPrepHtml(b: EventBookingLike, r: PrepResult): string {
   </table>` : ""}
 
   ${b.kitchen_notes ? `<div class="notes"><b>הערות:</b><br/>${escHtml(b.kitchen_notes)}</div>` : ""}
+
+  ${friedPackLines(r).length ? `<h2>📦 חבילות להוצאה</h2>
+  <table>
+    ${friedPackLines(r).map((l) => { const k = l.indexOf(":"); return row(l.slice(0, k), l.slice(k + 2)); }).join("")}
+  </table>` : ""}
 
   <div class="muted">הופק אוטומטית • ${new Date().toLocaleString("he-IL")}</div>
   <div class="noprint" style="text-align:center; margin-top:12px">

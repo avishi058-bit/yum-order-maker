@@ -1,3 +1,4 @@
+import { friedPackLines } from "./eventFriedPacks";
 // Hybrid Bluetooth ESC/POS receipt builders.
 //
 // Builds a sequence of FastOps (text / hebrew-bitmap / sep / feed / cut) that
@@ -1027,6 +1028,13 @@ export function buildEventPrepOps(
     for (const line of b.kitchen_notes.split(/\r?\n/)) {
       if (line.trim()) ops.push(asLine(line, { align: "R", size: 33 }));
     }
+  }
+
+  const packLines = friedPackLines(r);
+  if (packLines.length) {
+    ops.push(sep());
+    ops.push(asLine("חבילות להוצאה", { align: "C", bold: true, size: 36 }));
+    for (const l of packLines) ops.push(asLine(l, { align: "R", bold: true, size: 42 }));
   }
 
   ops.push(feed(2));
