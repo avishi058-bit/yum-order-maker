@@ -75,6 +75,9 @@ export async function generateContractPdf(opts: {
   signedAt: string;
   clientIp: string;
   bookingId: string;
+  /** Defaults are the event contract's. */
+  title?: string;
+  customerSignatureLabel?: string;
 }): Promise<Blob> {
   const container = document.createElement("div");
   container.setAttribute("dir", "rtl");
@@ -92,7 +95,7 @@ export async function generateContractPdf(opts: {
 
   container.innerHTML = `
     <div style="text-align:center;margin-bottom:8px">
-      <h1 style="font-size:24px;margin:0;font-weight:800">חוזה אירוע - המבורגר הבקתה</h1>
+      <h1 style="font-size:24px;margin:0;font-weight:800">${escapeHtml(opts.title ?? "חוזה אירוע - המבורגר הבקתה")}</h1>
     </div>
     <hr style="margin:16px 0;border:0;border-top:1px solid #ddd" />
     <div style="white-space:pre-wrap;text-align:right">${escapeHtml(opts.contractText)}</div>
@@ -105,7 +108,7 @@ export async function generateContractPdf(opts: {
         <img data-sig="business" alt="" style="max-height:120px;max-width:100%;border-bottom:1px solid #999" />
       </div>
       <div style="flex:1;text-align:center">
-        <div style="font-weight:700;margin-bottom:4px">חתימת לקוח</div>
+        <div style="font-weight:700;margin-bottom:4px">${escapeHtml(opts.customerSignatureLabel ?? "חתימת לקוח")}</div>
         <img data-sig="customer" alt="" style="max-height:120px;max-width:100%;border-bottom:1px solid #999" />
       </div>
     </div>

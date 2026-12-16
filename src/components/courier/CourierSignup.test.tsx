@@ -43,3 +43,17 @@ describe("courier sign-up plate", () => {
     expect(screen.queryByPlaceholderText(/ראשי תיבות/)).toBeNull();
   });
 });
+
+describe("courier sign-up signing", () => {
+  it("reads the pages with no tick and ends in one signature plus ticks on 7 and 9", () => {
+    firstStep("1234567");
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByText("המשך"));
+    expect(screen.getByText(/שלב 5 מתוך 6/)).toBeTruthy();
+    expect(screen.queryByText(/קראתי את עמוד/)).toBeNull();
+    expect(screen.getByText("קראתי והבנתי את סעיף 7 (התאמת תמורה והשבה).")).toBeTruthy();
+    expect(screen.getByText("קראתי והבנתי את סעיף 9 (שיפוי).")).toBeTruthy();
+    expect(screen.getAllByText(/^קראתי והבנתי את החוזה/)).toHaveLength(1);
+    fireEvent.click(screen.getByText("המשך"));
+    expect(screen.getByText("צריך לסמן את האישור על סעיף 7 ועל סעיף 9")).toBeTruthy();
+  });
+});

@@ -3,7 +3,7 @@
 // changes the agreement, change the text here AND bump the version: every
 // signed agreement stores the version it was signed on.
 
-export const COURIER_AGREEMENT_VERSION = "2026-12-16";
+export const COURIER_AGREEMENT_VERSION = "2026-12-16.2";
 
 export const BUSINESS = {
   name: "המבורגר הבקתה",
@@ -54,7 +54,11 @@ export const COURIER_AGREEMENT_PAGES: string[][] = [
   ],
 ];
 
-/** Section 14 - all four must be ticked. */
+/** The two hard clauses, each confirmed with its own tick. */
+export const COURIER_S7_CONFIRM = "קראתי והבנתי את סעיף 7 (התאמת תמורה והשבה).";
+export const COURIER_S9_CONFIRM = "קראתי והבנתי את סעיף 9 (שיפוי).";
+
+/** Section 14 - shown above the one signature; signing confirms them. */
 export const COURIER_CONFIRMATIONS = [
   "קראתי את ההסכם במלואו, בשפה שאני מבין, והבנתי את תוכנו.",
   "ניתנה לי הזדמנות להתייעץ עם עורך דין או כל גורם אחר לפני החתימה.",

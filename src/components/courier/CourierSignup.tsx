@@ -1,6 +1,6 @@
-// Courier sign-up: details -> the agreement page by page (a "read" tick on each)
-// -> the 4 confirmations of section 14 -> 3 signatures (main, section 7,
-// section 9) -> the documents of appendix A. Saved to courier_agreements /
+// Courier sign-up: details -> the agreement page by page -> section 14 shown
+// above one signature, with a tick each on clauses 7 and 9 -> the documents
+// of appendix A. Saved to courier_agreements /
 // courier_documents; the owner approves in AdminCouriers.
 import { useRef, useState } from "react";
 import SignatureCanvas from "react-signature-canvas";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
 import {
-  COURIER_AGREEMENT_PAGES, COURIER_AGREEMENT_VERSION, COURIER_CONFIRMATIONS, COURIER_DOCUMENTS,
+  COURIER_AGREEMENT_PAGES, COURIER_AGREEMENT_VERSION, COURIER_CONFIRMATIONS, COURIER_DOCUMENTS, COURIER_S7_CONFIRM, COURIER_S9_CONFIRM,
   type CourierDocumentKind,
 } from "@/data/courierAgreement";
 import { compressImage } from "@/lib/compressImage";
@@ -34,7 +34,7 @@ const plateDigits = (v: string) =>
     .replace(/[^0-9]/g, "");
 const plateOk = (v: string) => /^[0-9]{5,8}$/.test(plateDigits(v));
 
-const STEPS = ["פרטים", "עמוד 1", "עמוד 2", "עמוד 3", "אישורים", "חתימות", "מסמכים"] as const;
+const STEPS = ["פרטים", "עמוד 1", "עמוד 2", "עמוד 3", "אישורים וחתימה", "מסמכים"] as const;
 
 /** Everything the courier filled and signed, kept until the account exists. */
 export type CourierRegistration = {
@@ -60,7 +60,10 @@ export const saveCourierRegistration = async (userId: string, reg: CourierRegist
     full_name: d.fullName.trim(), id_number: d.idNumber.trim(), address: d.address.trim(), phone,
     vehicle_plate: [d.vehiclePlate, d.vehiclePlate2].map(plateDigits).filter(Boolean).join(", ") || null, business_number: d.businessNumber.trim() || null,
     initials: "", pages_initialed: 3,
-    confirmations: Object.fromEntries(COURIER_CONFIRMATIONS.map((c, i) => [String(i + 1), confirms[i] ? c : false])),
+    confirmations: {
+      ...Object.fromEntries(COURIER_CONFIRMATIONS.map((c, i) => [String(i + 1), confirms[i] ? c : false])),
+      s7: COURIER_S7_CONFIRM, s9: COURIER_S9_CONFIRM,
+    },
     signature: sigs.main, signature_s7: sigs.s7, signature_s9: sigs.s9,
     user_agent: navigator.userAgent.slice(0, 300),
   });
@@ -97,15 +100,13 @@ const SigPad = ({ label, padRef }: { label: string; padRef: React.MutableRefObje
 const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }: Props) => {
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Details>({ fullName: "", idNumber: "", address: "", phone: "", vehiclePlate: "", vehiclePlate2: "", businessNumber: "" });
-  const [pagesOk, setPagesOk] = useState([false, false, false]);
-  const [confirms, setConfirms] = useState<boolean[]>(COURIER_CONFIRMATIONS.map(() => false));
+  const [ok7, setOk7] = useState(false);
+  const [ok9, setOk9] = useState(false);
   const [sigs, setSigs] = useState<{ main: string; s7: string; s9: string } | null>(null);
   const [docs, setDocs] = useState<Partial<Record<CourierDocumentKind, string>>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const sigMain = useRef<SignatureCanvas | null>(null);
-  const sig7 = useRef<SignatureCanvas | null>(null);
-  const sig9 = useRef<SignatureCanvas | null>(null);
 
   const set = (k: keyof Details) => (e: React.ChangeEvent<HTMLInputElement>) => setD((p) => ({ ...p, [k]: e.target.value }));
 
@@ -123,16 +124,11 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
   const next = () => {
     setError("");
     if (step === 0) { const e = detailsError(); if (e) { setError(e); return; } }
-    if (step >= 1 && step <= 3 && !pagesOk[step - 1]) { setError("צריך לסמן שקראת את העמוד"); return; }
-    if (step === 4 && confirms.some((c) => !c)) { setError("צריך לסמן את כל האישורים"); return; }
-    if (step === 5) {
-      const pads = [sigMain, sig7, sig9];
-      if (pads.some((p) => !p.current || p.current.isEmpty())) { setError("צריך לחתום בשלושת המקומות"); return; }
-      setSigs({
-        main: sigMain.current!.toDataURL("image/png"),
-        s7: sig7.current!.toDataURL("image/png"),
-        s9: sig9.current!.toDataURL("image/png"),
-      });
+    if (step === 4) {
+      if (!ok7 || !ok9) { setError("צריך לסמן את האישור על סעיף 7 ועל סעיף 9"); return; }
+      if (!sigMain.current || sigMain.current.isEmpty()) { setError("צריך לחתום"); return; }
+      // Clauses 7 and 9 are confirmed with a tick; the text goes in their columns.
+      setSigs({ main: sigMain.current.toDataURL("image/png"), s7: COURIER_S7_CONFIRM, s9: COURIER_S9_CONFIRM });
     }
     setStep((s) => s + 1);
     window.scrollTo({ top: 0 });
@@ -154,8 +150,8 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
     setError("");
     const missing = COURIER_DOCUMENTS.filter((x) => x.required && !docs[x.kind]);
     if (missing.length) { setError(`חסר: ${missing.map((m) => m.label).join(", ")}`); return; }
-    if (!sigs) { setStep(5); return; }
-    const reg: CourierRegistration = { d, confirms, sigs, docs };
+    if (!sigs) { setStep(4); return; }
+    const reg: CourierRegistration = { d, confirms: COURIER_CONFIRMATIONS.map(() => true), sigs, docs };
     if (!userId) { onSigned?.(reg); return; }
     setBusy(true);
     try {
@@ -199,36 +195,31 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
             {page.map((block, i) => (
               <p key={i} className={`whitespace-pre-line leading-relaxed ${/^\d+\. /.test(block) && block.length < 40 ? "font-black text-lg" : ""}`}>{block}</p>
             ))}
-            <label className="flex items-center gap-3 rounded-xl border-2 border-primary/50 bg-primary/5 p-3 font-bold">
-              <Checkbox checked={pagesOk[step - 1]} onCheckedChange={(v) => setPagesOk((p) => p.map((x, i) => (i === step - 1 ? !!v : x)))} />
-              קראתי את עמוד {step}
-            </label>
           </div>
         )}
 
         {step === 4 && (
-          <div className="space-y-3 rounded-2xl border bg-card p-4">
+          <div className="space-y-4 rounded-2xl border bg-card p-4">
             <p className="font-black text-lg">14. אישור והבנה</p>
-            {COURIER_CONFIRMATIONS.map((c, i) => (
-              <label key={c} className="flex items-start gap-3">
-                <Checkbox checked={confirms[i]} onCheckedChange={(v) => setConfirms((p) => p.map((x, j) => (j === i ? !!v : x)))} className="mt-1" />
-                <span>{c}</span>
-              </label>
-            ))}
+            <p className="font-bold">בחתימתי אני מאשר:</p>
+            <ul className="list-disc space-y-1 pr-5 text-sm">
+              {COURIER_CONFIRMATIONS.map((c) => <li key={c}>{c}</li>)}
+            </ul>
+            <label className="flex items-start gap-3 rounded-xl border-2 border-primary/50 bg-primary/5 p-3 font-bold">
+              <Checkbox checked={ok7} onCheckedChange={(v) => setOk7(!!v)} className="mt-1" />
+              <span>{COURIER_S7_CONFIRM}</span>
+            </label>
+            <label className="flex items-start gap-3 rounded-xl border-2 border-primary/50 bg-primary/5 p-3 font-bold">
+              <Checkbox checked={ok9} onCheckedChange={(v) => setOk9(!!v)} className="mt-1" />
+              <span>{COURIER_S9_CONFIRM}</span>
+            </label>
+            <p className="font-black text-lg">15. חתימה</p>
+            <p className="text-sm text-muted-foreground">חותמים עם האצבע בתוך המסגרת.</p>
+            <SigPad label={`קראתי והבנתי את החוזה - ${d.fullName}`} padRef={sigMain} />
           </div>
         )}
 
         {step === 5 && (
-          <div className="space-y-4 rounded-2xl border bg-card p-4">
-            <p className="font-black text-lg">15. חתימות</p>
-            <p className="text-sm text-muted-foreground">חותמים עם האצבע בתוך המסגרת.</p>
-            <SigPad label={`חתימה - ${d.fullName}`} padRef={sigMain} />
-            <SigPad label="חתימה נוספת - אישור סעיף 7 (התאמת תמורה והשבה)" padRef={sig7} />
-            <SigPad label="חתימה נוספת - אישור סעיף 9 (שיפוי)" padRef={sig9} />
-          </div>
-        )}
-
-        {step === 6 && (
           <div className="space-y-3 rounded-2xl border bg-card p-4">
             <p className="font-black text-lg">נספח א' - מסמכים</p>
             {COURIER_DOCUMENTS.filter((doc) => doc.asked).map((doc) => (

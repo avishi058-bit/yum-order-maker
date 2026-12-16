@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SAFE_SIGNATURE, downloadBlob, generateContractPdf } from "@/lib/eventContract";
-import { BUSINESS, COURIER_AGREEMENT_PAGES, COURIER_CONFIRMATIONS, COURIER_DOCUMENTS } from "@/data/courierAgreement";
+import { BUSINESS, COURIER_AGREEMENT_PAGES, COURIER_CONFIRMATIONS, COURIER_S7_CONFIRM, COURIER_S9_CONFIRM, COURIER_DOCUMENTS } from "@/data/courierAgreement";
 
 type Agreement = {
   agreement_version: string; full_name: string; id_number: string; address: string; phone: string;
@@ -28,7 +28,7 @@ const db = supabase as unknown as {
 const Sig = ({ src, label }: { src: string; label: string }) => (
   <div className="text-center">
     <p className="text-sm font-bold">{label}</p>
-    {SAFE_SIGNATURE.test(src) ? <img src={src} alt={label} className="mx-auto max-h-24 border-b" /> : <p>-</p>}
+    {SAFE_SIGNATURE.test(src) ? <img src={src} alt={label} className="mx-auto max-h-24 border-b" /> : <p>{src ? "✓ סומן" : "-"}</p>}
   </div>
 );
 
@@ -68,7 +68,9 @@ const CourierAgreementView = ({ courierId, open, onClose }: { courierId: string;
         ...COURIER_AGREEMENT_PAGES.flat(), "",
         "14. אישור והבנה - השליח סימן:", ...COURIER_CONFIRMATIONS.map((c) => `☑ ${c}`), "",
         `גרסת הסכם: ${agreement.agreement_version}`,
-        "חתימה נוספת - אישור סעיף 7 וסעיף 9: ראו קובץ החתימות במערכת.",
+        SAFE_SIGNATURE.test(agreement.signature_s7)
+          ? "חתימה נוספת - אישור סעיף 7 וסעיף 9: ראו קובץ החתימות במערכת."
+          : `☑ ${COURIER_S7_CONFIRM}\n☑ ${COURIER_S9_CONFIRM}`,
       ].join("\n");
       const blob = await generateContractPdf({
         contractText: text,
@@ -77,6 +79,8 @@ const CourierAgreementView = ({ courierId, open, onClose }: { courierId: string;
         signedAt: new Date(agreement.signed_at).toLocaleString("he-IL"),
         clientIp: "",
         bookingId: courierId,
+        title: "הסכם שליח - המבורגר הבקתה",
+        customerSignatureLabel: "חתימת השליח: קראתי והבנתי את החוזה",
       });
       downloadBlob(blob, `הסכם שליח - ${agreement.full_name}.pdf`);
     } finally {
