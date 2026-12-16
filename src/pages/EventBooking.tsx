@@ -678,7 +678,7 @@ const EventBooking = () => {
         {step === 6 && bookingId && (
           <Card className="g-card">
             <CardContent className="p-6 md:p-8">
-              <EventDepositPayStep bookingId={bookingId} phone={customerPhone} total={total} pdfBlob={pdfBlob} />
+              <EventDepositPayStep bookingId={bookingId} phone={customerPhone} email={customerEmail} total={total} pdfBlob={pdfBlob} />
             </CardContent>
           </Card>
         )}
