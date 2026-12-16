@@ -78,6 +78,7 @@ const Pay = () => {
           items: [{ name: req?.description ? `תשלום - ${req.description}` : "תשלום להמבורגר הבקתה", price: Number(data.total), quantity: 1 }],
           customerName: zcreditSafeText(data.name),
           customerPhone: "",
+          customerEmail: email.trim(),
           orderId: data.order_id,
         }),
       });
