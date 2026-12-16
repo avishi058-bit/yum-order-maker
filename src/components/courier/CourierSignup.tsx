@@ -1,4 +1,4 @@
-// Courier sign-up: details -> the agreement page by page (initials on each)
+// Courier sign-up: details -> the agreement page by page (a "read" tick on each)
 // -> the 4 confirmations of section 14 -> 3 signatures (main, section 7,
 // section 9) -> the documents of appendix A. Saved to courier_agreements /
 // courier_documents; the owner approves in AdminCouriers.
@@ -22,11 +22,17 @@ const db = supabase as unknown as Db;
 
 type Details = {
   fullName: string; idNumber: string; address: string; phone: string;
-  vehiclePlate: string; vehiclePlate2: string; businessNumber: string; initials: string;
+  vehiclePlate: string; vehiclePlate2: string; businessNumber: string;
 };
 
-/** An Israeli licence plate: 5 to 8 digits, dashes and spaces allowed. */
-const plateOk = (v: string) => /^\d{5,8}$/.test(v.replace(/[\s-]/g, ""));
+/** An Israeli licence plate: only its digits count (dashes, dots, spaces and
+ * the Hebrew maqaf are ignored), 5 to 8 of them. */
+const plateDigits = (v: string) =>
+  v.normalize("NFKC")
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660))
+    .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+    .replace(/[^0-9]/g, "");
+const plateOk = (v: string) => /^[0-9]{5,8}$/.test(plateDigits(v));
 
 const STEPS = ["פרטים", "עמוד 1", "עמוד 2", "עמוד 3", "אישורים", "חתימות", "מסמכים"] as const;
 
@@ -52,8 +58,8 @@ export const saveCourierRegistration = async (userId: string, reg: CourierRegist
   const { error: e2 } = await db.from("courier_agreements").insert({
     courier_id: courierId, user_id: userId, agreement_version: COURIER_AGREEMENT_VERSION,
     full_name: d.fullName.trim(), id_number: d.idNumber.trim(), address: d.address.trim(), phone,
-    vehicle_plate: [d.vehiclePlate, d.vehiclePlate2].map((x) => x.trim()).filter(Boolean).join(", ") || null, business_number: d.businessNumber.trim() || null,
-    initials: d.initials.trim(), pages_initialed: 3,
+    vehicle_plate: [d.vehiclePlate, d.vehiclePlate2].map(plateDigits).filter(Boolean).join(", ") || null, business_number: d.businessNumber.trim() || null,
+    initials: "", pages_initialed: 3,
     confirmations: Object.fromEntries(COURIER_CONFIRMATIONS.map((c, i) => [String(i + 1), confirms[i] ? c : false])),
     signature: sigs.main, signature_s7: sigs.s7, signature_s9: sigs.s9,
     user_agent: navigator.userAgent.slice(0, 300),
@@ -90,7 +96,7 @@ const SigPad = ({ label, padRef }: { label: string; padRef: React.MutableRefObje
 
 const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }: Props) => {
   const [step, setStep] = useState(0);
-  const [d, setD] = useState<Details>({ fullName: "", idNumber: "", address: "", phone: "", vehiclePlate: "", vehiclePlate2: "", businessNumber: "", initials: "" });
+  const [d, setD] = useState<Details>({ fullName: "", idNumber: "", address: "", phone: "", vehiclePlate: "", vehiclePlate2: "", businessNumber: "" });
   const [pagesOk, setPagesOk] = useState([false, false, false]);
   const [confirms, setConfirms] = useState<boolean[]>(COURIER_CONFIRMATIONS.map(() => false));
   const [sigs, setSigs] = useState<{ main: string; s7: string; s9: string } | null>(null);
@@ -108,17 +114,16 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
     if (!/^\d{5,9}$/.test(d.idNumber.trim())) return "מספר תעודת זהות לא תקין";
     if (d.address.trim().length < 3) return "מה הכתובת?";
     if (!/^05\d{8}$/.test(d.phone.replace(/\D/g, ""))) return "טלפון נייד לא תקין (05XXXXXXXX)";
-    if (!plateOk(d.vehiclePlate)) return "מספר הרישוי של כלי הרכב לא תקין";
-    if (d.vehiclePlate2.trim() && !plateOk(d.vehiclePlate2)) return "מספר הרישוי של כלי הרכב השני לא תקין";
+    if (!plateOk(d.vehiclePlate)) return "מספר רישוי של כלי רכב צריך להיות 7 או 8 ספרות";
+    if (plateDigits(d.vehiclePlate2) && !plateOk(d.vehiclePlate2)) return "מספר הרישוי של הרכב הנוסף צריך להיות 7 או 8 ספרות";
     if (d.businessNumber && !/^\d{5,9}$/.test(d.businessNumber.trim())) return "מספר עוסק לא תקין";
-    if (!d.initials.trim()) return "מה ראשי התיבות שלך?";
     return "";
   };
 
   const next = () => {
     setError("");
     if (step === 0) { const e = detailsError(); if (e) { setError(e); return; } }
-    if (step >= 1 && step <= 3 && !pagesOk[step - 1]) { setError("צריך לאשר את העמוד בראשי התיבות"); return; }
+    if (step >= 1 && step <= 3 && !pagesOk[step - 1]) { setError("צריך לסמן שקראת את העמוד"); return; }
     if (step === 4 && confirms.some((c) => !c)) { setError("צריך לסמן את כל האישורים"); return; }
     if (step === 5) {
       const pads = [sigMain, sig7, sig9];
@@ -182,10 +187,9 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
             <Input placeholder="מספר תעודת זהות" value={d.idNumber} onChange={set("idNumber")} inputMode="numeric" dir="ltr" />
             <Input placeholder="כתובת" value={d.address} onChange={set("address")} autoComplete="street-address" />
             <Input placeholder="טלפון נייד (05XXXXXXXX)" value={d.phone} onChange={set("phone")} inputMode="tel" dir="ltr" />
-            <Input placeholder="מספר רישוי של כלי רכב" value={d.vehiclePlate} onChange={set("vehiclePlate")} dir="ltr" />
-            <Input placeholder="מספר רישוי של כלי רכב נוסף (לא חובה)" value={d.vehiclePlate2} onChange={set("vehiclePlate2")} dir="ltr" />
+            <Input placeholder="מספר רישוי של כלי רכב" value={d.vehiclePlate} onChange={set("vehiclePlate")} inputMode="numeric" dir="ltr" />
+            <Input placeholder="מספר רישוי של כלי רכב נוסף (לא חובה)" value={d.vehiclePlate2} onChange={set("vehiclePlate2")} inputMode="numeric" dir="ltr" />
             <Input placeholder="מספר עוסק (אם יש)" value={d.businessNumber} onChange={set("businessNumber")} inputMode="numeric" dir="ltr" />
-            <Input placeholder="ראשי תיבות (למשל: י.כ.)" value={d.initials} onChange={set("initials")} maxLength={10} />
           </div>
         )}
 
@@ -196,7 +200,7 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
             ))}
             <label className="flex items-center gap-3 rounded-xl border-2 border-primary/50 bg-primary/5 p-3 font-bold">
               <Checkbox checked={pagesOk[step - 1]} onCheckedChange={(v) => setPagesOk((p) => p.map((x, i) => (i === step - 1 ? !!v : x)))} />
-              קראתי את עמוד {step} - ראשי תיבות: {d.initials}
+              קראתי את עמוד {step}
             </label>
           </div>
         )}

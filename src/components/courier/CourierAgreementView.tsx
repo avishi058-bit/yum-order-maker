@@ -61,7 +61,7 @@ const CourierAgreementView = ({ courierId, open, onClose }: { courierId: string;
         `כתובת: ${agreement.address}, טלפון: ${agreement.phone}`,
         agreement.vehicle_plate ? `מספר רישוי כלי הרכב: ${agreement.vehicle_plate}` : "",
         agreement.business_number ? `מספר עוסק: ${agreement.business_number}` : "",
-        `ראשי תיבות השליח על כל עמוד: ${agreement.initials} · ראשי תיבות העסק: ${BUSINESS.ownerInitials}`,
+        agreement.initials ? `ראשי תיבות השליח על כל עמוד: ${agreement.initials} · ראשי תיבות העסק: ${BUSINESS.ownerInitials}` : "",
       ].filter(Boolean).join("\n");
       const text = [
         details, "",
@@ -100,7 +100,7 @@ const CourierAgreementView = ({ courierId, open, onClose }: { courierId: string;
             <p>{agreement.address}</p>
             {agreement.vehicle_plate && <p>רישוי: {agreement.vehicle_plate}</p>}
             {agreement.business_number && <p>עוסק: {agreement.business_number}</p>}
-            <p>נחתם: {new Date(agreement.signed_at).toLocaleString("he-IL")} · גרסה {agreement.agreement_version} · ראשי תיבות: {agreement.initials}</p>
+            <p>נחתם: {new Date(agreement.signed_at).toLocaleString("he-IL")} · גרסה {agreement.agreement_version}{agreement.initials ? ` · ראשי תיבות: ${agreement.initials}` : ""}</p>
             <div className="grid grid-cols-3 gap-2">
               <Sig src={agreement.signature} label="חתימה" />
               <Sig src={agreement.signature_s7} label="סעיף 7" />
