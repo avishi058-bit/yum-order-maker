@@ -74,6 +74,7 @@ import { useActiveCustomerCount } from "@/hooks/useCustomerActivity";
 import { ingredients } from "@/data/menu";
 import { getRemovalShortcut, shortcutConsumedIds, removalShortcutLabel } from "@/lib/ingredientShortcuts";
 import EventsKitchenPanel from "@/components/EventsKitchenPanel";
+import EventDrinksCounter from "@/components/EventDrinksCounter";
 
 const REMOVAL_LABELS: Record<string, string> = (() => {
   const m: Record<string, string> = {};
@@ -2162,6 +2163,9 @@ const Kitchen = () => {
           >
             <Settings size={20} />
           </button>
+
+          {/* 🥤 Drinks counter - only on a day with an event */}
+          <EventDrinksCounter />
 
           {/* 🎉 Events */}
           <button
