@@ -295,6 +295,44 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
 .ch.reveal .pic .full,.ch.reveal.showall .pic .full{position:relative;inset:auto;display:block;width:100%;height:auto;object-fit:initial;opacity:1;transition:none}
 .ch.reveal .note{margin:-48px auto 0}
 }
+.a11yb{position:fixed;z-index:31;left:14px;bottom:16px;width:40px;height:40px;border-radius:50%;background:#fbf6ec;border:1.5px solid #3a2418;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:.9}
+.a11yb:hover,.a11yb:focus-visible{opacity:1}
+.a11yb svg{width:28px;height:28px;fill:none;stroke:#3a2418;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:820px){.a11yb{bottom:calc(82px + env(safe-area-inset-bottom));left:10px;width:36px;height:36px}.a11yb svg{width:25px;height:25px}}
+:focus-visible{outline:3px solid #f39a1e;outline-offset:2px}
+.a11yov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60}
+.a11yp{position:fixed;top:0;bottom:0;left:0;width:320px;max-width:90vw;z-index:61;background:#fbf6ec;color:#2a1a10;display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.35);font-family:Heebo,Arial,sans-serif;font-size:15px}
+.a11yp[hidden],.a11yov[hidden]{display:none}
+.a11yp .hd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #d9c7a8}
+.a11yp h2{font-size:19px;margin:0;font-weight:700;color:#2a1a10;font-family:Heebo,Arial,sans-serif}
+.a11yp .x{width:44px;height:44px;border-radius:50%;border:1px solid #d9c7a8;background:#f3e6cf;font-size:20px;cursor:pointer;color:#2a1a10}
+.a11yp .bd{flex:1;overflow-y:auto;padding:12px 14px}
+.a11yp .grp{border:1px solid #d9c7a8;border-radius:12px;padding:10px;margin-bottom:10px}
+.a11yp .lab{font-weight:700;margin:0 0 8px;font-size:14px}
+.a11yp .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.a11yp button.o{width:100%;min-height:44px;border-radius:10px;border:1px solid #d9c7a8;background:#fff;color:#2a1a10;font:inherit;font-weight:600;text-align:right;padding:8px 12px;cursor:pointer;margin-bottom:6px}
+.a11yp .two button.o{text-align:center;margin:0}
+.a11yp button.o[aria-pressed="true"]{background:#3a2418;color:#fbf6ec;border-color:#3a2418}
+.a11yp .ft{padding:12px 14px;border-top:1px solid #d9c7a8}
+.a11yp .ft a{display:inline-flex;justify-content:center;align-items:center;min-height:44px;flex:1;border-radius:10px;background:#f3e6cf;color:#2a1a10;font-weight:700;text-decoration:none;font-size:13px}
+.a11yp .ft .row2{display:flex;gap:8px;margin-top:8px}
+.a11yp .ft p{font-size:12px;text-align:center;margin:8px 0 0;color:#5a4636}
+.a11y-cap{display:block;font-size:14px;background:#fff;color:#000;padding:4px 8px;border-radius:6px;margin-top:4px}
+html.a11y-inv{filter:invert(1) hue-rotate(180deg)}
+html.a11y-inv img,html.a11y-inv .bg,html.a11y-inv .im,html.a11y-inv .pic{filter:invert(1) hue-rotate(180deg)}
+html.a11y-mono{filter:grayscale(1)}
+html.a11y-sep{filter:sepia(1)}
+html.a11y-hc body,html.a11y-hc body *:not(img):not(svg):not(svg *){background-color:#000!important;color:#fff!important;border-color:#fff!important;text-shadow:none!important}
+html.a11y-hc a,html.a11y-hc a *{color:#ffeb3b!important}
+html.a11y-by body,html.a11y-by body *:not(img):not(svg):not(svg *){background-color:#000!important;color:#ffeb3b!important;border-color:#ffeb3b!important;text-shadow:none!important}
+html.a11y-hc .bg,html.a11y-by .bg{opacity:.35}
+html.a11y-links a{text-decoration:underline!important;outline:2px dashed #f39a1e;outline-offset:2px}
+html.a11y-heads h1,html.a11y-heads h2,html.a11y-heads h3{outline:3px solid #f39a1e;outline-offset:4px}
+html.a11y-font body,html.a11y-font body *{font-family:Arial,Helvetica,sans-serif!important}
+html.a11y-lh body *{line-height:2!important}
+html.a11y-sp body *{letter-spacing:.12em!important;word-spacing:.16em!important}
+html.a11y-cur,html.a11y-cur *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M3 2l7 19 2.5-7.5L20 11z' fill='%23000' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") 4 2,auto!important}
+html.a11y-still *,html.a11y-still *::before,html.a11y-still *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 </style>
 </head>
 <body>
@@ -314,6 +352,36 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
   <a class="brand" href="#top"><img src="/story/tractor.svg" alt=""><span><b>הַבִּקְתָּה</b><small>המבורגר של מושבניקים</small></span></a>
   <a class="btn or" href="https://habikta-burger.com">הזמינו עכשיו</a>
 </header>
+<button type="button" class="a11yb" id="a11yb" aria-label="נגישות" aria-haspopup="dialog" aria-controls="a11yp" aria-expanded="false" title="נגישות"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16.5" cy="5.6" r="2.4"/><path d="M16.2 8.6 C15.9 11.5 15.8 14 15.9 16.6 L21.6 16.4 L24.4 23.6"/><path d="M11 11.4 C13.3 10.9 17.4 10.8 20.6 11.2"/><path d="M12.9 15.3 C9.6 16.4 7.8 19.4 8.4 22.6 C9.1 26 12.4 28.1 15.8 27.4 C18.3 26.9 20 25.1 20.6 22.9"/><path d="M24.4 23.6 L26.6 22.8"/></svg></button>
+<div class="a11yov" id="a11yov" hidden></div>
+<div class="a11yp" id="a11yp" role="dialog" aria-modal="true" aria-labelledby="a11yt" hidden dir="rtl">
+  <div class="hd"><h2 id="a11yt">תפריט נגישות</h2><button type="button" class="x" id="a11yx" aria-label="סגור תפריט נגישות">×</button></div>
+  <div class="bd" aria-live="polite">
+    <div class="grp"><p class="lab" id="a11yfs">גודל טקסט - 100%</p><div class="two"><button type="button" class="o" data-step="fs" data-dir="1" aria-label="הגדלת גופן">+ הגדלה</button><button type="button" class="o" data-step="fs" data-dir="-1" aria-label="הקטנת גופן">- הקטנה</button></div></div>
+    <div class="grp"><p class="lab" id="a11yzm">גודל תצוגה - 100%</p><div class="two"><button type="button" class="o" data-step="zm" data-dir="1" aria-label="הגדלת מסך">הגדלת מסך</button><button type="button" class="o" data-step="zm" data-dir="-1" aria-label="הקטנת מסך">הקטנת מסך</button></div></div>
+    <p class="lab">התאמת צבעים</p>
+    <button type="button" class="o" data-color="hc" aria-pressed="false">ניגודיות גבוהה</button>
+    <button type="button" class="o" data-color="inv" aria-pressed="false">היפוך צבעים</button>
+    <button type="button" class="o" data-color="mono" aria-pressed="false">מונוכרום</button>
+    <button type="button" class="o" data-color="sep" aria-pressed="false">ספיה</button>
+    <button type="button" class="o" data-color="by" aria-pressed="false">שחור־צהוב</button>
+    <p class="lab" style="margin-top:8px">התאמות תוכן</p>
+    <button type="button" class="o" data-flag="heads" aria-pressed="false">הדגשת כותרות</button>
+    <button type="button" class="o" data-flag="links" aria-pressed="false">הדגשת קישורים</button>
+    <button type="button" class="o" data-flag="imgs" aria-pressed="false">תיאור תמונות</button>
+    <button type="button" class="o" data-flag="font" aria-pressed="false">גופן קריא</button>
+    <button type="button" class="o" data-flag="lh" aria-pressed="false">מרווח שורות</button>
+    <button type="button" class="o" data-flag="sp" aria-pressed="false">מרווח אותיות</button>
+    <button type="button" class="o" data-flag="cur" aria-pressed="false">סמן גדול</button>
+    <button type="button" class="o" data-flag="still" aria-pressed="false">ביטול הבהובים ואנימציות</button>
+  </div>
+  <div class="ft">
+    <button type="button" class="o" id="a11yreset" style="text-align:center;margin:0">איפוס הגדרות</button>
+    <div class="row2"><a href="https://habikta-burger.com/accessibility-statement">הצהרת נגישות</a><a href="https://wa.me/972584633555?text=%D7%93%D7%99%D7%95%D7%95%D7%97%20%D7%A2%D7%9C%20%D7%91%D7%A2%D7%99%D7%99%D7%AA%20%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA%20%D7%91%D7%90%D7%AA%D7%A8" target="_blank" rel="noopener noreferrer">דיווח על בעיה</a></div>
+    <p>אתר זה מונגש בהתאם לתקן הישראלי 5568 ולהנחיות WCAG 2.1 ברמה AA</p>
+  </div>
+</div>
+
 <a class="ordbar" href="https://habikta-burger.com">הזמינו עכשיו</a>
 
 <section class="hero" id="top">
@@ -351,7 +419,7 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
 
   <section class="ch first">
     <article class="note paper" style="--r:-2deg">
-      <div class="rig" aria-hidden="true"><svg viewBox="0 0 112 68"><path class="rope" d="M112 50 Q60 72 10 64"/><path class="rope2" d="M112 50 Q60 72 10 64"/><circle class="knot" cx="10" cy="64" r="5"/></svg><img src="/story/tractor.svg" alt=""></div>
+      <div class="rig" aria-hidden="true"><svg viewBox="0 0 112 68" aria-hidden="true" focusable="false"><path class="rope" d="M112 50 Q60 72 10 64"/><path class="rope2" d="M112 50 Q60 72 10 64"/><circle class="knot" cx="10" cy="64" r="5"/></svg><img src="/story/tractor.svg" alt=""></div>
       <div class="hand">איך הכל התחיל</div>
       <h2>ילד צעיר עם חלום</h2>
       <p>החלטתי שאני רוצה למכור המבורגרים. עשיתי אירוע ראשון בחצר של ההורים, והיה הצלחה מסחררת. משם הכל התגלגל. החלטתי להביא את הבקתה.</p>
@@ -362,7 +430,7 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
   <section class="ch reveal">
     <div class="pic"><div style="background-image:url(/story/cabin.jpg);background-position:50% 55%"></div><img class="full" src="/story/cabin.jpg" alt="הבקתה בערב: דלפק העץ, השלט והאורות" decoding="async"></div>
     <article class="note paper" style="--r:1.5deg">
-      <div class="rig" aria-hidden="true"><svg viewBox="0 0 112 68"><path class="rope" d="M112 50 Q60 72 10 64"/><path class="rope2" d="M112 50 Q60 72 10 64"/><circle class="knot" cx="10" cy="64" r="5"/></svg><img src="/story/tractor.svg" alt=""></div>
+      <div class="rig" aria-hidden="true"><svg viewBox="0 0 112 68" aria-hidden="true" focusable="false"><path class="rope" d="M112 50 Q60 72 10 64"/><path class="rope2" d="M112 50 Q60 72 10 64"/><circle class="knot" cx="10" cy="64" r="5"/></svg><img src="/story/tractor.svg" alt=""></div>
       <div class="hand">הבקתה</div>
       <h2 class="quote">״היה לי חלום להקים מקום משלי, כפרי בוטיקי על טהרת העץ״</h2>
       
@@ -377,7 +445,7 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
   <section class="ch grp">
     <div class="pic"><div style="background-image:url(/story/shuk.jpg);background-position:50% 60%"></div></div>
     <article class="note paper" style="--r:-1.5deg">
-      <div class="rig" aria-hidden="true"><svg viewBox="0 0 112 68"><path class="rope" d="M112 50 Q60 72 10 64"/><path class="rope2" d="M112 50 Q60 72 10 64"/><circle class="knot" cx="10" cy="64" r="5"/></svg><img src="/story/tractor.svg" alt=""></div>
+      <div class="rig" aria-hidden="true"><svg viewBox="0 0 112 68" aria-hidden="true" focusable="false"><path class="rope" d="M112 50 Q60 72 10 64"/><path class="rope2" d="M112 50 Q60 72 10 64"/><circle class="knot" cx="10" cy="64" r="5"/></svg><img src="/story/tractor.svg" alt=""></div>
       <div class="hand">קבוצות בעוטף</div>
       <h2>אז מה בעצם אנחנו מציעים?</h2>
       <svg class="ill groups" viewBox="0 0 300 140" role="img" aria-label="אוטובוס עוצר, קבוצה יורדת ושולחן שוק"><g filter="url(#rough)"><path pathLength="1" d="M10 40 Q10 30 20 30 L120 30 Q130 30 130 40 L130 110 L10 110 Z"/><path pathLength="1" d="M18 40 L122 40 L122 66 L18 66 Z M44 40 L44 66 M70 40 L70 66 M96 40 L96 66"/><path pathLength="1" d="M108 72 L124 72 L124 108 L108 108 Z"/><circle pathLength="1" cx="32" cy="112" r="10"/><circle pathLength="1" cx="104" cy="112" r="10"/><circle pathLength="1" cx="150" cy="66" r="6"/><path pathLength="1" d="M150 72 L150 96 M150 96 l-6 16 M150 96 l6 16 M150 80 l-8 8 M150 80 l9 5"/><circle pathLength="1" cx="174" cy="66" r="6"/><path pathLength="1" d="M174 72 L174 96 M174 96 l-6 16 M174 96 l6 16 M174 80 l-8 8 M174 80 l9 5"/><path pathLength="1" d="M196 40 L292 40 L284 28 L204 28 Z"/><path pathLength="1" d="M196 40 q8 6 16 0 q8 6 16 0 q8 6 16 0 q8 6 16 0 q8 6 16 0 q8 6 16 0"/><path pathLength="1" d="M200 40 L200 124 M288 40 L288 124"/><path pathLength="1" d="M194 92 L294 92"/><path pathLength="1" d="M204 92 q8 -12 16 0 M226 92 q9 -13 18 0 M250 92 q8 -10 16 0 M272 92 l0 -9 l10 0 l0 9"/><path pathLength="1" d="M0 126 L300 126 M140 126 l3 -8 l3 8 M180 126 l3 -8 l3 8"/></g></svg>
@@ -385,9 +453,9 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
       <svg class="ill eve" viewBox="0 0 260 142" role="img" aria-label="ציור של ערב בבקתה: שרשרת אורות, ירח וחברים סביב שולחן עץ"><g filter="url(#rough)"><path pathLength="1" d="M232 14 Q216 18 216 34 Q216 50 232 54 Q214 58 204 44 Q196 28 210 18 Q220 12 232 14 Z"/><path pathLength="1" d="M6 30 Q100 56 196 34"/><circle pathLength="1" cx="36" cy="40" r="3"/><circle pathLength="1" cx="72" cy="46" r="3"/><circle pathLength="1" cx="108" cy="47" r="3"/><circle pathLength="1" cx="144" cy="44" r="3"/><circle pathLength="1" cx="178" cy="38" r="3"/><path pathLength="1" d="M70 96 L190 96 L190 102 L70 102 Z"/><path pathLength="1" d="M82 102 L76 134 M178 102 L184 134"/><circle pathLength="1" cx="56" cy="70" r="9"/><path pathLength="1" d="M56 79 L56 108 M56 90 L76 94 M56 108 L66 134 M56 108 L46 134"/><circle pathLength="1" cx="206" cy="70" r="9"/><path pathLength="1" d="M206 79 L206 108 M206 90 L186 94 M206 108 L216 134 M206 108 L196 134"/><path pathLength="1" d="M104 96 L104 80 L116 80 L116 96 M116 84 q5 0 5 5 q0 5 -5 5"/><path pathLength="1" d="M144 96 L144 80 L156 80 L156 96 M156 84 q5 0 5 5 q0 5 -5 5"/><path pathLength="1" d="M124 92 l12 0 l0 4 l-12 0 Z"/><path pathLength="1" d="M0 136 L260 136"/></g></svg>
       <figure class="snap"><img src="/story/crowd.jpg" alt="חבר'ה יושבים בערב סביב שולחנות העץ מתחת לאוהל" decoding="async"></figure>
       <p>ובצהריים עוצרות אצלנו קבוצות מהארץ ומכל העולם, שמטיילות ומגיעות לסיורים בעוטף, לארוחת צהריים מפנקת בסגנון שולחן שוק.</p>
-      <div class="galw"><div class="gal" role="region" aria-label="תמונות משולחנות השוק" tabindex="0"><figure><img src="/story/shuk2.jpg" alt="שולחן שוק מלא תוספות על מפות משובצות אדום-לבן" decoding="async"></figure><figure><img src="/story/shuk1.jpg" alt="שולחן השוק עם ההמבורגרים והתוספות, וקבוצה שמתחילה להעמיס צלחות" decoding="async"></figure><figure><img src="/story/shuk3.jpg" alt="קבוצה יושבת לארוחה מתחת לאוהל ליד הבקתה" decoding="async"></figure><figure><img src="/story/shuk4.jpg" alt="קבוצה גדולה סביב השולחנות מתחת לאוהל" decoding="async"></figure></div><span class="swarr" aria-hidden="true"><svg viewBox="0 0 44 22"><path d="M41 11.5 Q24 9.5 5 11"/><path d="M13 3.5 Q8 7.5 4 11 Q8 14.5 13.5 18.5"/></svg></span></div>
+      <div class="galw"><div class="gal" role="region" aria-label="תמונות משולחנות השוק" tabindex="0"><figure><img src="/story/shuk2.jpg" alt="שולחן שוק מלא תוספות על מפות משובצות אדום-לבן" decoding="async"></figure><figure><img src="/story/shuk1.jpg" alt="שולחן השוק עם ההמבורגרים והתוספות, וקבוצה שמתחילה להעמיס צלחות" decoding="async"></figure><figure><img src="/story/shuk3.jpg" alt="קבוצה יושבת לארוחה מתחת לאוהל ליד הבקתה" decoding="async"></figure><figure><img src="/story/shuk4.jpg" alt="קבוצה גדולה סביב השולחנות מתחת לאוהל" decoding="async"></figure></div><span class="swarr" aria-hidden="true"><svg viewBox="0 0 44 22" aria-hidden="true" focusable="false"><path d="M41 11.5 Q24 9.5 5 11"/><path d="M13 3.5 Q8 7.5 4 11 Q8 14.5 13.5 18.5"/></svg></span></div>
       <p>בחודש פברואר, בדרום אדום, הבקתה פתוחה גם בצהריים ובימי שישי, כדי שכל המטיילים שמגיעים לאזור יקבלו הזדמנות לטעום מההמבורגר שלנו.</p>
-      <figure class="snap feb cgal" style="transform:rotate(-1.6deg)"><div class="track" tabindex="0" role="region" aria-label="תמונות מפברואר בבקתה"><img src="/story/feb0.jpg" alt="שדה כלניות אדומות בדרום אדום, עם עצי אקליפטוס ושמיים כחולים" decoding="async" style="object-position:50% 70%"><img src="/story/feb1.jpg" alt="שני המבורגרים, אחד עם טבעות בצל ואחד עם ביצת עין, וצ'יפס על שולחן עץ בבקתה" decoding="async" style="object-position:50% 62%"><img src="/story/feb2.jpg" alt="שלושה חבר'ה ליד שולחן עץ מתחת לסוכך של הבקתה, עם המבורגרים, צ'יפס מסולסל ולוחות שש בש" decoding="async" style="object-position:50% 55%"></div><span class="swarr" aria-hidden="true"><svg viewBox="0 0 44 22"><path d="M41 11.5 Q24 9.5 5 11"/><path d="M13 3.5 Q8 7.5 4 11 Q8 14.5 13.5 18.5"/></svg></span></figure>
+      <figure class="snap feb cgal" style="transform:rotate(-1.6deg)"><div class="track" tabindex="0" role="region" aria-label="תמונות מפברואר בבקתה"><img src="/story/feb0.jpg" alt="שדה כלניות אדומות בדרום אדום, עם עצי אקליפטוס ושמיים כחולים" decoding="async" style="object-position:50% 70%"><img src="/story/feb1.jpg" alt="שני המבורגרים, אחד עם טבעות בצל ואחד עם ביצת עין, וצ'יפס על שולחן עץ בבקתה" decoding="async" style="object-position:50% 62%"><img src="/story/feb2.jpg" alt="שלושה חבר'ה ליד שולחן עץ מתחת לסוכך של הבקתה, עם המבורגרים, צ'יפס מסולסל ולוחות שש בש" decoding="async" style="object-position:50% 55%"></div><span class="swarr" aria-hidden="true"><svg viewBox="0 0 44 22" aria-hidden="true" focusable="false"><path d="M41 11.5 Q24 9.5 5 11"/><path d="M13 3.5 Q8 7.5 4 11 Q8 14.5 13.5 18.5"/></svg></span></figure>
       
       <a class="btn dark pop" href="https://habikta-burger.com/groups">לאתר הקבוצות</a>
     </article>
@@ -444,7 +512,7 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
       </div>
     </article>
     <article class="card">
-      <div class="im cgal"><div class="track" tabindex="0" role="region" aria-label="תמונות מארוחות הקבוצות"><img src="/story/ev1.jpg" alt="שולחן השוק ערוך מול הבקתה, עם השלט מאחור" decoding="async"><img src="/story/ev2.jpg" alt="קבוצה עומדת סביב שולחן השוק מתחת לאוהל" decoding="async"><img src="/story/ev3.jpg" alt="הקבוצה ממלאת צלחות מהשולחן" decoding="async"></div><span class="swarr" aria-hidden="true"><svg viewBox="0 0 44 22"><path d="M41 11.5 Q24 9.5 5 11"/><path d="M13 3.5 Q8 7.5 4 11 Q8 14.5 13.5 18.5"/></svg></span><span class="tag">קבוצות</span></div>
+      <div class="im cgal"><div class="track" tabindex="0" role="region" aria-label="תמונות מארוחות הקבוצות"><img src="/story/ev1.jpg" alt="שולחן השוק ערוך מול הבקתה, עם השלט מאחור" decoding="async"><img src="/story/ev2.jpg" alt="קבוצה עומדת סביב שולחן השוק מתחת לאוהל" decoding="async"><img src="/story/ev3.jpg" alt="הקבוצה ממלאת צלחות מהשולחן" decoding="async"></div><span class="swarr" aria-hidden="true"><svg viewBox="0 0 44 22" aria-hidden="true" focusable="false"><path d="M41 11.5 Q24 9.5 5 11"/><path d="M13 3.5 Q8 7.5 4 11 Q8 14.5 13.5 18.5"/></svg></span><span class="tag">קבוצות</span></div>
       <div class="bd">
         <svg class="ill ic" viewBox="0 0 80 64" aria-hidden="true"><g filter="url(#rough)"><path pathLength="1" d="M6 14 Q6 7 13 7 L67 7 Q74 7 74 14 L74 48 L6 48 Z"/><path pathLength="1" d="M12 14 L68 14 L68 28 L12 28 Z M26 14 L26 28 M40 14 L40 28 M54 14 L54 28"/><circle pathLength="1" cx="20" cy="50" r="6"/><circle pathLength="1" cx="60" cy="50" r="6"/><path pathLength="1" d="M10 38 l8 0 M62 38 l8 0"/></g></svg>
         <h3>ארוחת צהריים בסיור בעוטף</h3>
@@ -459,7 +527,7 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
       </div>
     </article>
     <article class="card">
-      <div class="im cgal"><div class="track" tabindex="0" role="region" aria-label="תמונות מאירועי חוץ"><img src="/story/out1.jpg" alt="שולחן ארוך על הדשא עם המבורגרים, תוספות, צ'יפס וטבעות בצל" decoding="async" style="object-position:50% 40%"><img src="/story/out2.jpg" alt="המבורגרים מוערמים עם תפוחי אדמה וטבעות בצל" decoding="async"></div><span class="swarr" aria-hidden="true"><svg viewBox="0 0 44 22"><path d="M41 11.5 Q24 9.5 5 11"/><path d="M13 3.5 Q8 7.5 4 11 Q8 14.5 13.5 18.5"/></svg></span><span class="tag">אירועי חוץ</span></div>
+      <div class="im cgal"><div class="track" tabindex="0" role="region" aria-label="תמונות מאירועי חוץ"><img src="/story/out1.jpg" alt="שולחן ארוך על הדשא עם המבורגרים, תוספות, צ'יפס וטבעות בצל" decoding="async" style="object-position:50% 40%"><img src="/story/out2.jpg" alt="המבורגרים מוערמים עם תפוחי אדמה וטבעות בצל" decoding="async"></div><span class="swarr" aria-hidden="true"><svg viewBox="0 0 44 22" aria-hidden="true" focusable="false"><path d="M41 11.5 Q24 9.5 5 11"/><path d="M13 3.5 Q8 7.5 4 11 Q8 14.5 13.5 18.5"/></svg></span><span class="tag">אירועי חוץ</span></div>
       <div class="bd">
         <svg class="ill ic" viewBox="0 0 80 64" aria-hidden="true"><g filter="url(#rough)"><path pathLength="1" d="M4 14 L76 14 L70 4 L10 4 Z"/><path pathLength="1" d="M4 14 q6 7 12 0 q6 7 12 0 q6 7 12 0 q6 7 12 0 q6 7 12 0 q6 7 12 0"/><path pathLength="1" d="M6 38 L74 38 M12 38 L12 60 M68 38 L68 60"/><path pathLength="1" d="M16 38 q8 -12 16 0 M38 38 q10 -14 20 0 M60 38 l0 -10 l8 0 l0 10"/></g></svg>
         <h3>שולחנות שוק, מגיעים עד אליכם</h3>
@@ -500,7 +568,7 @@ footer img{width:90px;margin:0 auto 8px;opacity:.9}
   <svg class="ill light foot" viewBox="0 0 320 40" aria-hidden="true"><g filter="url(#rough)"><path pathLength="1" d="M0 26 Q50 10 100 22 T200 20 T320 24"/><path pathLength="1" d="M30 26 l3 -8 l3 8 M150 24 l3 -8 l3 8 M280 26 l3 -8 l3 8"/></g></svg>
   <img src="/story/tractor.svg" alt="">
   הבקתה - המבורגר של מושבניקים · כפר מימון
-</footer>
+<p style="margin:10px 0 0"><a href="https://habikta-burger.com/accessibility-statement" style="color:inherit">הצהרת נגישות</a></p></footer>
 
 <script>
 {
@@ -590,7 +658,7 @@ document.querySelectorAll('.cgal').forEach(function(g){
   ['pointerdown','pointerup','touchstart','touchend','wheel','keydown'].forEach(function(e){tr.addEventListener(e,hold,{passive:true});});
   if('IntersectionObserver' in window)new IntersectionObserver(function(es){vis=es[0].isIntersecting;},{threshold:.5}).observe(g);else vis=true;
   mark();
-  setInterval(function(){if(Date.now()>until)go((cur+1)%ims.length);},3600);
+  setInterval(function(){if(Date.now()>until&&!(window.a11yStill&&a11yStill()))go((cur+1)%ims.length);},3600);
 });
 
 document.querySelectorAll('.gal').forEach(function(tr){
@@ -600,12 +668,61 @@ document.querySelectorAll('.gal').forEach(function(tr){
   function hold(){until=Date.now()+5000;}
   ['pointerdown','pointerup','touchstart','touchend','wheel','keydown'].forEach(function(e){tr.addEventListener(e,hold,{passive:true});});
   if('IntersectionObserver' in window)new IntersectionObserver(function(es){vis=es[0].isIntersecting;},{threshold:.5}).observe(tr);else vis=true;
-  setInterval(function(){if(Date.now()>until)go((cur()+1)%it.length);},3400);
+  setInterval(function(){if(Date.now()>until&&!(window.a11yStill&&a11yStill()))go((cur()+1)%it.length);},3400);
 });
 
 (function(){var rs=[].slice.call(document.querySelectorAll('.ch.reveal'));if(!rs.length)return;
 function chk(){var vh=innerHeight;rs.forEach(function(s){var n=s.querySelector('.note').getBoundingClientRect(),b=s.getBoundingClientRect();var on=n.bottom<vh*0.3&&b.bottom>vh*0.6;if(on!==s.classList.contains('showall'))s.classList.toggle('showall',on);});}
 var qd=false;function q(){if(qd)return;qd=true;requestAnimationFrame(function(){qd=false;chk();});}addEventListener('scroll',q,{passive:true});addEventListener('resize',q);chk();})();
+(function(){
+  var KEY='accessibility-story',FS=[1,1.15,1.3,1.5,1.8],ZM=[1,1.1,1.2,1.3];
+  var COLORS=['hc','inv','mono','sep','by'],FLAGS=['heads','links','imgs','font','lh','sp','cur','still'];
+  var def={fs:0,zm:0,color:'',heads:0,links:0,imgs:0,font:0,lh:0,sp:0,cur:0,still:0};
+  var s;try{s=Object.assign({},def,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){s=Object.assign({},def)}
+  var root=document.documentElement,btn=document.getElementById('a11yb'),pan=document.getElementById('a11yp'),ov=document.getElementById('a11yov');
+  var textEls=null;
+  function scaleText(f){
+    if(!textEls){textEls=[];document.querySelectorAll('body *:not(script):not(style):not(svg):not(svg *)').forEach(function(el){if(pan.contains(el)||el===btn)return;for(var n=el.firstChild;n;n=n.nextSibling){if(n.nodeType===3&&n.nodeValue.trim()){textEls.push([el,parseFloat(getComputedStyle(el).fontSize)]);break}}})}
+    textEls.forEach(function(p){p[0].style.fontSize=f===1?'':(p[1]*f)+'px'});
+  }
+  function caps(on){
+    document.querySelectorAll('.a11y-cap').forEach(function(c){c.remove()});
+    if(!on)return;
+    document.querySelectorAll('img[alt]').forEach(function(img){var a=img.getAttribute('alt');if(!a)return;var c=document.createElement('span');c.className='a11y-cap';c.textContent=a;img.insertAdjacentElement('afterend',c)});
+  }
+  function apply(){
+    scaleText(FS[s.fs]);
+    document.body.style.zoom=ZM[s.zm]===1?'':String(ZM[s.zm]);
+    COLORS.forEach(function(c){root.classList.toggle('a11y-'+c,s.color===c)});
+    FLAGS.forEach(function(f){if(f!=='imgs')root.classList.toggle('a11y-'+f,!!s[f])});
+    caps(!!s.imgs);
+    document.getElementById('a11yfs').textContent='גודל טקסט - '+Math.round(FS[s.fs]*100)+'%';
+    document.getElementById('a11yzm').textContent='גודל תצוגה - '+Math.round(ZM[s.zm]*100)+'%';
+    pan.querySelectorAll('[data-color]').forEach(function(b){b.setAttribute('aria-pressed',String(s.color===b.dataset.color))});
+    pan.querySelectorAll('[data-flag]').forEach(function(b){b.setAttribute('aria-pressed',String(!!s[b.dataset.flag]))});
+    try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+  }
+  var last=null;
+  function open(){last=document.activeElement;pan.hidden=false;ov.hidden=false;btn.setAttribute('aria-expanded','true');document.getElementById('a11yx').focus()}
+  function close(){pan.hidden=true;ov.hidden=true;btn.setAttribute('aria-expanded','false');(last||btn).focus()}
+  btn.addEventListener('click',open);ov.addEventListener('click',close);document.getElementById('a11yx').addEventListener('click',close);
+  document.addEventListener('keydown',function(e){
+    if(pan.hidden)return;
+    if(e.key==='Escape'){close();return}
+    if(e.key==='Tab'){var f=pan.querySelectorAll('button,a');var a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
+  });
+  pan.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    if(b.dataset.step){var k=b.dataset.step,max=(k==='fs'?FS:ZM).length-1;s[k]=Math.min(max,Math.max(0,s[k]+Number(b.dataset.dir)))}
+    else if(b.dataset.color){s.color=s.color===b.dataset.color?'':b.dataset.color}
+    else if(b.dataset.flag){s[b.dataset.flag]=s[b.dataset.flag]?0:1}
+    else if(b.id==='a11yreset'){s=Object.assign({},def)}
+    else return;
+    apply();
+  });
+  window.a11yStill=function(){return !!s.still};
+  if(document.readyState==='complete')apply();else addEventListener('load',apply);
+})();
 </script>
 </body>
 </html>
