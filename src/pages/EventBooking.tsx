@@ -12,12 +12,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { toast } from "sonner";
 import { CalendarSearch, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EVENT_ADDONS, EVENT_PACKAGES, EVENT_TYPES, EVENT_DRINK_OPTIONS, PACKAGES_WITH_DRINKS } from "@/data/eventPackages";
 import { fillTemplate, generateContractPdf, applyDepositTerms, type ContractData } from "@/lib/eventContract";
 import { addMinutes, splitDeposit } from "@/lib/eventDeposit";
+import { endsTooLate, isClosedDay, latestEndTime } from "@/lib/jewishCalendar";
 import { EventDepositPayStep, EventDepositReturn } from "@/components/events/EventDeposit";
 import "@/styles/groups-theme.css";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,7 @@ const VENUE_MIN_GUESTS = 25;
 // Tour groups (from the groups page) come from 20 people and always eat here.
 const GROUP_MIN_GUESTS = 20;
 const GROUP_STOP_MINUTES = 90;
+const EVENT_MINUTES = 180;
 const SEATING_OPTIONS = [
   { value: "mats", label: "🧺 ישיבה על הדשא עם מחצלות (יש צל)" },
   { value: "tables", label: "🪑 ישיבה על הדשא עם כיסאות ושולחנות" },
@@ -52,6 +53,9 @@ const EventBooking = () => {
   const [params] = useSearchParams();
   const returnBooking = params.get("booking");
   const isGroup = params.get("for") === "group";
+  // One "event time"; the end is set from the usual length of the event.
+  const durationMin = isGroup ? GROUP_STOP_MINUTES : EVENT_MINUTES;
+  const latestStart = (d: Date) => { const end = latestEndTime(d); return end ? addMinutes(end, -durationMin) : null; };
   // Shown inside the groups page (/groups): the booking only, without the page's own header.
   const embed = params.get("embed") === "1" && typeof window !== "undefined" && window.self !== window.top;
   const minGuests = isGroup ? GROUP_MIN_GUESTS : 10;
@@ -75,6 +79,7 @@ const EventBooking = () => {
   const [endTime, setEndTime] = useState("");
   const [eventType, setEventType] = useState("");
   const [atVenue, setAtVenue] = useState(false);
+  const [venuePicked, setVenuePicked] = useState(false);
   const [seatingPreference, setSeatingPreference] = useState<string>("");
   const [eventAddress, setEventAddress] = useState("");
   const [guests, setGuests] = useState<number>(50);
@@ -90,7 +95,6 @@ const EventBooking = () => {
   useEffect(() => {
     if (!isGroup) return;
     setEventType("group-tour");
-    setAtVenue(true);
     const size = Math.round(Number(params.get("size")));
     if (size) setGuests(Math.max(GROUP_MIN_GUESTS, Math.min(300, size)));
     const name = (params.get("name") ?? "").trim().slice(0, 80);
@@ -98,7 +102,7 @@ const EventBooking = () => {
     const date = params.get("date") ?? "";
     if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       const d = new Date(date + "T00:00:00");
-      if (!isNaN(d.getTime()) && d >= new Date(new Date().setHours(0, 0, 0, 0))) setEventDate(d);
+      if (!isNaN(d.getTime()) && d >= new Date(new Date().setHours(0, 0, 0, 0)) && !isClosedDay(d)) setEventDate(d);
     }
     const time = params.get("time") ?? "";
     if (/^\d{1,2}:\d{2}$/.test(time)) {
@@ -181,40 +185,54 @@ const EventBooking = () => {
   }, [contractTemplate, customerName, invoiceName, customerPhone, customerEmail, eventType, eventDate, startTime, endTime, atVenue, eventAddress, guests, selectedPackage, chosenAddons, total]);
 
   const isDateBlocked = (d: Date) => {
+    if (isClosedDay(d)) return true;
     const t = new Date(d).setHours(0, 0, 0, 0);
     return blockedDates.some((b) => new Date(b).setHours(0, 0, 0, 0) === t);
   };
 
-  const validateStep = (s: Step): string | null => {
+  // Everything still missing on a step, so the customer sees the whole list at once.
+  const missingOn = (s: Step): string[] => {
+    const m: string[] = [];
     if (s === 1) {
-      if (!guests || guests < minGuests) return `מינימום ${minGuests} ${isGroup ? "משתתפים" : "אורחים"}`;
-      if (!packageId) return "יש לבחור מסלול";
+      if (!guests || guests < minGuests) m.push(`מספר ${isGroup ? "משתתפים" : "אורחים"} (מינימום ${minGuests})`);
+      if (!packageId) m.push("מסלול");
     }
     if (s === 2) {
-      if (!eventDate) return "יש לבחור תאריך";
-      if (!startTime || !endTime) return "יש להזין שעות התחלה וסיום";
+      if (!eventDate) m.push("תאריך");
+      if (!startTime) m.push("שעת האירוע");
+      else if (eventDate && endsTooLate(eventDate, endTime)) m.push(`שעת האירוע עד ${latestStart(eventDate)} (מסיימים שעתיים לפני כניסת השבת או החג)`);
     }
     if (s === 3) {
-      if (!customerName.trim()) return "יש להזין שם מלא / שם החברה";
-      if (!/^05\d{8}$/.test(customerPhone.replace(/[-\s]/g, ""))) return "טלפון לא תקין (05...)";
-      if (!customerEmail.includes("@")) return "אימייל לא תקין";
-      if (!eventType) return "יש לבחור סוג אירוע";
-      if (!atVenue && !eventAddress.trim()) return "יש להזין כתובת או לסמן שהאירוע אצלנו";
-      if (atVenue && !seatingPreference) return "יש לבחור סוג ישיבה לאירוע אצלנו";
-      if (needsDrinkSelection && drinksTotal !== guests) {
-        return `בחירת שתייה: נבחרו ${drinksTotal} מתוך ${guests} - יש להתאים לפי מספר האורחים`;
-      }
+      if (!customerName.trim()) m.push("שם מלא או שם החברה");
+      if (!/^05\d{8}$/.test(customerPhone.replace(/[-\s]/g, ""))) m.push("טלפון נייד תקין (05...)");
+      if (!customerEmail.includes("@")) m.push("אימייל");
+      if (!eventType) m.push("סוג האירוע");
+      if (venueAllowed && !venuePicked) m.push("איפה האירוע: אצלנו בבקתה או במקום אחר");
+      else if (!atVenue && !eventAddress.trim()) m.push("כתובת האירוע");
+      if (atVenue && !seatingPreference) m.push("סוג ישיבה");
+      if (needsDrinkSelection && drinksTotal !== guests) m.push(`בחירת שתייה: נבחרו ${drinksTotal} מתוך ${guests}`);
     }
-    if (s === 4 && !acceptTerms) return "יש לאשר את תנאי החוזה";
-    return null;
+    if (s === 4 && !acceptTerms) m.push("אישור תנאי החוזה");
+    return m;
   };
 
+  const [missing, setMissing] = useState<string[]>([]);
+  // Groups answer one question first (how many), then see the packages.
+  const [countDone, setCountDone] = useState(!isGroup);
+
   const next = () => {
-    const err = validateStep(step);
-    if (err) { toast.error(err); return; }
+    if (step === 1 && !countDone) {
+      if (!guests || guests < minGuests) { setMissing([`מספר משתתפים (מינימום ${minGuests})`]); return; }
+      setMissing([]); setCountDone(true);
+      if (embed) window.scrollTo({ top: 0 });
+      return;
+    }
+    const m = missingOn(step);
+    setMissing(m);
+    if (m.length) { setTimeout(() => document.getElementById("still-missing")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); return; }
     setStep((s) => Math.min(6, s + 1) as Step);
   };
-  const prev = () => setStep((s) => Math.max(1, s - 1) as Step);
+  const prev = () => { setMissing([]); if (step === 1 && isGroup) { setCountDone(false); return; } setStep((s) => Math.max(1, s - 1) as Step); };
 
   // In the groups page's frame each step starts at its top.
   useEffect(() => {
@@ -223,9 +241,10 @@ const EventBooking = () => {
 
   const submitBooking = async () => {
     if (!customerSigRef.current || customerSigRef.current.isEmpty()) {
-      toast.error("חסרה חתימת לקוח"); return;
+      setMissing(["חתימת לקוח"]); return;
     }
     setSubmitting(true);
+    setMissing([]);
     try {
       const customerSig = customerSigRef.current.getCanvas().toDataURL("image/png");
 
@@ -282,9 +301,8 @@ const EventBooking = () => {
       setPdfBlob(blob);
       setBookingId(data.id);
       setStep(6);
-      toast.success("החוזה נחתם בהצלחה!");
     } catch (e: any) {
-      toast.error(e.message || "שגיאה בשמירת ההזמנה");
+      setMissing([e.message || "לא הצלחנו לשמור את ההזמנה. נסו שוב, או התקשרו 058-4633555"]);
     } finally {
       setSubmitting(false);
     }
@@ -385,12 +403,26 @@ const EventBooking = () => {
               <CardDescription>כל המחירים כוללים מע״מ • מינימום הזמנה {minimumAmount.toLocaleString()} ₪ • מקדמה 15% בכרטיס, היתרה ביום האירוע</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <Label>{isGroup ? "מספר משתתפים בקבוצה" : "מספר אורחים משוער"}</Label>
-                <Input type="number" min={minGuests} value={guests} onChange={(e) => setGuests(Number(e.target.value))} />
+              {!countDone ? (
+              <div className="g-option p-4 text-center space-y-3">
+                <Label htmlFor="guests" className="g-display text-3xl block">{isGroup ? "כמה משתתפים תהיו?" : "כמה אורחים יהיו?"}</Label>
+                <div className="flex items-center justify-center gap-3">
+                  <Button type="button" variant="outline" className="g-pill g-line h-12 w-12 text-2xl" aria-label="פחות" onClick={() => setGuests((g) => Math.max(minGuests, Math.ceil((g || 0) / 5) * 5 - 5))}>−</Button>
+                  <Input id="guests" type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={guests || ""} onFocus={(e) => { const el = e.currentTarget; setTimeout(() => el.select(), 0); }} onChange={(e) => setGuests(Number(e.target.value.replace(/\D/g, "").slice(0, 3)))} className="h-14 w-28 text-center text-3xl font-bold" />
+                  <Button type="button" variant="outline" className="g-pill g-line h-12 w-12 text-2xl" aria-label="יותר" onClick={() => setGuests((g) => Math.min(300, Math.floor((g || 0) / 5) * 5 + 5))}>+</Button>
+                </div>
+                <p className="text-sm text-muted-foreground">אפשר ללחוץ על המספר ולהקליד, או לשנות בקפיצות של 5. בשלב הבא בוחרים מסלול ורואים את המחיר לכל הקבוצה.</p>
               </div>
+              ) : (
+              <>
+              {isGroup && (
+                <div className="flex items-center justify-between g-option p-3">
+                  <span><b>{guests}</b> משתתפים</span>
+                  <Button type="button" variant="outline" className="g-pill g-line h-8" onClick={() => setCountDone(false)}>שינוי</Button>
+                </div>
+              )}
 
-              <div className="grid gap-3">
+              <div className="grid gap-4">
                 {EVENT_PACKAGES.map((p) => (
                   <button
                     key={p.id}
@@ -404,6 +436,11 @@ const EventBooking = () => {
                       <span className="g-price">{p.pricePerPerson} ₪ לאדם</span>
                     </div>
                     <p className="text-sm text-muted-foreground mb-2">{p.description}</p>
+                    {guests >= minGuests && (
+                      <p className="font-bold mb-2">
+                        סה״כ {Math.max(p.pricePerPerson * guests, minimumAmount).toLocaleString()} ₪ ל-{guests} {isGroup ? "משתתפים" : "אורחים"}
+                      </p>
+                    )}
                     <ul className="text-sm space-y-1">
                       {p.items.map((it, i) => <li key={i}>• {it}</li>)}
                     </ul>
@@ -490,6 +527,8 @@ const EventBooking = () => {
                 <CalendarSearch className="ml-2 w-4 h-4" />
                 בדיקת תאריכים זמינים
               </Button>
+              </>
+              )}
             </CardContent>
           </Card>
         )}
@@ -499,7 +538,7 @@ const EventBooking = () => {
           <Card className="g-card">
             <CardHeader>
               <CardTitle>📅 בחירת תאריך ושעה</CardTitle>
-              <CardDescription>תאריכים אדומים תפוסים ולא ניתנים לבחירה</CardDescription>
+              <CardDescription>שבתות וחגים סגורים, ותאריכים אדומים כבר תפוסים. אפשר לבחור רק ימים פנויים.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-center">
@@ -509,8 +548,8 @@ const EventBooking = () => {
                   onSelect={setEventDate}
                   locale={he}
                   disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0)) || isDateBlocked(new Date(d))}
-                  modifiers={{ blocked: blockedDates }}
-                  modifiersClassNames={{ blocked: "bg-destructive/20 text-destructive line-through" }}
+                  modifiers={{ blocked: blockedDates, closed: isClosedDay }}
+                  modifiersClassNames={{ blocked: "bg-destructive/20 text-destructive line-through", closed: "opacity-40 line-through" }}
                   className="pointer-events-auto rounded-md border"
                 />
               </div>
@@ -519,9 +558,14 @@ const EventBooking = () => {
                   נבחר: <b>{format(eventDate, "EEEE, d בMMMM yyyy", { locale: he })}</b>
                 </p>
               )}
-              <div className="grid grid-cols-2 gap-4">
-                <div><Label>שעת התחלה</Label><Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} /></div>
-                <div><Label>שעת סיום</Label><Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} /></div>
+              {eventDate && latestEndTime(eventDate) && (
+                <p className="g-option p-3 text-center text-sm">
+                  🕯️ ביום הזה האירוע מתחיל עד <b>{latestStart(eventDate)}</b>, כדי לסיים שעתיים לפני כניסת השבת או החג.
+                </p>
+              )}
+              <div>
+                <Label htmlFor="event-time">שעת האירוע</Label>
+                <Input id="event-time" type="time" value={startTime} onChange={(e) => { setStartTime(e.target.value); setEndTime(e.target.value ? addMinutes(e.target.value, durationMin) : ""); }} />
               </div>
               <Button variant="outline" className="g-pill g-line w-full" onClick={() => setAvailOpen(true)}>
                 <CalendarSearch className="ml-2 w-4 h-4" /> תצוגת כל התאריכים הזמינים
@@ -554,14 +598,18 @@ const EventBooking = () => {
                   </Select>
                 </div>
                 <div className="md:col-span-2 space-y-2">
-                  {isGroup && (
-                    <div className="g-option p-3 font-medium">🏠 העצירה אצלנו במקום: כפר מימון, עם חניה לאוטובוסים</div>
-                  )}
-                  {venueAllowed && !isGroup && (
-                    <label className="flex items-center gap-2 p-3 rounded-lg border-2 border-primary/40 bg-primary/5 cursor-pointer hover:bg-primary/10">
-                      <Checkbox checked={atVenue} onCheckedChange={(v) => { setAtVenue(!!v); if (!v) setSeatingPreference(""); }} />
-                      <span className="font-medium">🏠 {VENUE_ADDRESS}</span>
-                    </label>
+                  {venueAllowed && (
+                    <div className="space-y-2">
+                      <Label>איפה האירוע?</Label>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <button type="button" className="g-option p-3 text-right font-medium" data-on={venuePicked && atVenue} aria-pressed={venuePicked && atVenue} onClick={() => { setAtVenue(true); setVenuePicked(true); }}>
+                          🏠 אצלנו בבקתה, כפר מימון{isGroup ? " (חניה לאוטובוסים)" : ""}
+                        </button>
+                        <button type="button" className="g-option p-3 text-right font-medium" data-on={venuePicked && !atVenue} aria-pressed={venuePicked && !atVenue} onClick={() => { setAtVenue(false); setVenuePicked(true); setSeatingPreference(""); }}>
+                          🚚 במקום אחר, אנחנו מגיעים אליכם
+                        </button>
+                      </div>
+                    </div>
                   )}
                   {atVenue && (
                     <div className="rounded-lg border-2 border-primary/30 bg-primary/5 p-3 space-y-2">
@@ -575,7 +623,7 @@ const EventBooking = () => {
                     </div>
                   )}
 
-                  {!atVenue && (
+                  {!atVenue && (venuePicked || !venueAllowed) && (
                     <div><Label>כתובת האירוע</Label><Input value={eventAddress} onChange={(e) => setEventAddress(e.target.value)} placeholder="עיר, רחוב ומספר" /></div>
                   )}
                 </div>
@@ -683,10 +731,18 @@ const EventBooking = () => {
           </Card>
         )}
 
+        {/* What is still missing on this step */}
+        {step < 6 && missing.length > 0 && (
+          <div id="still-missing" role="alert" className="g-option mt-6 p-4 border-2 border-[var(--g-flame)]">
+            <p className="font-bold mb-1">עוד לא מילאתם:</p>
+            <ul className="text-sm space-y-1">{missing.map((x) => <li key={x}>• {x}</li>)}</ul>
+          </div>
+        )}
+
         {/* Navigation */}
         {step < 6 && (
           <div className="flex justify-between mt-6">
-            <Button variant="outline" className="g-pill g-line" onClick={prev} disabled={step === 1}>
+            <Button variant="outline" className="g-pill g-line" onClick={prev} disabled={step === 1 && !(isGroup && countDone)}>
               <ChevronRight className="ml-1 w-4 h-4" /> חזרה
             </Button>
             {step < 5 && (
@@ -711,7 +767,7 @@ const EventBooking = () => {
               <Calendar
                 mode="single"
                 selected={eventDate}
-                onSelect={(d) => { if (d && !isDateBlocked(d) && d >= new Date(new Date().setHours(0,0,0,0))) { setEventDate(d); setAvailOpen(false); toast.success("התאריך נשמר, ניתן להמשיך"); } }}
+                onSelect={(d) => { if (d && !isDateBlocked(d) && d >= new Date(new Date().setHours(0,0,0,0))) { setEventDate(d); setAvailOpen(false); } }}
                 locale={he}
                 disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0)) || isDateBlocked(new Date(d))}
                 modifiers={{ blocked: blockedDates }}

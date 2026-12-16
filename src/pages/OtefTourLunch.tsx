@@ -8,7 +8,7 @@ import { SEO_PAGES } from "@/seo/pages";
 type Lang = "he" | "en";
 
 const COPY = {
-  he: { page: SEO_PAGES.otefTourLunch, cta: "מסלולים ותיאום לקבוצות - עד 200 איש ←", ctaHref: "/groups", other: "/en/otef-tour-lunch" },
+  he: { page: SEO_PAGES.otefTourLunch, cta: "להזמנת עצירה לקבוצה אונליין - עד 200 איש ←", ctaHref: "/groups?book=1#book", other: "/en/otef-tour-lunch" },
   en: { page: SEO_PAGES.otefTourLunchEn, cta: "Group menus and booking - up to 200 people →", ctaHref: "/en/groups", other: "/otef-tour-lunch" },
 } as const;
 
