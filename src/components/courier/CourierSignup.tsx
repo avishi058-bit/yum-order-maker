@@ -182,8 +182,8 @@ const CourierSignup = ({ userId, existingCourierId, onDone, onSigned, embedded }
             <Input placeholder="מספר תעודת זהות" value={d.idNumber} onChange={set("idNumber")} inputMode="numeric" dir="ltr" />
             <Input placeholder="כתובת" value={d.address} onChange={set("address")} autoComplete="street-address" />
             <Input placeholder="טלפון נייד (05XXXXXXXX)" value={d.phone} onChange={set("phone")} inputMode="tel" dir="ltr" />
-            <Input placeholder="מספר רישוי של כלי הרכב שתעשה בו משלוחים" value={d.vehiclePlate} onChange={set("vehiclePlate")} dir="ltr" />
-            <Input placeholder="מספר רישוי של כלי רכב נוסף (אם יש)" value={d.vehiclePlate2} onChange={set("vehiclePlate2")} dir="ltr" />
+            <Input placeholder="מספר רישוי של כלי רכב" value={d.vehiclePlate} onChange={set("vehiclePlate")} dir="ltr" />
+            <Input placeholder="מספר רישוי של כלי רכב נוסף (לא חובה)" value={d.vehiclePlate2} onChange={set("vehiclePlate2")} dir="ltr" />
             <Input placeholder="מספר עוסק (אם יש)" value={d.businessNumber} onChange={set("businessNumber")} inputMode="numeric" dir="ltr" />
             <Input placeholder="ראשי תיבות (למשל: י.כ.)" value={d.initials} onChange={set("initials")} maxLength={10} />
           </div>
