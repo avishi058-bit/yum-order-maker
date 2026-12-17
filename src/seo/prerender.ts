@@ -57,9 +57,27 @@ export function prerenderPage(template: string, page: SeoPage, bodyHtml?: string
   return html;
 }
 
-/** Google Ads tag, same as in index.html: keeps the ad click id on landing so WhatsApp leads count. */
-const ADS_TAG = `<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17739623593"></script>
-    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','AW-17739623593');</script>`;
+/** Google Ads tag, same as in index.html: loads only after the visitor accepts cookies. */
+const ADS_TAG = `<script>window.dataLayer=window.dataLayer||[];function gtag(){if(window.__habiktaAds)dataLayer.push(arguments);}window.habiktaLoadAds=function(){if(window.__habiktaAds)return;window.__habiktaAds=1;gtag('js',new Date());gtag('config','AW-17739623593');var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=AW-17739623593';document.head.appendChild(s);};try{if(localStorage.getItem('habakta_cookie_consent')==='accepted')window.habiktaLoadAds();}catch(e){}</script>`;
+
+/**
+ * Cookie banner for the static pages, which have no React app. Same storage key
+ * as the site's banner, so an answer on one page counts on the other.
+ */
+function cookieBanner(lang: string): string {
+  const he = lang === "he";
+  const text = he
+    ? "האתר משתמש בעוגיות הכרחיות לתפעול, ובאישורך גם בעוגיות של Google Ads למדידת פרסום."
+    : "We use cookies the site needs to work and, if you agree, Google Ads cookies to measure our ads.";
+  const policy = he ? "מדיניות עוגיות" : "Cookie policy";
+  const ok = he ? "אישור" : "Accept";
+  const no = he ? "דחייה" : "Decline";
+  return `<div id="ckb" role="dialog" aria-live="polite" aria-label="${policy}" dir="${he ? "rtl" : "ltr"}" hidden style="position:fixed;inset-inline:12px;bottom:12px;z-index:2147483000;max-width:520px;margin-inline:auto;background:#fffaf0;color:#1d1210;border:2px solid #1d1210;border-radius:16px;padding:14px 16px;font:400 14px/1.5 Heebo,Arial,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)">
+    <p style="margin:0 0 10px">${text} <a href="/cookie-policy" style="color:inherit;text-decoration:underline">${policy}</a></p>
+    <div style="display:flex;gap:8px"><button type="button" data-v="accepted" style="min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#1d1210;color:#fffaf0;font:700 14px Heebo,Arial,sans-serif;cursor:pointer">${ok}</button><button type="button" data-v="declined" style="min-height:44px;padding:0 18px;border:1.5px solid #1d1210;border-radius:12px;background:transparent;color:#1d1210;font:700 14px Heebo,Arial,sans-serif;cursor:pointer">${no}</button></div>
+  </div>
+  <script>(function(){var b=document.getElementById('ckb');if(!b)return;var k='habakta_cookie_consent';try{if(localStorage.getItem(k))return;}catch(e){}b.hidden=false;b.addEventListener('click',function(e){var v=e.target&&e.target.getAttribute&&e.target.getAttribute('data-v');if(!v)return;try{localStorage.setItem(k,v);}catch(e){}if(v==='accepted'&&window.habiktaLoadAds)window.habiktaLoadAds();b.remove();});})();</script>`;
+}
 
 /**
  * A self-contained static page (public/groups-page/*.html) served directly at
@@ -126,5 +144,8 @@ export function prerenderStandalone(source: string, page: SeoPage, assetBase = "
     ...(faq ? [FAQ_CSS] : []),
     ADS_TAG,
   ];
-  return html.replace("</head>", `    ${head.join("\n    ")}\n  </head>`);
+  html = html.replace("</head>", `    ${head.join("\n    ")}\n  </head>`);
+  const banner = cookieBanner(page.lang);
+  return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, `${banner}\n</body>`) : `${html}
+${banner}\n`;
 }

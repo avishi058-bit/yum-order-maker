@@ -745,7 +745,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     <nav class="fnav" aria-label="ניווט תחתון">
       <a href="#experience">החוויה</a><a href="#routes">מסלולים</a><a href="#world">מי כבר היה</a><a href="#book">תיאום</a>
     </nav>
-    <nav class="fsite" aria-label="עוד באתר"><a href="/">לעמוד הבית</a><a href="/#menu">לתפריט ולהזמנה</a><a href="/otef-tour-lunch">איפה לאכול בסיור בעוטף</a><a href="#faq">שאלות נפוצות</a></nav>
+    <nav class="fsite" aria-label="עוד באתר"><a href="/">לעמוד הבית</a><a href="/#menu">לתפריט ולהזמנה</a><a href="/otef-tour-lunch">איפה לאכול בסיור בעוטף</a><a href="#faq">שאלות נפוצות</a><a href="/terms" target="_top">תקנון</a><a href="/privacy" target="_top">מדיניות פרטיות</a><a href="/cookie-policy" target="_top">מדיניות עוגיות</a></nav>
     <div class="fwm" id="fwm">
       <div class="word" data-k="t89">הַבִּקְתָּה</div>
       <img width="420" height="318" class="drop" src="img/ing-tomato.webp" alt="" style="right:4%">
@@ -1432,6 +1432,8 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
   function tag(){
     try{ if(window.top !== window && typeof window.top.gtag === 'function') return window.top.gtag; }catch(e){}
     if(typeof window.gtag !== 'function'){
+      var ok = false; try{ ok = localStorage.getItem('habakta_cookie_consent') === 'accepted'; }catch(e){}
+      if(!ok) return function(){};
       window.dataLayer = window.dataLayer || [];
       window.gtag = function(){ window.dataLayer.push(arguments); };
       window.gtag('js', new Date()); window.gtag('config', 'AW-17739623593');
