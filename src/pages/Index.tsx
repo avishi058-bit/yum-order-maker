@@ -99,6 +99,10 @@ const Index = () => {
   const websiteState = siteOpenState(restaurantStatus, businessStatus, businessNow);
   const [reopenModalOpen, setReopenModalOpen] = useState(false);
   const [savedConfirmOpen, setSavedConfirmOpen] = useState(false);
+  // An order saved for later (closed hours): show the "saved order" banner until it is sent or emptied.
+  const [orderSavedForLater, setOrderSavedForLater] = useState(false);
+  // The big "continue your order?" window was closed - the banner stays as the way back.
+  const [savedPromptDismissed, setSavedPromptDismissed] = useState(false);
   const [showKioskWelcome, setShowKioskWelcome] = useState(isStation);
   const [cart, setCart] = useState<CartItem[]>([]);
   // Name on the dish: open from the 3rd burger until skipped (lib/dishOwners).
@@ -518,7 +522,6 @@ const Index = () => {
     suppressNextSave,
     markResumed,
     discardSaved,
-    dismissPrompt,
   } = useSavedCart({
     cart,
     dineIn,
@@ -540,6 +543,22 @@ const Index = () => {
   const handleStartOver = useCallback(() => {
     discardSaved();
   }, [discardSaved]);
+
+  useEffect(() => { if (cart.length === 0) setOrderSavedForLater(false); }, [cart.length]);
+
+  // Saved-order banner: a cart from an earlier visit, or one saved for later in this visit.
+  const savedBannerFromVisit = !!savedCart && cart.length === 0;
+  const savedBannerThisVisit = orderSavedForLater && cart.length > 0;
+  const showSavedOrderBanner = !isStation && !checkoutOpen && !cartOpen && (savedBannerFromVisit || savedBannerThisVisit);
+  const savedBannerCount = savedBannerFromVisit
+    ? (savedCart?.items.reduce((s, i) => s + (i.quantity || 0), 0) ?? 0)
+    : cart.reduce((s, i) => s + i.quantity, 0);
+  const savedBannerTotal = savedBannerFromVisit ? Number(savedCart?.total ?? 0) : cartTotal;
+  const openSavedOrder = () => {
+    if (isClosed) setBrowseMenuOpen(true);
+    if (savedBannerFromVisit) handleResumeSavedCart();
+    else setCartOpen(true);
+  };
 
   const handleDineInChoice = (val: boolean) => {
     setDineIn(val);
@@ -697,6 +716,18 @@ const Index = () => {
             )}
           </div>
         </div>
+      )}
+
+      {showSavedOrderBanner && (
+        <button
+          type="button"
+          onClick={openSavedOrder}
+          className="w-full flex items-center justify-between gap-3 bg-green-600 hover:bg-green-700 px-4 py-2.5 text-sm font-bold text-white transition-colors"
+          dir="rtl"
+        >
+          <span className="min-w-0 truncate">💾 יש לך הזמנה שמורה · {savedBannerCount === 1 ? "פריט אחד" : `${savedBannerCount} פריטים`} · ₪{savedBannerTotal}</span>
+          <span className="shrink-0 rounded-full bg-white/20 px-3 py-1 text-xs">להמשיך</span>
+        </button>
       )}
 
       {/* "Welcome back" hero strip + favorite-order CTA - full-width row, logged-in customers only */}
@@ -897,6 +928,7 @@ const Index = () => {
               if (isClosed) {
                 setCartOpen(false);
                 setSavedConfirmOpen(true);
+                setOrderSavedForLater(true);
                 return;
               }
               if (deliveryInfo && getTotal() < 300) {
@@ -1073,11 +1105,11 @@ const Index = () => {
             </p>
           </address>
           <a
-            href="tel:058-4633-555"
+            href="tel:+972584633555"
             className="inline-flex items-center gap-2 text-primary hover:underline text-sm"
           >
             <Phone size={14} />
-            058-4633-555
+            058-4633555
           </a>
           <nav aria-label="מאמרים" className="text-xs text-muted-foreground pt-2">
             <p className="font-bold text-foreground mb-1">מאמרים</p>
@@ -1184,14 +1216,14 @@ const Index = () => {
 
         {/* SaveAsFavoriteModal moved into CheckoutForm (pre-payment). */}
 
-        {!!savedCart && cart.length === 0 && !checkoutOpen && !isStation && savedCart.items.reduce((s, i) => s + (i.quantity || 0), 0) >= 3 && (
+        {!!savedCart && !savedPromptDismissed && cart.length === 0 && !checkoutOpen && !isStation && savedCart.items.reduce((s, i) => s + (i.quantity || 0), 0) >= 3 && (
           <SavedCartModal
             open={true}
             savedCart={savedCart}
             customerName={customer?.name ?? null}
             onResume={handleResumeSavedCart}
             onStartOver={handleStartOver}
-            onDismiss={dismissPrompt}
+            onDismiss={() => setSavedPromptDismissed(true)}
           />
         )}
 

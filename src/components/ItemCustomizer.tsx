@@ -628,6 +628,11 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
   const unitPrice = item.price + toppingsCost;
   const totalPrice = unitPrice * quantity;
+  // Running total while choosing the meal side and drink (same pricing as lib/cartPricing).
+  const mealUpgradeCost = item.category === "burger" ? mealUpgrade.price : 0;
+  const mealSideCost = mealSideOptions.find((s) => s.id === selectedSide)?.price || 0;
+  const mealDrinkCost = mealDrinkOptions.find((d) => d.id === selectedDrink)?.price || 0;
+  const mealTotalPrice = (unitPrice + mealUpgradeCost + mealSideCost + mealDrinkCost) * quantity;
 
   const goToSideSelect = () => {
     if (isSideUnavailable(selectedSide)) {
@@ -1466,7 +1471,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                       }}
                       className={`w-full bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 mt-6 active:scale-[0.98] transition-transform ${isKiosk ? "py-5 text-[22px]" : "py-4 text-lg"}`}
                     >
-                      המשך
+                      {`המשך · ₪${mealTotalPrice}`}
                     </button>
                   </motion.div>
                 )}
@@ -1658,7 +1663,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                       }}
                       className={`w-full bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform ${isKiosk ? "py-5 text-[22px]" : "py-4 text-lg"}`}
                     >
-                      הוספה להזמנה 🍔
+                      {`הוספה להזמנה · ₪${mealTotalPrice}`}
                     </button>
                     </div>
                   </motion.div>
@@ -1726,7 +1731,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     onClick={handleNext}
                     className={`flex-1 bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform ${isKiosk ? "py-5 text-[22px]" : "py-4 text-lg"}`}
                   >
-                    {isBurger ? "המשך" : `הוספה להזמנה · ₪${totalPrice}`}
+                    {isBurger ? `המשך · ₪${totalPrice}` : `הוספה להזמנה · ₪${totalPrice}`}
                   </button>
                   <div className={`flex items-center gap-3 bg-gray-100 rounded-xl ${isKiosk ? "px-5 py-4" : "px-4 py-3"}`}>
                     <button

@@ -39,10 +39,10 @@ export function depositContractLines(total: number): string {
 /** Messages for the errors raised by the event_deposit_start RPC. */
 export const DEPOSIT_ERRORS: Record<string, string> = {
   not_found: "לא מצאנו את ההזמנה עם מספר הטלפון הזה",
-  cancelled: "ההזמנה הזו בוטלה. לפרטים: 053-9311200",
+  cancelled: "ההזמנה הזו בוטלה. לפרטים: 058-4633555",
   already_paid: "המקדמה כבר שולמה",
-  price_mismatch: "המחיר השתנה. נא לרענן ולהזמין מחדש, או להתקשר אלינו 053-9311200",
-  date_taken: "התאריך נתפס בינתיים. נא להתקשר אלינו 053-9311200 לתאריך אחר",
+  price_mismatch: "המחיר השתנה. נא לרענן ולהזמין מחדש, או להתקשר אלינו 058-4633555",
+  date_taken: "התאריך נתפס בינתיים. נא להתקשר אלינו 058-4633555 לתאריך אחר",
 };
 
 export function depositErrorMessage(raw: string | undefined | null): string {

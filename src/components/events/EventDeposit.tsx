@@ -179,7 +179,7 @@ export function EventDepositReturn({ bookingId, cancelled }: { bookingId: string
     return <div className="py-16 text-center"><Loader2 className="w-10 h-10 mx-auto animate-spin" /></div>;
   }
   if (status === null) {
-    return <p className="py-10 text-center">לא מצאנו את ההזמנה. לפרטים: 053-9311200</p>;
+    return <p className="py-10 text-center">לא מצאנו את ההזמנה. לפרטים: 058-4633555</p>;
   }
 
   const total = Number(status.total);
@@ -210,7 +210,7 @@ export function EventDepositReturn({ bookingId, cancelled }: { bookingId: string
             <MessageCircle className="ml-2 w-5 h-5" /> לשמור את הפרטים בוואטסאפ
           </a>
         </Button>
-        <p className="text-sm text-muted-foreground">שאלות? 053-9311200</p>
+        <p className="text-sm text-muted-foreground">שאלות? 058-4633555</p>
       </div>
     );
   }
@@ -222,7 +222,7 @@ export function EventDepositReturn({ bookingId, cancelled }: { bookingId: string
         <h2 className="g-display text-4xl">{timedOut ? "עוד לא קיבלנו אישור על התשלום" : "המקדמה לא שולמה"}</h2>
         <p>
           {timedOut
-            ? "אם כבר שילמתם, אין צורך לשלם שוב. התקשרו אלינו ונבדוק: 053-9311200"
+            ? "אם כבר שילמתם, אין צורך לשלם שוב. התקשרו אלינו ונבדוק: 058-4633555"
             : "החוזה נשמר. כדי לסגור את התאריך אפשר לנסות לשלם שוב."}
         </p>
         <Summary total={total} deposit={deposit} balance={balance} paid={false} />

@@ -195,7 +195,7 @@ const SideMenu = ({ onLoginClick, onUpdateFavorite }: SideMenuProps) => {
                     נווט עם Waze
                   </a>
                   <a
-                    href="https://www.google.com/maps/search/?api=1&query=דרך+ערבי+נחל+23+תושיה"
+                    href="https://www.google.com/maps/search/?api=1&query=דרך+ערבי+נחל+21+תושיה"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-border bg-background px-4 py-2.5 text-sm font-bold text-foreground transition-colors hover:bg-accent"
