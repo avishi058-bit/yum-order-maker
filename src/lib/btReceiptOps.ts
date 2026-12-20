@@ -13,6 +13,7 @@ import { friedPackLines, pattyRoundsLine } from "./eventFriedPacks";
 import { getPrintCompactGaps, type FastOp } from "./bluetoothPrinter";
 import { GOOGLE_REVIEW_URL, REVIEW_QR_TITLE, REVIEW_QR_SUBTITLE } from "@/config/review";
 import { getUnavailableIngredientIds } from "@/lib/ingredientAvailability";
+import { stripsReceiptSummaryName, stripsText } from "@/lib/stripsMeat";
 import {
   computeChefSummary,
   computeDrinkSummary,
@@ -335,7 +336,7 @@ function normalizeToppingName(s: string): string {
   out = out.replace(/זוג קציצות סמאש 110 גרם כל אחת/g, "+ קציצת סמאש");
   out = out.replace(/\+?\s*זוג קציצות סמאש(?:\s*\(2[02]0\))?/g, "+ קציצת סמאש");
   out = out.replace(/אקסטרה קציצה \(220 גרם\)/g, "תוספת קציצה (220)");
-  return out;
+  return stripsText(out);
 }
 
 // Format a topping line with a big "+" prefix (skip if the name already starts with +).
@@ -819,7 +820,7 @@ function buildChefSummaryOps(items: ReceiptOrderItem[], title: string): FastOp[]
   if (s.tempuraOnionTopping > 0) rows.push(["טמפורה יחידה", s.tempuraOnionTopping]);
   if (s.friendsMix > 0) rows.push(["מיקס חברים", s.friendsMix]);
   if (s.eggs > 0) rows.push(["ביצי עין", s.eggs]);
-  if (s.roastbeef > 0) rows.push(["רוסטביף", s.roastbeef]);
+  if (s.roastbeef > 0) rows.push([stripsReceiptSummaryName(), s.roastbeef]);
 
   // Cheese counts get their own section, same style as doneness
   const cheeseRows: Array<[string, number]> = [];

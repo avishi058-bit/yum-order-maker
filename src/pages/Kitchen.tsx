@@ -11,6 +11,7 @@ import QRCode from "qrcode";
 const DashboardView = lazy(() => import("@/components/DashboardView"));
 import { DeliveryZonesDialog, DeliveryRequestsPanel, KitchenDeliveriesPanel } from "@/components/kitchen/DeliveryPanel";
 import { israelBusinessDate } from "@/lib/businessDate";
+import { stripsText } from "@/lib/stripsMeat";
 import { Button } from "@/components/ui/button";
 import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useWakeLock } from "@/hooks/useWakeLock";
@@ -523,7 +524,7 @@ const Kitchen = () => {
     return () => {
       cancelled = true;
     };
-  }, [previewOrder]);
+  }, [previewOrder, restaurantStatus.strips_meat]);
 
   // Lock body scroll while the receipt preview modal is open - prevents background
   // scrolling on iOS/touch devices and traps the gesture inside the modal.
@@ -1987,11 +1988,11 @@ const Kitchen = () => {
 
   const roundSummaryHtml = useMemo(
     () => (showRoundSummary ? buildRoundSummaryHtml(activeRoundOrders, { interactive: true }) : ""),
-    [showRoundSummary, activeRoundOrders],
+    [showRoundSummary, activeRoundOrders, restaurantStatus.strips_meat],
   );
   const roundChefSummaryHtml = useMemo(
     () => (showRoundChefSummary ? buildRoundChefSummaryHtml(activeRoundOrders) : ""),
-    [showRoundChefSummary, activeRoundOrders],
+    [showRoundChefSummary, activeRoundOrders, restaurantStatus.strips_meat],
   );
 
   // Listen for "ready" clicks from inside the active-orders bon iframe.
@@ -3197,7 +3198,7 @@ const Kitchen = () => {
                           );
                         })()}
                         {toppingsToPrint.length > 0 && (
-                          <p className="text-xs font-extrabold text-green-400">+ {toppingsToPrint.join(", ")}</p>
+                          <p className="text-xs font-extrabold text-green-400">+ {stripsText(toppingsToPrint.join(", "), restaurantStatus.strips_meat)}</p>
                         )}
                         {item.with_meal && (
                           <p className="text-xs text-muted-foreground">
@@ -3224,7 +3225,7 @@ const Kitchen = () => {
                                   );
                                 })()}
                                 {Array.isArray(b.toppings) && b.toppings.length > 0 && (
-                                  <p className="font-extrabold text-green-400">+ {b.toppings.join(", ")}</p>
+                                  <p className="font-extrabold text-green-400">+ {stripsText(b.toppings.join(", "), restaurantStatus.strips_meat)}</p>
                                 )}
                               </div>
                             ))}

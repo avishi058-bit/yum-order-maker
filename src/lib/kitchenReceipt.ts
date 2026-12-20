@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { GOOGLE_REVIEW_URL, REVIEW_QR_TITLE, REVIEW_QR_SUBTITLE } from "@/config/review";
 import { menuItems } from "@/data/menu";
 import { getUnavailableIngredientIds } from "@/lib/ingredientAvailability";
+import { stripsText } from "@/lib/stripsMeat";
 
 // Hebrew names of the bun veggies, keyed by the ingredient id used in
 // menu_availability. Out-of-stock ingredients are never printed as part of
@@ -193,7 +194,7 @@ const isPattyTopping = (t: string): boolean => /קציצ/.test(String(t || ""));
 
 // שם התוספת בצד הלקוח הוא "+ זוג קציצות סמאש (220)" - במטבח ובבון נשאר השם הישן.
 const kitchenToppingName = (s: string): string =>
-  String(s || "").replace(/\+?\s*זוג קציצות סמאש(?:\s*\(2[02]0\))?/g, "קציצת סמאש");
+  stripsText(String(s || "").replace(/\+?\s*זוג קציצות סמאש(?:\s*\(2[02]0\))?/g, "קציצת סמאש"));
 
 /** The order-level sauces line ("רטבים"): pickled jalapeño here is a side
  *  sauce, so the ticket says "בצד" - the kitchen must not mix it up with
@@ -985,7 +986,7 @@ export async function buildReceiptHtml(order: ReceiptOrder): Promise<string> {
   // Toppings ON the burger (separate from sides)
   const toppingRows: string[] = [];
   if (summary.eggs > 0) toppingRows.push(row("ביצי עין", summary.eggs));
-  if (summary.roastbeef > 0) toppingRows.push(row("רצועות רוסטביף", summary.roastbeef));
+  if (summary.roastbeef > 0) toppingRows.push(row(stripsText("רצועות רוסטביף"), summary.roastbeef));
 
   // Cheeses - own section, same simple style as doneness
   const cheeseRows: string[] = [];
@@ -1503,7 +1504,7 @@ export function buildRoundSummaryHtml(orders: RoundOrder[], options: { interacti
 
   const toppingRows: string[] = [];
   if (summary.eggs > 0) toppingRows.push(sumRow("ביצי עין", summary.eggs));
-  if (summary.roastbeef > 0) toppingRows.push(sumRow("רצועות רוסטביף", summary.roastbeef));
+  if (summary.roastbeef > 0) toppingRows.push(sumRow(stripsText("רצועות רוסטביף"), summary.roastbeef));
 
   // Cheeses - own section, same simple style as doneness
   const cheeseRows: string[] = [];
@@ -1822,7 +1823,7 @@ export function buildRoundChefSummaryHtml(orders: RoundOrder[]): string {
 
   const toppingRows: string[] = [];
   if (summary.eggs > 0) toppingRows.push(sumRow("ביצי עין", summary.eggs));
-  if (summary.roastbeef > 0) toppingRows.push(sumRow("רצועות רוסטביף", summary.roastbeef));
+  if (summary.roastbeef > 0) toppingRows.push(sumRow(stripsText("רצועות רוסטביף"), summary.roastbeef));
 
   // Doneness aggregation (excludes smash + vegan)
   const donenessRows: string[] = formatDonenessRows(computeDonenessSummary(allItems)).map((r) =>

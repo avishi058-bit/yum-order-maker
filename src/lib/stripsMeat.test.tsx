@@ -21,7 +21,7 @@ describe("customer-only strips meat wording", () => {
     setStripsMeat("entrecote");
     expect(avishai().description).toContain("רצועות אנטריקוט");
     expect(avishai().description).not.toContain("מעושן");
-    expect(toppings.find((topping) => topping.id === "roastbeef")?.name).toBe("אנטריקוט 🥩");
+    expect(toppings.find((topping) => topping.id === "roastbeef")?.name).toBe("רצועות אנטריקוט 🥩");
   });
 
   it("rewrites descriptions including meal wording, not unrelated text", () => {
@@ -55,7 +55,7 @@ describe("customer-only strips meat wording", () => {
     setPattyGrams(220);
     setStripsMeat("entrecote");
     expect(avishai().description).toContain("רצועות אנטריקוט");
-    expect(toppings.find((topping) => topping.id === "roastbeef")?.name).toBe("אנטריקוט 🥩");
+    expect(toppings.find((topping) => topping.id === "roastbeef")?.name).toBe("רצועות אנטריקוט 🥩");
     setPattyGrams(200);
     setStripsMeat("roastbeef");
     expect(avishai().description).toContain("רצועות רוסטביף מעושן");

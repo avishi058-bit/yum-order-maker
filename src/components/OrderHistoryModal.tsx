@@ -8,6 +8,7 @@ import type { CartItem } from "@/components/CartDrawer";
 import { toast } from "@/hooks/use-toast";
 import IosInstallModal from "@/components/IosInstallModal";
 import { isStandalonePwa } from "@/lib/push";
+import { stripsText, useStripsMeat } from "@/lib/stripsMeat";
 
 interface HistoryItem {
   item_id: string | null;
@@ -66,6 +67,7 @@ const formatDate = (iso: string) => {
 
 const OrderHistoryModal = ({ open, onClose, onReorder }: Props) => {
   useBodyScrollLock(open);
+  const stripsMeat = useStripsMeat();
   const [orders, setOrders] = useState<HistoryOrder[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -206,7 +208,7 @@ const OrderHistoryModal = ({ open, onClose, onReorder }: Props) => {
                                 </div>
                                 {(it.toppings && it.toppings.length > 0) && (
                                   <p className="text-xs text-muted-foreground mt-0.5">
-                                    תוספות: {it.toppings.join(", ")}
+                                    תוספות: {stripsText(it.toppings.join(", "), stripsMeat)}
                                   </p>
                                 )}
                                 {(it.removals && it.removals.filter(r => !r.startsWith("__OWNER__")).length > 0) && (
@@ -226,7 +228,7 @@ const OrderHistoryModal = ({ open, onClose, onReorder }: Props) => {
                                       <li key={i}>
                                         {b.name || "המבורגר"}
                                         {b.removals?.length ? ` - ${b.removals.join(", ")}` : ""}
-                                        {Array.isArray(b.toppings) && b.toppings.length > 0 ? ` · + ${b.toppings.join(", ")}` : ""}
+                                        {Array.isArray(b.toppings) && b.toppings.length > 0 ? ` · + ${stripsText(b.toppings.join(", "), stripsMeat)}` : ""}
                                       </li>
                                     ))}
                                   </ul>

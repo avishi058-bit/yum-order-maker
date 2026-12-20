@@ -18,6 +18,9 @@ export const stripsText = (text: string, meat: StripsMeat = current): string =>
     ? text.replace(/רוסטביף\s+מעושן/g, "אנטריקוט").replace(/רוסטביף/g, "אנטריקוט")
     : text;
 
+export const stripsReceiptSummaryName = (meat: StripsMeat = current): string =>
+  meat === "entrecote" ? "רצועות אנטריקוט" : "רוסטביף";
+
 export const setStripsMeat = (meat: string | null | undefined) => {
   const next: StripsMeat = meat === "entrecote" ? "entrecote" : "roastbeef";
   const changed = next !== current;
@@ -28,7 +31,7 @@ export const setStripsMeat = (meat: string | null | undefined) => {
   });
   const roastbeef = toppings.find((topping) => topping.id === "roastbeef");
   if (roastbeef && originals.roastbeefName) {
-    roastbeef.name = next === "entrecote" ? "אנטריקוט 🥩" : originals.roastbeefName;
+    roastbeef.name = next === "entrecote" ? "רצועות אנטריקוט 🥩" : originals.roastbeefName;
   }
   if (changed) listeners.forEach((listener) => listener());
 };
