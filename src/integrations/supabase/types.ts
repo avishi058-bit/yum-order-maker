@@ -794,6 +794,8 @@ export type Database = {
         Row: {
           addons: NonNullable<Json>
           at_venue: boolean
+          balance_due: number | null
+          booking_source: string
           business_id: string | null
           business_signature: string | null
           chili_count: number | null
@@ -804,6 +806,9 @@ export type Database = {
           customer_name: string
           customer_phone: string
           customer_signature: string | null
+          deposit_amount: number | null
+          deposit_order_id: string | null
+          deposit_paid_at: string | null
           dessert_count: number | null
           drink_selections: NonNullable<Json>
           eggs_count: number | null
@@ -839,6 +844,8 @@ export type Database = {
         Insert: {
           addons?: NonNullable<Json>
           at_venue?: boolean
+          balance_due?: number | null
+          booking_source?: string
           business_id?: string | null
           business_signature?: string | null
           chili_count?: number | null
@@ -849,6 +856,9 @@ export type Database = {
           customer_name: string
           customer_phone: string
           customer_signature?: string | null
+          deposit_amount?: number | null
+          deposit_order_id?: string | null
+          deposit_paid_at?: string | null
           dessert_count?: number | null
           drink_selections?: NonNullable<Json>
           eggs_count?: number | null
@@ -883,6 +893,8 @@ export type Database = {
         Update: {
           addons?: NonNullable<Json>
           at_venue?: boolean
+          balance_due?: number | null
+          booking_source?: string
           business_id?: string | null
           business_signature?: string | null
           chili_count?: number | null
@@ -893,6 +905,9 @@ export type Database = {
           customer_name?: string
           customer_phone?: string
           customer_signature?: string | null
+          deposit_amount?: number | null
+          deposit_order_id?: string | null
+          deposit_paid_at?: string | null
           dessert_count?: number | null
           drink_selections?: NonNullable<Json>
           eggs_count?: number | null
@@ -924,7 +939,15 @@ export type Database = {
           veg_count?: number
           vegan_count?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "event_bookings_deposit_order_id_fkey"
+            columns: ["deposit_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_leads: {
         Row: {
@@ -1239,6 +1262,25 @@ export type Database = {
         }
         Relationships: []
       }
+      job_page_events: {
+        Row: {
+          created_at: string
+          event: string
+          visitor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event: string
+          visitor_id: string
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          visitor_id?: string
+        }
+        Relationships: []
+      }
       menu_availability: {
         Row: {
           archived: boolean
@@ -1313,6 +1355,7 @@ export type Database = {
         Row: {
           created_at: string
           group_id: string
+          late_separate: boolean
           name: string
           order_id: string
           token_hash: string
@@ -1321,6 +1364,7 @@ export type Database = {
         Insert: {
           created_at?: string
           group_id: string
+          late_separate?: boolean
           name: string
           order_id: string
           token_hash: string
@@ -1328,6 +1372,7 @@ export type Database = {
         Update: {
           created_at?: string
           group_id?: string
+          late_separate?: boolean
           name?: string
           order_id?: string
           token_hash?: string
@@ -3787,6 +3832,22 @@ export type Database = {
       }
       courier_on_my_way: { Args: { p_request_id: string }; Returns: string }
       current_courier_id: { Args: Record<PropertyKey, never>; Returns: string }
+      delivery_request_create: {
+        Args: {
+          p_address: string
+          p_km: number
+          p_lat: number
+          p_lng: number
+          p_minutes: number
+          p_name: string
+          p_phone: string
+        }
+        Returns: Json
+      }
+      delivery_request_status: {
+        Args: { p_id: string; p_token: string }
+        Returns: string
+      }
       edit_order_apply: {
         Args: { p_items: Json; p_order_id: string; p_total: number }
         Returns: Json
@@ -3797,6 +3858,19 @@ export type Database = {
       eta_predict: { Args: { p_order: string }; Returns: number }
       eta_raw: { Args: { f: Json }; Returns: number }
       eta_record: { Args: { p_order: string }; Returns: undefined }
+      event_deposit_split: {
+        Args: { p_total: number }
+        Returns: Record<string, unknown>
+      }
+      event_deposit_start: {
+        Args: { p_booking: string; p_phone: string }
+        Returns: Json
+      }
+      event_deposit_status: { Args: { p_booking: string }; Returns: Json }
+      event_quote: {
+        Args: { p_addons: Json; p_guests: number; p_package: string }
+        Returns: number
+      }
       generate_daily_order_number: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3825,6 +3899,15 @@ export type Database = {
           p_secret: string
         }
         Returns: boolean
+      }
+      group_late_choice: {
+        Args: {
+          p_code: string
+          p_order: string
+          p_secret: string
+          p_separate: boolean
+        }
+        Returns: Json
       }
       group_lock: { Args: { p_code: string; p_secret: string }; Returns: Json }
       group_order_in_payment: {
@@ -3906,6 +3989,10 @@ export type Database = {
           order_status: string
           status: string
         }[]
+      }
+      kitchen_has_open_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       kitchen_reminder_shown: { Args: { p_title: string }; Returns: undefined }
       kitchen_send_group: { Args: { p_group: string }; Returns: Json }
@@ -4070,6 +4157,18 @@ export type Database = {
       }
       pull_fridge_for_menu_id: {
         Args: { p_menu_id: string; p_order_id: string; p_qty: number }
+        Returns: undefined
+      }
+      push_caller_is_staff: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      push_sub_order_ok: {
+        Args: { p_order: string; p_phone: string }
+        Returns: boolean
+      }
+      record_job_page_event: {
+        Args: { p_event: string; p_visitor: string }
         Returns: undefined
       }
       record_rate_limit_attempt: {
@@ -4244,6 +4343,7 @@ export type Database = {
         Returns: undefined
       }
       staff_owner_job_applications: { Args: { p_token: string }; Returns: Json }
+      staff_owner_job_page_stats: { Args: { p_token: string }; Returns: Json }
       staff_owner_order_reminders: {
         Args: Record<PropertyKey, never>
         Returns: undefined
