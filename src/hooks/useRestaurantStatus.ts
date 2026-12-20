@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { israelBusinessDate } from "@/lib/businessDate";
 import { setPattyGrams } from "@/lib/pattyGrams";
+import { setStripsMeat, type StripsMeat } from "@/lib/stripsMeat";
 
 export interface RestaurantStatus {
   website_open: boolean;
@@ -20,13 +21,14 @@ export interface RestaurantStatus {
   delivery_enabled: boolean;
   soldier_fund_enabled: boolean;
   patty_grams: number; // 220 or 200, set from the kitchen screen
+  strips_meat: StripsMeat;
 }
 
-const SELECT_COLS = "website_opened_at, closed_tonight_date, website_open, station_open, cash_enabled, credit_enabled, kiosk_cash_enabled, kiosk_credit_enabled, kiosk_paybox_enabled, high_load, preorder_enabled, preorder_start_time, preorder_end_time, delivery_enabled, soldier_fund_enabled, patty_grams";
+const SELECT_COLS = "website_opened_at, closed_tonight_date, website_open, station_open, cash_enabled, credit_enabled, kiosk_cash_enabled, kiosk_credit_enabled, kiosk_paybox_enabled, high_load, preorder_enabled, preorder_start_time, preorder_end_time, delivery_enabled, soldier_fund_enabled, patty_grams, strips_meat";
 
 const CACHE_KEY = "habakta_restaurant_status";
 
-const DEFAULT_STATUS: RestaurantStatus = { website_opened_at: null, closed_tonight_date: null, website_open: true, station_open: true, cash_enabled: true, credit_enabled: true, kiosk_cash_enabled: true, kiosk_credit_enabled: true, kiosk_paybox_enabled: false, high_load: false, preorder_enabled: false, preorder_start_time: "10:00", preorder_end_time: "22:00", delivery_enabled: false, soldier_fund_enabled: true, patty_grams: 220 };
+const DEFAULT_STATUS: RestaurantStatus = { website_opened_at: null, closed_tonight_date: null, website_open: true, station_open: true, cash_enabled: true, credit_enabled: true, kiosk_cash_enabled: true, kiosk_credit_enabled: true, kiosk_paybox_enabled: false, high_load: false, preorder_enabled: false, preorder_start_time: "10:00", preorder_end_time: "22:00", delivery_enabled: false, soldier_fund_enabled: true, patty_grams: 220, strips_meat: "roastbeef" };
 
 // Read the last known status synchronously so a closed restaurant never
 // flashes as "open" for the ~1.5s the network request takes.
@@ -56,7 +58,10 @@ const writeCache = (s: RestaurantStatus) => {
 // never flashes 220 g when the kitchen has switched to 200 g.
 {
   const initial = readCache();
-  if (initial) setPattyGrams(initial.patty_grams);
+  if (initial) {
+    setPattyGrams(initial.patty_grams);
+    setStripsMeat(initial.strips_meat);
+  }
 }
 
 export const useRestaurantStatus = () => {
@@ -84,6 +89,7 @@ export const useRestaurantStatus = () => {
         setStatus(data as RestaurantStatus);
         writeCache(data as RestaurantStatus);
         setPattyGrams((data as RestaurantStatus).patty_grams);
+        setStripsMeat((data as RestaurantStatus).strips_meat);
       }
       setResolved(true);
       setLoading(false);
@@ -126,8 +132,10 @@ export const useRestaurantStatus = () => {
               delivery_enabled: n.delivery_enabled ?? prev.delivery_enabled,
               soldier_fund_enabled: n.soldier_fund_enabled ?? prev.soldier_fund_enabled,
               patty_grams: n.patty_grams ?? prev.patty_grams,
+              strips_meat: n.strips_meat ?? prev.strips_meat,
             };
             setPattyGrams(next.patty_grams);
+            setStripsMeat(next.strips_meat);
             writeCache(next);
             return next;
           });
@@ -221,6 +229,14 @@ export const useRestaurantStatus = () => {
     if (error) throw error;
     setStatus((prev) => ({ ...prev, patty_grams: grams }));
     setPattyGrams(grams);
+    setStripsMeat(status.strips_meat);
+  };
+
+  const setStripsMeatType = async (meat: StripsMeat) => {
+    const { error } = await supabase.from("restaurant_status").update({ strips_meat: meat }).neq("id", "00000000-0000-0000-0000-000000000000");
+    if (error) throw error;
+    setStatus((prev) => ({ ...prev, strips_meat: meat }));
+    setStripsMeat(meat);
   };
 
   const toggleHighLoad = async (on: boolean) => {
@@ -248,5 +264,5 @@ export const useRestaurantStatus = () => {
     setStatus((prev) => ({ ...prev, soldier_fund_enabled: on }));
   };
 
-  return { status, loading, resolved, setClosedTonight, toggleSoldierFund, toggleWebsite, toggleStation, toggleCash, toggleCredit, toggleKioskCash, toggleKioskCredit, toggleKioskPaybox, toggleHighLoad, togglePreorder, setPreorderWindow, toggleDelivery, closeAll, openAll, setPattyWeight };
+  return { status, loading, resolved, setClosedTonight, toggleSoldierFund, toggleWebsite, toggleStation, toggleCash, toggleCredit, toggleKioskCash, toggleKioskCredit, toggleKioskPaybox, toggleHighLoad, togglePreorder, setPreorderWindow, toggleDelivery, closeAll, openAll, setPattyWeight, setStripsMeatType };
 };

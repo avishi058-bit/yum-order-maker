@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect, lazy, Suspense } from "react";
 import { noteHesitation, clearHesitation } from "@/lib/hesitation";
 import { usePattyGrams } from "@/lib/pattyGrams";
+import { useStripsMeat } from "@/lib/stripsMeat";
 import { useSearchParams } from "react-router-dom";
 import { useKioskInactivityTimer } from "@/hooks/useKioskInactivityTimer";
 import { useKioskCSSVars } from "@/hooks/useKioskCSSVars";
@@ -84,6 +85,7 @@ const Kiosk = () => {
   const { isAvailable } = useAvailability();
   const { status: restaurantStatus } = useRestaurantStatus();
   usePattyGrams(); // re-render the menu when the kitchen switches 220/200 g
+  useStripsMeat();
   const isClosed = !restaurantStatus.station_open;
 
   const [view, setView] = useState<KioskView>("welcome");

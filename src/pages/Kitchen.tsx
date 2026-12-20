@@ -377,7 +377,7 @@ const Kitchen = () => {
       : customerActivity.kiosk > 0
         ? " בקיוסק"
         : "";
-  const { status: restaurantStatus, toggleWebsite, toggleStation, toggleCash, toggleCredit, toggleKioskCash, toggleKioskCredit, toggleKioskPaybox, toggleHighLoad, togglePreorder, setPreorderWindow, toggleDelivery, toggleSoldierFund, closeAll, openAll, setPattyWeight, setClosedTonight } = useRestaurantStatus();
+  const { status: restaurantStatus, toggleWebsite, toggleStation, toggleCash, toggleCredit, toggleKioskCash, toggleKioskCredit, toggleKioskPaybox, toggleHighLoad, togglePreorder, setPreorderWindow, toggleDelivery, toggleSoldierFund, closeAll, openAll, setPattyWeight, setStripsMeatType, setClosedTonight } = useRestaurantStatus();
   const [orders, setOrders] = useState<Order[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("active");
   // Stuck group orders: shown as cards among the orders and ring until acknowledged.
@@ -2385,6 +2385,26 @@ const Kitchen = () => {
                 >
                   <span className="flex items-center gap-2">🍔 משקל קציצה</span>
                   <span>{restaurantStatus.patty_grams === 200 ? "200 גרם (כפולה 400)" : "220 גרם (כפולה 440)"}</span>
+                </button>
+
+                <button
+                  onClick={async () => {
+                    const next = restaurantStatus.strips_meat === "entrecote" ? "roastbeef" : "entrecote";
+                    try {
+                      await setStripsMeatType(next);
+                      toast.success(next === "entrecote" ? "הרצועות באתר עודכנו לאנטריקוט" : "הרצועות באתר עודכנו לרוסטביף");
+                    } catch {
+                      toast.error("שינוי סוג הרצועות נכשל");
+                    }
+                  }}
+                  className={`w-full px-3 py-2 rounded-lg text-sm font-bold flex items-center justify-between gap-2 border-2 ${
+                    restaurantStatus.strips_meat === "entrecote"
+                      ? "bg-amber-500/20 text-amber-300 border-amber-500/60"
+                      : "bg-muted/40 text-muted-foreground border-transparent hover:bg-muted/60"
+                  }`}
+                >
+                  <span className="flex items-center gap-2">🥩 {restaurantStatus.strips_meat === "entrecote" ? "רצועות אנטריקוט" : "רצועות רוסטביף"}</span>
+                  <span>⇄</span>
                 </button>
 
                 {/* 🕒 Preorder (הזמנה מראש) */}

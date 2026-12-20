@@ -4,6 +4,7 @@ import { menuItems, MenuItem, drinkSubOptions } from "@/data/menu";
 import { menuImages } from "@/data/menuImages";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import Reveal from "@/components/Reveal";
+import { stripsText } from "@/lib/stripsMeat";
 
 const categories = [
   { key: "burger" as const, label: "🍔 ההמבורגרים שלנו" },
@@ -36,7 +37,7 @@ const needsCustomization = (item: MenuItem) =>
 const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, descOverride, browseOnly = false }: { item: MenuItem; onAdd: (item: MenuItem) => void; isKiosk?: boolean; fontScale?: number; nameOverride?: string; descOverride?: string; browseOnly?: boolean }) => {
   const image = menuImages[item.id];
   const displayName = nameOverride || item.name;
-  const displayDesc = descOverride || item.description;
+  const displayDesc = stripsText(descOverride || item.description);
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Tapping a card only OPENS the item flow (preview / customizer).
@@ -192,7 +193,7 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
 const KioskTile = ({ item, onAdd, fontScale = 1, nameOverride, descOverride, browseOnly = false }: { item: MenuItem; onAdd: (item: MenuItem) => void; fontScale?: number; nameOverride?: string; descOverride?: string; browseOnly?: boolean }) => {
   const image = menuImages[item.id];
   const displayName = nameOverride || item.name;
-  const displayDesc = descOverride || item.description;
+  const displayDesc = stripsText(descOverride || item.description);
   const ingSize = 17 * fontScale;
   const isDrink = item.category === "drink";
 

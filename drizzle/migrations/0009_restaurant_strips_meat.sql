@@ -1,0 +1,1 @@
+ALTER TABLE public.restaurant_status ADD COLUMN strips_meat text NOT NULL DEFAULT 'roastbeef' CHECK (strips_meat IN ('roastbeef', 'entrecote'));

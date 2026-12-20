@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect, lazy, Suspense } from "react";
 import { noteHesitation, clearHesitation } from "@/lib/hesitation";
 import { usePattyGrams } from "@/lib/pattyGrams";
+import { useStripsMeat } from "@/lib/stripsMeat";
 import { AnimatePresence, motion } from "framer-motion";
 import { ShoppingBag, Phone, LogIn, Smartphone, Check } from "lucide-react";
 import HeroSection from "@/components/HeroSection";
@@ -82,6 +83,7 @@ const Index = () => {
   const { isAvailable } = useAvailability();
   const { status: restaurantStatus, resolved: statusResolved } = useRestaurantStatus();
   usePattyGrams(); // re-render the menu when the kitchen switches 220/200 g
+  useStripsMeat();
   const isStation = localStorage.getItem("habakta_station") === "true";
   const { status: businessStatus, now: businessNow } = useBusinessHours({ station: isStation, closedTonightDate: isStation ? null : restaurantStatus.closed_tonight_date });
   const { isLoggedIn, customer, loading: authLoading, favoriteItems } = useCustomerAuth();

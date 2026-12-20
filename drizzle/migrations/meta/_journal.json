@@ -64,6 +64,13 @@
       "when": 1797460760402,
       "tag": "0008_delivery_cart_timeout",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797763213077,
+      "tag": "0009_restaurant_strips_meat",
+      "breakpoints": true
     }
   ]
 }

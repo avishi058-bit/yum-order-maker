@@ -564,6 +564,7 @@ export type Database = {
       delivery_requests: {
         Row: {
           address: string
+          cart_started_at: string | null
           claimed_at: string | null
           client_token: string
           courier_called_at: string | null
@@ -589,6 +590,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address: string
+          cart_started_at?: string | null
           claimed_at?: string | null
           client_token?: string
           courier_called_at?: string | null
@@ -613,6 +615,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          cart_started_at?: string | null
           claimed_at?: string | null
           client_token?: string
           courier_called_at?: string | null
@@ -2350,6 +2353,7 @@ export type Database = {
           preorder_start_time: string
           soldier_fund_enabled: boolean
           station_open: boolean
+          strips_meat: string
           updated_at: string
           website_open: boolean
           website_opened_at: string | null
@@ -2374,6 +2378,7 @@ export type Database = {
           preorder_start_time?: string
           soldier_fund_enabled?: boolean
           station_open?: boolean
+          strips_meat?: string
           updated_at?: string
           website_open?: boolean
           website_opened_at?: string | null
@@ -2397,6 +2402,7 @@ export type Database = {
           preorder_start_time?: string
           soldier_fund_enabled?: boolean
           station_open?: boolean
+          strips_meat?: string
           updated_at?: string
           website_open?: boolean
           website_opened_at?: string | null
@@ -3787,6 +3793,10 @@ export type Database = {
     }
     Functions: {
       call_delivery_courier: { Args: { p_request_id: string }; Returns: string }
+      cancel_idle_delivery_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       caspit_import: { Args: { p_rows: Json }; Returns: number }
       caspit_import_key: { Args: Record<PropertyKey, never>; Returns: string }
       caspit_import_with_key: {
@@ -3832,6 +3842,10 @@ export type Database = {
       }
       courier_on_my_way: { Args: { p_request_id: string }; Returns: string }
       current_courier_id: { Args: Record<PropertyKey, never>; Returns: string }
+      delivery_cart_started: {
+        Args: { p_id: string; p_token: string }
+        Returns: string
+      }
       delivery_request_create: {
         Args: {
           p_address: string
