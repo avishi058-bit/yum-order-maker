@@ -56,7 +56,7 @@ const DealBurgerPicker = ({
       <div className={isKiosk ? "mx-8 mt-4" : "mx-5 mt-3"}>
         <p className={`font-black text-right ${isKiosk ? "text-[30px]" : "text-xl"}`}>{pattyText("קלאסי (220 גרם)")}</p>
         <p className={`text-black font-bold leading-relaxed text-right ${isKiosk ? "text-[20px]" : "text-base"}`}>
-          בצל, עגבנייה, חסה, חמוצים ואיולי הבית
+          חסה, עגבנייה, בצל, חמוצים ואיולי הבית
         </p>
         {nameMode === "popup" && !name ? null : nameOpen || name ? (
           <label className="block mt-3">
