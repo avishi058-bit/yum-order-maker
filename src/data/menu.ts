@@ -56,7 +56,7 @@ interface MenuItemUIOverlay {
 
 const MENU_UI: Record<string, MenuItemUIOverlay> = {
   classic: { description: "קציצת בקר 220 גר׳, חסה, עגבנייה, בצל, חמוצים ואיולי הבית", weight: "220 גרם" },
-  "smash-moshavnikim": { description: "2 קציצות סמאש 110 גר׳, מעוכות וקריספיות, חסה, חמוצים ואיולי הבית", weight: "220 גרם" },
+  "smash-moshavnikim": { description: "2 קציצות סמאש 110 גר׳, מעוכות וקריספיות, חסה, חמוצים ואיולי הבית (220 גרם)", weight: "220 גרם" },
   avishai: { description: "קציצת בקר 220 גר׳, רצועות רוסטביף מעושן, ביצת עין, חסה, עגבנייה, בצל, חמוצים ואיולי הבית", weight: "220 גרם", popular: true },
   double: { description: "2 קציצות בקר 220 גר׳, חסה, עגבנייה, בצל, חמוצים ואיולי הבית", weight: "440 גרם" },
   "crazy-smash": { description: "2 קציצות סמאש 110 גר׳, ריבת פלפל חריף ומייפל, חסה, חמוצים ואיולי הבית", weight: "220 גרם", badge: "🌶️" },
