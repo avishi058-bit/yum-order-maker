@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { recordJobPageEvent } from "@/lib/jobPageStats";
-import { JOB_CITIES, JOB_TRAVEL_MODES, jobApplicationSchema, type JobApplicationInput } from "@/lib/jobApplication";
+import { JOB_TRAVEL_MODES, jobApplicationSchema, type JobApplicationInput } from "@/lib/jobApplication";
 
 // The short form no longer asks about availability, other occupation or a free-text intro.
 // These fixed values satisfy the server contract (and match the table defaults).
@@ -20,7 +20,6 @@ const initial: FormValues = { full_name: "", phone: "", age: 0, city: "", travel
 
 export default function JobApplicationForm() {
   const [values, setValues] = useState(initial);
-  const [cityChoice, setCityChoice] = useState("");
   const [travelChoice, setTravelChoice] = useState("");
   const [eveningAck, setEveningAck] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -72,12 +71,9 @@ export default function JobApplicationForm() {
       <div className="space-y-2"><Label htmlFor="phone">טלפון</Label><Input id="phone" type="tel" dir="ltr" autoComplete="tel" required maxLength={20} value={values.phone} onChange={e => update("phone", e.target.value)} {...accessibility("phone")} />{fieldError("phone")}</div>
       <div className="space-y-2"><Label htmlFor="age">גיל</Label><select id="age" required className="w-full h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={values.age || ""} onChange={e => update("age", Number(e.target.value))} {...accessibility("age")}><option value="">בחרו גיל</option>{Array.from({ length: 55 }, (_, index) => index + 16).map(age => <option key={age} value={age}>{age}</option>)}</select>{fieldError("age")}</div>
     </div>
-    <div className="space-y-2"><Label htmlFor="city-choice">מקום מגורים</Label><select id="city-choice" required className="w-full h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={cityChoice} onChange={e => { setCityChoice(e.target.value); update("city", e.target.value === "אחר" ? "" : e.target.value); setTravelChoice(""); update("travel_mode", null); }} {...accessibility("city")}><option value="">בחרו מקום מגורים</option>{JOB_CITIES.map(city => <option key={city}>{city}</option>)}</select>{cityChoice !== "אחר" && fieldError("city")}</div>
-    {cityChoice === "אחר" && <>
-      <div className="space-y-2"><Label htmlFor="city">שם היישוב</Label><Input id="city" required maxLength={60} value={values.city} onChange={e => update("city", e.target.value)} {...accessibility("city")} />{fieldError("city")}</div>
-      <div className="space-y-2"><Label htmlFor="travel-mode">דרך התניידות</Label><p className="text-xs text-muted-foreground">שימו לב: אין תחבורה ציבורית בשעת סיום המשמרת</p><select id="travel-mode" required className="w-full h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={travelChoice} onChange={e => { setTravelChoice(e.target.value); update("travel_mode", e.target.value === "אחר" ? "" : e.target.value); }} {...accessibility("travel_mode")}><option value="">בחרו דרך התניידות</option>{JOB_TRAVEL_MODES.map(mode => <option key={mode}>{mode}</option>)}</select>{travelChoice !== "אחר" && fieldError("travel_mode")}</div>
-      {travelChoice === "אחר" && <div className="space-y-2"><Label htmlFor="travel-other">פירוט דרך ההתניידות</Label><Input id="travel-other" required maxLength={60} value={values.travel_mode || ""} onChange={e => update("travel_mode", e.target.value)} {...accessibility("travel_mode")} />{fieldError("travel_mode")}</div>}
-    </>}
+    <div className="space-y-2"><Label htmlFor="city">מקום מגורים</Label><Input id="city" required autoComplete="address-level2" placeholder="איפה אתה גר?" maxLength={60} value={values.city} onChange={e => update("city", e.target.value)} {...accessibility("city")} />{fieldError("city")}</div>
+    <div className="space-y-2"><Label htmlFor="travel-mode">דרך התניידות</Label><p className="text-xs text-muted-foreground">שימו לב: אין תחבורה ציבורית בשעת סיום המשמרת</p><select id="travel-mode" required className="w-full h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={travelChoice} onChange={e => { setTravelChoice(e.target.value); update("travel_mode", e.target.value === "אחר" ? "" : e.target.value); }} {...accessibility("travel_mode")}><option value="">בחרו דרך התניידות</option>{JOB_TRAVEL_MODES.map(mode => <option key={mode}>{mode}</option>)}</select>{travelChoice !== "אחר" && fieldError("travel_mode")}</div>
+    {travelChoice === "אחר" && <div className="space-y-2"><Label htmlFor="travel-other">פירוט דרך ההתניידות</Label><Input id="travel-other" required maxLength={60} value={values.travel_mode || ""} onChange={e => update("travel_mode", e.target.value)} {...accessibility("travel_mode")} />{fieldError("travel_mode")}</div>}
     <div className="space-y-2"><label htmlFor="evening_ack" className="flex items-start gap-3 rounded-2xl border border-[#f0e6df] bg-[#fff7f0] p-4 cursor-pointer"><input id="evening_ack" type="checkbox" required className="mt-1 h-5 w-5 accent-[hsl(var(--primary))]" checked={eveningAck} aria-invalid={!!errors.evening_ack} aria-describedby={errors.evening_ack ? "evening_ack-error" : undefined} onChange={e => { recordJobPageEvent("start"); setEveningAck(e.target.checked); setErrors(current => ({ ...current, evening_ack: undefined, form: undefined })); }} /><span className="text-sm font-medium">ידוע לי שהעבודה היא בשעות הערב, 19:00-00:00</span></label>{errors.evening_ack && <p id="evening_ack-error" role="alert" className="text-sm text-destructive">{errors.evening_ack}</p>}</div>
     <div hidden aria-hidden="true"><label htmlFor="website">Website</label><input id="website" tabIndex={-1} autoComplete="off" value={values.website} onChange={e => update("website", e.target.value)} /></div>
     <p className="text-xs leading-relaxed text-muted-foreground">הפרטים משמשים רק לגיוס לבקתה ונמחקים בסיום התהליך. <Link to="/privacy" className="underline text-primary focus-visible:outline focus-visible:outline-2">מדיניות פרטיות</Link></p>
