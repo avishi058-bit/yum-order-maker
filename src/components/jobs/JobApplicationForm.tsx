@@ -6,19 +6,23 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { recordJobPageEvent } from "@/lib/jobPageStats";
-import { JOB_CITIES, JOB_TRAVEL_MODES, JOB_OCCUPATIONS, jobApplicationSchema, type JobApplicationInput } from "@/lib/jobApplication";
+import { JOB_CITIES, JOB_TRAVEL_MODES, jobApplicationSchema, type JobApplicationInput } from "@/lib/jobApplication";
 
-type Errors = Partial<Record<keyof JobApplicationInput | "form", string>>;
-type FormValues = Omit<JobApplicationInput, "evening_available" | "noon_available" | "occupation"> & { evening_available?: boolean; noon_available?: boolean; occupation: JobApplicationInput["occupation"] | "" };
-const initial: FormValues = { full_name: "", phone: "", age: 0, city: "", travel_mode: null, evening_available: undefined, noon_available: undefined, occupation: "", occupation_other: "", about: "", website: "" };
+// The short form no longer asks about availability, other occupation or a free-text intro.
+// These fixed values satisfy the server contract (and match the table defaults).
+// evening_available now means: the applicant ticked that the work is 19:00-00:00.
+const NOT_ASKED = { noon_available: false, occupation: "אין עיסוק נוסף", occupation_other: "", about: "" } as const;
+
+type Errors = Partial<Record<keyof JobApplicationInput | "form" | "evening_ack", string>>;
+type FormValues = Pick<JobApplicationInput, "full_name" | "phone" | "age" | "city" | "travel_mode" | "website">;
+const initial: FormValues = { full_name: "", phone: "", age: 0, city: "", travel_mode: null, website: "" };
 
 export default function JobApplicationForm() {
   const [values, setValues] = useState(initial);
   const [cityChoice, setCityChoice] = useState("");
   const [travelChoice, setTravelChoice] = useState("");
-  const [hasOccupation, setHasOccupation] = useState<boolean | undefined>(undefined);
+  const [eveningAck, setEveningAck] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [sent, setSent] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -52,9 +56,10 @@ export default function JobApplicationForm() {
   return <form ref={formRef} noValidate className="rounded-[28px] border border-[#f0e6df] bg-card p-5 sm:p-8 space-y-5" onSubmit={event => {
     event.preventDefault();
     if (mutation.isPending) return;
-    const parsed = jobApplicationSchema.safeParse(hasOccupation ? values : { ...values, occupation: "אין עיסוק נוסף", occupation_other: "" });
-    if (!parsed.success) {
-      const next = Object.fromEntries(Object.entries(parsed.error.flatten().fieldErrors).map(([key, messages]) => [key, messages?.[0]])) as Errors;
+    const parsed = jobApplicationSchema.safeParse({ ...values, ...NOT_ASKED, evening_available: eveningAck });
+    if (!parsed.success || !eveningAck) {
+      const next = (parsed.success ? {} : Object.fromEntries(Object.entries(parsed.error.flatten().fieldErrors).map(([key, messages]) => [key, messages?.[0]]))) as Errors;
+      if (!eveningAck) next.evening_ack = "נא לסמן שהעבודה בשעות הערב";
       setErrors(next);
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
@@ -73,11 +78,7 @@ export default function JobApplicationForm() {
       <div className="space-y-2"><Label htmlFor="travel-mode">דרך התניידות</Label><p className="text-xs text-muted-foreground">שימו לב: אין תחבורה ציבורית בשעת סיום המשמרת</p><select id="travel-mode" required className="w-full h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={travelChoice} onChange={e => { setTravelChoice(e.target.value); update("travel_mode", e.target.value === "אחר" ? "" : e.target.value); }} {...accessibility("travel_mode")}><option value="">בחרו דרך התניידות</option>{JOB_TRAVEL_MODES.map(mode => <option key={mode}>{mode}</option>)}</select>{travelChoice !== "אחר" && fieldError("travel_mode")}</div>
       {travelChoice === "אחר" && <div className="space-y-2"><Label htmlFor="travel-other">פירוט דרך ההתניידות</Label><Input id="travel-other" required maxLength={60} value={values.travel_mode || ""} onChange={e => update("travel_mode", e.target.value)} {...accessibility("travel_mode")} />{fieldError("travel_mode")}</div>}
     </>}
-    {([{ key: "evening_available", label: "האם אתה פנוי לעבודה בערבים?", hint: "המשמרות בין 18:30 ל-00:00" }, { key: "noon_available", label: "האם אתה פנוי לעבודות מזדמנות בצהריים?", hint: null }] as const).map(({ key, label, hint }) => <fieldset key={key} className="space-y-2"><legend className="text-sm font-medium">{label}</legend>{hint && <p className="text-xs text-muted-foreground">{hint}</p>}<div className="flex gap-2">{[{ label: "כן", value: true }, { label: "לא", value: false }].map(choice => <Button key={choice.label} type="button" className="flex-1 min-h-11" variant={values[key] === choice.value ? "default" : "outline"} aria-pressed={values[key] === choice.value} {...accessibility(key)} onClick={() => update(key, choice.value)}>{choice.label}</Button>)}</div>{fieldError(key)}</fieldset>)}
-    <fieldset className="space-y-2"><legend className="text-sm font-medium">יש לך עיסוק נוסף? <span className="text-muted-foreground font-normal">(לא חובה)</span></legend><div className="flex gap-2">{[{ label: "כן", value: true }, { label: "לא", value: false }].map(choice => <Button key={choice.label} type="button" className="flex-1 min-h-11" variant={hasOccupation === choice.value ? "default" : "outline"} aria-pressed={hasOccupation === choice.value} onClick={() => { setHasOccupation(choice.value); update("occupation", ""); update("occupation_other", ""); }}>{choice.label}</Button>)}</div></fieldset>
-    {hasOccupation && <div className="space-y-2"><Label htmlFor="occupation">מה העיסוק?</Label><select id="occupation" required className="w-full h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={values.occupation} onChange={e => { update("occupation", e.target.value as FormValues["occupation"]); update("occupation_other", ""); }} {...accessibility("occupation")}><option value="">בחרו עיסוק</option>{JOB_OCCUPATIONS.filter(occupation => occupation !== "אין עיסוק נוסף").map(occupation => <option key={occupation}>{occupation}</option>)}</select>{fieldError("occupation")}</div>}
-    {hasOccupation && values.occupation === "אחר" && <div className="space-y-2"><Label htmlFor="occupation_other">פירוט העיסוק הנוסף</Label><Input id="occupation_other" required maxLength={80} value={values.occupation_other || ""} onChange={e => update("occupation_other", e.target.value)} {...accessibility("occupation_other")} />{fieldError("occupation_other")}</div>}
-    <div className="space-y-2"><Label htmlFor="about">ספר/י לנו קצת על עצמך <span className="text-muted-foreground font-normal">(לא חובה)</span></Label><Textarea id="about" rows={3} maxLength={500} value={values.about} onChange={e => update("about", e.target.value)} {...accessibility("about")} />{fieldError("about")}<p className="text-xs text-muted-foreground text-left">{values.about?.length || 0}/500</p></div>
+    <div className="space-y-2"><label htmlFor="evening_ack" className="flex items-start gap-3 rounded-2xl border border-[#f0e6df] bg-[#fff7f0] p-4 cursor-pointer"><input id="evening_ack" type="checkbox" required className="mt-1 h-5 w-5 accent-[hsl(var(--primary))]" checked={eveningAck} aria-invalid={!!errors.evening_ack} aria-describedby={errors.evening_ack ? "evening_ack-error" : undefined} onChange={e => { recordJobPageEvent("start"); setEveningAck(e.target.checked); setErrors(current => ({ ...current, evening_ack: undefined, form: undefined })); }} /><span className="text-sm font-medium">ידוע לי שהעבודה היא בשעות הערב, 19:00-00:00</span></label>{errors.evening_ack && <p id="evening_ack-error" role="alert" className="text-sm text-destructive">{errors.evening_ack}</p>}</div>
     <div hidden aria-hidden="true"><label htmlFor="website">Website</label><input id="website" tabIndex={-1} autoComplete="off" value={values.website} onChange={e => update("website", e.target.value)} /></div>
     <p className="text-xs leading-relaxed text-muted-foreground">הפרטים משמשים רק לגיוס לבקתה ונמחקים בסיום התהליך. <Link to="/privacy" className="underline text-primary focus-visible:outline focus-visible:outline-2">מדיניות פרטיות</Link></p>
     {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
