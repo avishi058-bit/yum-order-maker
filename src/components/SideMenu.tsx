@@ -215,10 +215,6 @@ const SideMenu = ({ onLoginClick, onUpdateFavorite }: SideMenuProps) => {
               </DialogHeader>
               <div className="space-y-3 text-sm text-muted-foreground">
                 <p>
-                  ניתן להזמין כל המבורגר <strong className="text-foreground">ללא לחמנייה</strong> או
-                  להחליף ללחמנייה ללא גלוטן (בכפוף לזמינות).
-                </p>
-                <p>
                   המטבח שלנו אינו ייעודי לנטולי גלוטן, ולכן ייתכן זיהום צולב. אנא יידעו את הצוות
                   לפני ההזמנה אם יש רגישות חמורה.
                 </p>
