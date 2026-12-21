@@ -1,0 +1,12 @@
+SELECT pg_size_pretty(pg_database_size(current_database())) db_size,
+ (select count(*) from pg_stat_user_tables where schemaname='public') tables,
+ (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public') funcs,
+ (select count(*) from auth.users) users,
+ (select string_agg(jobname, ',') from cron.job) cron_jobs,
+ (select max(version) from supabase_migrations.schema_migrations) mig_max,
+ (select count(*) from supabase_migrations.schema_migrations) mig_rows,
+ (select max(created_at)::text from public.orders) last_order,
+ (select count(*) from public.orders) orders,
+ (select to_regclass('public.caspit_sales') is not null) has_caspit,
+ (select to_regclass('public.delivery_requests') is not null) has_delivery,
+ version() pg;
