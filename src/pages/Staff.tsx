@@ -9,6 +9,7 @@ import { Bell, CalendarPlus, Check, Loader2 } from "lucide-react";
 import { isIos, isStandalonePwa } from "@/lib/push";
 import StaffWaste from "@/components/staff/StaffWaste";
 import OwnerJobApplications from "@/components/staff/OwnerJobApplications";
+import OwnerCouriers from "@/components/staff/OwnerCouriers";
 import OwnerSchedule, { fetchOwnerWeek, type OwnerWeek } from "@/components/staff/OwnerSchedule";
 import OwnerTasks from "@/components/staff/OwnerTasks";
 import PaymentRequests from "@/components/staff/PaymentRequests";
@@ -367,6 +368,7 @@ const Staff = () => {
       <div className="px-4 pt-4 max-w-lg mx-auto space-y-4">
         {tab === "manage" && data.me.is_owner && <>
           <Link to="/admin/shifts" className="block rounded-[28px] p-4 border border-[#f0e6df] font-bold text-[#e8502f]">ניהול משמרות ואישורים</Link>
+          <OwnerCouriers token={token} />
           <OwnerJobApplications token={token} />
         </>}
         {/* Quiet-time task, or the next closing task after 22:00 - same as the kitchen screen. */}

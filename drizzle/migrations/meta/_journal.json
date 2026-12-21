@@ -71,6 +71,13 @@
       "when": 1797763213077,
       "tag": "0009_restaurant_strips_meat",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797852565194,
+      "tag": "0010_staff_owner_couriers",
+      "breakpoints": true
     }
   ]
 }
