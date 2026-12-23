@@ -1764,8 +1764,8 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     className={`flex-1 bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform ${isKiosk ? "py-5 text-[22px]" : "py-4 text-lg"}`}
                   >
                     {isBurger && (isKiosk || wantMeal)
-                      ? `${!isKiosk ? "המשך לצ׳יפס ושתייה" : "המשך"} · ₪${!isKiosk ? totalPrice + mealUpgrade.price * quantity : totalPrice}`
-                      : `הוספה להזמנה · ₪${totalPrice}`}
+                      ? `המשך · ₪${!isKiosk ? totalPrice + mealUpgrade.price * quantity : totalPrice}`
+                      : `${!isKiosk && isBurger ? "להוסיף" : "הוספה להזמנה"} · ₪${totalPrice}`}
                   </button>
                   <div className={`flex items-center gap-3 bg-gray-100 rounded-xl ${isKiosk ? "px-5 py-4" : "px-4 py-3"}`}>
                     <button
