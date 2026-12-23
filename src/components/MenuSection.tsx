@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { ShoppingBag, Star, Plus } from "lucide-react";
-import { menuItems, MenuItem, drinkSubOptions } from "@/data/menu";
+import { menuItems, MenuItem, drinkSubOptions, drinkToAvailabilityId, expandBeerVariants } from "@/data/menu";
 import { menuImages } from "@/data/menuImages";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import Reveal from "@/components/Reveal";
@@ -9,10 +9,10 @@ import { stripsText } from "@/lib/stripsMeat";
 const categories = [
   { key: "burger" as const, label: "🍔 ההמבורגרים שלנו" },
   { key: "meal" as const, label: "🍽️ ארוחות עסקיות" },
-  { key: "side" as const, label: "🍟 צ׳יפס אחי?" },
-  { key: "drink" as const, label: "🥤 שתיה" },
+  { key: "side" as const, label: "🍟 צ׳יפס ותוספות" },
+  { key: "drink" as const, label: "🥤 שתייה" },
   { key: "beer" as const, label: "🍺 בירות" },
-  { key: "deal" as const, label: "🤝 עשינו עסק" },
+  { key: "deal" as const, label: "🤝 דילים" },
 ];
 
 const matchesCategory = (item: MenuItem, key: typeof categories[number]["key"]) => {
@@ -400,6 +400,14 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
         return (idxA === -1 ? 9999 : idxA) - (idxB === -1 ? 9999 : idxB);
       });
     }
+    if (key === "beer") {
+      // No "בירה" / "בירה פרימיום" groups: every beer gets its own card.
+      items = items.flatMap((item) => {
+        const variants = expandBeerVariants(item);
+        if (!variants) return [item];
+        return variants.filter((v) => isAvailable(drinkToAvailabilityId[v.id] ?? v.id));
+      });
+    }
     if (key === "burger") {
       items = [...items].sort((a, b) => {
         if (a.id === "arayes-special") return 1;
@@ -430,7 +438,9 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
             : { paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" }
         }
       >
-        <div ref={tabsRef} className={`flex overflow-x-auto no-scrollbar ${isKiosk ? "gap-8" : "gap-2"}`} dir="rtl">
+        {/* Website: tabs wrap onto two rows so every section (fries, drinks, beers)
+            is visible on a phone without sideways scrolling. Kiosk keeps one row. */}
+        <div ref={tabsRef} className={`flex no-scrollbar ${isKiosk ? "overflow-x-auto gap-8" : "flex-wrap justify-center gap-2"}`} dir="rtl">
 
           {visibleCategories.map((cat) => {
             const active = activeCategory === cat.key;
@@ -444,7 +454,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                     ? `px-1 pb-3 text-2xl border-b-4 ${
                         active ? "text-primary border-primary" : "text-gray-400 border-transparent"
                       }`
-                    : `rounded-full px-5 py-2.5 text-base ${
+                    : `rounded-full px-3.5 py-2 text-sm sm:px-5 sm:py-2.5 sm:text-base ${
                         active ? "text-primary-foreground" : "text-muted-foreground hover:bg-secondary"
                       }`
                 }`}

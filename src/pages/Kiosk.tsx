@@ -62,7 +62,7 @@ const DineInSelector = ({ open, onSelect }: { open: boolean; onSelect: (dineIn: 
 };
 const ItemPreview = lazy(() => import("@/components/ItemPreview"));
 const KioskKeyboard = lazy(() => import("@/components/KioskKeyboard"));
-import { MenuItem, menuItems, toppings, mealSideOptions, mealDrinkOptions, drinkSubOptions, sauceOptions } from "@/data/menu";
+import { MenuItem, menuItems, toppings, mealSideOptions, mealDrinkOptions, drinkSubOptions, sauceOptions, isBeerVariant, beerVariantParent } from "@/data/menu";
 import { familyDealDrinkLines } from "@/lib/familyDealDrinks";
 import { computeCartItemTotal } from "@/lib/cartPricing";
 import { useAvailability } from "@/hooks/useAvailability";
@@ -207,7 +207,19 @@ const Kiosk = () => {
     }
   }, []);
 
+  // A beer card (one per beer, no "בירה"/"בירה פרימיום" groups) goes straight
+  // to the cart as its parent item + that beer, like picking it in the old selector.
+  // Set below, once handleDrinkConfirm exists.
+  const drinkConfirmRef = useRef<((item: MenuItem, selectedDrink: string) => void) | null>(null);
+
   const handleAddItem = useCallback((item: MenuItem) => {
+    if (isBeerVariant(item)) {
+      const parent = beerVariantParent(item);
+      if (parent) {
+        alcoholConsent.guard(item, () => drinkConfirmRef.current?.(parent, item.variantName));
+        return;
+      }
+    }
     alcoholConsent.guard(item, () => openItemFlow(item));
   }, [alcoholConsent, openItemFlow]);
 
@@ -319,6 +331,7 @@ const Kiosk = () => {
     ]);
     flyFromCenter();
   }, [flyFromCenter]);
+  drinkConfirmRef.current = handleDrinkConfirm;
 
   const updateQuantity = useCallback((id: string, delta: number) => {
     setCart((prev) => {
