@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, lazy, Suspense } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from "react";
 import { noteHesitation, clearHesitation } from "@/lib/hesitation";
 import { usePattyGrams } from "@/lib/pattyGrams";
 import { useStripsMeat } from "@/lib/stripsMeat";
@@ -472,6 +472,12 @@ const Index = () => {
   }, []);
 
   const totalItems = cart.reduce((sum, c) => sum + c.quantity, 0);
+  // Per menu item, for the "✓ 1 בהזמנה" mark on the menu cards.
+  const cartCounts = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const c of cart) m[c.menuItemId] = (m[c.menuItemId] ?? 0) + c.quantity;
+    return m;
+  }, [cart]);
 
   // Count burgers in cart for free sauces calculation
   const FRIED_SIDE_IDS = ["fries", "sweet-potato-fries", "onion-rings", "tempura-onion"];
@@ -774,7 +780,7 @@ const Index = () => {
                 {totalItems}
               </span>
             </span>
-            <span className="text-base">{isClosed ? "שמור הזמנה לשליחה מאוחרת" : "סיום הזמנה"}</span>
+            <span className="text-base">{isClosed ? "שמור הזמנה לשליחה מאוחרת" : `סיום הזמנה · ₪${cartTotal}`}</span>
           </button>
         </div>
       )}
@@ -817,7 +823,7 @@ const Index = () => {
         </Reveal>
       ) : dineIn !== null ? (
         <Reveal distance={20}>
-          <MenuSection onAddItem={handleAddItem} dineIn={dineIn} onDineInChange={setDineIn} isAvailable={isAvailable} isKiosk={isStation} />
+          <MenuSection onAddItem={handleAddItem} dineIn={dineIn} onDineInChange={setDineIn} isAvailable={isAvailable} isKiosk={isStation} cartCounts={cartCounts} />
         </Reveal>
       ) : null}
 

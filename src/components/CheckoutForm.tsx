@@ -1067,8 +1067,8 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
                 required
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className={`w-full ${th.inputBg} border ${th.inputBorder} rounded-lg px-4 py-3 ${th.textMain} placeholder:${th.textMuted} focus:outline-none focus:ring-2 ${th.inputFocus}`}
-                placeholder="0501234567"
+                className={`w-full ${th.inputBg} border ${th.inputBorder} rounded-lg px-4 py-3 ${th.textMain} placeholder:text-gray-500/60 focus:outline-none focus:ring-2 ${th.inputFocus}`}
+                placeholder="05X-XXXXXXX"
                 dir="ltr"
               />
             </div>
@@ -1212,8 +1212,8 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
                     required
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    className={`w-full ${th.inputBg} border ${th.inputBorder} rounded-lg px-4 py-3 ${th.textMain} placeholder:${th.textMuted} focus:outline-none focus:ring-2 ${th.inputFocus}`}
-                    placeholder="0501234567"
+                    className={`w-full ${th.inputBg} border ${th.inputBorder} rounded-lg px-4 py-3 ${th.textMain} placeholder:text-gray-500/60 focus:outline-none focus:ring-2 ${th.inputFocus}`}
+                    placeholder="05X-XXXXXXX"
                     dir="ltr"
                   />
                 </div>

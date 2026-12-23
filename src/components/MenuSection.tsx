@@ -34,7 +34,7 @@ const availabilityIdFor = (id: string) => menuItemAvailabilityAlias[id] ?? id;
 const needsCustomization = (item: MenuItem) =>
   item.category === "burger" || item.category === "meal" || item.id === "friends-deal" || (item.category === "drink" && !!drinkSubOptions[item.id]);
 
-const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, descOverride, browseOnly = false }: { item: MenuItem; onAdd: (item: MenuItem) => void; isKiosk?: boolean; fontScale?: number; nameOverride?: string; descOverride?: string; browseOnly?: boolean }) => {
+const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, descOverride, browseOnly = false, inCart = 0, eagerImage = false }: { item: MenuItem; onAdd: (item: MenuItem) => void; isKiosk?: boolean; fontScale?: number; nameOverride?: string; descOverride?: string; browseOnly?: boolean; inCart?: number; eagerImage?: boolean }) => {
   const image = menuImages[item.id];
   const displayName = nameOverride || item.name;
   const displayDesc = stripsText(descOverride || item.description);
@@ -114,6 +114,11 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
           {displayDesc}
         </p>
         <span className="text-primary font-bold" style={{ fontSize: `${(isKiosk ? 24 : 18) * fontScale}px` }}>₪{item.price}</span>
+        {!isKiosk && inCart > 0 && (
+          <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-green-600 px-2.5 py-0.5 align-middle text-xs font-black text-white">
+            ✓ {inCart} בהזמנה
+          </span>
+        )}
       </div>
 
       {/* Image - kiosk size is admin-controlled via CSS var.
@@ -136,11 +141,11 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
               width={isKiosk ? 176 : 112}
               height={isKiosk ? 176 : 112}
               className="w-full h-full object-cover"
-              loading={isKiosk ? "eager" : "lazy"}
+              loading={isKiosk || eagerImage ? "eager" : "lazy"}
               decoding={isKiosk ? "sync" : "async"}
-              // High fetch priority on kiosk so images aren't deprioritized
-              // behind fonts / chunks when the menu first paints.
-              {...(isKiosk ? { fetchpriority: "high" as const } : {})}
+              // High fetch priority on kiosk (and the first website cards) so
+              // images aren't deprioritized behind fonts / chunks on first paint.
+              {...(isKiosk || eagerImage ? { fetchpriority: "high" as const } : {})}
               // Stale PWA/browser caches can hold a dead asset URL - retry once
               // with a cache-busting query before giving up.
               onError={(e) => {
@@ -308,7 +313,11 @@ const KioskTile = ({ item, onAdd, fontScale = 1, nameOverride, descOverride, bro
   );
 };
 
-const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk = false, browseOnly = false }: { onAddItem: (item: MenuItem) => void; dineIn: boolean | null; onDineInChange: (val: boolean) => void; isAvailable: (id: string) => boolean; isKiosk?: boolean; browseOnly?: boolean }) => {
+const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk = false, browseOnly = false, cartCounts }: { onAddItem: (item: MenuItem) => void; dineIn: boolean | null; onDineInChange: (val: boolean) => void; isAvailable: (id: string) => boolean; isKiosk?: boolean; browseOnly?: boolean; cartCounts?: Record<string, number> }) => {
+  // How many of an item are in the order; a burger card also counts it as a meal.
+  const inCartFor = (id: string) =>
+    (cartCounts?.[id] ?? 0) +
+    menuItems.filter((m) => m.baseBurgerId === id && m.category === "meal").reduce((n, m) => n + (cartCounts?.[m.id] ?? 0), 0);
   const { settings } = useSiteSettings();
   const fontScale = isKiosk ? settings.kiosk_font_scale : settings.website_font_scale;
   type CategoryKey = typeof categories[number]["key"];
@@ -430,7 +439,9 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
             : { paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" }
         }
       >
-        <div ref={tabsRef} className={`flex overflow-x-auto no-scrollbar ${isKiosk ? "gap-8" : "gap-2"}`} dir="rtl">
+        {/* Website: every category visible at once (wraps to two rows), so fries,
+            drinks and beers are not hidden off-screen. Kiosk keeps the scrolling row. */}
+        <div ref={tabsRef} className={isKiosk ? "flex overflow-x-auto no-scrollbar gap-8" : "flex flex-wrap justify-center gap-1.5"} dir="rtl">
 
           {visibleCategories.map((cat) => {
             const active = activeCategory === cat.key;
@@ -444,7 +455,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                     ? `px-1 pb-3 text-2xl border-b-4 ${
                         active ? "text-primary border-primary" : "text-gray-400 border-transparent"
                       }`
-                    : `rounded-full px-5 py-2.5 text-base ${
+                    : `rounded-full px-3.5 py-2 text-sm ${
                         active ? "text-primary-foreground" : "text-muted-foreground hover:bg-secondary"
                       }`
                 }`}
@@ -467,7 +478,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
             key={cat.key}
             ref={(el) => { sectionRefs.current[cat.key] = el; }}
             data-category={cat.key}
-            className="mb-10 scroll-mt-28"
+            className={`mb-10 ${isKiosk ? "scroll-mt-28" : "scroll-mt-40"}`}
           >
             {isKiosk ? (
               <h3 className={`font-bold mb-4 text-primary text-right`} style={{ fontSize: `${28 * fontScale}px` }}>{cat.label}</h3>
@@ -499,6 +510,8 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                       item={item}
                       onAdd={onAddItem}
                       browseOnly={browseOnly}
+                      inCart={inCartFor(item.id)}
+                      eagerImage={cat.key === categories[0].key && i < 3}
                       fontScale={fontScale}
                       nameOverride={settings.menu_item_overrides[item.id]?.name || undefined}
                       descOverride={settings.menu_item_overrides[item.id]?.description || undefined}
