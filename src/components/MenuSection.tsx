@@ -6,13 +6,15 @@ import { useSiteSettings } from "@/hooks/useSiteSettings";
 import Reveal from "@/components/Reveal";
 import { stripsText } from "@/lib/stripsMeat";
 
+// `chip` is the short name on the website's category chips (3 per row);
+// `label` stays the section heading and the kiosk tab.
 const categories = [
-  { key: "burger" as const, label: "🍔 ההמבורגרים שלנו" },
-  { key: "meal" as const, label: "🍽️ ארוחות עסקיות" },
-  { key: "side" as const, label: "🍟 צ׳יפס אחי?" },
-  { key: "drink" as const, label: "🥤 שתיה" },
-  { key: "beer" as const, label: "🍺 בירות" },
-  { key: "deal" as const, label: "🤝 עשינו עסק" },
+  { key: "burger" as const, label: "🍔 ההמבורגרים שלנו", chip: "🍔 המבורגרים" },
+  { key: "meal" as const, label: "🍽️ ארוחות עסקיות", chip: "🍽️ ארוחות" },
+  { key: "side" as const, label: "🍟 צ׳יפס אחי?", chip: "🍟 צ׳יפס" },
+  { key: "drink" as const, label: "🥤 שתיה", chip: "🥤 שתיה" },
+  { key: "beer" as const, label: "🍺 בירות", chip: "🍺 בירות" },
+  { key: "deal" as const, label: "🤝 עשינו עסק", chip: "🤝 עשינו עסק" },
 ];
 
 const matchesCategory = (item: MenuItem, key: typeof categories[number]["key"]) => {
@@ -455,7 +457,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                     ? `px-1 pb-3 text-2xl border-b-4 ${
                         active ? "text-primary border-primary" : "text-gray-400 border-transparent"
                       }`
-                    : `rounded-full px-1.5 py-2 text-[13px] text-center ${
+                    : `rounded-full px-1.5 py-2 text-sm text-center ${
                         active ? "text-primary-foreground" : "text-muted-foreground hover:bg-secondary"
                       }`
                 }`}
@@ -463,7 +465,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                 {active && !isKiosk && (
                   <div className="absolute inset-0 bg-primary rounded-full" />
                 )}
-                <span className="relative z-10">{cat.label}</span>
+                <span className="relative z-10">{isKiosk ? cat.label : cat.chip}</span>
               </button>
             );
           })}
