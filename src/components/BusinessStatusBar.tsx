@@ -1,6 +1,6 @@
 import { siteOpenState } from "@/lib/siteOpenState";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Clock, ChevronDown } from "lucide-react";
 import { useBusinessHours, DAY_NAMES_HE, formatCountdown } from "@/hooks/useBusinessHours";
 import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
@@ -19,6 +19,19 @@ const BusinessStatusBar = () => {
   const isOpen = resolved && state === "open";
   const label = !resolved ? "בודקים זמינות" : ({ open: "פתוחים עכשיו להזמנות", closedTonight: "סגורים הערב", busy: "סגור זמנית עקב עומס", opening: "עוד רגע פותחים", outsideHours: "כרגע סגור" })[state];
   const [open, setOpen] = useState(false);
+  // Publish this sticky bar's height, so the menu's sticky category chips sit
+  // right under it instead of being covered by it.
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = barRef.current;
+    const root = document.documentElement;
+    if (!el) return;
+    const set = () => root.style.setProperty("--status-bar-h", `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => { ro.disconnect(); root.style.setProperty("--status-bar-h", "0px"); };
+  }, [loading]);
 
   if (loading) return null;
 
@@ -27,7 +40,7 @@ const BusinessStatusBar = () => {
     : "היום סגור";
 
   return (
-    <div dir="rtl" className="sticky top-0 z-40 w-full">
+    <div ref={barRef} dir="rtl" className="sticky top-0 z-40 w-full">
       {restaurantStatus.high_load && (
         <div className="w-full bg-amber-50 text-amber-900 border-b border-amber-200 px-3 py-2 text-center text-xs sm:text-sm font-semibold">
           המטבח בעומס - ההזמנות יוצאות בקצב, אבל ייתכן שתחכו קצת יותר מהרגיל 😉

@@ -431,12 +431,12 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
         className={`sticky z-50 ${isKiosk ? "bg-white border-b border-gray-200" : "bg-background border-b border-border"} ${
           isKiosk
             ? "top-0 -mx-2 px-2 pt-4 pb-0 mb-6"
-            : "top-0 -mx-4 px-4 pb-3 mb-6"
+            : "-mx-4 px-4 pb-2 mb-6"
         }`}
         style={
           isKiosk
             ? undefined
-            : { paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" }
+            : { top: "var(--status-bar-h, 0px)", paddingTop: "0.5rem" }
         }
       >
         {/* Website: every category visible at once (wraps to two rows), so fries,
