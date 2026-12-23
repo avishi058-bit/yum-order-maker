@@ -780,7 +780,7 @@ const Index = () => {
                 {totalItems}
               </span>
             </span>
-            <span className="text-base">{isClosed ? "שמור הזמנה לשליחה מאוחרת" : `סיום הזמנה · ₪${cartTotal}`}</span>
+            <span className="text-base whitespace-nowrap">{isClosed ? "שמור הזמנה לשליחה מאוחרת" : `סיום הזמנה · ₪${cartTotal}`}</span>
           </button>
         </div>
       )}
