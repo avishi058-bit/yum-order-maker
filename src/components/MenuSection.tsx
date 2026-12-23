@@ -441,7 +441,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
       >
         {/* Website: every category visible at once (wraps to two rows), so fries,
             drinks and beers are not hidden off-screen. Kiosk keeps the scrolling row. */}
-        <div ref={tabsRef} className={isKiosk ? "flex overflow-x-auto no-scrollbar gap-8" : "flex flex-wrap justify-center gap-1.5"} dir="rtl">
+        <div ref={tabsRef} className={isKiosk ? "flex overflow-x-auto no-scrollbar gap-8" : "grid grid-cols-3 gap-1.5"} dir="rtl">
 
           {visibleCategories.map((cat) => {
             const active = activeCategory === cat.key;
@@ -455,7 +455,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                     ? `px-1 pb-3 text-2xl border-b-4 ${
                         active ? "text-primary border-primary" : "text-gray-400 border-transparent"
                       }`
-                    : `rounded-full px-3.5 py-2 text-sm ${
+                    : `rounded-full px-1.5 py-2 text-[13px] text-center ${
                         active ? "text-primary-foreground" : "text-muted-foreground hover:bg-secondary"
                       }`
                 }`}
