@@ -59,7 +59,7 @@ const Games = () => {
   }, []);
   // A table of friends (/tractor?g=...), and the gift for passing 300.
   const [friends, setFriends] = useState<{ group: Group | null } | null>(null);
-  const [gift, setGift] = useState<{ gift: Gift | null; run: string } | null>(null);
+  const [gift, setGift] = useState<{ gift: Gift | "full" | null; run: string } | null>(null);
   const showFriends = useCallback(async (code: string | null) => {
     const g = code ? await getGroup(code) : null;
     if (g && !g.in && contestEntry() && await joinGroup(g.code)) return void showFriends(code);
@@ -153,7 +153,7 @@ const Games = () => {
             const problem = await enter(name, gift.run);
             if (problem) return problem;
             const won = await claimGift(gift.run);
-            if (!won) return "לא הצלחנו להוציא קוד, נסו שוב";
+            if (!won) return "כבר יצא קוד מהטלפון הזה בתחרות";
             setGift({ gift: won, run: gift.run });
             return null;
           }}

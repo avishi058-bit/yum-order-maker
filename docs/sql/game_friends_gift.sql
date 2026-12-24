@@ -13,7 +13,7 @@ create table if not exists public.game_group_members (
   joined_at timestamptz not null default now(),
   primary key (group_id, entry_id)
 );
--- One gift for a player in a contest, one use, good for a week.
+-- One gift for a player and for a phone in a contest, one use, good until the end of the contest's last day, 20 a day at most.
 create table if not exists public.game_gifts (
   id uuid primary key default gen_random_uuid(),
   contest_id uuid not null references public.game_contests (id) on delete cascade,
@@ -21,13 +21,15 @@ create table if not exists public.game_gifts (
   run_id uuid not null,
   code text not null unique,
   created_at timestamptz not null default now(),
-  expires_at timestamptz not null default now() + interval '7 days',
+  expires_at timestamptz not null,
+  device text not null,
   topping text,
   held_by text,
   held_at timestamptz,
   order_id uuid references public.orders (id) on delete set null,
   used_at timestamptz,
-  unique (contest_id, entry_id)
+  unique (contest_id, entry_id),
+  unique (contest_id, device)
 );
 alter table public.game_groups enable row level security;
 alter table public.game_group_members enable row level security;
@@ -76,25 +78,34 @@ begin
 end $f$;
 
 -- The gift: a game of more than 300 that was just played, by a person, with its play data.
-create or replace function public.game_gift(p_run uuid)
+-- p_device is a random id kept on the phone. It can be cleared, so the daily limit is what bounds the cost.
+create or replace function public.game_gift(p_run uuid, p_device text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $f$
 declare r public.game_runs; v public.game_gifts; e uuid;
 begin
   select * into r from public.game_runs where id = p_run;
-  if r.entry_id is null or r.score is null or r.score <= 300 or r.play is null or public.game_bot(r.play)
+  if coalesce(length(p_device), 0) not between 8 and 64 or r.entry_id is null or r.score is null or r.score <= 300 or r.play is null or public.game_bot(r.play)
      or r.finished_at < now() - interval '1 hour' then return null; end if;
   e := public.game_entry_of(r.entry_id);
+  select * into v from public.game_gifts where run_id = r.id;
+  if v.id is not null then return jsonb_build_object('code', v.code, 'until', v.expires_at); end if;
+  if exists (select 1 from public.game_gifts where contest_id = r.contest_id and (entry_id = e or device = p_device)) then return null; end if;
+  perform pg_advisory_xact_lock(hashtext('game_gift'));
+  if (select count(*) from public.game_gifts where (created_at at time zone 'Asia/Jerusalem')::date = (now() at time zone 'Asia/Jerusalem')::date) >= 20 then
+    return jsonb_build_object('full', true);
+  end if;
   for i in 1..5 loop
     begin
-      insert into public.game_gifts (contest_id, entry_id, run_id, code)
-        values (r.contest_id, e, r.id, lpad((floor(random() * 100000000))::bigint::text, 8, '0'))
-        on conflict (contest_id, entry_id) do nothing;
+      insert into public.game_gifts (contest_id, entry_id, run_id, device, expires_at, code)
+        values (r.contest_id, e, r.id, p_device,
+          (select ((ends_at at time zone 'Asia/Jerusalem')::date + 1)::timestamp at time zone 'Asia/Jerusalem' from public.game_contests where id = r.contest_id),
+          lpad((('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8))::bit(32)::bigint % 100000000)::text, 8, '0'));
       exit;
     exception when unique_violation then null;
     end;
   end loop;
-  select * into v from public.game_gifts where contest_id = r.contest_id and entry_id = e;
-  if v.run_id is distinct from r.id then return null; end if;   -- had his gift before
+  select * into v from public.game_gifts where run_id = r.id;
+  if v.id is null then return null; end if;
   return jsonb_build_object('code', v.code, 'until', v.expires_at);
 end $f$;
 
@@ -124,7 +135,7 @@ begin
 end $f$;
 
 do $m$ declare f text; begin
-  foreach f in array array['game_group_open(uuid)', 'game_group_join(text, uuid)', 'game_group(text, uuid)', 'game_gift(uuid)', 'game_gift_hold(text, text, text)', 'game_gift_done(text, text, uuid)'] loop
+  foreach f in array array['game_group_open(uuid)', 'game_group_join(text, uuid)', 'game_group(text, uuid)', 'game_gift(uuid, text)', 'game_gift_hold(text, text, text)', 'game_gift_done(text, text, uuid)'] loop
     execute 'revoke execute on function public.' || f || ' from public';
     execute 'grant execute on function public.' || f || ' to anon, authenticated';
   end loop;

@@ -1,7 +1,7 @@
 // "להתחרות עם חברים" and the gift for passing 300 (docs/sql/game_friends_gift.sql). The database decides everything.
 import { getAllToppings } from "@/lib/toppingsLookup";
 import { menuItems, type Topping } from "@/data/menu";
-import { contestEntry, contestRpc } from "@/lib/gameContest";
+import { closing, contestEntry, contestRpc } from "@/lib/gameContest";
 
 /* ---- the friends' table ---- */
 const GROUP_KEY = "habikta_game_group";
@@ -28,8 +28,16 @@ export const giftToppings = (all: Topping[] = getAllToppings()) =>
 /** The name without the emoji: this is what the kitchen reads. */
 export const plainName = (t: Topping) => t.name.replace(/\p{Extended_Pictographic}|\uFE0F/gu, "").trim();
 
-export const claimGift = async (run: string): Promise<Gift | null> => {
-  const g = await contestRpc<Gift>("game_gift", { p_run: run });
+/** A random id of this phone: one gift for a phone. */
+const device = () => {
+  const KEY = "habikta_game_device";
+  const made = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+  try { const had = localStorage.getItem(KEY); if (had) return had; localStorage.setItem(KEY, made); } catch { /* storage blocked */ }
+  return made;
+};
+export const claimGift = async (run: string): Promise<Gift | "full" | null> => {
+  const g = await contestRpc<Gift & { full?: boolean }>("game_gift", { p_run: run, p_device: device() });
+  if (g?.full) return "full";
   if (g?.code) try { localStorage.setItem(GIFT_KEY, JSON.stringify(g)); } catch { /* storage blocked */ }
   return g ?? null;
 };
@@ -38,6 +46,11 @@ export const savedGift = (): Gift | null => {
     const g = JSON.parse(localStorage.getItem(GIFT_KEY) ?? "null") as Gift | null;
     return g?.code && Date.parse(g.until) > Date.now() ? g : null;
   } catch { return null; }
+};
+/** "יום חמישי הבא", "יום חמישי הקרוב", and on the day itself "היום בלילה". The code ends at midnight, so a minute before it is the last day. */
+export const giftUntil = (until: string, now = new Date()) => {
+  const last = new Date(Date.parse(until) - 60000), t = closing(last.toISOString(), now);
+  return /\d/.test(t) ? "היום בלילה" : t;
 };
 export const showCode = (code: string) => `${code.slice(0, 4)} ${code.slice(4)}`;
 

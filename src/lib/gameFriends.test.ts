@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
-import { claimGift, forgetGift, giftNote, giftPaid, giftToppings, giftWaitsFor, hasBurger, holdGift, plainName, savedGift } from "./gameFriends";
+import { claimGift, forgetGift, giftNote, giftPaid, giftToppings, giftUntil, giftWaitsFor, hasBurger, holdGift, plainName, savedGift } from "./gameFriends";
 import { containsProfanity } from "@/lib/nameValidation";
 
 describe("the gift from the game", () => {
@@ -25,6 +25,17 @@ describe("the gift from the game", () => {
     await claimGift("r"); expect(savedGift()?.code).toBe("12345678");
     giftWaitsFor("o1"); giftPaid("o2"); expect(savedGift()).not.toBeNull(); giftPaid("o1"); expect(savedGift()).toBeNull();
     localStorage.setItem("habikta_game_gift", JSON.stringify({ code: "1", until: new Date(Date.now() - 1).toISOString() })); expect(savedGift()).toBeNull(); forgetGift();
+  });
+  it("says until which Thursday", () => {
+    const end = "2026-12-31T22:00:00Z"; // midnight in Israel, after Thursday 31.12
+    expect(giftUntil(end, new Date("2026-12-24T20:00:00Z"))).toBe("יום חמישי הבא");
+    expect(giftUntil(end, new Date("2026-12-26T10:00:00Z"))).toBe("יום חמישי הקרוב");
+    expect(giftUntil(end, new Date("2026-12-31T10:00:00Z"))).toBe("היום בלילה");
+  });
+  it("one id for a phone, and a full day", async () => {
+    rpc.mockResolvedValue({ data: { full: true }, error: null });
+    expect(await claimGift("a")).toBe("full"); await claimGift("b"); expect(savedGift()).toBeNull();
+    expect(rpc.mock.calls[0][1].p_device).toBe(rpc.mock.calls[1][1].p_device);
   });
   it("says what is wrong with a code", async () => {
     rpc.mockResolvedValueOnce({ data: "ok", error: null }); expect(await holdGift("1", "x", "me")).toBeNull();

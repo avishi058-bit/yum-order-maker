@@ -1,7 +1,7 @@
 // The two sheets over the tractor game: the friends' table, and the gift for passing 300.
 import { useState, type ReactNode } from "react";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine } from "@/components/auth/SignInSheet";
-import { giftToppings, groupInvite, showCode, type Gift, type Group } from "@/lib/gameFriends";
+import { giftToppings, giftUntil, groupInvite, showCode, type Gift, type Group } from "@/lib/gameFriends";
 
 /** What he must know, in a size that is read. */
 const Note = ({ children }: { children: ReactNode }) => <p className="mt-4 text-center text-[14.5px] leading-snug text-[#57534e]">{children}</p>;
@@ -65,7 +65,7 @@ export const FriendsSheet = ({ group, needName, onStart, onClose }: {
 };
 
 export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
-  gift: Gift | null; onEnter: (name: string) => Promise<string | null>; onOrder: () => void; onClose: () => void;
+  gift: Gift | "full" | null; onEnter: (name: string) => Promise<string | null>; onOrder: () => void; onClose: () => void;
 }) => {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -77,6 +77,13 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
     setBusy(false);
     if (problem) setError(problem);
   };
+  if (gift === "full") return (
+    <SignInSheet labelledBy="gift-title" onClose={onClose}>
+      <SheetTitle id="gift-title">עברת את ה-300! 👏</SheetTitle>
+      <SheetSub>המתנות להיום נגמרו. מי שעובר 300 מחר יכול לקבל קוד לתוספת במתנה.</SheetSub>
+      <SheetButton onClick={onClose}>הבנתי</SheetButton>
+    </SignInSheet>
+  );
   return (
     <SignInSheet labelledBy="gift-title" onClose={onClose}>
       <SheetTitle id="gift-title">זכית בתוספת במתנה! 🎁</SheetTitle>
@@ -90,7 +97,7 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
         <ul className="mt-2 flex flex-wrap justify-center gap-1.5">
           {giftToppings().map((t) => <li key={t.id} className="rounded-full bg-[#fff3dc] px-3 py-1 text-[14px]">{t.name}</li>)}
         </ul>
-        <Note>מזינים את הקוד בסיום ההזמנה באתר. הקוד חד פעמי.<br /><b>ההטבה תקפה לשבוע, עד {new Date(gift.until).toLocaleDateString("he-IL", { day: "numeric", month: "numeric", timeZone: "Asia/Jerusalem" })}.</b></Note>
+        <Note>מזינים את הקוד בסיום ההזמנה באתר. הקוד חד פעמי.<br /><b>ההטבה תקפה עד {giftUntil(gift.until)}.</b></Note>
         <SheetButton onClick={onOrder}>להזמנה 🍔</SheetButton>
       </div> : <>
         <SheetSub>עברת את ה-300! רושמים שם ומקבלים קוד לתוספת לבחירה על ההמבורגר.</SheetSub>
