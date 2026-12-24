@@ -275,13 +275,36 @@ window.FieldGame = A => {
     g.strokeStyle = '#7d6a55'; g.lineWidth = 9; g.beginPath(); g.moveTo(150, -300); g.lineTo(716, -376); g.stroke(); g.strokeStyle = '#a8947b'; g.lineWidth = 3; g.beginPath(); g.moveTo(150, -302); g.lineTo(716, -378); g.stroke();
     [[186, -302, .75], [262, -312, .85], [474, -340, 1], [576, -354, 1.12], [690, -370, 1.25]].forEach(q => edison(...q)); g.strokeStyle = O; g.lineWidth = 2.5; g.beginPath(); g.moveTo(612, -262); g.quadraticCurveTo(740, -250, 930, -286); g.stroke(); [[704, -256, .8], [800, -264, .85], [890, -277, .9]].forEach(q => edison(...q));
   }
-  function roadside() {                                     // signs from the wall along the way, and bulbs on poles at night
-    const st = 1180, off = dist * .8;
+  /* ---- along the road: the wooden signs of הבקתה and road signs of every kind, as on its wall ---- */
+  function board(X, Y, w, h, text, z, burger) {             // a rough plank, burnt at the edges
+    g.save(); g.translate(X, Y); g.rotate(-.015); const a = w / 2, b = h / 2; g.beginPath(); g.moveTo(-a, -b * .6); g.lineTo(-a + 9, -b); g.quadraticCurveTo(-a * .3, -b - 4, a * .4, -b + 1); g.lineTo(a - 8, -b - 2); g.lineTo(a, -b * .5); g.quadraticCurveTo(a - 6, 0, a + 1, b * .5); g.lineTo(a - 9, b); g.quadraticCurveTo(a * .2, b + 4, -a * .4, b - 1); g.lineTo(-a + 8, b + 1); g.lineTo(-a - 1, b * .5); g.quadraticCurveTo(-a + 6, 0, -a, -b * .6); g.closePath();
+    const c = g.createLinearGradient(0, -b, 0, b); c.addColorStop(0, '#a9672f'); c.addColorStop(.35, '#dda05a'); c.addColorStop(.7, '#cc8c48'); c.addColorStop(1, '#8a5124'); g.fillStyle = c; g.fill(); g.strokeStyle = '#2f1a0b'; g.lineWidth = 5; g.lineJoin = 'round'; g.stroke();
+    g.strokeStyle = '#a5692f'; g.lineWidth = 2; g.beginPath(); for (const q of [-.5, .1, .6]) { g.moveTo(-a + 12, b * q); g.quadraticCurveTo(0, b * q + 4, a - 12, b * q - 2); } g.stroke();
+    if (burger) mark(a - 34, -2, z * .82, '#1d120a'); g.fillStyle = '#1d120a'; g.font = `400 ${z}px "Secular One",Heebo,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText(text, burger ? -26 : 0, 2, w - (burger ? 78 : 22)); g.restore();
+  }
+  const post = (X, h, wood) => { g.fillStyle = wood ? '#5d3718' : '#8d9398'; const w = wood ? 13 : 9; g.fillRect(X - w / 2, base - h, w, h - 28); g.strokeStyle = wood ? '#2f1a0b' : '#5b6166'; g.lineWidth = 2; g.strokeRect(X - w / 2, base - h, w, h - 28); };
+  const disc = (X, Y, z, f, ring) => { g.beginPath(); g.arc(X, Y, z, 0, PI2); g.fillStyle = f; g.fill(); g.lineWidth = ring ? z * .24 : 3; g.strokeStyle = ring || '#fff'; if (ring) { g.beginPath(); g.arc(X, Y, z * .88, 0, PI2); } g.stroke(); };
+  const warn = (X, Y, z) => { g.beginPath(); g.moveTo(X, Y - z); g.lineTo(X + z, Y + z * .78); g.lineTo(X - z, Y + z * .78); g.closePath(); g.lineJoin = 'round'; g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#d8261c'; g.lineWidth = z * .26; g.stroke(); };
+  const word = (q, X, Y, z, c, w) => { g.fillStyle = c; g.font = `700 ${z}px Heebo,Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText(q, X, Y, w); };
+  const SIGNS = [
+    X => { post(X - 74, 214, 1); post(X + 74, 214, 1); board(X, base - 204, 222, 72, 'הבקתה', 54, 1); },
+    X => { post(X, 200); const z = 42, Y = base - 212; g.beginPath(); for (let i = 0; i < 8; i++) { const a = PI2 * (i + .5) / 8; g.lineTo(X + Math.cos(a) * z, Y + Math.sin(a) * z); } g.closePath(); g.fillStyle = '#d8261c'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke(); word('עצור', X, Y + 2, 28, '#fff', 66); },
+    X => { post(X, 200); warn(X, base - 210, 46); g.save(); g.translate(X - 25, base - 224); g.scale(.52, .52); g.fillStyle = '#16100b'; g.fill(SHAPE); g.restore(); },
+    X => { post(X, 214, 1); board(X, base - 214, 158, 48, 'תושייה', 36); board(X + 6, base - 160, 150, 44, 'שדות נגב', 30); },
+    X => { post(X, 200); disc(X, base - 212, 41, '#d8261c'); g.fillStyle = '#fff'; g.fillRect(X - 27, base - 220, 54, 16); },
+    X => { post(X, 200); warn(X, base - 210, 46); g.fillStyle = '#16100b'; g.beginPath(); g.roundRect(X - 17, base - 214, 30, 15, 6); g.fill(); for (const q of [-14, -6, 4, 10]) g.fillRect(X + q, base - 202, 4, 16); g.beginPath(); g.ellipse(X - 21, base - 215, 8, 6, .4, 0, PI2); g.fill(); g.fillRect(X - 27, base - 225, 3, 7); g.fillRect(X - 19, base - 225, 3, 7); },
+    X => { post(X, 200); disc(X, base - 212, 41, '#fff', '#d8261c'); word('90', X, base - 210, 38, '#16100b', 56); },
+    X => { post(X - 74, 214, 1); post(X + 74, 214, 1); board(X, base - 204, 222, 72, 'הבקתה', 54, 1); },
+    X => { post(X, 200); sign_.round(X, base - 212, 44); },
+    X => { post(X, 200); const Y = base - 214; box_(X - 37, Y - 37, 74, 74, 7, '#1f4fa8', '#fff'); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(X, Y - 29); g.lineTo(X + 29, Y + 27); g.lineTo(X - 29, Y + 27); g.closePath(); g.fill(); g.strokeStyle = '#16100b'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(X, Y - 5); g.lineTo(X - 1, Y + 8); g.lineTo(X - 9, Y + 21); g.moveTo(X - 1, Y + 8); g.lineTo(X + 8, Y + 21); g.stroke(); g.fillStyle = '#16100b'; g.beginPath(); g.arc(X + 1, Y - 12, 5, 0, PI2); g.fill(); },
+    X => { post(X, 200); sign_.diamond(X, base - 216, 46); },
+    X => { post(X, 200); const Y = base - 206; g.beginPath(); g.moveTo(X, Y + 42); g.lineTo(X + 46, Y - 36); g.lineTo(X - 46, Y - 36); g.closePath(); g.lineJoin = 'round'; g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#d8261c'; g.lineWidth = 12; g.stroke(); },
+    X => { post(X, 200); disc(X, base - 212, 41, '#1f4fa8'); g.strokeStyle = '#fff'; g.lineWidth = 9; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - 20, base - 212); g.lineTo(X + 20, base - 212); g.moveTo(X + 6, base - 227); g.lineTo(X + 21, base - 212); g.lineTo(X + 6, base - 197); g.stroke(); },
+  ];
+  function roadside() {                                     // signs along the way, and bulbs on poles at night
+    const st = 820, off = dist * .8;
     if (themeOf(level).stars) { const w = 470, o = dist * .5; for (let i = Math.floor(o / w) - 1; i * w - o < W + w; i++) { const X = i * w - o; g.fillStyle = '#16100b'; g.fillRect(X - 5, base - 330, 10, 290); bulbs(X, base - 326, X + w, base - 326, 34, 6); } }
-    for (let i = Math.floor(off / st); i * st - off < W + 100; i++) {
-      const X = i * st - off + 640, q = ((i % 3) + 3) % 3; if (X < -120 || X > W + 120) continue;
-      g.fillStyle = '#8d9398'; g.fillRect(X - 5, base - 200, 10, 170); q === 0 ? sign_.plate(X - 78, base - 246, 156, 48, '#ffc928', 'הבקתה') : q === 1 ? sign_.round(X, base - 214, 44) : sign_.diamond(X, base - 218, 46);
-    }
+    for (let i = Math.floor(off / st) - 1; i * st - off < W + 100; i++) { const X = i * st - off + 620; if (i >= 0 && X > -130 && X < W + 130) SIGNS[i % SIGNS.length](X); }
   }
   function hay(X, Y) {
     g.fillStyle = '#8a5a14'; g.beginPath(); g.arc(X, Y - 42, 45, 0, PI2); g.fill(); g.fillStyle = '#e8b544'; g.beginPath(); g.arc(X, Y - 44, 42, 0, PI2); g.fill();
