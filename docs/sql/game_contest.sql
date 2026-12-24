@@ -1,4 +1,4 @@
--- Already run in production on 24.12.2026 through the Lovable database tool.
+-- Run in production through the Lovable database tool, first on 24.12.2026.
 -- Kept here as a record only: do not move it into a migrations folder.
 
 -- A contest in the tractor game: the highest score by the closing time wins
@@ -150,3 +150,23 @@ begin
 end $f$;
 update public.game_contests set prize = 'עסקית', prize2 = 'צ''יפס', ends_at = '2026-12-31 20:00:00+02'
  where game = 'tractor' and ends_at = '2026-12-24 20:00:00+02';
+
+-- With the levels: golden burgers and the magnet let a perfect player collect a little faster.
+create or replace function public.game_finish(p_run uuid, p_score integer)
+returns text language plpgsql security definer set search_path to 'public' as $f$
+declare r public.game_runs; v_sec numeric;
+begin
+  select * into r from public.game_runs where id = p_run for update;
+  if r.id is null then return 'refused'; end if;
+  if r.finished_at is not null then return case when r.score is null then 'refused' else 'ok' end; end if;
+  if now() >= (select ends_at from public.game_contests where id = r.contest_id) then return 'late'; end if;
+  v_sec := extract(epoch from now() - r.started_at);
+  -- Even a perfect player collects under 4 burgers a second, treats included.
+  if p_score is null or p_score < 0 or p_score > v_sec * 5 + 10 or v_sec > 2400 then
+    update public.game_runs set finished_at = now() where id = p_run;
+    return 'refused';
+  end if;
+  update public.game_runs set finished_at = now(), score = p_score where id = p_run;
+  update public.game_entries set best = p_score, best_at = now() where id = r.entry_id and best < p_score;
+  return 'ok';
+end $f$;
