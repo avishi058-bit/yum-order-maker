@@ -546,12 +546,12 @@ function records(){
   const add=(t,x,cls)=>{const e=document.createElement(t);e.textContent=x;if(cls)e.className=cls;return e};
   R.textContent='';
   if(c){
-    const w=c.top[0],mine=c.me&&c.me.rank===1;
-    const gift=[c.prize,c.prize2],won=c.over&&c.me&&gift[c.me.rank-1];
-    R.append(add('p',!c.over?`עד ${c.until}: מקום ראשון זוכה ב${c.prize}`+(c.prize2?`, מקום שני ב${c.prize2}`:''):won?`${mine?'ניצחת!':'מקום שני!'} מראים את המסך הזה בהבקתה ומקבלים ${won}`:w?'התחרות נגמרה. אלה הזוכים':'התחרות נגמרה'));
+    const w=c.top[0];
+    const gift=[c.prize,c.prize2,c.prize3].filter(Boolean),won=c.over&&c.me&&gift[c.me.rank-1];
+    R.append(add('p',!c.over?`עד ${c.until}: מקום ראשון זוכה ב${c.prize}`+(c.prize2?`, שני ב${c.prize2}`:'')+(c.prize3?`, שלישי ב${c.prize3}`:''):won?`${['ניצחת!','מקום שני!','מקום שלישי!'][c.me.rank-1]} מראים את המסך הזה בהבקתה ומקבלים ${won}`:w?'התחרות נגמרה. אלה הזוכים':'התחרות נגמרה'));
     const l=add('ol',''),row=(k,n,v,me)=>{const li=add('li','',me?'me':'');li.append(add('b',k),add('span',n));if(gift[k-1])li.append(add('i',gift[k-1]));li.append(add('b',v));l.append(li)};
-    (c.over?c.top.slice(0,c.prize2?2:1):c.top).forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
-    if(c.me&&c.me.rank>(c.over?c.prize2?2:1:3))row(c.me.rank,c.me.name,c.me.score,true);
+    (c.over?c.top.slice(0,gift.length):c.top).forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
+    if(c.me&&c.me.rank>(c.over?gift.length:3))row(c.me.rank,c.me.name,c.me.score,true);
     if(!c.over)R.append(add('h3',w?`השיא הכללי: ${w.score}`:'השיא הכללי: עוד פנוי'));
     R.append(l);
   }

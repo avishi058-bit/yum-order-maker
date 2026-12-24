@@ -127,7 +127,7 @@ select 'tractor', 'המבורגר', '2026-12-24 20:00:00+02'
  where not exists (select 1 from public.game_contests where game = 'tractor' and ends_at = '2026-12-24 20:00:00+02');
 
 -- 24.12, later: a weekly contest, a prize for second place, winners shown for a week.
-alter table public.game_contests add column if not exists prize2 text;
+alter table public.game_contests add column if not exists prize2 text, add column if not exists prize3 text;
 create or replace function public.game_contest(p_game text, p_entry uuid default null)
 returns jsonb language plpgsql stable security definer set search_path to 'public' as $f$
 declare c public.game_contests; me public.game_entries; v_top jsonb; v_rank int;
@@ -144,11 +144,11 @@ begin
     select count(*) + 1 into v_rank from public.game_entries e
      where e.contest_id = c.id and (e.best > me.best or (e.best = me.best and e.best_at < me.best_at));
   end if;
-  return jsonb_build_object('prize', c.prize, 'prize2', c.prize2, 'ends', c.ends_at, 'over', now() >= c.ends_at,
+  return jsonb_build_object('prize', c.prize, 'prize2', c.prize2, 'prize3', c.prize3, 'ends', c.ends_at, 'over', now() >= c.ends_at,
     'top', coalesce(v_top, '[]'::jsonb),
     'me', case when me.id is null then null else jsonb_build_object('name', me.name, 'score', me.best, 'rank', v_rank) end);
 end $f$;
-update public.game_contests set prize = 'עסקית', prize2 = 'צ''יפס', ends_at = '2026-12-31 20:00:00+02'
+update public.game_contests set prize = 'עסקית', prize2 = 'צ''יפס', prize3 = 'שתייה', ends_at = '2026-12-31 20:00:00+02'
  where game = 'tractor' and ends_at = '2026-12-24 20:00:00+02';
 
 -- With the levels: golden burgers and the magnet let a perfect player collect a little faster.
