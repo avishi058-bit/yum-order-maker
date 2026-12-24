@@ -1,3 +1,6 @@
+-- Already run in production on 24.12.2026 through the Lovable database tool.
+-- Kept here as a record only: do not move it into a migrations folder.
+
 -- A contest in the tractor game: the highest score by the closing time wins
 -- (owner's rules, 24.12: until 20:00, the prize is a burger).
 --

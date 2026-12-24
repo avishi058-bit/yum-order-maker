@@ -1,5 +1,5 @@
 // The contest in the tractor game: the highest score by the closing time wins.
-// The database decides (migration 20261224190000_game_contest.sql); this device
+// The database decides (docs/sql/game_contest.sql); this device
 // only remembers its own secret entry id.
 import { supabase } from "@/integrations/supabase/client";
 
