@@ -644,7 +644,11 @@ function victory(){
   W.hidden=false;$(c.me?'wb':'wj').focus({preventScroll:true});
   [523,659,784,1047,1319].slice(0,place===1?5:3).forEach((f,i)=>setTimeout(()=>S.bell(f,.18),i*130));
 }
-$('eat').onclick=$('we').onclick=()=>tell('habikta-game-close');      // to the menu, on the ordering site
+$('eat').onclick=$('we').onclick=()=>{
+  // a test copy of the site takes no real orders: from there go to the real one
+  if(/\.pages\.dev$/.test(location.hostname))return top.location.href='https://habikta-burger.com/';
+  tell('habikta-game-close');
+};      // to the menu, on the ordering site
 $('wx').onclick=()=>{$('win').hidden=true};
 $('wj').onclick=()=>tell('habikta-contest-join');
 $('wb').onclick=()=>{$('win').hidden=true;startPlay()};
