@@ -4,6 +4,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 const ENTRY_KEY = "habikta_contest_entry";
+const BEST_KEY = "habikta_contest_best";
 
 export interface Contest {
   prize: string;
@@ -31,6 +32,22 @@ const rpc = async <T,>(fn: string, args: object): Promise<T | null | undefined> 
 const entry = (): string | null => {
   try { return localStorage.getItem(ENTRY_KEY); } catch { return null; }
 };
+
+/** The best run saved before joining. Joining counts it, also after the page was closed. */
+export interface BestRun { ends: string; id: string; score: number }
+export const bestRun = (contest: Contest | null | undefined): BestRun | null => {
+  try {
+    const b = JSON.parse(localStorage.getItem(BEST_KEY) ?? "null") as BestRun | null;
+    return b?.id && contest && b.ends === contest.ends ? b : null;
+  } catch { return null; }
+};
+export const keepBestRun = (contest: Contest, id: string, score: number) => {
+  if (score <= (bestRun(contest)?.score ?? 0)) return;
+  try { localStorage.setItem(BEST_KEY, JSON.stringify({ ends: contest.ends, id, score } satisfies BestRun)); } catch { /* storage blocked */ }
+};
+
+/** One number everywhere: what the contest has for this player, or will have once he joins. */
+export const ownScore = (contest: Contest) => contest.me ? contest.me.score : bestRun(contest)?.score ?? 0;
 
 export const getContest = () => rpc<Contest>("game_contest", { p_game: "tractor", p_entry: entry() });
 export const startRun = () => rpc<string>("game_start", { p_game: "tractor", p_entry: entry() });

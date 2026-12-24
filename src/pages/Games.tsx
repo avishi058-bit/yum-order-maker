@@ -4,7 +4,7 @@ import { getTrackedOrder } from "@/components/OrderTopBar";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
 import { getLocalOrders } from "@/lib/localOrderHistory";
 import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
-import { closing, enterContest, finishRun, getContest, startRun, type Contest } from "@/lib/gameContest";
+import { bestRun, closing, enterContest, finishRun, getContest, keepBestRun, ownScore, startRun, type Contest } from "@/lib/gameContest";
 
 const ContestSheet = lazy(() => import("@/components/ContestSheet"));
 
@@ -40,13 +40,14 @@ const Games = () => {
   const [joining, setJoining] = useState(false);
   const run = useRef<Promise<string | null | undefined>>(Promise.resolve(null));
   const saving = useRef<Promise<unknown>>(Promise.resolve());
-  const best = useRef<{ id: string; score: number } | null>(null); // played before joining
+  const played = useRef<{ id: string; score: number } | null>(null); // saved, the contest not read again yet
   const refresh = useCallback(async (result?: string) => {
     const c = await getContest();
     if (c === undefined && !result) return;
     if (c !== undefined) setContest(c);
+    if (c && played.current) { if (!c.me) keepBestRun(c, played.current.id, played.current.score); played.current = null; }
     frame.current?.contentWindow?.postMessage(
-      { type: "habikta-contest", contest: c ? { ...c, until: closing(c.ends) } : c, result },
+      { type: "habikta-contest", contest: c ? { ...c, until: closing(c.ends), own: ownScore(c) } : c, result },
       window.location.origin,
     );
   }, []);
@@ -65,7 +66,7 @@ const Games = () => {
         const score = Math.floor(Number(e.data.score) || 0);
         saving.current = run.current.then(async (id) => {
           const result = id ? await finishRun(id, score) : id === undefined ? "offline" : undefined;
-          if (id && result === "ok" && score > (best.current?.score ?? 0)) best.current = { id, score };
+          if (id && result === "ok") played.current = { id, score };
           await refresh(result);
         });
       }
@@ -93,7 +94,7 @@ const Games = () => {
           until={closing(contest.ends)}
           onEnter={async (name) => {
             await saving.current;
-            const problem = await enterContest(name, best.current?.id ?? null);
+            const problem = await enterContest(name, bestRun(contest)?.id ?? null);
             if (!problem) await refresh();
             return problem;
           }}
