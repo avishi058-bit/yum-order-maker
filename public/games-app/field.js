@@ -198,8 +198,9 @@ window.FieldGame = A => {
   const crate = (X, Y) => {                                 // a crate of cola
     g.save(); g.translate(X, Y); for (const q of [-28, -9, 10, 29]) A.food('cola', q, -62, 34, 0); box_(-44, -52, 88, 52, 5, '#d8261c', '#16100b'); g.fillStyle = '#8f140d'; for (const q of [-32, -4, 24]) { g.beginPath(); g.roundRect(q - 6, -43, 22, 12, 4); g.fill(); } g.fillStyle = '#ff6a55'; g.fillRect(-40, -22, 80, 4); g.restore();
   };
+  const box = (X, Y) => napkins(X, Y, 1);
   const LOOKS = {
-    hay: [shesh, lying, (X, Y) => napkins(X, Y, 1), shesh, lying, crate, (X, Y) => hay(X, Y)],
+    hay: [box, shesh, box, lying, box, shesh, box, lying, crate, (X, Y) => hay(X, Y)],   // the red napkin box is the owner's favourite
     tall: [light, light, light, (X, Y) => { hay(X, Y); hay(X, Y - 74); }],
     roll: [record, tyre, (X, Y) => hay(X, Y)],
   };
