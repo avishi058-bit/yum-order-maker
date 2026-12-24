@@ -13,6 +13,8 @@ export interface Contest {
   ends: string;
   over: boolean;
   top: { name: string; score: number }[];
+  /** The first five, for the table. */
+  leaders?: { name: string; score: number }[];
   me: { name: string; score: number; rank: number | null } | null;
 }
 

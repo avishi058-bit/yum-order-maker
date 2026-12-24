@@ -258,3 +258,25 @@ do $m$ declare keep uuid; extra uuid; begin
   update public.game_runs set entry_id = keep where entry_id = extra;
   update public.game_entries set best = 0, best_at = null, merged_into = keep where id = extra;
 end $m$;
+
+-- 24.12, 19:40: the table shows the first five ("leaders"); "top" stays three for pages opened before.
+create or replace function public.game_contest(p_game text, p_entry uuid default null)
+returns jsonb language plpgsql stable security definer set search_path to 'public' as $f$
+declare c public.game_contests; me public.game_entries; v_top jsonb; v_rank int;
+begin
+  select * into c from public.game_contests
+   where game = p_game and starts_at <= now() and ends_at > now() - interval '7 days'
+   order by ends_at desc limit 1;
+  if c.id is null then return null; end if;
+  select jsonb_agg(jsonb_build_object('name', t.name, 'score', t.best) order by t.best desc, t.best_at) into v_top
+    from (select name, best, best_at from public.game_entries where contest_id = c.id and best > 0
+           order by best desc, best_at limit 5) t;
+  select * into me from public.game_entries where id = public.game_entry_of(p_entry) and contest_id = c.id;
+  if me.best > 0 then
+    select count(*) + 1 into v_rank from public.game_entries e
+     where e.contest_id = c.id and (e.best > me.best or (e.best = me.best and e.best_at < me.best_at));
+  end if;
+  return jsonb_build_object('prize', c.prize, 'prize2', c.prize2, 'prize3', c.prize3, 'ends', c.ends_at, 'over', now() >= c.ends_at,
+    'top', coalesce(jsonb_path_query_array(v_top, '$[0 to 2]'), '[]'::jsonb), 'leaders', coalesce(v_top, '[]'::jsonb),
+    'me', case when me.id is null then null else jsonb_build_object('name', me.name, 'score', me.best, 'rank', v_rank) end);
+end $f$;

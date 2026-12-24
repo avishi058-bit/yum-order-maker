@@ -146,6 +146,7 @@ window.FieldGame = A => {
   }
   /* ---- הבקתה itself, after the owner's photo: the tent with its bulbs, the counter and
      the wooden sign, the wall of road signs, the tables and the red napkin boxes ---- */
+  const SHOW_HUT = false;                                 // 24.12: the owner did not like the drawing yet; kept here until it is right
   const HUT = 980, box_ = (X, Y, w, h, r, f, s) => { g.beginPath(); g.roundRect(X, Y, w, h, r); g.fillStyle = f; g.fill(); if (s) { g.strokeStyle = s; g.lineWidth = 3; g.stroke(); } };
   const mark = (X, Y, z, c) => {                            // the burger of the logo, in lines
     g.strokeStyle = c; g.lineWidth = z * .11; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - z / 2, Y - z * .08); g.bezierCurveTo(X - z / 2, Y - z * .62, X + z / 2, Y - z * .62, X + z / 2, Y - z * .08); g.closePath(); g.stroke();
@@ -300,7 +301,7 @@ window.FieldGame = A => {
   function draw(mode) {
     view(); g.save(); g.scale(k, k); if (bump > .02 && !calm) g.translate((Math.random() - .5) * 22 * bump, (Math.random() - .5) * 22 * bump);
     scene();
-    roadside(); if (hutX > -HUT && hutX < W + 60) hut(hutX, base);
+    roadside(); if (SHOW_HUT && hutX > -HUT && hutX < W + 60) hut(hutX, base);
     if (mode === 'play') for (const f of flags) flag(f);
     for (const o of things) if (o.kind === 'pit') pit(o.x, base);
     for (const o of things) o.kind === 'cow' ? cow(o.x, base, t * 5 + o.m) : o.kind === 'hay' ? (o.box ? napkins(o.x, base, 1) : hay(o.x, base)) : o.kind === 'crow' ? crow(o.x, base - 215 + Math.sin(t * 4 + o.m) * 8, t * 5 + o.m)

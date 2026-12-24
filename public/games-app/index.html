@@ -104,7 +104,8 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 #rec ol{list-style:none;margin:0;padding:0}
 #rec li{display:flex;gap:10px;padding:3px 6px;border-radius:8px}
 #rec li span{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#rec li{align-items:center}
+#rec li{align-items:center;padding:2px 6px}
+#rec li b{font-size:23px;min-width:18px}
 #rec li i{font-style:normal;font-size:14px;font-weight:700;background:#ffd23c;color:#1a0d02;border-radius:8px;padding:1px 9px}
 #rec li.me{background:#ff8a1f33}
 #rec small{display:block;margin-top:8px;font-size:15px}
@@ -635,8 +636,8 @@ function records(){
     R.append(near?add('p',near,'near'):add('p',!c.over?`עד ${c.until}: מקום ראשון זוכה ב${c.prize}`+(c.prize2?`, שני ב${c.prize2}`:'')+(c.prize3?`, שלישי ב${c.prize3}`:''):won?`${['ניצחת!','מקום שני!','מקום שלישי!'][c.me.rank-1]} מראים את המסך הזה בהבקתה ומקבלים ${won}`:w?'התחרות נגמרה. אלה הזוכים':'התחרות נגמרה'));
     const l=add('ol',''),row=(k,n,v,me)=>{const li=add('li','',me?'me':'');li.append(add('b',k),add('span',n));if(gift[k-1])li.append(add('i',gift[k-1]));li.append(add('b',v));l.append(li)};
     (c.over?c.top.slice(0,gift.length):c.top).forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
-    if(c.me&&c.me.rank>(c.over?gift.length:3))row(c.me.rank,c.me.name,c.me.score,true);
-    if(!c.over)R.append(add('h3',w?`השיא הכללי: ${w.score}`:'השיא הכללי: עוד פנוי'));
+    if(c.me&&c.me.rank>(c.over?gift.length:c.top.length))row(c.me.rank,c.me.name,c.me.score,true);
+    if(!c.over&&mode!=='done')R.append(add('h3',w?`השיא הכללי: ${w.score}`:'השיא הכללי: עוד פנוי'));
     R.append(l);
   }
   const bad=mode==='done'&&{late:'נגמר הזמן, התוצאה הזאת לא נספרה',offline:'אין חיבור, התוצאה הזאת לא נרשמה',refused:'התוצאה הזאת לא נרשמה'}[result];
@@ -683,7 +684,7 @@ function endBattle(){
 }
 function startPlay(){
   S.init();
-  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){result='';NEW.field.setFlags(contest&&!contest.over?contest.top.map((q,i)=>({rank:i+1,name:q.name,score:q.score,me:contest.me?.rank===i+1})):[]);tell('habikta-tractor-start')}}
+  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){result='';NEW.field.setFlags(contest&&!contest.over?contest.top.slice(0,3).map((q,i)=>({rank:i+1,name:q.name,score:q.score,me:contest.me?.rank===i+1})):[]);tell('habikta-tractor-start')}}
   else if(scene==='tube'){reset();if(track==='spat')for(let i=0;i<n;i++){const a=-1.6+Math.random()*1.2;vx[i]=Math.cos(a)*180;vy[i]=Math.sin(a)*180}mode='play';size()}else{scene='battle';mode='play';size();B.begin(picked)}
   ui();
 }
@@ -721,6 +722,7 @@ addEventListener('message',e=>{
   if(e.data?.type==='habikta-open-tractor'&&scene==='menu')return show('field');
   if(e.data?.type!=='habikta-contest')return;
   if(e.data.contest!==undefined)contest=e.data.contest;
+  if(contest?.leaders)contest.top=contest.leaders;   // the first five; prizes and flags are for the first three
   // the personal record is the player's own score in the contest: one number, not two
   if(contest&&(result!=='wait'||e.data.result)){own=contest.own||0;try{localStorage.setItem('habikta-tractor-own',own)}catch{}}
     if(e.data.result)result=e.data.result;
