@@ -125,3 +125,7 @@ end $g$;
 insert into public.game_contests (game, prize, ends_at)
 select 'tractor', 'המבורגר', '2026-12-24 20:00:00+02'
  where not exists (select 1 from public.game_contests where game = 'tractor' and ends_at = '2026-12-24 20:00:00+02');
+
+-- 24.12, before anything was published: the contest became a weekly one.
+-- update public.game_contests set prize = 'עסקית', ends_at = '2026-12-31 20:00:00+02'
+--  where game = 'tractor' and ends_at = '2026-12-24 20:00:00+02';

@@ -7,7 +7,13 @@ import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
 import { enterContest, finishRun, getContest, startRun, type Contest } from "@/lib/gameContest";
 
 const ContestSheet = lazy(() => import("@/components/ContestSheet"));
-const hour = (iso: string) => new Date(iso).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
+/** "20:00" when it closes today, "יום חמישי 31.12 ב-20:00" on another day. */
+const closing = (iso: string) => {
+  const at = new Date(iso), il = (o: Intl.DateTimeFormatOptions, d = at) => d.toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", ...o });
+  const day: Intl.DateTimeFormatOptions = { day: "numeric", month: "numeric" };
+  const time = il({ hour: "2-digit", minute: "2-digit" });
+  return il(day) === il(day, new Date()) ? time : `${il({ weekday: "long" })} ${il(day)} ב-${time}`;
+};
 
 /**
  * The waiting games. The games themselves are one static file
@@ -47,7 +53,7 @@ const Games = () => {
     if (c === undefined && !result) return;
     if (c !== undefined) setContest(c);
     frame.current?.contentWindow?.postMessage(
-      { type: "habikta-contest", contest: c ? { ...c, until: hour(c.ends) } : c, result },
+      { type: "habikta-contest", contest: c ? { ...c, until: closing(c.ends) } : c, result },
       window.location.origin,
     );
   }, []);
@@ -89,7 +95,7 @@ const Games = () => {
       <Suspense fallback={null}>
         <ContestSheet
           prize={contest.prize}
-          until={hour(contest.ends)}
+          until={closing(contest.ends)}
           onEnter={async (name) => {
             await saving.current;
             const problem = await enterContest(name, best.current?.id ?? null);
