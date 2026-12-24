@@ -32,7 +32,7 @@ export const RUNTIME_FLAGS = {
    * method, alongside cash and credit. The order is sent to the kitchen
    * immediately and the customer pays physically at the counter.
    */
-  ENABLE_PAY_AT_COUNTER: true,
+  ENABLE_PAY_AT_COUNTER: false,
 
   /**
    * Customer SMS (src/lib/sms.ts): phone code on website checkout and the

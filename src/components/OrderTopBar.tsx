@@ -11,6 +11,8 @@ import DeliveryStatusNote from "@/components/DeliveryStatusNote";
 const NOTIFICATION_SOUND_URL = "https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3";
 
 const STORAGE_KEY = "habakta_tracked_order";
+/** Set after a card payment: the home page opens the large tracker once. */
+export const OPEN_TRACKER_KEY = "habikta_open_tracker";
 
 interface TrackedOrder {
   orderNumber: number;
@@ -142,7 +144,7 @@ const OrderTopBar = () => {
   if (!tracked || !order) return null;
 
   const statusConfig: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
-    new: { label: "ממתינה", icon: <Package size={16} />, color: "bg-yellow-500" },
+    new: { label: "התקבלה ✅", icon: <Package size={16} />, color: "bg-yellow-500" },
     preparing: { label: "בהכנה", icon: <ChefHat size={16} />, color: "bg-primary" },
     ready: { label: "מוכנה!", icon: <CheckCircle size={16} />, color: "bg-green-500" },
     completed: { label: "הושלמה", icon: <CheckCircle size={16} />, color: "bg-muted" },
@@ -271,7 +273,7 @@ const OrderTopBar = () => {
                 )}
 
                 {order.status === "new" && (
-                  <p className="text-center text-sm text-muted-foreground">ההזמנה התקבלה ⏳ ממתינים שהמטבח יתחיל להכין</p>
+                  <p className="text-center text-sm text-muted-foreground">ההזמנה התקבלה והיא במטבח ✅ אין צורך להתקשר</p>
                 )}
 
                 {order.is_delivery && order.status !== "cancelled" && (

@@ -36,12 +36,12 @@ const OrderSuccessModal = ({ note, onClose, offerGames = false }: OrderSuccessMo
         </motion.div>
 
         <h2 className="text-3xl font-black text-green-500">ההזמנה התקבלה!</h2>
-        <p className="mt-1 text-muted-foreground">ההזמנה שלך נשלחה למטבח ✅</p>
+        <p className="mt-1 text-muted-foreground">ההזמנה כבר במטבח ✅ אין צורך להתקשר</p>
 
         {note && <p className="mb-4 text-base font-bold text-foreground">{note}</p>}
 
         <p className="mb-5 text-sm text-muted-foreground">
-          אפשר לעקוב אחרי סטטוס ההזמנה בסרגל שבראש המסך.
+          סוגרים את החלון ורואים כמה זמן נשאר.
         </p>
 
 

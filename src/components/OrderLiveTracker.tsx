@@ -400,7 +400,7 @@ const OrderLiveTracker = ({ orderNumber, phone, onClose }: OrderLiveTrackerProps
                                 animate={{ opacity: [0.4, 1, 0.4] }}
                                 transition={{ duration: 1.5, repeat: Infinity }}
                               >
-                                ⏳ ממתין לאישור
+                                ✅ ההזמנה במטבח
                               </motion.span>
                             ) : timeLeft <= 0 ? (
                               "כמעט מוכן!"

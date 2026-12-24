@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { setTrackedOrder } from "@/components/OrderTopBar";
+import { OPEN_TRACKER_KEY, setTrackedOrder } from "@/components/OrderTopBar";
 import { confirmLocalOrder } from "@/lib/localOrderHistory";
 import { sendGameMark } from "@/lib/gameOrderMark";
 import { giftPaid } from "@/lib/gameFriends";
@@ -96,6 +96,8 @@ const OrderConfirmation = () => {
         notificationsEnabled: true,
         soundEnabled: true,
       });
+      // The home page opens the large tracker with the clock, not only the thin bar.
+      try { sessionStorage.setItem(OPEN_TRACKER_KEY, "1"); } catch { /* the bar is still there */ }
     }
   };
 
@@ -152,14 +154,16 @@ const OrderConfirmation = () => {
             <CheckCircle2 className="h-20 w-20 text-green-500" strokeWidth={2.5} />
           </motion.div>
 
-          <h1 className="text-3xl font-black text-green-500">איזה כיף! התשלום עבר בהצלחה!</h1>
-          <p className="mt-3 text-lg text-foreground">חשבונית נשלחה אליך במייל :)</p>
+          <h1 className="text-3xl font-black text-green-500">ההזמנה התקבלה!</h1>
+          <p className="mt-3 text-lg font-bold text-foreground">התשלום עבר וההזמנה כבר במטבח</p>
+          <p className="mt-1 text-base text-foreground">אין צורך להתקשר - נעדכן כאן כשהיא מוכנה</p>
+          <p className="mt-3 text-sm text-muted-foreground">חשבונית נשלחה אליך במייל :)</p>
 
           <button
             onClick={goHomeTracking}
-            className="mt-2 w-full rounded-full bg-green-600 py-4 text-lg font-black text-white transition-transform active:scale-95"
+            className="mt-5 w-full rounded-full bg-green-600 py-4 text-lg font-black text-white transition-transform active:scale-95"
           >
-            למעקב אחרי ההזמנה לחץ כאן
+            כמה זמן נשאר? למעקב
           </button>
           <PlayWhileWaiting className="mt-3" onClick={startTracking} />
         </motion.div>

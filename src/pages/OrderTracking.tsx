@@ -200,8 +200,8 @@ const OrderTracking = () => {
 
         {order.status === "new" && (
           <div className="bg-card border border-border rounded-2xl p-6 text-center">
-            <p className="text-lg text-foreground">ההזמנה התקבלה! ⏳</p>
-            <p className="text-sm text-muted-foreground mt-2">ממתינים שהמטבח יתחיל להכין</p>
+            <p className="text-lg text-foreground">ההזמנה התקבלה! ✅</p>
+            <p className="text-sm text-muted-foreground mt-2">היא כבר במטבח, אין צורך להתקשר</p>
           </div>
         )}
 

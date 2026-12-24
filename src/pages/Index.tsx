@@ -22,7 +22,7 @@ interface CustomizerResult {
   mealDrinkId?: string;
   ownerName?: string;
 }
-import OrderTopBar, { getTrackedOrder, setTrackedOrder } from "@/components/OrderTopBar";
+import OrderTopBar, { getTrackedOrder, OPEN_TRACKER_KEY, setTrackedOrder } from "@/components/OrderTopBar";
 import BusinessStatusBar from "@/components/BusinessStatusBar";
 import SideMenu from "@/components/SideMenu";
 import KioskWelcome from "@/components/KioskWelcome";
@@ -191,6 +191,15 @@ const Index = () => {
   }, []);
 
   const [liveTrackerOrder, setLiveTrackerOrder] = useState<{ orderNumber: number; phone: string } | null>(null);
+  // Back from a card payment: open the large tracker with the clock, once.
+  useEffect(() => {
+    try {
+      if (!sessionStorage.getItem(OPEN_TRACKER_KEY)) return;
+      sessionStorage.removeItem(OPEN_TRACKER_KEY);
+      const t = getTrackedOrder();
+      if (t?.phone) setLiveTrackerOrder({ orderNumber: t.orderNumber, phone: t.phone });
+    } catch { /* the bar at the top still shows the order */ }
+  }, []);
   // Big confirmation shown right after an order is created (prevents double orders).
   const [successOrder, setSuccessOrder] = useState<{ orderNumber: number; note?: string } | null>(null);
 
