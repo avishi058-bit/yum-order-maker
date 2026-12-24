@@ -612,7 +612,7 @@ function victory(){
   won_=state;W.style.setProperty('--m',['#ffc928','#dfe5ea','#e09a5a'][place-1]);
   $('wn').textContent=place;$('wt').textContent=`מקום ${P[place-1]}!`;$('wv').textContent=`${last} המבורגרים`;
   const up=place>1&&c.top[c.me?place-2:place-2],next=up?`עוד ${up.score-last+1} והמקום ה${P[place-2]} שלך. `:'';
-  $('wd').textContent=c.me?(place===1?'השיא של כל הלקוחות שלך! ':next)+(prize?`מי שנשאר כאן עד ${c.until} זוכה ב${prize}`:''):'רושמים שם כדי שהמקום הזה יהיה שלך';
+  $('wd').textContent=c.me?(place===1?'השיא שלך! ':next)+(prize?`אם ${place===1?'הוא':'המקום הזה'} יישאר שלך עד ${c.until}, ה${prize} עלינו`:''):'רושמים שם כדי שהמקום הזה יהיה שלך';
   $('wj').hidden=!!c.me;$('ws').href='https://wa.me/?text='+encodeURIComponent(invite());
   $('bits').innerHTML=calm?'':Array.from({length:place===1?46:22},(_,i)=>`<i style="inset-inline-start:${Math.random()*100}%;background:${['#ffc928','#ff8a1f','#d8261c','#6fae3a','#fff'][i%5]};animation-duration:${2.4+Math.random()*2.6}s;animation-delay:-${Math.random()*4}s"></i>`).join('');
   W.hidden=false;$(c.me?'wb':'wj').focus({preventScroll:true});
