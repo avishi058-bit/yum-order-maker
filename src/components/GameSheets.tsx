@@ -97,7 +97,7 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
         <ul className="mt-2 flex flex-wrap justify-center gap-1.5">
           {giftToppings().map((t) => <li key={t.id} className="rounded-full bg-[#fff3dc] px-3 py-1 text-[14px]">{t.name}</li>)}
         </ul>
-        <Note>מזינים את הקוד בסיום ההזמנה באתר. הקוד חד פעמי.<br /><b>ההטבה תקפה עד {giftUntil(gift.until)}.</b></Note>
+        <Note>מזינים את הקוד בסיום ההזמנה באתר. מתנה אחת ללקוח, הקוד חד פעמי.<br /><b>ההטבה תקפה עד {giftUntil(gift.until)}.</b></Note>
         <SheetButton onClick={onOrder}>להזמנה 🍔</SheetButton>
       </div> : <>
         <SheetSub>הגעת ל-400! רושמים שם ומקבלים קוד לתוספת לבחירה על ההמבורגר.</SheetSub>
