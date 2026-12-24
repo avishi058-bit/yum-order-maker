@@ -16,6 +16,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;-webki
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 canvas{position:fixed;inset:0;width:100%;height:100%}
 [hidden]{display:none!important}
+#e4{display:table;margin:10px auto 0;padding:6px 20px;border-radius:99px;background:#ffd23c;color:#1a0d02;font:800 20px Heebo,Arial,sans-serif}#e4[hidden]{display:none}@media (max-height:690px){#e4{margin-top:3px;padding:2px 14px;font-size:16px}}
 </style>
 </head>
 <body>
@@ -58,7 +59,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 @keyframes in{from{opacity:0;transform:scale(.8)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<div id="end" hidden><p id="e1"></p><strong id="e2"></strong><p id="e3"></p></div>
+<div id="end" hidden><p id="e1"></p><strong id="e2"></strong><p id="e3"></p><b id="e4" hidden></b></div>
 
 <style>
 #menu,#pick{position:fixed;inset:78px 0 0;padding:6px 16px 18px;display:flex;flex-direction:column;gap:12px;max-width:560px;margin:auto}
@@ -655,6 +656,9 @@ $('wb').onclick=()=>{$('win').hidden=true;startPlay()};
 function records(){
   const sh=scene==='field'&&mode==='done'&&last>0;$('share').hidden=!sh;if(sh)$('share').href='https://wa.me/?text='+encodeURIComponent(invite());
   $('end').classList.toggle('field',scene==='field');
+  // the place of the game just played, among everyone
+  const all=contest&&!contest.over&&contest.scores,pl=sh&&all&&all.length&&!['refused','fake'].includes(result);$('e4').hidden=!pl;
+  if(pl)$('e4').textContent=`מקום ${1+all.filter(q=>q>=last).length} מתוך ${all.length+1}`;
   const on=scene==='field'&&mode!=='play',c=contest,R=$('rec');R.hidden=!on;
   $('mine').hidden=!(on&&c&&!c.over&&!c.me);$('mine').textContent=mode==='done'&&own?'להיכנס לתחרות עם התוצאה':'להיכנס לתחרות';
   if(!on)return;
