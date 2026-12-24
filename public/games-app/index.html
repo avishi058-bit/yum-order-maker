@@ -525,7 +525,7 @@ const ICON={},icon=q=>ICON[q]??=sprite(q,96).toDataURL();
 const badge=new Image();badge.src='logo.webp';
 let pen=g;
 const API={g:new Proxy({},{get:(_,q)=>{const v=pen[q];return typeof v==='function'?v.bind(pen):v},set:(_,q,v)=>{pen[q]=v;return true}}),on(q,f){pen=q;try{f()}finally{pen=g}},S,clamp,calm,view:()=>({W,H:Hh}),
-  food(q,X,Y,z,a){const i=API.pics[q]??=sprite(q,170);g.save();g.translate(X,Y);if(a)g.rotate(a);g.drawImage(i,-z/2,-z/2,z,z);g.restore()},pics:{},
+  food(q,X,Y,z,a){const i=API.pics[q]??=sprite(q,170);pen.save();pen.translate(X,Y);if(a)pen.rotate(a);pen.drawImage(i,-z/2,-z/2,z,z);pen.restore()},pics:{},
   logo(X,Y,q){g.fillStyle='#000';g.beginPath();g.arc(X,Y,q,0,PI2);g.fill();if(badge.complete&&badge.naturalWidth)g.drawImage(badge,X-q,Y-q,q*2,q*2)},
   hearts(c,X,Y){for(let i=0;i<3;i++){g.save();g.translate(X+i*50,Y);g.scale(1.5,1.5);g.beginPath();g.moveTo(0,11);g.bezierCurveTo(-22,-4,-11,-18,0,-7);g.bezierCurveTo(11,-18,22,-4,0,11);g.fillStyle=i<c?'#ff3b22':'#00000055';g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke();g.restore()}},
   finish(v){

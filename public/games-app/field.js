@@ -21,7 +21,7 @@ window.FieldGame = A => {
   ];
   const themeOf = l => LEVELS[(l - 1) % LEVELS.length];
   const mix = (a, b, u) => { if (u >= 1 || a === b) return b; const c = i => { const p = parseInt(a.slice(i, i + 2), 16), q = parseInt(b.slice(i, i + 2), 16); return p + (q - p) * u | 0; }; return `rgb(${c(1)},${c(3)},${c(5)})`; };
-  let level = 1, lt = 0, card = 0, magnet = 0, gift = false, extra = 0;
+  let level = 1, lt = 0, card = 0, magnet = 0, gift = false, extra = 0, hutX = 0;
   let t, dist, speed, y, vy, held, lives, safe, count, things, burgers, fx, trail, nextAt, over, bump, puff;
 
   function view() {
@@ -29,7 +29,7 @@ window.FieldGame = A => {
   }
   function begin(start) {
     view(); t = dist = 0; speed = 430; y = 0; vy = 0; held = false; lives = 3; safe = 0; count = 0; load = start; cheer = null; for (const f of flags) { f.x = W + 400; f.gone = false; } over = 0; bump = 0; puff = 0;
-    things = []; burgers = []; fx = []; trail = []; nextAt = 900; level = 1; lt = 0; card = 1.9; magnet = 0; gift = true;
+    things = []; burgers = []; fx = []; trail = []; nextAt = 900; hutX = 250; level = 1; lt = 0; card = 1.9; magnet = 0; gift = true;
   }
   const down = () => { if (over) return; held = true; if (y === 0) { vy = 1040; S.tone(170, 420, .16, .14, 'triangle'); } };
   const up = () => { held = false; };
@@ -38,7 +38,7 @@ window.FieldGame = A => {
     const L = themeOf(level), kinds = level > LEVELS.length ? LEVELS[5].kinds : L.kinds, kind = kinds[Math.random() * kinds.length | 0], X = W + 140, m = Math.random() * 9;
     const two = (kind === 'cow' || kind === 'hay') && Math.random() < (level > LEVELS.length ? .5 : L.two || 0);
     // a rolling bale comes faster than the ground: it starts further, so both meet the tractor together
-    things.push({ kind, x: kind === 'roll' ? X + (X - TX - 100) * ROLL : X, m });
+    things.push({ box: Math.random() < .5, kind, x: kind === 'roll' ? X + (X - TX - 100) * ROLL : X, m });
     if (two) things.push({ kind, x: X + 105, m: Math.random() * 9 });
     const c = X + (two ? 52 : 0), n = 5;
     if (kind === 'crow') for (let i = 0; i < 5; i++) burgers.push({ x: X - 150 + i * 75, y: 42 });
@@ -49,7 +49,8 @@ window.FieldGame = A => {
     nextAt = dist + Math.max(gap, 560);
   }
   function nextLevel() {
-    level++; lt = 0; card = 2.4; gift = true; nextAt = Math.max(nextAt, dist + speed * 1.5);
+    level++; lt = 0; card = 2.4; hutX = W + 60;             // every level passes by הבקתה itself
+    gift = true; nextAt = Math.max(nextAt, dist + speed * 1.5);
     if (level % 3 === 1 && level < 11 && lives < 3) { lives++; extra = 1; } else extra = 0;
     [392, 523, 659, 784].forEach((f, i) => setTimeout(() => S.bell(f, .16), i * 90));
   }
@@ -68,7 +69,7 @@ window.FieldGame = A => {
     }
     if (cheer && (cheer.l -= dt) <= 0) cheer = null; t += dt; dist += speed * dt; safe -= dt; bump *= Math.exp(-5 * dt);
     if (y > 0 || vy > 0) { vy -= (held && vy > 0 ? GRAV * .5 : GRAV) * dt; y += vy * dt; if (y <= 0) { y = 0; vy = 0; puff = 1; S.tone(90, 60, .08, .15); } }
-    trail.unshift(y); if (trail.length > 90) trail.pop();
+    hutX -= speed * dt; trail.unshift(y); if (trail.length > 90) trail.pop();
     if (!over && dist > nextAt) plan();
     for (const o of things) o.x -= speed * (o.kind === 'roll' ? 1 + ROLL : 1) * dt;
     for (const b of burgers) {
@@ -143,6 +144,67 @@ window.FieldGame = A => {
     g.fillStyle = c[1]; g.beginPath(); g.arc(w - 26, -298 + 29 + v(5), 20, 0, PI2); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillStyle = c[0]; g.font = '400 29px "Secular One",Heebo,sans-serif'; g.fillText(f.rank, w - 26, -297 + 29 + v(5));
     g.fillStyle = c[1]; g.font = '700 30px Heebo,Arial,sans-serif'; g.fillText(f.me ? 'השיא שלך' : f.name, (w - 46) / 2 + 4, -298 + 30 + v(3), w - 62); g.font = '400 34px "Secular One",Heebo,sans-serif'; g.fillText(f.score, w / 2 + 4, -298 + 70 + v(3)); g.restore();
   }
+  /* ---- הבקתה itself, after the owner's photo: the tent with its bulbs, the counter and
+     the wooden sign, the wall of road signs, the tables and the red napkin boxes ---- */
+  const HUT = 760, box_ = (X, Y, w, h, r, f, s) => { g.beginPath(); g.roundRect(X, Y, w, h, r); g.fillStyle = f; g.fill(); if (s) { g.strokeStyle = s; g.lineWidth = 3; g.stroke(); } };
+  const mark = (X, Y, z, c) => {                            // the burger of the logo, in lines
+    g.strokeStyle = c; g.lineWidth = z * .11; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - z / 2, Y - z * .08); g.bezierCurveTo(X - z / 2, Y - z * .62, X + z / 2, Y - z * .62, X + z / 2, Y - z * .08); g.closePath(); g.stroke();
+    g.beginPath(); g.moveTo(X - z / 2, Y + z * .1); for (let i = 0; i < 4; i++) g.quadraticCurveTo(X - z / 2 + (i + .5) * z / 4, Y + z * (i % 2 ? .02 : .2), X - z / 2 + (i + 1) * z / 4, Y + z * .1); g.stroke();
+    g.beginPath(); g.moveTo(X - z / 2, Y + z * .27); g.lineTo(X + z / 2, Y + z * .27); g.stroke(); g.beginPath(); g.roundRect(X - z / 2, Y + z * .4, z, z * .16, z * .07); g.stroke();
+  };
+  function napkins(X, Y, s) {                               // the red napkin box from the tables
+    g.save(); g.translate(X, Y); g.scale(s, s); g.fillStyle = '#fff'; g.strokeStyle = '#b9b2a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(-13, -72); g.lineTo(-8, -98); g.lineTo(1, -86); g.lineTo(12, -96); g.lineTo(13, -72); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-31, -76); g.lineTo(31, -76); g.quadraticCurveTo(38, -74, 39, -64); g.lineTo(44, -4); g.quadraticCurveTo(44, 0, 38, 0); g.lineTo(-38, 0); g.quadraticCurveTo(-44, 0, -44, -4); g.lineTo(-39, -64); g.quadraticCurveTo(-38, -74, -31, -76); g.closePath(); g.fillStyle = '#d8261c'; g.fill(); g.strokeStyle = '#16100b'; g.lineWidth = 4; g.stroke();
+    g.fillStyle = '#ff6a55'; g.beginPath(); g.roundRect(-30, -71, 60, 6, 3); g.fill(); mark(0, -37, 42, '#16100b'); g.restore();
+  }
+  function bulbs(X1, Y1, X2, Y2, sag, n) {
+    const at = u => [X1 + (X2 - X1) * u, Y1 + (Y2 - Y1) * u + sag * 4 * u * (1 - u)];
+    g.strokeStyle = '#16100b'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 16; i++) g.lineTo(...at(i / 16)); g.stroke();
+    for (let i = 0; i < n; i++) { const [a, b] = at((i + .5) / n); g.fillStyle = '#ffd77a38'; g.beginPath(); g.arc(a, b + 15, 27, 0, PI2); g.fill(); g.fillStyle = '#16100b'; g.fillRect(a - 4, b - 1, 8, 9); g.fillStyle = '#fff1bd'; g.beginPath(); g.ellipse(a, b + 16, 7, 10, 0, 0, PI2); g.fill(); }
+  }
+  function chair(X, Y, d) {
+    g.strokeStyle = '#17130f'; g.lineCap = 'round'; g.lineWidth = 6; g.beginPath(); g.moveTo(X - 22, Y - 44); g.lineTo(X - 26, Y); g.moveTo(X + 22, Y - 44); g.lineTo(X + 26, Y); g.moveTo(X - 22 * d, Y - 44); g.lineTo(X - 28 * d, Y - 100); g.stroke(); g.lineWidth = 3; g.beginPath(); for (const q of [-12, -4]) { g.moveTo(X + q * d, Y - 46); g.lineTo(X + (q - 8) * d, Y - 98); } g.stroke(); box_(X - 28, Y - 50, 56, 9, 4, '#17130f'); g.lineWidth = 10; g.strokeStyle = '#17130f'; g.beginPath(); g.moveTo(X - 32 * d, Y - 101); g.lineTo(X - 6 * d, Y - 103); g.stroke();
+  }
+  const sign_ = {
+    round: (X, Y, z) => { g.beginPath(); g.moveTo(X, Y - z); g.lineTo(X + z, Y + z * .78); g.lineTo(X - z, Y + z * .78); g.closePath(); g.lineJoin = 'round'; g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#d8261c'; g.lineWidth = z * .28; g.stroke(); g.strokeStyle = '#16100b'; g.lineWidth = z * .13; g.beginPath(); g.arc(X, Y + z * .22, z * .27, .4, 5.2); g.stroke(); },
+    diamond: (X, Y, z) => { g.save(); g.translate(X, Y); g.rotate(Math.PI / 4); box_(-z * .75, -z * .75, z * 1.5, z * 1.5, z * .16, '#ffc928', '#16100b'); g.restore(); mark(X, Y - z * .03, z * .8, '#16100b'); },
+    vinyl: (X, Y, z) => { g.fillStyle = '#0d0b0a'; g.beginPath(); g.arc(X, Y, z, 0, PI2); g.fill(); g.strokeStyle = '#3a3532'; g.lineWidth = 2; for (const q of [.55, .75]) { g.beginPath(); g.arc(X, Y, z * q, 0, PI2); g.stroke(); } g.fillStyle = '#ff8a1f'; g.beginPath(); g.arc(X, Y, z * .32, 0, PI2); g.fill(); },
+    plate: (X, Y, w, h, c, q) => { box_(X, Y, w, h, 5, c, '#16100b'); g.fillStyle = '#16100b'; g.font = `700 ${h * .74}px Heebo,Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText(q, X + w / 2, Y + h / 2 + 1, w - 10); },
+  };
+  // drawn once for this screen size, then only copied: the game stays smooth on older phones
+  let hutPic = null, hutKey = 0;
+  function hut(X, Y) {
+    const z = k * Math.min(devicePixelRatio || 1, 2);
+    if (hutKey !== z) { hutPic = document.createElement('canvas'); hutPic.width = Math.ceil((HUT + 80) * z); hutPic.height = Math.ceil(470 * z); const q = hutPic.getContext('2d'); q.scale(z, z); q.translate(40, 450); A.on(q, hutArt); hutKey = document.fonts?.status === 'loading' ? 0 : z; }
+    g.drawImage(hutPic, X - 40, Y + 2 - 450, HUT + 80, 470);
+  }
+  function hutArt() {
+    const roof = () => { g.beginPath(); g.moveTo(-26, -238); g.quadraticCurveTo(30, -292, 130, -372); g.quadraticCurveTo(HUT / 2, -430, HUT - 130, -372); g.quadraticCurveTo(HUT - 30, -292, HUT + 26, -238); g.quadraticCurveTo(HUT / 2, -312, -26, -238); g.closePath(); };
+    box_(8, -258, HUT - 16, 258, 0, '#4b2c18'); g.fillStyle = '#ffb84a26'; g.fillRect(8, -258, HUT - 16, 258); box_(60, -300, HUT - 120, 60, 0, '#4b2c18');
+    // the kitchen window, the shelf and the counter of planks
+    box_(26, -226, 300, 112, 4, '#8f979c', '#16100b'); g.fillStyle = '#c3cacd'; g.fillRect(34, -218, 130, 96); g.fillStyle = '#6a7277'; g.fillRect(172, -218, 146, 96);
+    box_(14, -122, 330, 122, 3, '#b9763a', '#16100b'); g.strokeStyle = '#7d4a20'; g.lineWidth = 3; g.beginPath(); for (const q of [-94, -70, -46, -22]) { g.moveTo(16, q); g.lineTo(342, q); } g.stroke(); box_(4, -134, 350, 18, 7, '#e0a35a', '#16100b'); napkins(300, -134, .5);
+    // the wall of signs
+    box_(372, -250, HUT - 390, 250, 0, '#7a3d20'); g.strokeStyle = '#5f2d16'; g.lineWidth = 3; g.beginPath(); for (let q = 400; q < HUT - 20; q += 30) { g.moveTo(q, -248); g.lineTo(q, -2); } g.stroke();
+    sign_.vinyl(414, -204, 29); sign_.plate(456, -230, 116, 34, '#ffc928', '01-01-22'); sign_.plate(456, -186, 104, 32, '#f6f3ea', 'תושייה'); sign_.diamond(622, -196, 36); sign_.vinyl(706, -216, 23); sign_.round(702, -146, 34);
+    box_(396, -160, 46, 58, 4, '#2f9fb0', '#16100b'); A.food('fries', 419, -130, 40, 0); box_(576, -140, 74, 50, 5, '#16100b', '#fff'); A.food('burger', 613, -115, 40, 0);
+    // the table
+    chair(438, 0, 1); chair(610, 0, -1); g.fillStyle = '#17130f'; g.fillRect(516, -66, 16, 62); box_(488, -8, 72, 8, 3, '#17130f'); box_(446, -80, 156, 19, 4, '#e0a050', '#16100b'); napkins(524, -80, .62);
+    box_(0, -8, HUT, 12, 3, '#5a3a22', '#16100b');
+    g.fillStyle = '#3b3128'; for (const q of [2, HUT - 12]) g.fillRect(q, -262, 10, 256);
+    roof(); const c = g.createLinearGradient(0, -420, 0, -240); c.addColorStop(0, '#d9bd8c'); c.addColorStop(1, '#a5804c'); g.fillStyle = c; g.fill(); g.strokeStyle = '#16100b'; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke();
+    g.save(); roof(); g.clip(); g.strokeStyle = '#8a673a'; g.lineWidth = 3; g.beginPath(); for (let i = 1; i < 7; i++) { g.moveTo(HUT * i / 7, -440); g.lineTo(HUT * i / 7 + (i - 3.5) * 26, -230); } g.stroke(); g.restore();
+    g.save(); g.translate(182, -262); g.rotate(-.02); box_(-136, -34, 272, 74, 17, '#c98d4e', '#16100b'); g.strokeStyle = '#94602c'; g.lineWidth = 2; g.beginPath(); g.moveTo(-120, -10); g.lineTo(122, -14); g.moveTo(-122, 20); g.lineTo(120, 18); g.stroke(); mark(-96, 2, 44, '#2a1508'); g.fillStyle = '#2a1508'; g.font = '400 56px "Secular One",Heebo,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('הבקתה', 32, 5); g.restore();
+    bulbs(2, -230, HUT / 2, -262, 30, 5); bulbs(HUT / 2, -280, HUT - 2, -246, 16, 5);
+  }
+  function roadside() {                                     // signs from the wall along the way, and bulbs on poles at night
+    const st = 1180, off = dist * .8;
+    if (themeOf(level).stars) { const w = 470, o = dist * .5; for (let i = Math.floor(o / w) - 1; i * w - o < W + w; i++) { const X = i * w - o; g.fillStyle = '#16100b'; g.fillRect(X - 5, base - 330, 10, 290); bulbs(X, base - 326, X + w, base - 326, 34, 6); } }
+    for (let i = Math.floor(off / st); i * st - off < W + 100; i++) {
+      const X = i * st - off + 640, q = ((i % 3) + 3) % 3; if (X < -120 || X > W + 120) continue;
+      g.fillStyle = '#8d9398'; g.fillRect(X - 5, base - 200, 10, 170); q === 0 ? sign_.plate(X - 78, base - 246, 156, 48, '#ffc928', 'הבקתה') : q === 1 ? sign_.round(X, base - 214, 44) : sign_.diamond(X, base - 218, 46);
+    }
+  }
   function hay(X, Y) {
     g.fillStyle = '#8a5a14'; g.beginPath(); g.arc(X, Y - 42, 45, 0, PI2); g.fill(); g.fillStyle = '#e8b544'; g.beginPath(); g.arc(X, Y - 44, 42, 0, PI2); g.fill();
     g.strokeStyle = '#b57d1f'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i < 70; i++) { const a = i * .33, q = i * .53; g.lineTo(X + Math.cos(a) * q, Y - 44 + Math.sin(a) * q); } g.stroke();
@@ -199,9 +261,10 @@ window.FieldGame = A => {
   function draw(mode) {
     view(); g.save(); g.scale(k, k); if (bump > .02 && !calm) g.translate((Math.random() - .5) * 22 * bump, (Math.random() - .5) * 22 * bump);
     scene();
+    roadside(); if (hutX > -HUT && hutX < W + 60) hut(hutX, base);
     if (mode === 'play') for (const f of flags) flag(f);
     for (const o of things) if (o.kind === 'pit') pit(o.x, base);
-    for (const o of things) o.kind === 'cow' ? cow(o.x, base, t * 5 + o.m) : o.kind === 'hay' ? hay(o.x, base) : o.kind === 'crow' ? crow(o.x, base - 215 + Math.sin(t * 4 + o.m) * 8, t * 5 + o.m)
+    for (const o of things) o.kind === 'cow' ? cow(o.x, base, t * 5 + o.m) : o.kind === 'hay' ? (o.box ? napkins(o.x, base, 1) : hay(o.x, base)) : o.kind === 'crow' ? crow(o.x, base - 215 + Math.sin(t * 4 + o.m) * 8, t * 5 + o.m)
       : o.kind === 'tall' ? (hay(o.x, base), hay(o.x, base - 74)) : o.kind === 'roll' && (g.save(), g.translate(o.x, base - 44), g.rotate(o.x / 44), hay(0, 44), g.restore());
     for (const b of burgers) if (b.kind) treat(b.x, base - b.y, b.kind); else A.food('burger', b.x, base - b.y + (calm ? 0 : Math.sin(t * 5 + b.x * .02) * 5), 62, 0);
     const wy = trail[Math.min(trail.length - 1, 9)] || 0, by = y ? 0 : calm ? 0 : Math.abs(Math.sin(dist / 26)) * 3;
