@@ -240,7 +240,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
             <span className="min-w-0">
               <span className="block text-xl font-black leading-tight">כל אחד יכול לזכות!</span>
               <span className="mt-1 block text-[15px] font-bold leading-snug">מגיעים ל-400 במשחק הטרקטור ומקבלים תוספת לבחירה מעל ההמבורגר במתנה</span>
-              <span className="mt-1 block text-[13px]">מתנה אחת ללקוח, עד יום חמישי. כמות יומית מוגבלת</span>
+              <span className="mt-1 block text-[13px]">מתנה אחת ללקוח, עד יום חמישי. כמות יומית מוגבלת. אסור להשתמש ב-AI או לרמות</span>
             </span>
           </Link>
         )}
