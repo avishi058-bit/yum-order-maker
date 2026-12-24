@@ -68,7 +68,7 @@ import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { useSavedCart } from "@/hooks/useSavedCart";
 import { useAlcoholConsent } from "@/hooks/useAlcoholConsent";
-import { siteOpenState } from "@/lib/siteOpenState";
+import { isPreviewSite, siteOpenState } from "@/lib/siteOpenState";
 import { useBusinessHours } from "@/hooks/useBusinessHours";
 import { uiPositions } from "@/config/uiConfig";
 import { useFlyToCart } from "@/contexts/FlyToCartContext";
@@ -87,7 +87,7 @@ const Index = () => {
   const isStation = localStorage.getItem("habakta_station") === "true";
   const { status: businessStatus, now: businessNow } = useBusinessHours({ station: isStation, closedTonightDate: isStation ? null : restaurantStatus.closed_tonight_date });
   const { isLoggedIn, customer, loading: authLoading, favoriteItems } = useCustomerAuth();
-  const isClosed = isStation ? !restaurantStatus.station_open : !restaurantStatus.website_open;
+  const isClosed = isStation ? !restaurantStatus.station_open : !restaurantStatus.website_open && !isPreviewSite();
   // Manual closure = admin closed website while business hours say we should be open
   const [browseMenuOpen, setBrowseMenuOpen] = useState(false);
   // Closed hours: open the menu so the customer can build and save an order.
@@ -676,6 +676,12 @@ const Index = () => {
             <a href={`/group/${activeGroup.code}`} className="rounded-full bg-primary-foreground/20 px-3 py-0.5">לקבוצה</a>
             <button type="button" className="opacity-80" onClick={() => { setActiveGroup(null); setDineIn(null); }}>יציאה</button>
           </span>
+        </div>
+      )}
+
+      {isPreviewSite() && !isStation && (
+        <div className="bg-amber-400 px-3 py-1.5 text-center text-xs font-black text-black" dir="rtl">
+          גרסת בדיקה - ההזמנות פתוחות לניסיון, שום הזמנה לא נשלחת למטבח
         </div>
       )}
 

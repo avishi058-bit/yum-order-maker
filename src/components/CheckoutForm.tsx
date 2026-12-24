@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import SmsReadyOptIn from "@/components/SmsReadyOptIn";
 import { SignInSheet, SheetTitle, SheetSub, SheetFine, CodeBoxes, ResendLine } from "@/components/auth/SignInSheet";
 import { getActiveGroup, attachToGroup } from "@/lib/groupSession";
+import { isPreviewSite } from "@/lib/siteOpenState";
 import { smsEnabled, isPhoneVerified, sendPhoneCode, verifyPhoneCode, optInReadySms } from "@/lib/sms";
 import { zcreditSafeText } from "@/lib/zcreditText";
 
@@ -186,7 +187,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
   const [smsPhone, setSmsPhone] = useState("");
   // Returning customers too: every phone is checked once per device (then remembered until logout).
   // Group orders: only the organizer verifies a phone and gets the ready SMS (when opening the group).
-  const smsCheckPhone = !isKiosk && smsOn && !group && localStorage.getItem("habakta_station") !== "true";
+  const smsCheckPhone = !isKiosk && smsOn && !group && !isPreviewSite() && localStorage.getItem("habakta_station") !== "true";
   // Payment method chosen before the code was asked for; continued after it is verified.
   const [smsPendingMethod, setSmsPendingMethod] = useState<"cash" | "credit" | "counter" | "paybox" | null>(null);
   // A ref, not state: the retry below runs in the same tick and must see it.
@@ -549,6 +550,8 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
     allowDuplicate = false,
   ) => {
     if (!checkName()) throw new Error(nameMessage);
+    // Branch preview: a trial run only, nothing reaches the kitchen or the card page.
+    if (isPreviewSite()) throw new Error("גרסת בדיקה - ההזמנה לא נשלחה. באתר האמיתי כאן היא הייתה יוצאת למטבח או לדף התשלום.");
     // Soldier-fund donations require regulation approval (also enforced server-side).
     if (soldierDonation > 0 && !soldierTermsAt) {
       throw new Error("כדי לתרום ל'הזמן חייל/ת' יש לאשר קודם את תקנון 'הזמן חייל/ת'");

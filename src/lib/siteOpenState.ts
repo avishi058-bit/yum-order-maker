@@ -1,5 +1,13 @@
 import { israelBusinessDate, israelOpeningTime } from "@/lib/businessDate";
 
+/**
+ * Branch previews (<branch>.habikta-burger.pages.dev) are for the owner to try
+ * changes at any hour: ordering is always open there, and nothing is sent
+ * (see CheckoutForm). The live site never matches this.
+ */
+export const isPreviewSite = (): boolean =>
+  typeof window !== "undefined" && window.location.hostname.endsWith(".habikta-burger.pages.dev");
+
 export type SiteOpenState = "open" | "closedTonight" | "busy" | "opening" | "outsideHours";
 
 export const siteOpenState = (
@@ -7,7 +15,7 @@ export const siteOpenState = (
   hours: { isOpen: boolean; openingDate: string; todayHours: { from: string } },
   now: Date,
 ): SiteOpenState => {
-  if (restaurant.website_open) return "open";
+  if (restaurant.website_open || isPreviewSite()) return "open";
   const businessDate = israelBusinessDate(now);
   if (restaurant.closed_tonight_date === businessDate) return "closedTonight";
   if (!hours.isOpen) return "outsideHours";
