@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { GameTermsCheck } from "@/components/GameTermsCheck";
 import { acceptTerms, termsAccepted } from "@/lib/gameTerms";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine } from "@/components/auth/SignInSheet";
+import { useAvailability } from "@/hooks/useAvailability";
 import { giftToppings, giftUntil, groupInvite, showCode, type Gift, type Group } from "@/lib/gameFriends";
 
 /** What he must know, in a size that is read. */
@@ -82,6 +83,7 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
     setBusy(false);
     if (problem) setError(problem); else { acceptTerms(); setAgreed(true); }
   };
+  const { isAvailable } = useAvailability();             // only what can be chosen at the checkout too
   const [agreed, setAgreed] = useState(termsAccepted);   // joined before there were rules: accepted here, once
   if (gift === "full") return (
     <SignInSheet labelledBy="gift-title" onClose={onClose}>
@@ -109,7 +111,7 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
         </p>
         <p className="mt-4 text-center text-[14px] font-bold">התוספות לבחירה</p>
         <ul className="mt-2 flex flex-wrap justify-center gap-1.5">
-          {giftToppings().map((t) => <li key={t.id} className="rounded-full bg-[#fff3dc] px-3 py-1 text-[14px]">{t.name}</li>)}
+          {giftToppings().filter((t) => isAvailable(t.id)).map((t) => <li key={t.id} className="rounded-full bg-[#fff3dc] px-3 py-1 text-[14px]">{t.name}</li>)}
         </ul>
         <Note>מזינים את הקוד בסיום ההזמנה באתר. מתנה אחת ללקוח, הקוד חד פעמי.<br /><b>ההטבה תקפה עד {giftUntil(gift.until)}.</b></Note>
         <SheetButton onClick={onOrder}>להזמנה 🍔</SheetButton>
