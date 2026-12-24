@@ -280,3 +280,17 @@ begin
     'top', coalesce(jsonb_path_query_array(v_top, '$[0 to 2]'), '[]'::jsonb), 'leaders', coalesce(v_top, '[]'::jsonb),
     'me', case when me.id is null then null else jsonb_build_object('name', me.name, 'score', me.best, 'rank', v_rank) end);
 end $f$;
+
+-- 24.12, 20:15: how each game was played, to look into suspicious scores (docs in gameContest.ts, saveCheck).
+-- Written once, within 10 minutes of the end of the run; read only by the owner, through the database.
+alter table public.game_runs add column if not exists play jsonb;
+create or replace function public.game_check(p_run uuid, p_data jsonb)
+returns boolean language plpgsql security definer set search_path to 'public' as $f$
+begin
+  if p_data is null or jsonb_typeof(p_data) <> 'object' or length(p_data::text) > 60000 then return false; end if;
+  update public.game_runs set play = p_data
+   where id = p_run and play is null and finished_at > now() - interval '10 minutes';
+  return found;
+end $f$;
+revoke execute on function public.game_check(uuid, jsonb) from public;
+grant execute on function public.game_check(uuid, jsonb) to anon, authenticated;

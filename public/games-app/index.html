@@ -563,13 +563,28 @@ const API={g:new Proxy({},{get:(_,q)=>{const v=pen[q];return typeof v==='functio
     mode='done';$('e1').textContent='הרכבת';$('e2').textContent=v;
     $('e3').textContent=(v===1?'המבורגר אחד':'המבורגרים')+(v>old&&v>0?'. שיא חדש!':old?`. השיא שלך: ${old}`:'');ui();
   }};
+/* how the tractor was played, kept with a contest score so a suspicious one can be looked into: for every
+   tap its time, how long before the obstacle it came, how long it was held and where on the screen.
+   Nothing about the person. */
+let play_=null;
+const PLAY={
+  start(){play_={t0:performance.now(),taps:[],n:0,fake:0,kinds:{},frames:0,slow:0,hid:0}},
+  tap(e){
+    if(!play_||scene!=='field')return;const i=NEW.field.info(),p=play_;p.n++;if(e.isTrusted===false)p.fake++;const k=e.pointerType||'key';p.kinds[k]=(p.kinds[k]||0)+1;
+    let o=null;for(const q of i.things)if(q.x>300&&(!o||q.x<o.x))o=q;
+    if(p.taps.length<900)p.taps.push([Math.round(performance.now()-p.t0),o?Math.round((o.x-383)/i.speed*1000):-1,-1,Math.round(e.clientX||0),Math.round(e.clientY||0),i.y>0?1:0]);
+  },
+  up(){const q=play_?.taps[play_.taps.length-1];if(q&&q[2]<0)q[2]=Math.round(performance.now()-play_.t0-q[0])},
+  end(){const p=play_;play_=null;return p&&{v:1,w:innerWidth,h:innerHeight,dpr:Math.round((devicePixelRatio||1)*100)/100,touch:navigator.maxTouchPoints||0,auto:!!navigator.webdriver,lvl:NEW.field.info().level,ms:Math.round(performance.now()-p.t0),n:p.n,fake:p.fake,kinds:p.kinds,frames:p.frames,slow:p.slow,hid:p.hid,taps:p.taps}}
+};
+document.addEventListener('visibilitychange',()=>{if(play_&&document.hidden)play_.hid++});
 /* the tractor: this phone's own record, and the contest (kept by the site) */
 let contest=null,result='',own=0;
 try{own=+localStorage.getItem('habikta-tractor-own')||0}catch{}
 function fieldDone(v){
   const best=v>own&&v>0;if(best){own=v;try{localStorage.setItem('habikta-tractor-own',v)}catch{}}
   last=v;fresh=best;won_=0;mode='done';result='wait';$('e1').textContent='אספת';$('e2').textContent=v;$('e3').textContent=v===1?'המבורגר אחד':'המבורגרים'+(best?'. שיא אישי חדש!':'');
-  tell('habikta-tractor-finish',{score:v});ui();
+  tell('habikta-tractor-finish',{score:v,check:PLAY.end()});ui();
 }
 let last=0;
 /* the message a player sends: his score, the contest in short, the link. The full date, since it is read on other days too */
@@ -657,7 +672,7 @@ function tick(dt){
   if(mode==='done')return;
   const v=mode==='boom'?top_:n;if(v!==shown)say(v,true);
 }
-function loop(t){tick(Math.min((t-prev)/1000,.04));prev=t;draw();requestAnimationFrame(loop)}
+function loop(t){if(play_){play_.frames++;if(t-prev>41)play_.slow++}tick(Math.min((t-prev)/1000,.04));prev=t;draw();requestAnimationFrame(loop)}
 function ui(){
   victory();
   records();
@@ -684,7 +699,7 @@ function endBattle(){
 }
 function startPlay(){
   S.init();
-  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){result='';NEW.field.setFlags(contest&&!contest.over?contest.top.slice(0,3).map((q,i)=>({rank:i+1,name:q.name,score:q.score,me:contest.me?.rank===i+1})):[]);tell('habikta-tractor-start')}}
+  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){result='';NEW.field.setFlags(contest&&!contest.over?contest.top.slice(0,3).map((q,i)=>({rank:i+1,name:q.name,score:q.score,me:contest.me?.rank===i+1})):[]);tell('habikta-tractor-start');PLAY.start()}}
   else if(scene==='tube'){reset();if(track==='spat')for(let i=0;i<n;i++){const a=-1.6+Math.random()*1.2;vx[i]=Math.cos(a)*180;vy[i]=Math.sin(a)*180}mode='play';size()}else{scene='battle';mode='play';size();B.begin(picked)}
   ui();
 }
@@ -759,16 +774,16 @@ addEventListener('message',e=>{
 let later=false;
 $('snd').onclick=()=>{S.on=!S.on;$('snd').setAttribute('aria-pressed',!S.on);$('wave').toggleAttribute('hidden',!S.on);$('mute').toggleAttribute('hidden',S.on)};
 const aim=e=>{hx=clamp((e.clientX-ox)/k,-BW+50,BW-50)},free=e=>mode==='play'&&!e.target.closest('header button');
-addEventListener('pointerdown',e=>{if(!free(e))return;if(scene==='tube'){hold=true;aim(e)}NEW[scene]?.down(e.clientX)});
+addEventListener('pointerdown',e=>{if(!free(e))return;if(scene==='tube'){hold=true;aim(e)}PLAY.tap(e);NEW[scene]?.down(e.clientX)});
 addEventListener('pointermove',e=>{if(hold)aim(e);if(mode==='play')NEW[scene]?.move(e.clientX)});
 // older iPhones: keep the page from taking the drag over as a scroll
 addEventListener('touchmove',e=>{if(mode==='play'&&e.cancelable)e.preventDefault()},{passive:false});
-addEventListener('pointerup',()=>{hold=false;NEW[scene]?.up()});addEventListener('pointercancel',()=>{hold=false;NEW[scene]?.up()});addEventListener('blur',()=>{hold=false;NEW[scene]?.up()});
+addEventListener('pointerup',()=>{PLAY.up();hold=false;NEW[scene]?.up()});addEventListener('pointercancel',()=>{hold=false;NEW[scene]?.up()});addEventListener('blur',()=>{hold=false;NEW[scene]?.up()});
 addEventListener('contextmenu',e=>{if(mode==='play')e.preventDefault()});
-addEventListener('keydown',e=>{if(mode==='play'&&NEW[scene]){if((e.code==='Space'||e.key==='ArrowUp')&&!e.repeat){if(scene==='field')NEW.field.down();e.preventDefault()}if(e.key==='ArrowLeft')NEW[scene].nudge?.(-1);if(e.key==='ArrowRight')NEW[scene].nudge?.(1)}
+addEventListener('keydown',e=>{if(mode==='play'&&NEW[scene]){if((e.code==='Space'||e.key==='ArrowUp')&&!e.repeat){if(scene==='field'){PLAY.tap(e);NEW.field.down()};e.preventDefault()}if(e.key==='ArrowLeft')NEW[scene].nudge?.(-1);if(e.key==='ArrowRight')NEW[scene].nudge?.(1)}
   if(mode==='play'&&scene==='tube'&&e.code==='Space'){hold=true;e.preventDefault()}
   if(mode==='play'&&track==='pins'){if(e.key==='ArrowLeft')hx=clamp(hx-40,-300,300);if(e.key==='ArrowRight')hx=clamp(hx+40,-300,300)}});
-addEventListener('keyup',()=>{hold=false;NEW[scene]?.up()});
+addEventListener('keyup',()=>{PLAY.up();hold=false;NEW[scene]?.up()});
 addEventListener('resize',size);
 const start=d=>{order=clamp(+d.order||3,1,12);if(Array.isArray(d.picked))picked=d.picked.filter(i=>ITEMS[i]).slice(0,4);if(TRACKS[d.track])track=d.track;size();reset();ui();requestAnimationFrame(t=>{prev=t;loop(t)})};
 menuPics();badge.onload=menuPics;document.fonts?.ready.then(menuPics);

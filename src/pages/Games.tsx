@@ -4,7 +4,7 @@ import { getTrackedOrder } from "@/components/OrderTopBar";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
 import { getLocalOrders } from "@/lib/localOrderHistory";
 import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
-import { bestRun, closing, enterContest, finishRun, getContest, keepBestRun, ownScore, startRun, type Contest } from "@/lib/gameContest";
+import { bestRun, closing, enterContest, finishRun, getContest, keepBestRun, ownScore, saveCheck, startRun, type Contest } from "@/lib/gameContest";
 
 const ContestSheet = lazy(() => import("@/components/ContestSheet"));
 
@@ -66,6 +66,7 @@ const Games = () => {
         const score = Math.floor(Number(e.data.score) || 0);
         saving.current = run.current.then(async (id) => {
           const result = id ? await finishRun(id, score) : id === undefined ? "offline" : undefined;
+          if (id) void saveCheck(id, e.data.check);
           if (id && result === "ok") played.current = { id, score };
           await refresh(result);
         });

@@ -64,6 +64,15 @@ export const finishRun = async (run: string, score: number) => {
   return "offline" as const;
 };
 
+/** How the game was played (tap times and places, screen size), kept with the score to look into a suspicious one. */
+export const saveCheck = async (run: string, check: unknown) => {
+  if (!check || typeof check !== "object") return;
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise((done) => setTimeout(done, 2000 * i));
+    if (await rpc("game_check", { p_run: run, p_data: check }) !== undefined) return;
+  }
+};
+
 export const enterContest = async (name: string, run: string | null): Promise<string | null> => {
   const r = await rpc<{ entry?: string; error?: string }>("game_enter", { p_game: "tractor", p_name: name, p_run: run });
   if (!r) return "אין חיבור, נסו שוב";
