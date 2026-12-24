@@ -7,6 +7,7 @@ const ENTRY_KEY = "habikta_contest_entry";
 
 export interface Contest {
   prize: string;
+  prize2?: string | null;
   ends: string;
   over: boolean;
   top: { name: string; score: number }[];

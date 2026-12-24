@@ -95,6 +95,7 @@ const Games = () => {
       <Suspense fallback={null}>
         <ContestSheet
           prize={contest.prize}
+          prize2={contest.prize2}
           until={closing(contest.ends)}
           onEnter={async (name) => {
             await saving.current;
