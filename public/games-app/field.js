@@ -13,10 +13,10 @@ window.FieldGame = A => {
   const LEN = 22;
   const LEVELS = [
     { name: 'שקיעה', tip: 'קופצים ואוספים', kinds: ['cow', 'hay', 'pit'], sky: ['#2b1a3f', '#a8405f', '#ff8a4a', '#ffc46b'], sun: '#ffd27a', far: '#7a3358', near: '#54264a', dark: 0 },
-    { name: 'לילה', tip: 'חבילות קש מתגלגלות', kinds: ['roll', 'roll', 'cow', 'pit'], sky: ['#050716', '#0f1638', '#1f2a5c', '#3a4680'], sun: '#cfd8ff', far: '#1b2350', near: '#111738', dark: .42, stars: 1 },
+    { name: 'לילה', tip: 'זהירות, דברים מתגלגלים', kinds: ['roll', 'roll', 'cow', 'pit'], sky: ['#050716', '#0f1638', '#1f2a5c', '#3a4680'], sun: '#cfd8ff', far: '#1b2350', near: '#111738', dark: .42, stars: 1 },
     { name: 'גשם', tip: 'המכשולים באים בזוגות', kinds: ['cow', 'hay', 'pit'], two: .75, sky: ['#28323d', '#4a5966', '#74838d', '#a3adb0'], sun: '#dfe6ea', far: '#47545c', near: '#333e46', dark: .2, rain: 1 },
     { name: 'זריחה', tip: 'עורב באוויר? נשארים על הקרקע', kinds: ['crow', 'crow', 'cow', 'pit'], sky: ['#5b6fb5', '#c58bb8', '#ffb59a', '#ffe3a6'], sun: '#fff0b8', far: '#8a6a9a', near: '#5f4a78', dark: 0 },
-    { name: 'צהריים', tip: 'ערימה גבוהה? מחזיקים חזק', kinds: ['tall', 'tall', 'crow', 'roll'], sky: ['#2f8fd8', '#62b4ea', '#a5d8f2', '#e2f4f2'], sun: '#fffbe0', far: '#6fa38b', near: '#47806a', dark: 0 },
+    { name: 'צהריים', tip: 'רמזור? מחזיקים חזק וקופצים גבוה', kinds: ['tall', 'tall', 'crow', 'roll'], sky: ['#2f8fd8', '#62b4ea', '#a5d8f2', '#e2f4f2'], sun: '#fffbe0', far: '#6fa38b', near: '#47806a', dark: 0 },
     { name: 'סופת חול', tip: 'עכשיו הכול ביחד', kinds: ['cow', 'hay', 'pit', 'roll', 'crow', 'tall'], two: .3, sky: ['#6b4220', '#a86a2c', '#d99a48', '#edc27c'], sun: '#ffe2a0', far: '#94602f', near: '#6d431f', dark: .1, sand: 1 },
   ];
   const themeOf = l => LEVELS[(l - 1) % LEVELS.length];
@@ -41,8 +41,8 @@ window.FieldGame = A => {
     const L = themeOf(level), kinds = level > LEVELS.length ? LEVELS[5].kinds : L.kinds, kind = kinds[Math.random() * kinds.length | 0], X = W + 140, m = Math.random() * 9;
     const two = (kind === 'cow' || kind === 'hay') && Math.random() < (level > LEVELS.length ? .5 : L.two || 0);
     // a rolling bale comes faster than the ground: it starts further, so both meet the tractor together
-    things.push({ box: Math.random() < .5, kind, x: kind === 'roll' ? X + (X - TX - 100) * ROLL : X, m });
-    if (two) things.push({ kind, x: X + 105, m: Math.random() * 9 });
+    things.push({ skin: Math.random(), kind, x: kind === 'roll' ? X + (X - TX - 100) * ROLL : X, m });
+    if (two) things.push({ skin: Math.random(), kind, x: X + 105, m: Math.random() * 9 });
     const c = X + (two ? 52 : 0), n = 5;
     if (kind === 'crow') for (let i = 0; i < 5; i++) burgers.push({ x: X - 150 + i * 75, y: 42 });
     else for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1; burgers.push({ x: c + u * 190, y: (kind === 'tall' ? 320 : 250) - u * u * 120 }); }
@@ -169,6 +169,41 @@ window.FieldGame = A => {
   function chair(X, Y, d) {
     g.strokeStyle = '#17130f'; g.lineCap = 'round'; g.lineWidth = 6; g.beginPath(); g.moveTo(X - 22, Y - 44); g.lineTo(X - 26, Y); g.moveTo(X + 22, Y - 44); g.lineTo(X + 26, Y); g.moveTo(X - 22 * d, Y - 44); g.lineTo(X - 28 * d, Y - 100); g.stroke(); g.lineWidth = 3; g.beginPath(); for (const q of [-12, -4]) { g.moveTo(X + q * d, Y - 46); g.lineTo(X + (q - 8) * d, Y - 98); } g.stroke(); box_(X - 28, Y - 50, 56, 9, 4, '#17130f'); g.lineWidth = 10; g.strokeStyle = '#17130f'; g.beginPath(); g.moveTo(X - 32 * d, Y - 101); g.lineTo(X - 6 * d, Y - 103); g.stroke();
   }
+  /* The same three obstacles in different clothes, all from הבקתה. What counts as a hit
+     depends on the kind alone, so the looks never change how hard the game is. */
+  function shesh(X, Y) {                                    // an open backgammon board, standing
+    g.save(); g.translate(X, Y); box_(-47, -76, 94, 76, 5, '#7a431c', '#16100b'); for (const e of [-1, 1]) {
+      const a = e < 0 ? -41 : 3; g.fillStyle = '#e9c88d'; g.fillRect(a, -70, 38, 64);
+      for (let i = 0; i < 4; i++) { const q = a + i * 9.5; g.fillStyle = i % 2 ? '#b3261c' : '#2a1508'; g.beginPath(); g.moveTo(q, -70); g.lineTo(q + 9.5, -70); g.lineTo(q + 4.75, -43); g.fill(); g.fillStyle = i % 2 ? '#2a1508' : '#b3261c'; g.beginPath(); g.moveTo(q, -6); g.lineTo(q + 9.5, -6); g.lineTo(q + 4.75, -33); g.fill(); }
+    }
+    for (const [a, b, c] of [[-36, -64, '#fff'], [-36, -55, '#fff'], [-36, -46, '#fff'], [-8, -12, '#16100b'], [-8, -21, '#16100b'], [17, -12, '#fff'], [17, -21, '#fff'], [36, -64, '#16100b'], [36, -55, '#16100b']]) { g.fillStyle = c; g.beginPath(); g.arc(a, b, 5, 0, PI2); g.fill(); g.strokeStyle = c === '#fff' ? '#8d7a63' : '#6b5a4a'; g.lineWidth = 1.5; g.stroke(); }
+    g.fillStyle = '#c9a13a'; g.fillRect(-3, -62, 6, 9); g.fillRect(-3, -22, 6, 9);
+    for (const [a, b, r_] of [[-27, -36, .3], [27, -39, -.2]]) { g.save(); g.translate(a, b); g.rotate(r_); box_(-7, -7, 14, 14, 3, '#fff', '#16100b'); g.fillStyle = '#16100b'; for (const [c, d] of [[-3, -3], [3, 3], [0, 0], [3, -3], [-3, 3]]) { g.beginPath(); g.arc(c, d, 1.5, 0, PI2); g.fill(); } g.restore(); }
+    g.restore();
+  }
+  function light(X, Y) {                                    // the traffic light from the entrance, on its concrete block
+    g.save(); g.translate(X, Y); box_(-42, -17, 84, 17, 3, '#a39b8d', '#16100b'); box_(-32, -164, 64, 150, 7, '#191c1f', '#fff'); box_(-29, -161, 58, 144, 5, '#22272b');
+    [['#ff2d1c', '#ffb09c', -137], ['#ffc414', '#fff3b0', -90], ['#1fd8cf', '#d2fffb', -43]].forEach(([a, b, c]) => {
+      const w = g.createRadialGradient(0, c, 8, 0, c, 40); w.addColorStop(0, a + '99'); w.addColorStop(1, a + '00'); g.fillStyle = w; g.fillRect(-42, c - 40, 84, 80); g.fillStyle = a; g.beginPath(); g.arc(0, c, 20, 0, PI2); g.fill(); g.strokeStyle = '#0b0d0f'; g.lineWidth = 3; g.stroke(); g.fillStyle = b; g.beginPath(); g.ellipse(6, c + 4, 9, 4, .5, 0, PI2); g.fill();
+    });
+    g.restore();
+  }
+  const lying = (X, Y) => {                                 // the same light on its side, low enough for the first level
+    g.save(); g.translate(X, Y); box_(-40, -30, 80, 30, 4, '#a39b8d', '#16100b'); g.fillStyle = '#857d70'; g.fillRect(-34, -12, 30, 4); g.fillRect(8, -20, 24, 4); box_(-48, -72, 96, 42, 6, '#191c1f', '#fff');
+    [['#ff2d1c', '#ffb09c', -31], ['#ffc414', '#fff3b0', 0], ['#1fd8cf', '#d2fffb', 31]].forEach(([c, b, q]) => { const w = g.createRadialGradient(q, -51, 5, q, -51, 24); w.addColorStop(0, c + '99'); w.addColorStop(1, c + '00'); g.fillStyle = w; g.fillRect(q - 24, -72, 48, 42); g.fillStyle = c; g.beginPath(); g.arc(q, -51, 13, 0, PI2); g.fill(); g.fillStyle = b; g.beginPath(); g.ellipse(q + 4, -48, 6, 3, .5, 0, PI2); g.fill(); });
+    g.restore();
+  };
+  const record = (X, Y) => { g.save(); g.translate(X, Y - 44); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 43, 0, PI2); g.stroke(); sign_.vinyl(0, 0, 43); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 3.5, 0, PI2); g.fill(); g.strokeStyle = '#ffffff66'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 33, -.9, -.2); g.stroke(); g.restore(); };
+  const tyre = (X, Y) => { g.save(); g.translate(X, Y - 44); g.fillStyle = '#1d1916'; g.beginPath(); g.arc(0, 0, 43, 0, PI2); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke(); g.strokeStyle = '#5a5049'; g.lineWidth = 7; for (let i = 0; i < 12; i++) { const a = i / 12 * PI2; g.beginPath(); g.moveTo(Math.cos(a) * 30, Math.sin(a) * 30); g.lineTo(Math.cos(a + .16) * 40, Math.sin(a + .16) * 40); g.stroke(); } g.fillStyle = '#ff8a1f'; g.beginPath(); g.arc(0, 0, 20, 0, PI2); g.fill(); g.fillStyle = '#1d1916'; g.beginPath(); g.arc(0, 0, 7, 0, PI2); g.fill(); g.restore(); };
+  const crate = (X, Y) => {                                 // a crate of cola
+    g.save(); g.translate(X, Y); for (const q of [-28, -9, 10, 29]) A.food('cola', q, -62, 34, 0); box_(-44, -52, 88, 52, 5, '#d8261c', '#16100b'); g.fillStyle = '#8f140d'; for (const q of [-32, -4, 24]) { g.beginPath(); g.roundRect(q - 6, -43, 22, 12, 4); g.fill(); } g.fillStyle = '#ff6a55'; g.fillRect(-40, -22, 80, 4); g.restore();
+  };
+  const LOOKS = {
+    hay: [shesh, lying, (X, Y) => napkins(X, Y, 1), shesh, lying, crate, (X, Y) => hay(X, Y)],
+    tall: [light, light, light, (X, Y) => { hay(X, Y); hay(X, Y - 74); }],
+    roll: [record, tyre, (X, Y) => hay(X, Y)],
+  };
+  const look = (kind, o) => LOOKS[kind][(o.skin || 0) * LOOKS[kind].length | 0];
   const sign_ = {
     round: (X, Y, z) => { g.beginPath(); g.moveTo(X, Y - z); g.lineTo(X + z, Y + z * .78); g.lineTo(X - z, Y + z * .78); g.closePath(); g.lineJoin = 'round'; g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#d8261c'; g.lineWidth = z * .28; g.stroke(); g.strokeStyle = '#16100b'; g.lineWidth = z * .13; g.beginPath(); g.arc(X, Y + z * .22, z * .27, .4, 5.2); g.stroke(); },
     diamond: (X, Y, z) => { g.save(); g.translate(X, Y); g.rotate(Math.PI / 4); box_(-z * .75, -z * .75, z * 1.5, z * 1.5, z * .16, '#ffc928', '#16100b'); g.restore(); mark(X, Y - z * .03, z * .8, '#16100b'); },
@@ -307,8 +342,8 @@ window.FieldGame = A => {
     roadside(); if (SHOW_HUT && hutX > -HUT && hutX < W + 60) hut(hutX, base);
     if (mode === 'play') for (const f of flags) flag(f);
     for (const o of things) if (o.kind === 'pit') pit(o.x, base);
-    for (const o of things) o.kind === 'cow' ? cow(o.x, base, t * 5 + o.m) : o.kind === 'hay' ? (o.box ? napkins(o.x, base, 1) : hay(o.x, base)) : o.kind === 'crow' ? crow(o.x, base - 215 + Math.sin(t * 4 + o.m) * 8, t * 5 + o.m)
-      : o.kind === 'tall' ? (hay(o.x, base), hay(o.x, base - 74)) : o.kind === 'roll' && (g.save(), g.translate(o.x, base - 44), g.rotate(o.x / 44), hay(0, 44), g.restore());
+    for (const o of things) o.kind === 'cow' ? cow(o.x, base, t * 5 + o.m) : o.kind === 'hay' ? look('hay', o)(o.x, base) : o.kind === 'crow' ? crow(o.x, base - 215 + Math.sin(t * 4 + o.m) * 8, t * 5 + o.m)
+      : o.kind === 'tall' ? look('tall', o)(o.x, base) : o.kind === 'roll' && (g.save(), g.translate(o.x, base - 44), g.rotate(o.x / 44), look('roll', o)(0, 44), g.restore());
     for (const b of burgers) if (b.kind) treat(b.x, base - b.y, b.kind); else A.food('burger', b.x, base - b.y + (calm ? 0 : Math.sin(t * 5 + b.x * .02) * 5), 62, 0);
     const wy = trail[Math.min(trail.length - 1, 9)] || 0, by = y ? 0 : calm ? 0 : Math.abs(Math.sin(dist / 26)) * 3;
     if (safe <= 0 || over || (safe * 12 | 0) % 2) { wagon(46, base - wy + 4, base - y); tractor(TX, base - y - by + 6, clamp(-vy / 5200, -.2, .2)); }
