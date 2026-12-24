@@ -1,0 +1,52 @@
+// The contest in the tractor game: the highest score by the closing time wins.
+// The database decides (migration 20261224190000_game_contest.sql); this device
+// only remembers its own secret entry id.
+import { supabase } from "@/integrations/supabase/client";
+
+const ENTRY_KEY = "habikta_contest_entry";
+
+export interface Contest {
+  prize: string;
+  ends: string;
+  over: boolean;
+  top: { name: string; score: number }[];
+  me: { name: string; score: number; rank: number | null } | null;
+}
+
+// The RPCs are not in the generated types (types.ts is never edited by hand).
+// undefined = no answer from the server.
+const rpc = async <T,>(fn: string, args: object): Promise<T | null | undefined> => {
+  try {
+    const { data, error } = await (supabase as unknown as {
+      rpc: (f: string, a: object) => PromiseLike<{ data: T | null; error: unknown }>;
+    }).rpc(fn, args);
+    return error ? undefined : data;
+  } catch {
+    return undefined;
+  }
+};
+
+const entry = (): string | null => {
+  try { return localStorage.getItem(ENTRY_KEY); } catch { return null; }
+};
+
+export const getContest = () => rpc<Contest>("game_contest", { p_game: "tractor", p_entry: entry() });
+export const startRun = () => rpc<string>("game_start", { p_game: "tractor", p_entry: entry() });
+
+/** A run counts once, so asking again after a lost connection is safe. */
+export const finishRun = async (run: string, score: number) => {
+  for (let i = 0; i < 4; i++) {
+    if (i) await new Promise((done) => setTimeout(done, 1500 * i));
+    const r = await rpc<"ok" | "late" | "refused">("game_finish", { p_run: run, p_score: score });
+    if (r) return r;
+  }
+  return "offline" as const;
+};
+
+export const enterContest = async (name: string, run: string | null): Promise<string | null> => {
+  const r = await rpc<{ entry?: string; error?: string }>("game_enter", { p_game: "tractor", p_name: name, p_run: run });
+  if (!r) return "אין חיבור, נסו שוב";
+  if (!r.entry) return r.error || "לא הצלחנו לצרף, נסו שוב";
+  try { localStorage.setItem(ENTRY_KEY, r.entry); } catch { /* storage blocked */ }
+  return null;
+};

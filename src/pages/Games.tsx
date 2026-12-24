@@ -1,13 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { getTrackedOrder } from "@/components/OrderTopBar";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
 import { getLocalOrders } from "@/lib/localOrderHistory";
 import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
-import { finishRun, getRecord, pendingWin, savedPrize, startRun } from "@/lib/gameRecord";
-import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
+import { enterContest, finishRun, getContest, startRun, type Contest } from "@/lib/gameContest";
 
-const FriesPrizeSheet = lazy(() => import("@/components/FriesPrizeSheet"));
+const ContestSheet = lazy(() => import("@/components/ContestSheet"));
+const hour = (iso: string) => new Date(iso).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
 
 /**
  * The waiting games. The games themselves are one static file
@@ -34,39 +34,48 @@ const Games = () => {
 
   useEffect(send, [send]);
 
-  // The tractor's record for all customers. Everything here is optional: with no
-  // answer from the server the game simply plays without a record.
-  const { customer } = useCustomerAuth();
-  const [prizeOpen, setPrizeOpen] = useState(false);
-  const run = useRef<Promise<string | undefined>>(Promise.resolve(undefined));
-  const tellRecord = useCallback((record: number | null, more: object = {}) => {
+  // The tractor contest. Everything here is optional: with no answer from the
+  // server the game simply plays without it. /tractor opens straight on the game.
+  const direct = useLocation().pathname === "/tractor";
+  const [contest, setContest] = useState<Contest | null>(null);
+  const [joining, setJoining] = useState(false);
+  const run = useRef<Promise<string | null | undefined>>(Promise.resolve(null));
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
+  const best = useRef<{ id: string; score: number } | null>(null); // played before joining
+  const refresh = useCallback(async (result?: string) => {
+    const c = await getContest();
+    if (c === undefined && !result) return;
+    if (c !== undefined) setContest(c);
     frame.current?.contentWindow?.postMessage(
-      { type: "habikta-game-record", record, prize: !!(pendingWin() || savedPrize()), ...more },
+      { type: "habikta-contest", contest: c ? { ...c, until: hour(c.ends) } : c, result },
       window.location.origin,
     );
   }, []);
-  const refreshRecord = useCallback(() => { void getRecord().then((r) => tellRecord(r)); }, [tellRecord]);
+  useEffect(() => { const t = setInterval(() => void refresh(), 20000); return () => clearInterval(t); }, [refresh]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
-      if (e.data?.type === "habikta-game-loaded") { send(); refreshRecord(); }
-      if (e.data?.type === "habikta-tractor-start") {
-        run.current = startRun().then((r) => { if (r?.record != null) tellRecord(r.record); return r?.run; });
+      if (e.data?.type === "habikta-game-loaded") {
+        send();
+        if (direct) frame.current?.contentWindow?.postMessage({ type: "habikta-open-tractor" }, window.location.origin);
+        void refresh();
       }
+      if (e.data?.type === "habikta-tractor-start") run.current = startRun();
       if (e.data?.type === "habikta-tractor-finish") {
         const score = Math.floor(Number(e.data.score) || 0);
-        void run.current.then(async (id) => {
-          const r = id ? await finishRun(id, score) : null;
-          if (r?.record != null) tellRecord(r.record, { won: !!r.won, score });
+        saving.current = run.current.then(async (id) => {
+          const result = id ? await finishRun(id, score) : id === undefined ? "offline" : undefined;
+          if (id && result === "ok" && score > (best.current?.score ?? 0)) best.current = { id, score };
+          await refresh(result);
         });
       }
-      if (e.data?.type === "habikta-prize-open") setPrizeOpen(true);
+      if (e.data?.type === "habikta-contest-join") setJoining(true);
       if (e.data?.type === "habikta-game-close") navigate("/");
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [navigate, send, refreshRecord, tellRecord]);
+  }, [navigate, send, refresh, direct]);
 
   return (
     <>
@@ -76,9 +85,19 @@ const Games = () => {
       title="המשחקים שלנו"
       className="fixed inset-0 h-[100dvh] w-full border-0 bg-black"
     />
-    {prizeOpen && (
+    {joining && contest && (
       <Suspense fallback={null}>
-        <FriesPrizeSheet defaultPhone={customer?.phone ?? ""} onClose={() => { setPrizeOpen(false); refreshRecord(); }} />
+        <ContestSheet
+          prize={contest.prize}
+          until={hour(contest.ends)}
+          onEnter={async (name) => {
+            await saving.current;
+            const problem = await enterContest(name, best.current?.id ?? null);
+            if (!problem) await refresh();
+            return problem;
+          }}
+          onClose={() => setJoining(false)}
+        />
       </Suspense>
     )}
     </>

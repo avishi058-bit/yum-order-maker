@@ -1,0 +1,124 @@
+-- A contest in the tractor game: the highest score by the closing time wins
+-- (owner's rules, 24.12: until 20:00, the prize is a burger).
+--
+-- game_contest : the contest, its leaders, and the asking device's own place.
+-- game_start   : opens a run. The clock is the server's, so a score that could not
+--                be reached in that time is refused.
+-- game_finish  : closes a run once, and only until the closing time.
+-- game_enter   : joins with a name; the run just played can be counted.
+-- Entry and run ids are random uuids known only to that device. Tables have no
+-- policies: everything goes through these functions. No phone or email is kept.
+
+create table if not exists public.game_contests (
+  id uuid primary key default gen_random_uuid(),
+  game text not null,
+  prize text not null,
+  starts_at timestamptz not null default now(),
+  ends_at timestamptz not null
+);
+create table if not exists public.game_entries (
+  id uuid primary key default gen_random_uuid(),
+  contest_id uuid not null references public.game_contests (id),
+  name text not null,
+  best integer not null default 0,
+  best_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists game_entries_name on public.game_entries (contest_id, lower(name));
+create table if not exists public.game_runs (
+  id uuid primary key default gen_random_uuid(),
+  contest_id uuid not null references public.game_contests (id),
+  entry_id uuid references public.game_entries (id),
+  started_at timestamptz not null default now(),
+  finished_at timestamptz,
+  score integer
+);
+create index if not exists game_runs_started on public.game_runs (started_at);
+
+alter table public.game_contests enable row level security;
+alter table public.game_entries enable row level security;
+alter table public.game_runs enable row level security;
+
+create or replace function public.game_contest(p_game text, p_entry uuid default null)
+returns jsonb language plpgsql stable security definer set search_path to 'public' as $f$
+declare c public.game_contests; me public.game_entries; v_top jsonb; v_rank int;
+begin
+  select * into c from public.game_contests
+   where game = p_game and starts_at <= now() and ends_at > now() - interval '20 hours'
+   order by ends_at desc limit 1;
+  if c.id is null then return null; end if;
+  select jsonb_agg(jsonb_build_object('name', t.name, 'score', t.best) order by t.best desc, t.best_at) into v_top
+    from (select name, best, best_at from public.game_entries where contest_id = c.id and best > 0
+           order by best desc, best_at limit 3) t;
+  select * into me from public.game_entries where id = p_entry and contest_id = c.id;
+  if me.best > 0 then
+    select count(*) + 1 into v_rank from public.game_entries e
+     where e.contest_id = c.id and (e.best > me.best or (e.best = me.best and e.best_at < me.best_at));
+  end if;
+  return jsonb_build_object('prize', c.prize, 'ends', c.ends_at, 'over', now() >= c.ends_at,
+    'top', coalesce(v_top, '[]'::jsonb),
+    'me', case when me.id is null then null else jsonb_build_object('name', me.name, 'score', me.best, 'rank', v_rank) end);
+end $f$;
+
+create or replace function public.game_start(p_game text, p_entry uuid default null)
+returns uuid language plpgsql security definer set search_path to 'public' as $f$
+declare c uuid; v_run uuid;
+begin
+  select id into c from public.game_contests where game = p_game and starts_at <= now() and ends_at > now()
+   order by ends_at desc limit 1;
+  if c is null then return null; end if;
+  -- Against floods only.
+  if (select count(*) from public.game_runs where started_at > now() - interval '1 hour') >= 5000 then return null; end if;
+  insert into public.game_runs (contest_id, entry_id)
+    values (c, (select id from public.game_entries where id = p_entry and contest_id = c)) returning id into v_run;
+  return v_run;
+end $f$;
+
+create or replace function public.game_finish(p_run uuid, p_score integer)
+returns text language plpgsql security definer set search_path to 'public' as $f$
+declare r public.game_runs; v_sec numeric;
+begin
+  select * into r from public.game_runs where id = p_run for update;
+  if r.id is null then return 'refused'; end if;
+  if r.finished_at is not null then return case when r.score is null then 'refused' else 'ok' end; end if;
+  if now() >= (select ends_at from public.game_contests where id = r.contest_id) then return 'late'; end if;
+  v_sec := extract(epoch from now() - r.started_at);
+  -- Even a perfect player collects under 3.7 burgers a second.
+  if p_score is null or p_score < 0 or p_score > v_sec * 4 + 8 or v_sec > 2400 then
+    update public.game_runs set finished_at = now() where id = p_run;
+    return 'refused';
+  end if;
+  update public.game_runs set finished_at = now(), score = p_score where id = p_run;
+  update public.game_entries set best = p_score, best_at = now() where id = r.entry_id and best < p_score;
+  return 'ok';
+end $f$;
+
+create or replace function public.game_enter(p_game text, p_name text, p_run uuid default null)
+returns jsonb language plpgsql security definer set search_path to 'public' as $f$
+declare c uuid; v_name text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')); e uuid; r public.game_runs;
+begin
+  select id into c from public.game_contests where game = p_game and starts_at <= now() and ends_at > now()
+   order by ends_at desc limit 1;
+  if c is null then return jsonb_build_object('error', 'התחרות נגמרה'); end if;
+  if char_length(v_name) < 2 or char_length(v_name) > 20 then return jsonb_build_object('error', 'השם צריך להיות בין 2 ל-20 תווים'); end if;
+  if (select count(*) from public.game_entries where contest_id = c) >= 5000 then return jsonb_build_object('error', 'אי אפשר להצטרף כרגע'); end if;
+  insert into public.game_entries (contest_id, name) values (c, v_name) on conflict do nothing returning id into e;
+  if e is null then return jsonb_build_object('error', 'השם הזה כבר בתחרות. הוסיפו שם משפחה או כינוי'); end if;
+  select * into r from public.game_runs where id = p_run and contest_id = c for update;
+  if r.id is not null and r.entry_id is null then
+    update public.game_runs set entry_id = e where id = r.id;
+    if r.score > 0 then update public.game_entries set best = r.score, best_at = r.finished_at where id = e; end if;
+  end if;
+  return jsonb_build_object('entry', e);
+end $f$;
+
+do $g$ declare f text; begin
+  foreach f in array array['game_contest(text, uuid)', 'game_start(text, uuid)', 'game_finish(uuid, integer)', 'game_enter(text, text, uuid)'] loop
+    execute format('revoke execute on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $g$;
+
+insert into public.game_contests (game, prize, ends_at)
+select 'tractor', 'המבורגר', '2026-12-24 20:00:00+02'
+ where not exists (select 1 from public.game_contests where game = 'tractor' and ends_at = '2026-12-24 20:00:00+02');

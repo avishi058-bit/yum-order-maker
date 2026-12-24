@@ -52,6 +52,8 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 #end p{margin:0;font-size:19px}
 #end.fight{place-content:start center;padding-top:84px}
 #end.fight strong{font-size:clamp(44px,13vw,76px)}
+#end.field{place-content:start center;padding-top:82px;gap:4px}
+#end.field strong{font-size:clamp(64px,20vw,96px)}
 #end strong{font:400 clamp(84px,30vw,150px)/.95 "Secular One",Heebo,sans-serif;color:var(--fire)}
 @keyframes in{from{opacity:0;transform:scale(.8)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -93,11 +95,15 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 #rec{width:min(100%,360px);background:#0b0908d9;border-radius:18px;padding:10px 14px;text-align:center;font-size:16px}
 #rec div{display:flex;justify-content:space-around;gap:10px}
 #rec b{display:block;font:400 30px/1.1 "Secular One",Heebo,sans-serif;color:var(--fire)}
-#rec p{margin:6px 0 0;font-weight:700}
+#rec p{margin:0 0 8px;font-weight:700;text-wrap:balance}
+#rec ol{list-style:none;margin:0;padding:0}
+#rec li{display:flex;gap:10px;padding:3px 6px;border-radius:8px}
+#rec li span{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rec li.me{background:#ff8a1f33}
+#rec small{display:block;margin-top:8px;font-size:15px}
 #mine{background:#ffd23c;color:#1a0d02;font-weight:700;border-radius:16px;padding:0 22px;width:min(100%,360px);min-height:50px}
 #hint{font-size:16px;text-align:center;margin:0;padding:6px 14px;border-radius:14px;background:#0b0908a6}
 #pick{bottom:92px}
-#menu.gift{bottom:70px}
 </style>
 <main id="menu">
   <button id="mField"><canvas width="720" height="300"></canvas><b>הטרקטור</b><span>קופצים ואוספים המבורגרים</span></button>
@@ -113,7 +119,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 <footer>
   <div id="set"><h2>בוחרים מסלול</h2><div class="chips" id="trk"></div><div class="chips" id="run"></div></div>
   <div id="score" hidden></div>
-  <button id="mine" hidden>הצ'יפס שלי 🍟</button>
+  <button id="mine" hidden>להיכנס לתחרות</button>
   <div id="rec" hidden></div>
   <p id="hint"></p>
   <button id="go">בוא נצא לדרך</button>
@@ -521,18 +527,32 @@ const API={g:new Proxy({},{get:(_,q)=>{const v=pen[q];return typeof v==='functio
     mode='done';$('e1').textContent='הרכבת';$('e2').textContent=v;
     $('e3').textContent=(v===1?'המבורגר אחד':'המבורגרים')+(v>old&&v>0?'. שיא חדש!':old?`. השיא שלך: ${old}`:'');ui();
   }};
-/* the tractor keeps two records: this phone's, and one for all customers (kept by the site) */
-let world=null,prize=false,won=false,own=0;
+/* the tractor: this phone's own record, and the contest (kept by the site) */
+let contest=null,result='',own=0;
 try{own=+localStorage.getItem('habikta-tractor-own')||0}catch{}
 function fieldDone(v){
   const best=v>own&&v>0;if(best){own=v;try{localStorage.setItem('habikta-tractor-own',v)}catch{}}
-  mode='done';won=false;$('e1').textContent='אספת';$('e2').textContent=v;$('e3').textContent=v===1?'המבורגר אחד':'המבורגרים'+(best?'. שיא אישי חדש!':'');
+  mode='done';result='wait';$('e1').textContent='אספת';$('e2').textContent=v;$('e3').textContent=v===1?'המבורגר אחד':'המבורגרים'+(best?'. שיא אישי חדש!':'');
   tell('habikta-tractor-finish',{score:v});ui();
 }
 function records(){
-  const F=scene==='field',show_=F&&mode!=='play';$('rec').hidden=!show_;
-  if(show_)$('rec').innerHTML=`<div><span><b>${own}</b>השיא שלך</span>${world===null?'':`<span><b>${world}</b>שיא כל הלקוחות</span>`}</div>`+(world===null?'':`<p>${won?'השיא עכשיו שלך!':"שוברים את שיא הלקוחות? צ'יפס חינם"}</p>`);
-  $('mine').hidden=!(prize&&(scene==='menu'||F&&mode!=='play'));$('mine').textContent=won?"לקבל את הצ'יפס 🍟":"הצ'יפס שלי 🍟";
+  $('end').classList.toggle('field',scene==='field');
+  const on=scene==='field'&&mode!=='play',c=contest,R=$('rec');R.hidden=!on;
+  $('mine').hidden=!(on&&c&&!c.over&&!c.me);$('mine').textContent=mode==='done'&&own?'להיכנס לתחרות עם התוצאה':'להיכנס לתחרות';
+  if(!on)return;
+  const add=(t,x,cls)=>{const e=document.createElement(t);e.textContent=x;if(cls)e.className=cls;return e};
+  R.textContent='';
+  if(c){
+    const w=c.top[0],mine=c.me&&c.me.rank===1;
+    R.append(add('p',!c.over?`השיא הכי גבוה ב-${c.until} זוכה ב${c.prize}`:mine?`ניצחת! מראים את המסך הזה בהבקתה ומקבלים ${c.prize}`:w?`התחרות נגמרה. המקום הראשון: ${w.name}`:'התחרות נגמרה'));
+    const l=add('ol',''),row=(k,n,v,me)=>{const li=add('li','',me?'me':'');li.append(add('b',k),add('span',n),add('b',v));l.append(li)};
+    c.top.forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
+    if(c.me&&c.me.rank>3)row(c.me.rank,c.me.name,c.me.score,true);
+    if(!c.top.length&&!c.over)l.append(add('li','המקום הראשון עוד פנוי'));
+    R.append(l);
+  }
+  const bad=mode==='done'&&{late:'נגמר הזמן, התוצאה הזאת לא נספרה',offline:'אין חיבור, התוצאה הזאת לא נרשמה',refused:'התוצאה הזאת לא נרשמה'}[result];
+  R.append(add('small',bad||`השיא האישי שלך: ${own}`));
 }
 const NEW={field:FieldGame(API),catch:CatchGame(API)};
 
@@ -550,7 +570,7 @@ function tick(dt){
 }
 function loop(t){tick(Math.min((t-prev)/1000,.04));prev=t;draw();requestAnimationFrame(loop)}
 function ui(){
-  records();$('menu').classList.toggle('gift',prize);
+  records();
   const idle=mode==='idle',done=mode==='done',play=mode==='play',T=scene==='tube',P=scene==='pick',Q=scene==='battle',N=NEW[scene];
   $('menu').hidden=scene!=='menu';$('pick').hidden=!P;
   $('set').hidden=!(T&&idle);$('hint').hidden=!(T&&play||N&&idle);$('score').hidden=!(Q&&play);$('hint').textContent=N?N.hint:track==='pins'?'מזיזים את האצבע כדי לבחור מאיפה נופלים':'מחזיקים את המסך כדי להאיץ';
@@ -574,7 +594,7 @@ function endBattle(){
 }
 function startPlay(){
   S.init();
-  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){won=false;NEW.field.setTarget(world);tell('habikta-tractor-start')}}
+  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){result='';NEW.field.setTarget(contest&&!contest.over&&contest.top[0]?contest.top[0].score:null);tell('habikta-tractor-start')}}
   else if(scene==='tube'){reset();if(track==='spat')for(let i=0;i<n;i++){const a=-1.6+Math.random()*1.2;vx[i]=Math.cos(a)*180;vy[i]=Math.sin(a)*180}mode='play';size()}else{scene='battle';mode='play';size();B.begin(picked)}
   ui();
 }
@@ -606,11 +626,12 @@ $('plus').onclick=()=>setOrder(order+1);$('minus').onclick=()=>setOrder(order-1)
 /* ---------- the site (src/pages/Games.tsx) sends the order and its status ---------- */
 let site=null,status=null;
 const tell=(type,more)=>{if(parent!==window)parent.postMessage({type,...more},location.origin)};
-$('mine').onclick=()=>tell('habikta-prize-open');
+$('mine').onclick=()=>tell('habikta-contest-join');
 addEventListener('message',e=>{
-  if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='habikta-game-record')return;
-  world=typeof e.data.record==='number'?e.data.record:null;prize=!!e.data.prize;NEW.field.setTarget(world);
-  if(e.data.won&&scene==='field'&&mode==='done'){won=true;$('e1').textContent='שברת את שיא הלקוחות!';[523,659,784,1047].forEach((f,i)=>setTimeout(()=>S.bell(f,.18),i*120))}
+  if(e.origin!==location.origin||e.source!==parent)return;
+  if(e.data?.type==='habikta-open-tractor'&&scene==='menu')return show('field');
+  if(e.data?.type!=='habikta-contest')return;
+  if(e.data.contest!==undefined)contest=e.data.contest;if(e.data.result)result=e.data.result;
   ui();
 });
 function roster(){                    // from the order when it has three kinds or more; otherwise the rest join in

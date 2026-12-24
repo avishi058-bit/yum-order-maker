@@ -27,7 +27,7 @@ const SELF_HOSTED_WIDGET_ROUTES = ["/groups", "/en/groups"];
 
 // The games fill the whole screen, and the floating button covered the play area
 // (owner's decision). Every other public page keeps it.
-const FULL_SCREEN_GAME_ROUTES = ["/games"];
+const FULL_SCREEN_GAME_ROUTES = ["/games", "/tractor"];
 
 const AccessibilityWidgetGlobal = () => {
   const { pathname } = useLocation();

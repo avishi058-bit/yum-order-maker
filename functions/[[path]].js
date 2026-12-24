@@ -15,6 +15,7 @@ const APP_ROUTES = [
   /^\/group(\/[^/]+)?$/,
   /^\/kiosk$/,
   /^\/games$/,
+  /^\/tractor$/,
   /^\/unsubscribe$/,
   /^\/courier$/,
   /^\/station-setup$/,

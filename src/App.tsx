@@ -190,6 +190,7 @@ const App = () => (
                 }
               />
               <Route path="/games" element={<Games />} />
+              <Route path="/tractor" element={<Games />} />
               <Route path="/pay/:token" element={<Pay />} />
               <Route path="/inventory" element={<InventoryHome />} />
               <Route path="/inventory/:token" element={<Inventory />} />
