@@ -15,6 +15,8 @@ export interface SeoPage {
   title: string;
   description: string;
   alternates?: { hreflang: string; path: string }[];
+  /** Picture for link previews (WhatsApp and the like), 1200x630. Without it: the logo. */
+  image?: string;
   jsonLd?: unknown;
   /** Visible-on-load crawler text, rendered into #root before React mounts. */
   h1?: string;
@@ -656,6 +658,13 @@ export const SEO_PAGES = {
     description: "הזמנת אירוע בהבקתה: בחירת מסלול, תאריך ושעה, פרטי האירוע, חוזה וחתימה. שולחן שוק של המבורגר הבקתה.",
     h1: "🚜🍔 הזמנת אירוע - הבקתה",
     intro: "שולחן שוק • המבורגר הבקתה",
+  },
+  tractor: {
+    path: "/tractor",
+    lang: "he",
+    title: "הטרקטור - המשחק של הבקתה",
+    description: "קופצים מעל פרות ובורות, אוספים המבורגרים ועולים שלבים. מי שובר את השיא?",
+    image: "/games-app/share-tractor.jpg",
   },
   about: {
     path: "/about",

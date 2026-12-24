@@ -28,6 +28,7 @@ export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")):
       const pages = [
         { page: SEO_PAGES.jobs, body: renderBody(SEO_PAGES.jobs) },
         { page: SEO_PAGES.home, body: renderBody(SEO_PAGES.home) },
+        { page: SEO_PAGES.tractor, body: undefined },
         { page: SEO_PAGES.events, body: renderBody(SEO_PAGES.events) },
         { page: SEO_PAGES.about, body: renderBody(SEO_PAGES.about) },
         { page: SEO_PAGES.privacy, body: renderBody(SEO_PAGES.privacy) },

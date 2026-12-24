@@ -37,6 +37,13 @@ export function prerenderPage(template: string, page: SeoPage, bodyHtml?: string
   html = setMeta(html, "property", "og:description", page.description);
   html = setMeta(html, "property", "og:url", absUrl(page.path));
   html = setMeta(html, "property", "og:locale", page.lang === "en" ? "en_US" : "he_IL");
+  if (page.image) {
+    html = setMeta(html, "property", "og:image", absUrl(page.image));
+    html = setMeta(html, "property", "og:image:width", "1200");
+    html = setMeta(html, "property", "og:image:height", "630");
+    html = setMeta(html, "property", "og:image:alt", page.title);
+    html = setMeta(html, "name", "twitter:image", absUrl(page.image));
+  }
   html = setMeta(html, "name", "twitter:title", page.title);
   html = setMeta(html, "name", "twitter:description", page.description);
 
