@@ -20,6 +20,7 @@ import {
   computeDonenessSummary,
   formatDonenessRows,
   extractOwnerName,
+  preorderTimeLabel,
   sortByQueue,
   sideSauceLabels,
   baseItemName,
@@ -383,6 +384,17 @@ function cleanDrinkName(s: string): string {
 // ============================================================
 export function buildKitchenBonOps(order: ReceiptOrder): FastOp[] {
   const ops: FastOp[] = [];
+
+  // 0) Pre-order: the very first thing on the bon, as big as the printer goes,
+  //    so the kitchen sees at once that it is for a later pickup time.
+  const preorderLabel = preorderTimeLabel(order.scheduled_for);
+  if (preorderLabel) {
+    ops.push(sep());
+    ops.push(asLine("הזמנה מראש", { align: "C", bold: true, size: 54 }));
+    ops.push(asLine(preorderLabel, { align: "C", bold: true, size: 42 }));
+    ops.push(sep());
+    ops.push(feed(1));
+  }
 
   // 1) TOP: customer name (big bold) + phone next to it (large, thin), centered.
   if (order.customer_name || order.customer_phone) {

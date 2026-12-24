@@ -126,6 +126,8 @@ interface Order {
   payment_method: string | null;
   order_source: string;
   dine_in?: boolean | null;
+  /** Planned pickup time of a pre-order (הזמנה מראש). */
+  scheduled_for?: string | null;
   estimated_ready_at: string | null;
   order_items: OrderItem[];
 }
@@ -517,6 +519,7 @@ const Kitchen = () => {
       payment_method: previewOrder.payment_method,
       order_source: previewOrder.order_source,
       dine_in: previewOrder.dine_in,
+      scheduled_for: previewOrder.scheduled_for ?? null,
       order_items: previewOrder.order_items,
     }).then((html) => {
       if (!cancelled) setPreviewHtml(html);
@@ -1442,6 +1445,7 @@ const Kitchen = () => {
       payment_method: order.payment_method,
       order_source: order.order_source,
       dine_in: order.dine_in,
+      scheduled_for: order.scheduled_for ?? null,
       order_items: order.order_items,
     };
     // If the direct Bluetooth connection is active, always use it first.

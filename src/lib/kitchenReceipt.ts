@@ -95,6 +95,8 @@ export interface ReceiptOrder {
   payment_method: string | null;
   order_source: string;
   dine_in?: boolean | null;
+  /** Planned pickup time of a pre-order (הזמנה מראש); null for a regular order. */
+  scheduled_for?: string | null;
   order_items: ReceiptOrderItem[];
 }
 
@@ -803,6 +805,23 @@ function mergeItems(items: ReceiptOrderItem[]): MergedLine[] {
 
 // ---------- HTML builder ----------
 
+const IL_TZ = "Asia/Jerusalem";
+const ilDate = (d: Date) =>
+  d.toLocaleDateString("en-GB", { timeZone: IL_TZ, day: "2-digit", month: "2-digit" });
+
+/**
+ * Pickup line for a pre-order, in Israel time: "לשעה 18:30", or
+ * "לשעה 26/12 18:30" when the pickup is not today. Null for a regular order.
+ */
+export function preorderTimeLabel(scheduledFor: string | null | undefined, now: Date = new Date()): string | null {
+  if (!scheduledFor) return null;
+  const when = new Date(scheduledFor);
+  if (Number.isNaN(when.getTime())) return null;
+  const time = when.toLocaleTimeString("en-GB", { timeZone: IL_TZ, hour: "2-digit", minute: "2-digit", hour12: false });
+  const day = ilDate(when);
+  return day === ilDate(now) ? `לשעה ${time}` : `לשעה ${day} ${time}`;
+}
+
 const orderTypeLabel = (order: ReceiptOrder): string => {
   // dine_in reflects the customer's actual choice; fallback to source-based inference for old orders.
   if (order.dine_in === true) return "ישיבה במקום";
@@ -1058,6 +1077,8 @@ export async function buildReceiptHtml(order: ReceiptOrder): Promise<string> {
     : `<div class="warn" style="font-size:1.3em;font-weight:900;">⚠️ טרם התקבל אישור מהמסוף - יש לגבות תשלום ⚠️</div>`;
 
 
+  const preorderLabel = preorderTimeLabel(order.scheduled_for);
+
   return `<!DOCTYPE html>
 <html dir="rtl" lang="he">
 <head>
@@ -1246,6 +1267,10 @@ export async function buildReceiptHtml(order: ReceiptOrder): Promise<string> {
 </style>
 </head>
 <body>
+  ${preorderLabel ? `<div style="text-align:center;background:#000;color:#fff;border:1mm solid #000;padding:3mm 1mm;margin:0 0 3mm;line-height:1.15;">
+    <div style="font-size:30pt;font-weight:900;">הזמנה מראש</div>
+    <div style="font-size:20pt;font-weight:900;margin-top:1mm;">${preorderLabel}</div>
+  </div>` : ""}
   <div style="text-align:center;font-size:9pt;color:#555;margin-bottom:1mm;">${time}</div>
   <div class="type">${orderTypeLabel(order)}</div>
 
