@@ -157,14 +157,15 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
             : undefined
         }
       >
-        <div className="w-full h-full rounded-xl overflow-hidden bg-muted flex items-center justify-center">
+        <div className={`w-full h-full rounded-xl overflow-hidden flex items-center justify-center ${imageOverride ? "bg-white" : "bg-muted"}`}>
           {image ? (
             <img
               src={image}
               alt={item.name}
               width={isKiosk ? 176 : 112}
               height={isKiosk ? 176 : 112}
-              className="w-full h-full object-cover"
+              // Beer bottles: whole bottle on white; dishes fill the frame.
+              className={`w-full h-full ${imageOverride ? "object-contain p-1.5" : "object-cover"}`}
               loading={isKiosk || eagerImage ? "eager" : "lazy"}
               decoding={isKiosk ? "sync" : "async"}
               // High fetch priority on kiosk (and the first website cards) so
