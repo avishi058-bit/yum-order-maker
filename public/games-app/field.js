@@ -285,20 +285,28 @@ window.FieldGame = A => {
   const post = (X, h, wood) => { g.fillStyle = wood ? '#5d3718' : '#8d9398'; const w = wood ? 13 : 9; g.fillRect(X - w / 2, base - h, w, h - 28); g.strokeStyle = wood ? '#2f1a0b' : '#5b6166'; g.lineWidth = 2; g.strokeRect(X - w / 2, base - h, w, h - 28); };
   const disc = (X, Y, z, f, ring) => { g.beginPath(); g.arc(X, Y, z, 0, PI2); g.fillStyle = f; g.fill(); g.lineWidth = ring ? z * .24 : 3; g.strokeStyle = ring || '#fff'; if (ring) { g.beginPath(); g.arc(X, Y, z * .88, 0, PI2); } g.stroke(); };
   const warn = (X, Y, z) => { g.beginPath(); g.moveTo(X, Y - z); g.lineTo(X + z, Y + z * .78); g.lineTo(X - z, Y + z * .78); g.closePath(); g.lineJoin = 'round'; g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#d8261c'; g.lineWidth = z * .26; g.stroke(); };
+  const big = X => { const Y = base - 226, z = 82; g.beginPath(); g.moveTo(X, Y - z); g.lineTo(X + z, Y + z * .74); g.lineTo(X - z, Y + z * .74); g.closePath(); g.lineJoin = 'round'; g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 21; g.stroke(); g.strokeStyle = '#d8261c'; g.lineWidth = 14; g.stroke(); };
   const word = (q, X, Y, z, c, w) => { g.fillStyle = c; g.font = `700 ${z}px Heebo,Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText(q, X, Y, w); };
   const SIGNS = [
     X => { post(X - 74, 214, 1); post(X + 74, 214, 1); board(X, base - 204, 222, 72, 'הבקתה', 54, 1); },
     X => { post(X, 200); const z = 42, Y = base - 212; g.beginPath(); for (let i = 0; i < 8; i++) { const a = PI2 * (i + .5) / 8; g.lineTo(X + Math.cos(a) * z, Y + Math.sin(a) * z); } g.closePath(); g.fillStyle = '#d8261c'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke(); word('עצור', X, Y + 2, 28, '#fff', 66); },
-    X => {                                                   // a plain tractor, easy to read at a glance
-      post(X, 206); warn(X, base - 214, 56); g.save(); g.translate(X, base - 184); g.scale(1.06, 1.06); g.fillStyle = g.strokeStyle = '#16100b';
-      g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-15, -16); g.lineTo(-12, -35); g.lineTo(4, -35); g.lineTo(7, -18); g.stroke(); g.fillRect(-16, -38, 23, 4);
-      g.beginPath(); g.moveTo(-18, -18); g.lineTo(23, -18); g.quadraticCurveTo(26, -17, 26, -7); g.lineTo(-18, -5); g.closePath(); g.fill(); g.fillRect(14, -31, 4, 14);
-      for (const [q, r_] of [[-13, 13], [19, 8.5]]) { const y_ = 5 - r_; g.fillStyle = '#fff'; g.beginPath(); g.arc(q, y_, r_ + 2.5, 0, PI2); g.fill(); g.fillStyle = '#16100b'; g.beginPath(); g.arc(q, y_, r_, 0, PI2); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(q, y_, r_ * .4, 0, PI2); g.fill(); }
+    // tractor and cow: big, in colour and with few details, since on a phone the whole sign is a thumbnail
+    X => {
+      post(X, 200); big(X); g.save(); g.translate(X - 2, base - 182); g.lineJoin = 'round'; g.strokeStyle = '#16100b'; g.lineWidth = 4;
+      g.fillStyle = '#bfe6f5'; g.beginPath(); g.moveTo(-21, -24); g.lineTo(-17, -50); g.lineTo(6, -50); g.lineTo(10, -24); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ff7a1a'; g.beginPath(); g.roundRect(-24, -57, 34, 8, 3); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-26, -27); g.lineTo(31, -27); g.quadraticCurveTo(37, -26, 37, -8); g.lineTo(-26, -6); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#16100b'; g.fillRect(21, -44, 6, 17);
+      for (const [q, r_] of [[-19, 20], [28, 13]]) { g.fillStyle = '#16100b'; g.beginPath(); g.arc(q, 8 - r_, r_, 0, PI2); g.fill(); g.fillStyle = '#ffd23c'; g.beginPath(); g.arc(q, 8 - r_, r_ * .5, 0, PI2); g.fill(); }
       g.restore();
     },
     X => { post(X, 214, 1); board(X, base - 214, 158, 48, 'תושייה', 36); board(X + 6, base - 160, 150, 44, 'שדות נגב', 30); },
     X => { post(X, 200); disc(X, base - 212, 41, '#d8261c'); g.fillStyle = '#fff'; g.fillRect(X - 27, base - 220, 54, 16); },
-    X => { post(X, 200); warn(X, base - 210, 46); g.fillStyle = '#16100b'; g.beginPath(); g.roundRect(X - 17, base - 214, 30, 15, 6); g.fill(); for (const q of [-14, -6, 4, 10]) g.fillRect(X + q, base - 202, 4, 16); g.beginPath(); g.ellipse(X - 21, base - 215, 8, 6, .4, 0, PI2); g.fill(); g.fillRect(X - 27, base - 225, 3, 7); g.fillRect(X - 19, base - 225, 3, 7); },
+    X => {                                                   // the cow looks straight at you
+      post(X, 200); big(X); g.save(); g.translate(X, base - 206); g.strokeStyle = '#16100b'; g.lineWidth = 4; g.lineJoin = 'round';
+      for (const e of [-1, 1]) { g.fillStyle = '#f1d38a'; g.beginPath(); g.moveTo(e * 9, -21); g.quadraticCurveTo(e * 20, -24, e * 19, -38); g.quadraticCurveTo(e * 5, -34, e * 3, -21); g.fill(); g.stroke(); g.fillStyle = e < 0 ? '#16100b' : '#fff'; g.beginPath(); g.ellipse(e * 29, -13, 12, 7, e * .35, 0, PI2); g.fill(); g.stroke(); }
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-19, -20); g.quadraticCurveTo(0, -29, 19, -20); g.quadraticCurveTo(22, 0, 16, 14); g.lineTo(-16, 14); g.quadraticCurveTo(-22, 0, -19, -20); g.closePath(); g.fill(); g.save(); g.clip(); g.fillStyle = '#16100b'; g.beginPath(); g.ellipse(-15, -10, 13, 16, .2, 0, PI2); g.fill(); g.restore(); g.stroke();
+      g.fillStyle = '#ff9fa6'; g.beginPath(); g.ellipse(0, 15, 23, 13, 0, 0, PI2); g.fill(); g.stroke(); g.fillStyle = '#16100b'; for (const e of [-1, 1]) { g.beginPath(); g.ellipse(e * 9, 15, 3.4, 4.6, 0, 0, PI2); g.fill(); }
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(-9, -7, 4.6, 0, PI2); g.fill(); g.fillStyle = '#16100b'; g.beginPath(); g.arc(10, -7, 4.6, 0, PI2); g.fill(); g.restore();
+    },
     X => { post(X, 200); disc(X, base - 212, 41, '#fff', '#d8261c'); word('90', X, base - 210, 38, '#16100b', 56); },
     X => { post(X - 74, 214, 1); post(X + 74, 214, 1); board(X, base - 204, 222, 72, 'הבקתה', 54, 1); },
     X => { post(X, 200); sign_.round(X, base - 212, 44); },
