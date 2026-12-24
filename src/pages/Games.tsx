@@ -8,10 +8,6 @@ import { closing, enterContest, finishRun, getContest, startRun, type Contest } 
 
 const ContestSheet = lazy(() => import("@/components/ContestSheet"));
 
-  const time = il({ hour: "2-digit", minute: "2-digit" });
-  return il(day) === il(day, new Date()) ? time : `${il({ weekday: "long" })} ${il(day)} ב-${time}`;
-};
-
 /**
  * The waiting games. The games themselves are one static file
  * (public/games-app/index.html); this page tells them what was ordered and

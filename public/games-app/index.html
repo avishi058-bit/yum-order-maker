@@ -635,7 +635,10 @@ addEventListener('message',e=>{
   if(e.origin!==location.origin||e.source!==parent)return;
   if(e.data?.type==='habikta-open-tractor'&&scene==='menu')return show('field');
   if(e.data?.type!=='habikta-contest')return;
-  if(e.data.contest!==undefined)contest=e.data.contest;if(e.data.result)result=e.data.result;
+  if(e.data.contest!==undefined)contest=e.data.contest;
+  // the personal record is never below this player's own score in the contest
+  if(contest?.me?.score>own){own=contest.me.score;try{localStorage.setItem('habikta-tractor-own',own)}catch{}}
+  if(e.data.result)result=e.data.result;
   ui();
 });
 function roster(){                    // from the order when it has three kinds or more; otherwise the rest join in
