@@ -16,6 +16,8 @@ import beerPremiumImg from "@/assets/menu/beer-leffe.webp";
 import beerWeissImg from "@/assets/menu/beer-weihenstephaner.webp";
 import beerShapiraImg from "@/assets/menu/beer-shapira.webp";
 import beerMaccabiImg from "@/assets/menu/beer-maccabi.webp";
+import beerMaltiImg from "@/assets/drink-malti.webp";
+import drinkHoegaardenImg from "@/assets/drink-hoegaarden.webp";
 import hafMifsha from "@/assets/menu/haf-mifsha.webp";
 import crispyChickenAsset from "@/assets/menu-originals/crispy-chicken-original.jpeg.asset.json";
 import waterAsset from "@/assets/menu/water-bottle-opt.webp";
@@ -60,6 +62,8 @@ export const menuImages: Record<string, string> = {
   "beer-weiss": beerWeissImg,
   "beer-shapira": beerShapiraImg,
   "beer-maccabi": beerMaccabiImg,
+  "beer-malti": beerMaltiImg,
+  "beer-hoegaarden": drinkHoegaardenImg,
   "fuze-tea": fuzeTeaAsset,
   // One card per beer (see expandBeerVariants in data/menu.ts)
   "beer-carlsberg": drinkCarlsbergImg,

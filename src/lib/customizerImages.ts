@@ -42,6 +42,7 @@ import drinkPaulanerImg from "@/assets/drink-paulaner.webp";
 import drinkWeissImg from "@/assets/drink-weiss.webp";
 import drinkShapiraImg from "@/assets/drink-shapira.webp";
 import drinkMaccabiImg from "@/assets/drink-maccabi.webp";
+import drinkHoegaardenImg from "@/assets/drink-hoegaarden.webp";
 import drinkUnfilteredImg from "@/assets/drink-unfiltered.webp";
 import drinkFlavoredWaterAppleImg from "@/assets/drink-flavored-water-apple.webp";
 import drinkFlavoredWaterGrapeImg from "@/assets/drink-flavored-water-grape.webp";
@@ -82,6 +83,7 @@ export const mealDrinkImages: Record<string, string> = {
   "drink-weiss": drinkWeissImg,
   "drink-shapira": drinkShapiraImg,
   "drink-maccabi": drinkMaccabiImg,
+  "drink-hoegaarden": drinkHoegaardenImg,
   "drink-unfiltered": drinkUnfilteredImg,
   "drink-flavored-water-apple": drinkFlavoredWaterAppleImg,
   "drink-flavored-water-grape": drinkFlavoredWaterGrapeImg,

@@ -21,6 +21,8 @@ import drinkBluMelonAppleImg from "@/assets/drink-blu-melon-apple.webp";
 import drinkGoldstarImg from "@/assets/drink-goldstar.webp";
 import drinkUnfilteredImg from "@/assets/drink-unfiltered.webp";
 import drinkStellaImg from "@/assets/drink-stella.webp";
+import drinkHoegaardenImg from "@/assets/drink-hoegaarden.webp";
+import drinkMaltiImg from "@/assets/drink-malti.webp";
 import drinkHeinekenImg from "@/assets/drink-heineken.webp";
 import drinkCoronaImg from "@/assets/drink-corona.webp";
 import drinkCarlsbergImg from "@/assets/drink-carlsberg.webp";
@@ -55,6 +57,8 @@ const drinkOptionImages: Record<string, string> = {
   "beer-corona": drinkCoronaImg,
   "beer-carlsberg": drinkCarlsbergImg,
   "beer-stella": drinkStellaImg,
+  "beer-hoegaarden": drinkHoegaardenImg,
+  "beer-malti": drinkMaltiImg,
   "beer-paulaner": drinkPaulanerImg,
   "beer-weiss": drinkWeissImg,
 };

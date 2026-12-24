@@ -15,6 +15,8 @@ import drinkBluDayImg from "@/assets/drink-blu-day.webp";
 import drinkBluMelonAppleImg from "@/assets/drink-blu-melon-apple.webp";
 import drinkGoldstarImg from "@/assets/drink-goldstar.webp";
 import drinkUnfilteredImg from "@/assets/drink-unfiltered.webp";
+import drinkHoegaardenImg from "@/assets/drink-hoegaarden.webp";
+import drinkMaltiImg from "@/assets/drink-malti.webp";
 import drinkStellaImg from "@/assets/drink-stella.webp";
 import drinkHeinekenImg from "@/assets/drink-heineken.webp";
 import drinkCoronaImg from "@/assets/drink-corona.webp";
@@ -47,6 +49,8 @@ export const drinkOptionImages: Record<string, string> = {
   "flavored-water-grape": drinkFlavoredWaterGrapeImg,
   "beer-goldstar": drinkGoldstarImg,
   "beer-unfiltered": drinkUnfilteredImg,
+  "beer-hoegaarden": drinkHoegaardenImg,
+  "beer-malti": drinkMaltiImg,
   "beer-heineken": drinkHeinekenImg,
   "beer-corona": drinkCoronaImg,
   "beer-carlsberg": drinkCarlsbergImg,

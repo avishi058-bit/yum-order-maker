@@ -10,7 +10,8 @@ const STORAGE_KEY = "habakta_alcohol_consent";
  *   so the user is not prompted again on every alcohol item click.
  */
 export const isAlcoholicItem = (item: MenuItem): boolean => {
-  return item.category === "drink" && item.id.startsWith("beer-");
+  // מאלטי sits with the beers but has no alcohol
+  return item.category === "drink" && item.id.startsWith("beer-") && !item.id.endsWith("beer-malti");
 };
 
 export const useAlcoholConsent = () => {
