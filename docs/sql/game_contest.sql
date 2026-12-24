@@ -294,3 +294,58 @@ begin
 end $f$;
 revoke execute on function public.game_check(uuid, jsonb) from public;
 grant execute on function public.game_check(uuid, jsonb) to anon, authenticated;
+
+-- 24.12, 21:15: no software in the contest. The owner: never disqualify a real person. So a game is out only when
+-- most of its taps are marked by the browser as made by a program (a finger or a mouse never is), or when the
+-- browser itself is a driven one. A game without this data still counts; it is only looked at before a prize.
+-- A disqualified score stays in "claimed", so it can be given back.
+alter table public.game_runs add column if not exists claimed integer;
+create or replace function public.game_bot(p jsonb)
+returns boolean language sql immutable set search_path to 'public' as $f$
+  select case when jsonb_typeof(p) is distinct from 'object' then false
+    else coalesce(p->'auto' = 'true'::jsonb, false)
+      or (jsonb_typeof(p->'fake') = 'number' and jsonb_typeof(p->'n') = 'number'
+          and (p->>'fake')::numeric >= 3 and (p->>'fake')::numeric * 2 > (p->>'n')::numeric) end;
+$f$;
+create or replace function public.game_void(p_run uuid)
+returns void language plpgsql security definer set search_path to 'public' as $f$
+declare e uuid;
+begin
+  update public.game_runs set claimed = score, score = null where id = p_run and score is not null returning entry_id into e;
+  if e is null then return; end if;
+  update public.game_entries g set
+    best = coalesce((select max(score) from public.game_runs where entry_id = e), 0),
+    best_at = (select finished_at from public.game_runs where entry_id = e and score > 0 order by score desc, finished_at limit 1)
+   where g.id = e;
+end $f$;
+revoke execute on function public.game_bot(jsonb) from public, anon, authenticated;
+revoke execute on function public.game_void(uuid) from public, anon, authenticated;
+
+create or replace function public.game_check(p_run uuid, p_data jsonb)
+returns boolean language plpgsql security definer set search_path to 'public' as $f$
+begin
+  if p_data is null or jsonb_typeof(p_data) <> 'object' or length(p_data::text) > 60000 then return false; end if;
+  update public.game_runs set play = p_data
+   where id = p_run and play is null and finished_at > now() - interval '10 minutes';
+  if not found then return false; end if;
+  if public.game_bot(p_data) then perform public.game_void(p_run); end if;
+  return true;
+end $f$;
+
+-- The score together with how it was played, so that the answer can say "fake" at once.
+create or replace function public.game_finish(p_run uuid, p_score integer, p_play jsonb)
+returns text language plpgsql security definer set search_path to 'public' as $f$
+declare v text := public.game_finish(p_run, p_score);
+begin
+  if v = 'ok' then perform public.game_check(p_run, p_play); end if;
+  if exists (select 1 from public.game_runs where id = p_run and claimed is not null and score is null) then return 'fake'; end if;
+  return v;
+end $f$;
+revoke execute on function public.game_finish(uuid, integer, jsonb) from public;
+grant execute on function public.game_finish(uuid, integer, jsonb) to anon, authenticated;
+
+-- The games already played by a program leave the contest; the player keeps his best honest game.
+do $m$ declare r uuid; begin
+  for r in select id from public.game_runs where score is not null and public.game_bot(play) loop perform public.game_void(r); end loop;
+end $m$;
+notify pgrst, 'reload schema';

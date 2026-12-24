@@ -663,7 +663,7 @@ function records(){
   if(c){
     const w=c.top[0];
     const gift=[c.prize,c.prize2,c.prize3].filter(Boolean),won=c.over&&c.me&&gift[c.me.rank-1];
-    const near=mode==='done'&&!c.over&&!['late','offline','refused'].includes(result)&&hope(last,c);
+    const near=mode==='done'&&!c.over&&!['late','offline','refused','fake'].includes(result)&&hope(last,c);
     R.append(near?add('p',near,'near'):add('p',!c.over?`מי שיחזיק בשיאים עד ${c.until} זוכה`:won?`${['ניצחת!','מקום שני!','מקום שלישי!'][c.me.rank-1]} מראים את המסך הזה בהבקתה ומקבלים ${won}`:w?'התחרות נגמרה. אלה הזוכים':'התחרות נגמרה'));
     const l=add('ol',''),row=(k,n,v,me)=>{const li=add('li','',me?'me':'');li.append(add('b',k),add('span',n));if(gift[k-1])li.append(add('i',gift[k-1]));li.append(add('b',v));l.append(li)};
     (c.over?c.top.slice(0,gift.length):c.top).forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
@@ -671,7 +671,7 @@ function records(){
     if(!c.over&&mode!=='done')R.append(add('h3',w?`השיא הכללי: ${w.score}`:'השיא הכללי: עוד פנוי'));
     R.append(l);
   }
-  const bad=mode==='done'&&{late:'נגמר הזמן, התוצאה הזאת לא נספרה',offline:'אין חיבור, התוצאה הזאת לא נרשמה',refused:'התוצאה הזאת לא נרשמה'}[result];
+  const bad=mode==='done'&&{late:'נגמר הזמן, התוצאה הזאת לא נספרה',offline:'אין חיבור, התוצאה הזאת לא נרשמה',refused:'התוצאה הזאת לא נרשמה',fake:'התוצאה לא נכנסה לתחרות - אסור להשתמש ב-AI'}[result];
   R.append(add('small',bad||(c&&!c.over&&!c.me&&own?mode==='done'?`התוצאה הכי טובה שלך: ${own}`:`התוצאה שלך: ${own}. נכנסים לתחרות כדי שתיספר`:`השיא האישי שלך: ${own}`)));
 }
 const NEW={field:FieldGame(API),catch:CatchGame(API)};

@@ -54,23 +54,15 @@ export const ownScore = (contest: Contest) => contest.me ? contest.me.score : be
 export const getContest = () => rpc<Contest>("game_contest", { p_game: "tractor", p_entry: entry() });
 export const startRun = () => rpc<string>("game_start", { p_game: "tractor", p_entry: entry() });
 
-/** A run counts once, so asking again after a lost connection is safe. */
-export const finishRun = async (run: string, score: number) => {
+/** The score, with how the game was played (tap times and places, screen size): when most taps
+ *  came from a program the answer is "fake" and the score does not count. A run counts once, so asking again is safe. */
+export const finishRun = async (run: string, score: number, play: unknown) => {
   for (let i = 0; i < 4; i++) {
     if (i) await new Promise((done) => setTimeout(done, 1500 * i));
-    const r = await rpc<"ok" | "late" | "refused">("game_finish", { p_run: run, p_score: score });
+    const r = await rpc<"ok" | "late" | "refused" | "fake">("game_finish", { p_run: run, p_score: score, p_play: play ?? null });
     if (r) return r;
   }
   return "offline" as const;
-};
-
-/** How the game was played (tap times and places, screen size), kept with the score to look into a suspicious one. */
-export const saveCheck = async (run: string, check: unknown) => {
-  if (!check || typeof check !== "object") return;
-  for (let i = 0; i < 3; i++) {
-    if (i) await new Promise((done) => setTimeout(done, 2000 * i));
-    if (await rpc("game_check", { p_run: run, p_data: check }) !== undefined) return;
-  }
 };
 
 export const enterContest = async (name: string, run: string | null): Promise<string | null> => {
