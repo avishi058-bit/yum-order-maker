@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { getTrackedOrder } from "@/components/OrderTopBar";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
 import { getLocalOrders } from "@/lib/localOrderHistory";
-import { currentGameOrder } from "@/lib/gameOrder";
+import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
 
 /**
  * The waiting games. The games themselves are one static file
@@ -23,7 +23,7 @@ const Games = () => {
 
   const send = useCallback(() => {
     frame.current?.contentWindow?.postMessage(
-      { type: "habikta-game-order", order: status ? order : null, status, delivery },
+      { type: "habikta-game-order", order: status ? order : null, status, delivery, recipes: status && order?.recipes?.length ? order.recipes : menuRecipes() },
       window.location.origin,
     );
   }, [order, status, delivery]);

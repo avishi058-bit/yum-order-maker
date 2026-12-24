@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentGameOrder, gameOrderFromItems } from "./gameOrder";
+import { currentGameOrder, gameOrderFromItems, menuRecipes, recipesFromItems } from "./gameOrder";
 import type { LocalHistoryItem, LocalHistoryOrder } from "./localOrderHistory";
 
 const item = (o: Partial<LocalHistoryItem>): LocalHistoryItem => ({
@@ -20,6 +20,17 @@ describe("gameOrder", () => {
     expect(gameOrderFromItems([item({ item_id: "meal-double", meal_side: "side-tempura", meal_drink: "drink-sprite-zero" })]).kinds)
       .toEqual(["burger", "drink", "rings"]);
     expect(gameOrderFromItems([item({ item_id: "meal-double", meal_drink: "drink-zero" })]).kinds).toContain("cola");
+  });
+  it("builds each burger with the customer's own changes", () => {
+    const [classic] = recipesFromItems([item({ item_id: "meal-classic", removals: ["no-onion"], toppings: ["egg"] })]);
+    expect(classic).toEqual({ name: "קלאסי", parts: ["patty", "egg", "aioli", "lettuce", "tomato", "pickles"] });
+    const [smash] = recipesFromItems([item({ item_id: "smash-moshavnikim", removals: ["add-onion"] })]);
+    expect(smash.parts).toEqual(["patty", "patty", "aioli", "lettuce", "onion", "pickles"]);
+    expect(recipesFromItems([item({ item_id: "classic", removals: ["dry"] })])[0].parts).toEqual(["patty"]);
+    expect(recipesFromItems([item({ item_id: "friends-deal", deal_burgers: [{ removals: ["no-tomato"] }, { removals: [] }] })])).toHaveLength(2);
+  });
+  it("has menu dishes for players without an order", () => {
+    expect(menuRecipes().every((r) => r.name && r.parts.length > 2)).toBe(true);
   });
   it("only uses the tracked, recent order", () => {
     const now = Date.parse("2026-12-24T18:00:00Z");
