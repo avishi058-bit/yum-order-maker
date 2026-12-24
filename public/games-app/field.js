@@ -214,7 +214,7 @@ window.FieldGame = A => {
       A.hearts(lives, 58, 205); g.textBaseline = 'middle'; g.direction = 'rtl'; sign();
       g.font = '700 28px Heebo,Arial,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(`שלב ${level}`, W / 2, 312); g.fillStyle = '#ffffff4d'; g.beginPath(); g.roundRect(W / 2 - 80, 334, 160, 10, 5); g.fill(); g.fillStyle = '#ff8a1f'; g.beginPath(); const p_ = Math.max(10, 160 * clamp(lt / LEN)); g.roundRect(W / 2 + 80 - p_, 334, p_, 10, 5); g.fill();
       const next = flags.filter(f => !f.gone).sort((a, b) => a.score - b.score)[0];
-      if (flags.length) { g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = '700 26px Heebo,Arial,sans-serif'; g.fillText(next ? next.me ? 'השיא שלך' : next.name : 'מקום ראשון!', W - 32, 192, 230); if (next) { g.font = '400 34px "Secular One",Heebo,sans-serif'; g.fillText(next.score, W - 32, 228); } }
+      if (flags.length) { g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = '700 26px Heebo,Arial,sans-serif'; g.fillText(next ? next.me ? 'השיא שלך' : next.name : 'מקום ראשון!', W - 32, 192, 230); if (next) { g.font = '400 34px "Secular One",Heebo,sans-serif'; const n_ = next.score - count + 1, hot = n_ <= 50; if (hot) g.fillStyle = '#ffd23c'; g.fillText(hot ? `עוד ${n_}` : next.score, W - 32, 228); } }
       if (cheer) { g.globalAlpha = clamp(cheer.l * 2); g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = '#1a0d02'; g.fillStyle = '#ffd23c';
         for (const [q, z, dy] of [[cheer.a, 74, 0], [cheer.b, 56, 76]]) if (q) { g.font = `400 ${z}px "Secular One",Heebo,sans-serif`; g.lineWidth = 15; g.strokeText(q, W / 2, base - 500 + dy, W - 60); g.fillText(q, W / 2, base - 500 + dy, W - 60); }
         g.globalAlpha = 1; }
