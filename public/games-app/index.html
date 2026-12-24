@@ -715,7 +715,7 @@ function endBattle(){
 }
 function startPlay(){
   S.init();
-  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){result='';NEW.field.setFlags(contest&&!contest.over?contest.top.slice(0,3).map((q,i)=>({rank:i+1,name:q.name,score:q.score,me:contest.me?.rank===i+1})):[]);tell('habikta-tractor-start');PLAY.start()}}
+  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){result='';NEW.field.setRivals(contest&&!contest.over?contest.scores:null);NEW.field.setFlags(contest&&!contest.over?contest.top.slice(0,3).map((q,i)=>({rank:i+1,name:q.name,score:q.score,me:contest.me?.rank===i+1})):[]);tell('habikta-tractor-start');PLAY.start()}}
   else if(scene==='tube'){reset();if(track==='spat')for(let i=0;i<n;i++){const a=-1.6+Math.random()*1.2;vx[i]=Math.cos(a)*180;vy[i]=Math.sin(a)*180}mode='play';size()}else{scene='battle';mode='play';size();B.begin(picked)}
   ui();
 }
@@ -753,6 +753,7 @@ addEventListener('message',e=>{
   if(e.data?.type==='habikta-open-tractor'&&scene==='menu')return show('field');
   if(e.data?.type!=='habikta-contest')return;
   if(e.data.contest!==undefined)contest=e.data.contest;
+  if(contest?.scores)NEW.field.setRivals(contest.over?null:contest.scores);   // read again every 20 seconds, also while playing
   if(contest?.leaders)contest.top=contest.leaders;   // the first five; prizes and flags are for the first three
   // the personal record is the player's own score in the contest: one number, not two
   if(contest&&(result!=='wait'||e.data.result)){own=contest.own||0;try{localStorage.setItem('habikta-tractor-own',own)}catch{}}

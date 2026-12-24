@@ -16,6 +16,8 @@ export interface Contest {
   /** The first five, for the table. */
   leaders?: { name: string; score: number }[];
   me: { name: string; score: number; rank: number | null } | null;
+  /** Everyone else's best scores, for the live place in the game. No names. */
+  scores?: number[] | null;
 }
 
 // The RPCs are not in the generated types (types.ts is never edited by hand).
@@ -53,7 +55,11 @@ export const keepBestRun = (contest: Contest, id: string, score: number) => {
 /** One number everywhere: what the contest has for this player, or will have once he joins. */
 export const ownScore = (contest: Contest) => contest.me ? contest.me.score : bestRun(contest)?.score ?? 0;
 
-export const getContest = () => rpc<Contest>("game_contest", { p_game: "tractor", p_entry: contestEntry() });
+export const getContest = async () => {
+  const who = { p_game: "tractor", p_entry: contestEntry() };
+  const [contest, scores] = await Promise.all([rpc<Contest>("game_contest", who), rpc<number[]>("game_scores", who)]);
+  return contest ? { ...contest, scores } : contest;
+};
 export const startRun = () => rpc<string>("game_start", { p_game: "tractor", p_entry: contestEntry() });
 
 /** The score, with how the game was played (tap times and places, screen size): when most taps

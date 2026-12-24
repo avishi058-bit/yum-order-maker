@@ -5,13 +5,10 @@ import heroBurger from "@/assets/hero-burger.webp";
 import logo from "@/assets/logo.webp";
 import kosherCertificate from "@/assets/kosher-certificate.webp";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Phone, Users, Bus, Tractor } from "lucide-react";
+import { Phone, Users, Bus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import SoldierFundHowItWorks from "@/components/SoldierFundHowItWorks";
-
-// The gift for reaching 400 in the tractor game ends with the contest (docs/sql/game_friends_gift.sql).
-const GAME_GIFT_ENDS = Date.parse("2026-12-31T20:00:00+02:00");
 
 const FUND_TERMS_KEY = "soldier-fund-terms-approved-v1";
 
@@ -230,21 +227,6 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
             />
           </div>
         )}
-        {showGroupsLink && Date.now() < GAME_GIFT_ENDS && (
-          <Link
-            to="/tractor"
-            dir="rtl"
-            className="mt-3 w-full max-w-md mx-auto flex items-center gap-4 rounded-[1.75rem] bg-[#ffd23c] px-5 py-4 text-right text-[#1a0d02] shadow-2xl hover:brightness-105 active:scale-[0.98] transition-all"
-          >
-            <Tractor size={44} strokeWidth={1.75} aria-hidden className="shrink-0" />
-            <span className="min-w-0">
-              <span className="block text-xl font-black leading-tight">כל אחד יכול לזכות!</span>
-              <span className="mt-1 block text-[15px] font-bold leading-snug">מגיעים ל-400 במשחק הטרקטור ומקבלים תוספת לבחירה מעל ההמבורגר במתנה</span>
-              <span className="mt-1 block text-[13px]">מתנה אחת ללקוח, עד יום חמישי. כמות יומית מוגבלת. אסור להשתמש ב-AI או לרמות</span>
-            </span>
-          </Link>
-        )}
-
         {/* "הזמן חייל/ת" - prominent entry buttons (hidden when switched off in the kitchen) */}
         {soldierFundEnabled && <motion.div
           initial={{ opacity: 0 }}

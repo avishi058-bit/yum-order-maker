@@ -31,8 +31,8 @@ window.FieldGame = A => {
     const v = A.view(); k = Math.min(v.W / 800, v.H / 1150); W = 800; side = (v.W / k - W) / 2; H = v.H / k; base = H - (H > 1250 ? 330 : 240);
   }
   function begin(start) {
-    view(); t = dist = 0; speed = 430; y = 0; vy = 0; held = false; lives = 3; safe = 0; count = 0; load = start; cheer = null; for (const f of flags) { f.x = W + 400; f.gone = false; } over = 0; bump = 0; puff = 0;
-    things = []; burgers = []; fx = []; trail = []; nextAt = 900; hutX = 40; won = null; level = 1; lt = 0; card = 1.9; magnet = 0; gift = true;
+    view(); t = dist = 0; speed = 430; y = 0; vy = 0; held = false; lives = 3; safe = 0; count = 0; spot = place(); moved = 0; load = start; cheer = null; for (const f of flags) { f.x = W + 400; f.gone = false; } over = 0; bump = 0; puff = 0;
+    things = []; burgers = []; fx = []; trail = []; nextAt = 900; hutX = 40; level = 1; lt = 0; card = 1.9; magnet = 0; gift = true;
   }
   const down = () => { if (over) return; held = true; if (y === 0) { vy = 1040; S.tone(170, 420, .16, .14, 'triangle'); } };
   const up = () => { held = false; };
@@ -51,24 +51,11 @@ window.FieldGame = A => {
     if (gift && lt > 5) { gift = false; burgers.push({ x: X + 330 + 72 * 2, y: 235, kind: level % 2 ? 'gold' : 'magnet' }); }     // one treat in every level
     nextAt = dist + Math.max(gap, 560);
   }
-  /* A colour for the tractor at some levels. Looks only: nothing in the game changes. The best one stays on this phone. */
-  const SKINS = [
-    { at: 1 },
-    { at: 2, name: 'טרקטור אדום', c: ['#ff5a48', '#d8261c'] },
-    { at: 4, name: 'טרקטור ירוק', c: ['#7ddc5a', '#2f9e3c'] },
-    { at: 6, name: 'טרקטור זהב', c: ['#fff0a0', '#f0a800'] },
-    { at: 8, name: 'טרקטור בלהבות', c: ['#ffe45c', '#ff3d12'], fire: 1 },
-  ];
-  const skinOf = l => SKINS.filter(q => q.at <= l).pop();
-  let far = 1, won = null;
-  try { far = Math.max(1, +localStorage.getItem('habikta-tractor-level') || 1); } catch { /* storage blocked */ }
-  function unlock() {
-    won = null; if (level <= far) return;
-    if (skinOf(level) !== skinOf(far)) won = skinOf(level);
-    far = level; try { localStorage.setItem('habikta-tractor-level', far); } catch { /* storage blocked */ }
-  }
+  /* The place among everyone, for the points of this game: it goes up while playing. */
+  let rivals = [], spot = 0, moved = 0;
+  const place = () => 1 + rivals.filter(q => q >= count).length;
   function nextLevel() {
-    level++; unlock(); lt = 0; card = 2.4; hutX = W + 60;             // every level passes by הבקתה itself
+    level++; lt = 0; card = 2.4; hutX = W + 60;             // every level passes by הבקתה itself
     gift = true; nextAt = Math.max(nextAt, dist + speed * 1.5);
     if (level % 3 === 1 && level < 11 && lives < 3) { lives++; extra = 1; } else extra = 0;
     [392, 523, 659, 784].forEach((f, i) => setTimeout(() => S.bell(f, .16), i * 90));
@@ -116,6 +103,7 @@ window.FieldGame = A => {
         [523, 659, 784, 1047].forEach((q, i) => setTimeout(() => S.bell(q, .2), i * 110));
       }
     }
+    moved = Math.max(0, moved - dt); const at_ = place(); if (at_ !== spot) { if (at_ < spot) moved = .5; spot = at_; }
     things = things.filter(o => o.x > -200); burgers = burgers.filter(b => b.x > -90 && !b.got);
     for (const f of fx) { f.l -= dt; if (!f.fly) { f.vy -= 1900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += 6 * dt; } }
     fx = fx.filter(f => f.l > 0);
@@ -351,13 +339,8 @@ window.FieldGame = A => {
   }
   function tractor(X, Y, tilt) {
     g.save(); g.translate(X + TW / 2, Y); g.rotate(tilt); g.translate(-TW / 2, -68 * SC); g.scale(SC, SC);
-    g.fillStyle = '#16100b'; g.fill(SHAPE); const q = skinOf(far);
-    if (q.fire) for (let i = 0; i < 3; i++) {               // flames out of the chimney
-      const h = (15 - i * 4) * (calm ? 1 : 1 + .22 * Math.sin(t * 17 + i * 2)), w = 5.5 - i * 1.6;
-      g.fillStyle = ['#ff3d12', '#ff9a1f', '#fff0a0'][i]; g.beginPath(); g.moveTo(58.6 - w, 4); g.quadraticCurveTo(58.6 - w * 1.3, 4 - h * .5, 58.6 - 3, 4 - h); g.quadraticCurveTo(58.6 + w * 1.5, 4 - h * .5, 58.6 + w, 4); g.closePath(); g.fill();
-    }
-    if (q.c) { const w = g.createLinearGradient(0, 5, 0, 66); w.addColorStop(0, q.c[0]); w.addColorStop(1, q.c[1]); g.fillStyle = w; } else g.fillStyle = '#fff';
-    g.fill(WHITE, 'evenodd'); g.restore();
+    g.fillStyle = '#16100b'; g.fill(SHAPE);
+    g.fillStyle = '#fff'; g.fill(WHITE, 'evenodd'); g.restore();
   }
   function wagon(X, Y, wy) {
     const z = 44, show = Math.min(count + load, 26); let i = 0;
@@ -396,9 +379,9 @@ window.FieldGame = A => {
   }
   function sign() {                                         // "level 2" with what is new in it
     if (card <= 0 || cheer) return; const L = themeOf(level), again = level > LEVELS.length, Y = base * .5; g.globalAlpha = clamp(card * 3); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.lineJoin = 'round';
-    g.fillStyle = '#0b0908c4'; g.beginPath(); g.roundRect(W / 2 - 300, Y - 88, 600, 176 + ((extra ? 1 : 0) + (won ? 1 : 0)) * 48, 30); g.fill();
+    g.fillStyle = '#0b0908c4'; g.beginPath(); g.roundRect(W / 2 - 300, Y - 88, 600, 176 + (extra ? 1 : 0) * 48, 30); g.fill();
     g.font = '400 66px "Secular One",Heebo,sans-serif'; g.fillStyle = '#ff8a1f'; g.fillText(`שלב ${level}: ${L.name}`, W / 2, Y - 34, 560);
-    g.font = '700 36px Heebo,Arial,sans-serif'; g.fillStyle = '#fff'; g.fillText(again ? 'הכול ביחד, ומהר יותר' : L.tip, W / 2, Y + 40, 560); g.fillStyle = '#ffd23c'; [extra && 'קיבלת לב נוסף', won && 'קיבלת ' + won.name].filter(Boolean).forEach((q, i) => g.fillText(q, W / 2, Y + 94 + i * 48, 560)); g.globalAlpha = 1;
+    g.font = '700 36px Heebo,Arial,sans-serif'; g.fillStyle = '#fff'; g.fillText(again ? 'הכול ביחד, ומהר יותר' : L.tip, W / 2, Y + 40, 560); g.fillStyle = '#ffd23c'; if (extra) g.fillText('קיבלת לב נוסף', W / 2, Y + 94, 560); g.globalAlpha = 1;
   }
   function draw(mode) {
     view(); g.save(); g.scale(k, k); if (side > .5) { g.fillStyle = '#0b0908'; g.fillRect(0, 0, W + side * 2, H); g.translate(side, 0); g.beginPath(); g.rect(0, 0, W, H); g.clip(); } if (bump > .02 && !calm) g.translate((Math.random() - .5) * 22 * bump, (Math.random() - .5) * 22 * bump);
@@ -420,11 +403,17 @@ window.FieldGame = A => {
       g.font = '700 28px Heebo,Arial,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(`שלב ${level}`, W / 2, 312); g.fillStyle = '#ffffff4d'; g.beginPath(); g.roundRect(W / 2 - 80, 334, 160, 10, 5); g.fill(); g.fillStyle = '#ff8a1f'; g.beginPath(); const p_ = Math.max(10, 160 * clamp(lt / LEN)); g.roundRect(W / 2 + 80 - p_, 334, p_, 10, 5); g.fill();
       const past = flags.filter(f => f.gone && !f.me).sort((a, b) => b.score - a.score)[0];             // only whom you passed, nothing else
       if (past) { g.textAlign = 'right'; g.fillStyle = '#7fe08a'; g.font = '700 27px Heebo,Arial,sans-serif'; g.fillText(`עקפת את ${past.name}`, W - 32, 205, 235); }
+      if (rivals.length) {                                  // the place among everyone, live
+        const q = `מקום ${spot} מתוך ${rivals.length + 1}`, z = 1 + (calm ? 0 : .16 * Math.sin(Math.PI * moved * 2));
+        g.save(); g.translate(W / 2, 384); g.scale(z, z); g.font = '800 30px Heebo,Arial,sans-serif'; g.textAlign = 'center';
+        const w = g.measureText(q).width + 44; g.fillStyle = moved ? '#7fe08a' : '#ffd23c'; g.beginPath(); g.roundRect(-w / 2, -25, w, 50, 25); g.fill();
+        g.fillStyle = '#1a0d02'; g.fillText(q, 0, 2); g.restore();
+      }
       if (cheer) { g.globalAlpha = clamp(cheer.l * 2); g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = '#1a0d02'; g.fillStyle = '#ffd23c';
         for (const [q, z, dy] of [[cheer.a, 74, 0], [cheer.b, 56, 76]]) if (q) { g.font = `400 ${z}px "Secular One",Heebo,sans-serif`; g.lineWidth = 15; g.strokeText(q, W / 2, base - 500 + dy, W - 60); g.fillText(q, W / 2, base - 500 + dy, W - 60); }
         g.globalAlpha = 1; }
     }
     g.restore();
   }
-  return { begin, tick, draw, down, up, move() {}, score: () => count, setFlags: l => { flags = l.map(f => ({ ...f, x: W + 400, gone: false })); }, hint: 'נוגעים כדי לקפוץ, מחזיקים כדי לקפוץ גבוה', shape: { WHITE, SHAPE }, info: () => ({ count, lives, t, y, things, speed, level }) };
+  return { begin, tick, draw, down, up, move() {}, score: () => count, setFlags: l => { flags = l.map(f => ({ ...f, x: W + 400, gone: false })); }, setRivals: l => { rivals = l || []; }, hint: 'נוגעים כדי לקפוץ, מחזיקים כדי לקפוץ גבוה', shape: { WHITE, SHAPE }, info: () => ({ count, lives, t, y, things, speed, level }) };
 };
