@@ -80,7 +80,10 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 .chips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .chips button{background:#ffffff1f;border-radius:14px;padding:0 13px}
 .chips button[aria-pressed=true]{background:var(--ink);color:#1a0d02;font-weight:700}
-#other{background:#ffffff1f;border-radius:16px;padding:0 20px;width:min(100%,360px)}
+#share{background:#25d366;color:#06260f;font-weight:700;text-decoration:none;border-radius:16px;min-height:48px;display:grid;place-items:center;flex:1;padding:0 8px}
+.two{display:flex;gap:10px;width:min(100%,360px)}
+.two:not(:has(>:not([hidden]))){display:none}
+#other{flex:1;background:#ffffff1f;border-radius:16px;padding:0 20px;width:min(100%,360px)}
 #go:disabled{background:#3a322c;color:#cbbdad;cursor:default}
 #set{display:grid;gap:10px;justify-items:center}
 #score{width:min(100%,420px)}
@@ -127,7 +130,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
   <p id="hint"></p>
   <button id="go">בוא נצא לדרך</button>
   <button id="again" hidden>עוד פעם</button>
-  <button id="other" hidden></button>
+  <div class="two"><a id="share" hidden target="_blank" rel="noopener">שיתוף בוואטסאפ</a><button id="other" hidden></button></div>
   <div class="demo" id="demo"><span id="dq">עם כמה מתחילים?</span><button id="plus" aria-label="עוד אחד">+</button><output id="q">3</output><button id="minus" aria-label="אחד פחות">−</button></div>
 </footer>
 
@@ -535,10 +538,21 @@ let contest=null,result='',own=0;
 try{own=+localStorage.getItem('habikta-tractor-own')||0}catch{}
 function fieldDone(v){
   const best=v>own&&v>0;if(best){own=v;try{localStorage.setItem('habikta-tractor-own',v)}catch{}}
-  mode='done';result='wait';$('e1').textContent='אספת';$('e2').textContent=v;$('e3').textContent=v===1?'המבורגר אחד':'המבורגרים'+(best?'. שיא אישי חדש!':'');
+  last=v;mode='done';result='wait';$('e1').textContent='אספת';$('e2').textContent=v;$('e3').textContent=v===1?'המבורגר אחד':'המבורגרים'+(best?'. שיא אישי חדש!':'');
   tell('habikta-tractor-finish',{score:v});ui();
 }
+let last=0;
+/* the message a player sends: his score, the contest in short, the link. The full date, since it is read on other days too */
+function invite(){
+  const c=contest,L=['הגעתי ל-'+Math.max(last,own)+' במשחק הטרקטור של הבקתה 🚜','מי עובר אותי?'];
+  if(c&&!c.over){
+    const z={timeZone:'Asia/Jerusalem'},d=new Date(c.ends),day=d.toLocaleDateString('he-IL',{...z,weekday:'long'}),date=d.toLocaleDateString('he-IL',{...z,day:'numeric',month:'numeric'}),hr=d.toLocaleTimeString('he-IL',{...z,hour:'2-digit',minute:'2-digit'});
+    L.push('','התחרות: השיאים הכי גבוהים עד '+day+' '+date+' ב-'+hr+' זוכים','🥇 '+c.prize);if(c.prize2)L.push('🥈 '+c.prize2);if(c.prize3)L.push('🥉 '+c.prize3);L.push('רושמים שם ומשחקים כמה שרוצים');
+  }
+  return L.concat('','https://habikta-burger.com/tractor').join('\n');
+}
 function records(){
+  const sh=scene==='field'&&mode==='done'&&last>0;$('share').hidden=!sh;if(sh)$('share').href='https://wa.me/?text='+encodeURIComponent(invite());
   $('end').classList.toggle('field',scene==='field');
   const on=scene==='field'&&mode!=='play',c=contest,R=$('rec');R.hidden=!on;
   $('mine').hidden=!(on&&c&&!c.over&&!c.me);$('mine').textContent=mode==='done'&&own?'להיכנס לתחרות עם התוצאה':'להיכנס לתחרות';
@@ -598,7 +612,7 @@ function endBattle(){
 }
 function startPlay(){
   S.init();
-  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){result='';NEW.field.setTarget(contest&&!contest.over&&contest.top[0]?contest.top[0].score:null);tell('habikta-tractor-start')}}
+  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){result='';NEW.field.setFlags(contest&&!contest.over?contest.top.map((q,i)=>({rank:i+1,name:q.name,score:q.score,me:contest.me?.rank===i+1})):[]);tell('habikta-tractor-start')}}
   else if(scene==='tube'){reset();if(track==='spat')for(let i=0;i<n;i++){const a=-1.6+Math.random()*1.2;vx[i]=Math.cos(a)*180;vy[i]=Math.sin(a)*180}mode='play';size()}else{scene='battle';mode='play';size();B.begin(picked)}
   ui();
 }
