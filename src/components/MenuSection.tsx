@@ -201,8 +201,8 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
  * smaller (but still readable) text under the name, and the price + a "+"
  * affordance pinned to the bottom of the card.
  */
-const KioskTile = ({ item, onAdd, fontScale = 1, nameOverride, descOverride, browseOnly = false }: { item: MenuItem; onAdd: (item: MenuItem) => void; fontScale?: number; nameOverride?: string; descOverride?: string; browseOnly?: boolean }) => {
-  const image = menuImages[item.id];
+const KioskTile = ({ item, onAdd, fontScale = 1, nameOverride, descOverride, browseOnly = false, imageOverride }: { item: MenuItem; onAdd: (item: MenuItem) => void; fontScale?: number; nameOverride?: string; descOverride?: string; browseOnly?: boolean; imageOverride?: string }) => {
+  const image = imageOverride ?? menuImages[item.id];
   const displayName = nameOverride || item.name;
   const displayDesc = stripsText(descOverride || item.description);
   const ingSize = 17 * fontScale;
@@ -225,7 +225,7 @@ const KioskTile = ({ item, onAdd, fontScale = 1, nameOverride, descOverride, bro
     >
       {/* The source food photos are landscape. Keeping their native 16:9 ratio
           avoids enlarging and heavily cropping them, so they look sharper. */}
-      <div className={`relative w-full aspect-video bg-muted overflow-hidden ${isDrink ? "p-3" : ""}`}>
+      <div className={`relative w-full aspect-video overflow-hidden ${imageOverride ? "bg-white" : "bg-muted"} ${isDrink ? "p-3" : ""}`}>
         {image ? (
           <img
             src={image}
@@ -496,7 +496,22 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
             {isKiosk ? (
               /* Kiosk: equal 2-column grid of square photo tiles (chosen direction) */
               <div className="grid grid-cols-2 gap-3">
-                {items.map((item) => (
+                {/* Kiosk drinks and beers: one tile per variant, added in one tap */}
+                {(cat.key === "beer" || cat.key === "drink") && onAddBeer && items.filter((item) => drinkSubOptions[item.id]).flatMap((item) =>
+                  (drinkSubOptions[item.id] ?? [])
+                    .filter((b) => { const a = drinkToAvailabilityId[b.id]; return !a || isAvailable(a); })
+                    .map((b) => (
+                      <KioskTile
+                        key={`variant-${b.id}`}
+                        item={{ ...item, name: b.name, description: settings.menu_item_overrides[item.id]?.name || item.name }}
+                        onAdd={() => onAddBeer(item, b.name)}
+                        imageOverride={drinkOptionImages[b.id] ?? menuImages[item.id]}
+                        browseOnly={browseOnly}
+                        fontScale={fontScale}
+                      />
+                    )),
+                )}
+                {items.filter((item) => !((cat.key === "beer" || cat.key === "drink") && onAddBeer && drinkSubOptions[item.id])).map((item) => (
                   <KioskTile
                     key={`${cat.key}-${item.id}`}
                     item={item}

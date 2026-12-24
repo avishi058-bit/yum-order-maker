@@ -320,6 +320,11 @@ const Kiosk = () => {
     flyFromCenter();
   }, [flyFromCenter]);
 
+  /** Drink / beer tiles: the flavour was picked on the tile itself. */
+  const handleAddVariant = useCallback((item: MenuItem, name: string) => {
+    alcoholConsent.guard(item, () => handleDrinkConfirm(item, name));
+  }, [alcoholConsent, handleDrinkConfirm]);
+
   const updateQuantity = useCallback((id: string, delta: number) => {
     setCart((prev) => {
       // Taking something out of the cart counts as hesitating over it.
@@ -457,7 +462,7 @@ const Kiosk = () => {
       {/* Scrollable menu - all categories */}
       <div className="flex-1 overflow-y-auto">
         <Suspense fallback={<div className="h-full flex items-center justify-center text-2xl font-bold text-muted-foreground">טוען תפריט…</div>}>
-          <MenuSection onAddItem={handleAddItem} dineIn={dineIn} onDineInChange={setDineIn} isAvailable={isAvailable} isKiosk />
+          <MenuSection onAddItem={handleAddItem} dineIn={dineIn} onDineInChange={setDineIn} isAvailable={isAvailable} isKiosk onAddBeer={handleAddVariant} />
         </Suspense>
       </div>
 
