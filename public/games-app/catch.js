@@ -3,7 +3,7 @@
 window.CatchGame = A => {
   const { g, S, clamp, calm } = A, PI2 = Math.PI * 2;
   const NAME = { patty: 'קציצה', veggie: 'קציצה צמחונית', chicken: "קריספי צ'יקן", lettuce: 'חסה', tomato: 'עגבנייה', onion: 'בצל', pickles: 'חמוצים', aioli: 'איולי', cheddar: "צ'דר טבעוני", egg: 'ביצת עין', roastbeef: 'רוסטביף', jam: 'ריבת בצל', pepperjam: 'ריבת פלפלים', maple: 'מייפל', garlic: 'קונפי שום', fried: 'בצל מטוגן', peanut: 'חמאת בוטנים', lotus: 'לוטוס', rings: 'טבעות בצל', jalapeno: 'חלפניו' };
-  const THICK = { patty: 26, veggie: 26, chicken: 30, lettuce: 15, rings: 22, fried: 14, egg: 14, roastbeef: 17, garlic: 14 };
+  const THICK = { patty: 26, veggie: 26, chicken: 30, lettuce: 15, rings: 22, fried: 14, egg: 14, roastbeef: 17, garlic: 14, pickles: 14, jalapeno: 18 };
   const TRAPS = ['lettuce', 'tomato', 'onion', 'pickles', 'egg', 'rings', 'jalapeno', 'cheddar'], JUNK = ['boot', 'tire'];
   let list = [{ name: 'קלאסי', parts: ['patty', 'lettuce', 'tomato', 'onion', 'pickles', 'aioli'] }];
   let W = 780, H = 0, k = 1, left = 0, base = 0;
@@ -61,8 +61,16 @@ window.CatchGame = A => {
     lettuce: () => { g.beginPath(); g.moveTo(-76, -4); for (let i = 0; i < 8; i++) g.quadraticCurveTo(-76 + i * 19 + 9.500, i % 2 ? -17 : -12, -76 + (i + 1) * 19, -4); for (let i = 8; i > 0; i--) g.quadraticCurveTo(-76 + i * 19 - 9.500, 17, -76 + (i - 1) * 19, 3); g.closePath(); g.fillStyle = '#6fae3a'; g.fill(); g.strokeStyle = O; g.lineWidth = 3; g.stroke(); g.strokeStyle = '#a6d86f'; g.beginPath(); g.moveTo(-56, -2); g.quadraticCurveTo(0, -9, 56, -2); g.stroke(); },
     tomato: () => { el(0, 2, 60, 15, '#b8281c'); el(0, -2, 60, 14, '#e2392b'); for (const q of [-34, -12, 12, 34]) el(q, -2, 8, 5, '#ff8f6b', '', 0); },
     onion: () => { el(0, 0, 58, 14, '#f4e6f2', '#7b3f73'); el(0, 0, 42, 9, '#f4e6f2', '#b073a8'); el(0, 0, 24, 5, '#f4e6f2', '#b073a8'); },
-    pickles: () => { for (const q of [-40, 0, 40]) { el(q, 0, 22, 9, '#7a9a2e'); el(q, -1, 14, 5, '#b7cc62', '', 0); } },
-    jalapeno: () => { for (const q of [-42, -2, 38]) { el(q, 0, 20, 9, '#3f9a3a'); el(q, 0, 10, 4, '#d8efb0', '', 0); } },
+    // three round slices with a crinkled edge and seeds
+    pickles: () => { for (const q of [-44, 0, 44]) {
+      g.beginPath(); for (let i = 0; i <= 28; i++) { const a = i / 28 * PI2, z = i % 2 ? 1.08 : .94; g.lineTo(q + Math.cos(a) * 23 * z, Math.sin(a) * 12 * z); } g.closePath(); g.fillStyle = '#8f9a2a'; g.fill(); g.strokeStyle = O; g.lineWidth = 3; g.stroke();
+      el(q, -1, 16, 7.500, '#dcd977', '', 0); for (const [a, b] of [[-8, -1], [0, -4], [8, -1], [-3, 3], [5, 3]]) el(q + a, b, 2, 1.300, '#8f8a2c', '', 0); } },
+    // one whole pepper: dark green, shiny, with a stem and a red tip
+    jalapeno: () => {
+      const body = () => { g.beginPath(); g.moveTo(-46, -11); g.bezierCurveTo(-10, -19, 34, -14, 72, 12); g.bezierCurveTo(34, 17, -8, 16, -46, 9); g.quadraticCurveTo(-54, -1, -46, -11); g.closePath(); };
+      g.lineCap = 'round'; for (const [w, c] of [[11, O], [5, '#8fbf4a']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(-50, -2); g.quadraticCurveTo(-64, -3, -70, -13); g.stroke(); }
+      body(); g.fillStyle = '#0f7a35'; g.fill(); g.save(); g.clip(); g.fillStyle = '#d3301f'; g.beginPath(); g.ellipse(74, 12, 30, 24, 0, 0, PI2); g.fill(); g.restore();
+      body(); g.strokeStyle = O; g.lineWidth = 3; g.stroke(); g.strokeStyle = '#7fe08a'; g.lineWidth = 4; g.beginPath(); g.moveTo(-34, -7); g.quadraticCurveTo(-2, -12, 28, -4); g.stroke(); },
     rings: () => { for (const q of [-30, 30]) { g.lineWidth = 17; g.strokeStyle = O; g.beginPath(); g.ellipse(q, 0, 28, 10, 0, 0, PI2); g.stroke(); g.lineWidth = 11; g.strokeStyle = '#eaa040'; g.beginPath(); g.ellipse(q, 0, 28, 10, 0, 0, PI2); g.stroke(); } },
     fried: () => { g.lineCap = 'round'; for (const [w, c] of [[11, O], [6, '#c98a3a']]) { g.lineWidth = w; g.strokeStyle = c; for (const q of [-46, -18, 12, 40]) { g.beginPath(); g.moveTo(q - 18, 4); g.quadraticCurveTo(q, -14, q + 20, 3); g.stroke(); } } },
     cheddar: () => { g.beginPath(); g.moveTo(-72, -5); g.lineTo(72, -5); g.lineTo(66, 4); g.lineTo(38, 5); g.lineTo(18, 19); g.lineTo(-4, 5); g.lineTo(-66, 4); g.closePath(); g.fillStyle = '#ffc22e'; g.fill(); g.strokeStyle = O; g.lineWidth = 3; g.stroke(); },
