@@ -51,9 +51,9 @@ window.FieldGame = A => {
     if (gift && lt > 5) { gift = false; burgers.push({ x: X + 330 + 72 * 2, y: 235, kind: level % 2 ? 'gold' : 'magnet' }); }     // one treat in every level
     nextAt = dist + Math.max(gap, 560);
   }
-  /* The place among everyone, for the points of this game: it goes up while playing. */
-  let rivals = [], spot = 0, moved = 0;
-  const place = () => 1 + rivals.filter(q => q >= count).length;
+  /* The player's real place among everyone: by his own record, and by this game once it is better than the record. */
+  let rivals = [], mine = 0, spot = 0, moved = 0;
+  const place = () => { const b = Math.max(mine, count); return b ? 1 + rivals.filter(q => q >= b).length : rivals.length + 1; };
   function nextLevel() {
     level++; lt = 0; card = 2.4; hutX = W + 60;             // every level passes by הבקתה itself
     gift = true; nextAt = Math.max(nextAt, dist + speed * 1.5);
@@ -403,7 +403,7 @@ window.FieldGame = A => {
       g.font = '700 28px Heebo,Arial,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(`שלב ${level}`, W / 2, 312); g.fillStyle = '#ffffff4d'; g.beginPath(); g.roundRect(W / 2 - 80, 334, 160, 10, 5); g.fill(); g.fillStyle = '#ff8a1f'; g.beginPath(); const p_ = Math.max(10, 160 * clamp(lt / LEN)); g.roundRect(W / 2 + 80 - p_, 334, p_, 10, 5); g.fill();
       const past = flags.filter(f => f.gone && !f.me).sort((a, b) => b.score - a.score)[0];             // only whom you passed, nothing else
       if (past) { g.textAlign = 'right'; g.fillStyle = '#7fe08a'; g.font = '700 27px Heebo,Arial,sans-serif'; g.fillText(`עקפת את ${past.name}`, W - 32, 205, 235); }
-      if (rivals.length) {                                  // the place among everyone, live
+      if (rivals.length && (mine || spot <= rivals.length)) {   // live; a new player sees it from the first one he passes
         const q = `מקום ${spot} מתוך ${rivals.length + 1}`, z = 1 + (calm ? 0 : .16 * Math.sin(Math.PI * moved * 2));
         g.save(); g.translate(W / 2, 384); g.scale(z, z); g.font = '800 30px Heebo,Arial,sans-serif'; g.textAlign = 'center';
         const w = g.measureText(q).width + 44; g.fillStyle = moved ? '#7fe08a' : '#ffd23c'; g.beginPath(); g.roundRect(-w / 2, -25, w, 50, 25); g.fill();
@@ -415,5 +415,5 @@ window.FieldGame = A => {
     }
     g.restore();
   }
-  return { begin, tick, draw, down, up, move() {}, score: () => count, setFlags: l => { flags = l.map(f => ({ ...f, x: W + 400, gone: false })); }, setRivals: l => { rivals = l || []; }, hint: 'נוגעים כדי לקפוץ, מחזיקים כדי לקפוץ גבוה', shape: { WHITE, SHAPE }, info: () => ({ count, lives, t, y, things, speed, level }) };
+  return { begin, tick, draw, down, up, move() {}, score: () => count, setFlags: l => { flags = l.map(f => ({ ...f, x: W + 400, gone: false })); }, setRivals: (l, own) => { rivals = l || []; mine = own || 0; spot = place(); }, hint: 'נוגעים כדי לקפוץ, מחזיקים כדי לקפוץ גבוה', shape: { WHITE, SHAPE }, info: () => ({ count, lives, t, y, things, speed, level }) };
 };
