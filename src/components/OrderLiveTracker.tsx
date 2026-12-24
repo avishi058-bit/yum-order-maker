@@ -5,6 +5,7 @@ import { Bell, BellOff, X, ChefHat, CheckCircle, Package, Volume2, Smartphone } 
 import { toast } from "sonner";
 import { isPushSupported, iosNeedsInstall, isIos, isStandalonePwa, subscribeToPush, getExistingSubscription } from "@/lib/push";
 import IosInstallModal from "@/components/IosInstallModal";
+import OrderClock from "@/components/OrderClock";
 import SmartPushPrompt from "@/components/SmartPushPrompt";
 import GoogleReviewCard from "@/components/GoogleReviewCard";
 import PlayWhileWaiting from "@/components/PlayWhileWaiting";
@@ -25,7 +26,6 @@ const OrderLiveTracker = ({ orderNumber, phone, onClose }: OrderLiveTrackerProps
   const { settings } = useSiteSettings();
   // Shared polling hook - dedupes with OrderTopBar when both are mounted on /track.
   const order = useOrderPoll(orderNumber, phone);
-  const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [showPermissionPrompt, setShowPermissionPrompt] = useState(true);
@@ -71,31 +71,6 @@ const OrderLiveTracker = ({ orderNumber, phone, onClose }: OrderLiveTrackerProps
       } catch {}
     }
   }, [order?.status, prevStatus, soundEnabled, notificationsEnabled, orderNumber]);
-
-  // Live countdown timer - ticks every second regardless of status so we can
-  // show "elapsed" while waiting and "remaining" while cooking.
-  useEffect(() => {
-    if (!order || order.status === "ready" || order.status === "completed") {
-      setTimeLeft(null);
-      return;
-    }
-
-    const update = () => {
-      if (order.estimated_ready_at) {
-        const diff = Math.max(0, Math.floor((new Date(order.estimated_ready_at).getTime() - Date.now()) / 1000));
-        setTimeLeft(diff);
-      } else {
-        // no ETA yet - show elapsed since order was placed
-        const elapsed = Math.floor((Date.now() - new Date(order.created_at).getTime()) / 1000);
-        setTimeLeft(-elapsed); // negative = elapsed
-      }
-    };
-
-    update();
-    const interval = setInterval(update, 1000);
-    return () => clearInterval(interval);
-  }, [order]);
-
 
   // Auto-hide prompt if user already subscribed; otherwise trigger smart prompt once per order
   useEffect(() => {
@@ -177,13 +152,6 @@ const OrderLiveTracker = ({ orderNumber, phone, onClose }: OrderLiveTrackerProps
     setShowPermissionPrompt(false);
   }, []);
 
-  const formatTime = (seconds: number) => {
-    const abs = Math.abs(seconds);
-    const m = Math.floor(abs / 60);
-    const s = abs % 60;
-    return `${m}:${s.toString().padStart(2, "0")}`;
-  };
-
   const steps = [
     { key: "new", label: "התקבלה", icon: <Package size={20} /> },
     { key: "preparing", label: "בהכנה", icon: <ChefHat size={20} /> },
@@ -205,16 +173,6 @@ const OrderLiveTracker = ({ orderNumber, phone, onClose }: OrderLiveTrackerProps
     const stepFloor = (currentIndex / (steps.length - 1)) * 100;
     return Math.max(stepFloor, Math.min(95, pct));
   })();
-
-  // Countdown timer % for the "preparing" card (0-100, fills toward ready)
-  const cookingProgress = (() => {
-    if (!order?.estimated_ready_at || timeLeft === null || timeLeft < 0) return 0;
-    const start = new Date(order.updated_at || order.created_at).getTime();
-    const end = new Date(order.estimated_ready_at).getTime();
-    const total = Math.max(1, (end - start) / 1000);
-    return Math.max(0, Math.min(100, 100 - (timeLeft / total) * 100));
-  })();
-
 
   return (
     <AnimatePresence>
@@ -336,92 +294,10 @@ const OrderLiveTracker = ({ orderNumber, phone, onClose }: OrderLiveTrackerProps
                   </div>
                 </div>
 
-                {/* Timer - Wolt-style circular ring (preparing / new) */}
-                {(order.status === "preparing" || order.status === "new") && timeLeft !== null && (() => {
-                  const size = 200;
-                  const stroke = 12;
-                  const radius = (size - stroke) / 2;
-                  const circ = 2 * Math.PI * radius;
-                  const pct = order.status === "preparing" ? cookingProgress : 0;
-                  const offset = circ - (pct / 100) * circ;
-                  const isNew = order.status === "new";
-                  return (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="flex flex-col items-center justify-center py-4 mb-4"
-                    >
-                      <div className="relative" style={{ width: size, height: size }}>
-                        <svg width={size} height={size} className="-rotate-90">
-                          {/* Track */}
-                          <circle
-                            cx={size / 2}
-                            cy={size / 2}
-                            r={radius}
-                            fill="none"
-                            stroke="hsl(var(--muted))"
-                            strokeWidth={stroke}
-                          />
-                          {/* Progress */}
-                          <motion.circle
-                            cx={size / 2}
-                            cy={size / 2}
-                            r={radius}
-                            fill="none"
-                            stroke="hsl(var(--primary))"
-                            strokeWidth={stroke}
-                            strokeLinecap="round"
-                            strokeDasharray={circ}
-                            initial={false}
-                            animate={{ strokeDashoffset: isNew ? circ : offset }}
-                            transition={{ duration: 1, ease: "linear" }}
-                          />
-                        </svg>
-                        {/* Inner content */}
-                        <div className="absolute inset-0 flex flex-col items-center justify-center">
-                          <p className="text-[11px] text-muted-foreground mb-1">
-                            {isNew ? "ההזמנה התקבלה" : "כמעט מוכן"}
-                          </p>
-                          <motion.div
-                            key={timeLeft <= 0 ? "done" : "count"}
-                            animate={!isNew && timeLeft > 0 && timeLeft <= 30 ? { scale: [1, 1.06, 1] } : {}}
-                            transition={{ duration: 1, repeat: Infinity }}
-                            className="text-5xl font-black text-foreground tabular-nums leading-none"
-                          >
-                            {isNew
-                              ? formatTime(timeLeft)
-                              : timeLeft <= 0
-                              ? "🔥"
-                              : formatTime(timeLeft)}
-                          </motion.div>
-                          <p className="text-[11px] text-muted-foreground mt-2">
-                            {isNew ? (
-                              <motion.span
-                                animate={{ opacity: [0.4, 1, 0.4] }}
-                                transition={{ duration: 1.5, repeat: Infinity }}
-                              >
-                                ✅ ההזמנה במטבח
-                              </motion.span>
-                            ) : timeLeft <= 0 ? (
-                              "כמעט מוכן!"
-                            ) : (
-                              "דקות משוערות"
-                            )}
-                          </p>
-                        </div>
-                      </div>
-                      {order.estimated_ready_at && timeLeft > 0 && (
-                        <p className="mt-3 text-base font-bold text-foreground">
-                          מוכן בערך ב-{new Date(order.estimated_ready_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" })}
-                        </p>
-                      )}
-                    </motion.div>
-                  );
-                })()}
-
-
-
-
+                {/* Round clock, running from the moment the order was received */}
+                {(order.status === "preparing" || order.status === "new") && (
+                  <div className="py-4 mb-4"><OrderClock order={order} /></div>
+                )}
 
                 {order.status === "ready" && (
                   <motion.div

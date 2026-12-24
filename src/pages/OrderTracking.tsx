@@ -1,3 +1,4 @@
+import OrderClock from "@/components/OrderClock";
 import DeliveryReceivedButton from "@/components/DeliveryReceivedButton";
 import DeliveryStatusNote from "@/components/DeliveryStatusNote";
 import { useState, useEffect } from "react";
@@ -201,7 +202,7 @@ const OrderTracking = () => {
         {order.status === "new" && (
           <div className="bg-card border border-border rounded-2xl p-6 text-center">
             <p className="text-lg text-foreground">ההזמנה התקבלה! ✅</p>
-            <p className="text-sm text-muted-foreground mt-2">היא כבר במטבח, אין צורך להתקשר</p>
+            <div className="mt-4"><OrderClock order={order} /></div>
           </div>
         )}
 

@@ -7,6 +7,8 @@ import { OPEN_TRACKER_KEY, setTrackedOrder } from "@/components/OrderTopBar";
 import { confirmLocalOrder } from "@/lib/localOrderHistory";
 import { sendGameMark } from "@/lib/gameOrderMark";
 import { giftPaid } from "@/lib/gameFriends";
+import OrderClock from "@/components/OrderClock";
+import { useOrderPoll } from "@/hooks/useOrderPoll";
 import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 import { EVENT_DEPOSIT_KEY } from "@/lib/eventDeposit";
 
@@ -88,6 +90,8 @@ const OrderConfirmation = () => {
     return "";
   };
 
+  const order = useOrderPoll(state === "paid" ? orderNumber : null, lastPhone());
+
   const startTracking = () => {
     if (orderNumber) {
       setTrackedOrder({
@@ -149,21 +153,20 @@ const OrderConfirmation = () => {
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", damping: 12, delay: 0.1 }}
-            className="mx-auto mb-5 flex h-28 w-28 items-center justify-center rounded-full bg-green-500/15"
+            className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-green-500/15"
           >
-            <CheckCircle2 className="h-20 w-20 text-green-500" strokeWidth={2.5} />
+            <CheckCircle2 className="h-11 w-11 text-green-500" strokeWidth={2.5} />
           </motion.div>
 
           <h1 className="text-3xl font-black text-green-500">ההזמנה התקבלה!</h1>
-          <p className="mt-3 text-lg font-bold text-foreground">התשלום עבר וההזמנה כבר במטבח</p>
-          <p className="mt-1 text-base text-foreground">אין צורך להתקשר - נעדכן כאן כשהיא מוכנה</p>
-          <p className="mt-3 text-sm text-muted-foreground">חשבונית נשלחה אליך במייל :)</p>
+          {order && <div className="mt-5"><OrderClock order={order} /></div>}
+          <p className="mt-4 text-base text-foreground">התשלום עבר. חשבונית נשלחה אליך במייל :)</p>
 
           <button
             onClick={goHomeTracking}
             className="mt-5 w-full rounded-full bg-green-600 py-4 text-lg font-black text-white transition-transform active:scale-95"
           >
-            כמה זמן נשאר? למעקב
+            למעקב אחרי ההזמנה לחץ כאן
           </button>
           <PlayWhileWaiting className="mt-3" onClick={startTracking} />
         </motion.div>

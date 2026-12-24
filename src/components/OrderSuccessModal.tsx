@@ -1,10 +1,14 @@
 import { motion } from "framer-motion";
 import { CheckCircle2 } from "lucide-react";
+import OrderClock from "@/components/OrderClock";
+import { useOrderPoll } from "@/hooks/useOrderPoll";
 import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 
 interface OrderSuccessModalProps {
   /** Optional payment instruction shown under the confirmation. */
   note?: string;
+  orderNumber?: number;
+  phone?: string;
   onClose: () => void;
   /** Offer the waiting games. Off on the restaurant's own stations. */
   offerGames?: boolean;
@@ -17,7 +21,8 @@ interface OrderSuccessModalProps {
  * went through - the main cause of accidental double orders was a confirmation
  * that was too subtle (toast only).
  */
-const OrderSuccessModal = ({ note, onClose, offerGames = false }: OrderSuccessModalProps) => {
+const OrderSuccessModal = ({ note, orderNumber, phone, onClose, offerGames = false }: OrderSuccessModalProps) => {
+  const order = useOrderPoll(orderNumber, phone);
   return (
     <div className="fixed inset-0 z-[10040] flex items-center justify-center p-4" dir="rtl">
       <div className="absolute inset-0 bg-black/80" onClick={onClose} />
@@ -30,20 +35,15 @@ const OrderSuccessModal = ({ note, onClose, offerGames = false }: OrderSuccessMo
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: "spring", damping: 12, delay: 0.1 }}
-          className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-green-500/15"
+          className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-green-500/15"
         >
-          <CheckCircle2 className="h-16 w-16 text-green-500" strokeWidth={2.5} />
+          <CheckCircle2 className="h-11 w-11 text-green-500" strokeWidth={2.5} />
         </motion.div>
 
         <h2 className="text-3xl font-black text-green-500">ההזמנה התקבלה!</h2>
-        <p className="mt-1 text-muted-foreground">ההזמנה כבר במטבח ✅ אין צורך להתקשר</p>
+        {order && <div className="my-5"><OrderClock order={order} /></div>}
 
         {note && <p className="mb-4 text-base font-bold text-foreground">{note}</p>}
-
-        <p className="mb-5 text-sm text-muted-foreground">
-          סוגרים את החלון ורואים כמה זמן נשאר.
-        </p>
-
 
         <button
           type="button"

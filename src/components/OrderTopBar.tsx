@@ -273,7 +273,7 @@ const OrderTopBar = () => {
                 )}
 
                 {order.status === "new" && (
-                  <p className="text-center text-sm text-muted-foreground">ההזמנה התקבלה והיא במטבח ✅ אין צורך להתקשר</p>
+                  <p className="text-center text-sm text-muted-foreground">ההזמנה התקבלה ✅</p>
                 )}
 
                 {order.is_delivery && order.status !== "cancelled" && (
