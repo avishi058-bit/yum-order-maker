@@ -57,7 +57,7 @@ const Games = () => {
       window.location.origin,
     );
   }, []);
-  // A table of friends (/tractor?g=...), and the gift for passing 300.
+  // A table of friends (/tractor?g=...), and the gift for reaching 400.
   const [friends, setFriends] = useState<{ group: Group | null } | null>(null);
   const [gift, setGift] = useState<{ gift: Gift | "full" | null; run: string } | null>(null);
   const showFriends = useCallback(async (code: string | null) => {
@@ -86,7 +86,7 @@ const Games = () => {
           const result = id ? await finishRun(id, score, e.data.check) : id === undefined ? "offline" : undefined;
           if (id && result === "ok") played.current = { id, score };
           await refresh(result);
-          if (id && result === "ok" && score > GIFT_SCORE) {
+          if (id && result === "ok" && score >= GIFT_SCORE) {
             const won = contestEntry() ? await claimGift(id) : null;
             if (won || !contestEntry()) setGift({ gift: won, run: id });
           }

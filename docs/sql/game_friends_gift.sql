@@ -1,4 +1,4 @@
--- 24.12: "להתחרות עם חברים" (a table of their own behind a link) and a topping as a gift for passing 300.
+-- 24.12: "להתחרות עם חברים" (a table of their own behind a link) and a topping as a gift for reaching 400.
 -- Tables are closed; everything goes through the functions below.
 create table if not exists public.game_groups (
   id uuid primary key default gen_random_uuid(),
@@ -77,14 +77,14 @@ begin
                   from public.game_group_members m join public.game_entries e on e.id = m.entry_id where m.group_id = g.id));
 end $f$;
 
--- The gift: a game of more than 300 that was just played, by a person, with its play data.
+-- The gift: a game of 400 or more that was just played, by a person, with its play data.
 -- p_device is a random id kept on the phone. It can be cleared, so the daily limit is what bounds the cost.
 create or replace function public.game_gift(p_run uuid, p_device text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $f$
 declare r public.game_runs; v public.game_gifts; e uuid;
 begin
   select * into r from public.game_runs where id = p_run;
-  if coalesce(length(p_device), 0) not between 8 and 64 or r.entry_id is null or r.score is null or r.score <= 300 or r.play is null or public.game_bot(r.play)
+  if coalesce(length(p_device), 0) not between 8 and 64 or r.entry_id is null or r.score is null or r.score < 400 or r.play is null or public.game_bot(r.play)
      or r.finished_at < now() - interval '1 hour' then return null; end if;
   e := public.game_entry_of(r.entry_id);
   select * into v from public.game_gifts where run_id = r.id;

@@ -1,4 +1,4 @@
-// The two sheets over the tractor game: the friends' table, and the gift for passing 300.
+// The two sheets over the tractor game: the friends' table, and the gift for reaching 400.
 import { useState, type ReactNode } from "react";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine } from "@/components/auth/SignInSheet";
 import { giftToppings, giftUntil, groupInvite, showCode, type Gift, type Group } from "@/lib/gameFriends";
@@ -79,8 +79,8 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
   };
   if (gift === "full") return (
     <SignInSheet labelledBy="gift-title" onClose={onClose}>
-      <SheetTitle id="gift-title">עברת את ה-300! 👏</SheetTitle>
-      <SheetSub>המתנות להיום נגמרו. מי שעובר 300 מחר יכול לקבל קוד לתוספת במתנה.</SheetSub>
+      <SheetTitle id="gift-title">הגעת ל-400! 👏</SheetTitle>
+      <SheetSub>המתנות להיום נגמרו. מי שמגיע ל-400 מחר יכול לקבל קוד לתוספת במתנה.</SheetSub>
       <SheetButton onClick={onClose}>הבנתי</SheetButton>
     </SignInSheet>
   );
@@ -88,7 +88,7 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
     <SignInSheet labelledBy="gift-title" onClose={onClose}>
       <SheetTitle id="gift-title">זכית בתוספת במתנה! 🎁</SheetTitle>
       {gift ? <div className="max-h-[calc(100dvh-90px)] overflow-y-auto">
-        <SheetSub>עברת את ה-300! יש לך תוספת לבחירה על ההמבורגר בהזמנה הבאה.</SheetSub>
+        <SheetSub>הגעת ל-400! יש לך תוספת לבחירה על ההמבורגר בהזמנה הבאה.</SheetSub>
         <p className="mt-4 rounded-2xl border-2 border-dashed border-[#f59e0b] bg-white py-3 text-center">
           <span className="block text-[13px] text-[#78716c]">הקוד שלך</span>
           <span dir="ltr" className="text-[32px] font-black tracking-[0.08em] tabular-nums select-all">{showCode(gift.code)}</span>
@@ -100,7 +100,7 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
         <Note>מזינים את הקוד בסיום ההזמנה באתר. הקוד חד פעמי.<br /><b>ההטבה תקפה עד {giftUntil(gift.until)}.</b></Note>
         <SheetButton onClick={onOrder}>להזמנה 🍔</SheetButton>
       </div> : <>
-        <SheetSub>עברת את ה-300! רושמים שם ומקבלים קוד לתוספת לבחירה על ההמבורגר.</SheetSub>
+        <SheetSub>הגעת ל-400! רושמים שם ומקבלים קוד לתוספת לבחירה על ההמבורגר.</SheetSub>
         <NameField value={name} onChange={setName} onEnter={enter} />
         {error && <p role="alert" className="mt-4 text-center text-[15px] font-semibold text-[#b91c1c]">{error}</p>}
         <SheetButton onClick={enter} disabled={busy || name.trim().length < 2}>{busy ? "רגע..." : "לקבל את הקוד"}</SheetButton>

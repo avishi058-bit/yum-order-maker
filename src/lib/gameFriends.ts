@@ -1,4 +1,4 @@
-// "להתחרות עם חברים" and the gift for passing 300 (docs/sql/game_friends_gift.sql). The database decides everything.
+// "להתחרות עם חברים" and the gift for reaching 400 (docs/sql/game_friends_gift.sql). The database decides everything.
 import { getAllToppings } from "@/lib/toppingsLookup";
 import { menuItems, type Topping } from "@/data/menu";
 import { closing, contestEntry, contestRpc } from "@/lib/gameContest";
@@ -17,7 +17,7 @@ export const groupInvite = (code: string) =>
 
 /* ---- the gift ---- */
 const GIFT_KEY = "habikta_game_gift";
-export const GIFT_SCORE = 300;
+export const GIFT_SCORE = 400;
 export interface Gift { code: string; until: string }
 
 /** Toppings up to 8 shekels. The price is never shown to the customer. The bun is not a topping, and "on the side" repeats one. */
