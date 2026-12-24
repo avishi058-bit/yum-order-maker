@@ -5,6 +5,7 @@ import { useOrderPoll } from "@/hooks/useOrderPoll";
 import { getLocalOrders } from "@/lib/localOrderHistory";
 import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
 import { bestRun, closing, enterContest, finishRun, getContest, keepBestRun, ownScore, startRun, type Contest } from "@/lib/gameContest";
+import { cameFromGame } from "@/lib/gameOrderMark";
 
 const ContestSheet = lazy(() => import("@/components/ContestSheet"));
 
@@ -71,7 +72,7 @@ const Games = () => {
         });
       }
       if (e.data?.type === "habikta-contest-join") setJoining(true);
-      if (e.data?.type === "habikta-game-close") navigate("/");
+      if (e.data?.type === "habikta-game-close") { if (e.data.order) cameFromGame(e.data.order); navigate("/"); }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);

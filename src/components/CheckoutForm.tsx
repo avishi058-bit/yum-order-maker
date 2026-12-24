@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useCustomerAuth, rememberLastOrderCustomer, takePendingMarketingConsent, clearPendingMarketingConsent } from "@/contexts/CustomerAuthContext";
 import { addLocalOrder } from "@/lib/localOrderHistory";
+import { markGameOrder } from "@/lib/gameOrderMark";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { validateIsraeliPhone } from "@/lib/utils";
 import { Banknote, CreditCard, Store, ArrowRight, ArrowUp, Smartphone } from "lucide-react";
@@ -651,6 +652,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
     clearPendingMarketingConsent();
     // Device-only order history (never on shared kiosk/station screens).
     if (!isKioskPath && !isStation && !donationOnly) {
+      markGameOrder(data.orderId);
       addLocalOrder({
         id: data.orderId,
         order_number: data.orderNumber ?? null,

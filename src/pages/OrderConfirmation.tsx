@@ -5,6 +5,7 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { setTrackedOrder } from "@/components/OrderTopBar";
 import { confirmLocalOrder } from "@/lib/localOrderHistory";
+import { sendGameMark } from "@/lib/gameOrderMark";
 import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 import { EVENT_DEPOSIT_KEY } from "@/lib/eventDeposit";
 
@@ -57,6 +58,7 @@ const OrderConfirmation = () => {
       if (!error && data?.paid === true) {
         setOrderNumber(data.orderNumber ?? null);
         confirmLocalOrder(orderId, data.orderNumber ?? null);
+        void sendGameMark();
         setState("paid");
         return;
       }
