@@ -135,6 +135,34 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
   <div class="demo" id="demo"><span id="dq">עם כמה מתחילים?</span><button id="plus" aria-label="עוד אחד">+</button><output id="q">3</output><button id="minus" aria-label="אחד פחות">−</button></div>
 </footer>
 
+<style>
+#win{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:18px;background:#0b0908d9;overflow:hidden}
+#bits{position:absolute;inset:0;pointer-events:none}
+#win>div:not(#bits){position:relative;width:min(100%,360px);background:#1d1612;border:3px solid var(--m);border-radius:28px;padding:26px 20px 18px;display:grid;gap:9px;justify-items:center;text-align:center;animation:in .4s cubic-bezier(.2,1.5,.5,1)}
+#win svg{width:118px;height:134px}
+#win h2{margin:0;font:400 40px/1.05 "Secular One",Heebo,sans-serif;color:var(--m);text-wrap:balance}
+#win p{margin:0;font-size:18px;text-wrap:balance}
+#wv{font:400 25px/1.1 "Secular One",Heebo,sans-serif}
+#win button,#win a{width:100%;border-radius:18px;min-height:52px;display:grid;place-items:center;text-decoration:none;font-weight:700}
+#win #wb{background:var(--fire);color:#1a0d02;font:400 24px/1 "Secular One",Heebo,sans-serif;padding:16px;margin-top:6px}
+#win #wj{background:#ffd23c;color:#1a0d02;font-size:18px}
+#win #ws{background:#25d366;color:#06260f}
+#win #wx{background:none;color:var(--dim);min-height:44px;font-weight:400}
+#bits i{position:absolute;top:-24px;width:11px;height:18px;border-radius:2px;animation:drop linear infinite}
+@keyframes drop{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){#bits{display:none}}
+</style>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="wt" hidden>
+  <div id="bits" aria-hidden="true"></div>
+  <div>
+    <svg viewBox="0 0 118 134" aria-hidden="true"><path d="M34 76 18 130l22-10 14 14 12-50zM84 76l16 54-22-10-14 14-12-50z" fill="#d8261c"/><circle cx="59" cy="52" r="49" fill="var(--m)"/><circle cx="59" cy="52" r="39" fill="none" stroke="#1a0d02" stroke-opacity=".35" stroke-width="4"/><text id="wn" x="59" y="73" text-anchor="middle" font-family="Secular One,Heebo,sans-serif" font-size="58" fill="#1a0d02"></text></svg>
+    <h2 id="wt"></h2><p id="wv"></p><p id="wd"></p>
+    <button id="wj" hidden>להיכנס לתחרות</button>
+    <button id="wb">לשפר את התוצאה</button>
+    <a id="ws" target="_blank" rel="noopener">שיתוף בוואטסאפ</a>
+    <button id="wx">לטבלה</button>
+  </div>
+</div>
 <script src="field.js"></script>
 <script src="catch.js"></script>
 <script>
@@ -539,7 +567,7 @@ let contest=null,result='',own=0;
 try{own=+localStorage.getItem('habikta-tractor-own')||0}catch{}
 function fieldDone(v){
   const best=v>own&&v>0;if(best){own=v;try{localStorage.setItem('habikta-tractor-own',v)}catch{}}
-  last=v;mode='done';result='wait';$('e1').textContent='אספת';$('e2').textContent=v;$('e3').textContent=v===1?'המבורגר אחד':'המבורגרים'+(best?'. שיא אישי חדש!':'');
+  last=v;fresh=best;won_=0;mode='done';result='wait';$('e1').textContent='אספת';$('e2').textContent=v;$('e3').textContent=v===1?'המבורגר אחד':'המבורגרים'+(best?'. שיא אישי חדש!':'');
   tell('habikta-tractor-finish',{score:v});ui();
 }
 let last=0;
@@ -571,6 +599,27 @@ function hope(v,c){
   if(p<3)return c.me?'':`התוצאה הזאת שווה מקום ${P[p]}! נכנסים לתחרות כדי לתפוס אותו`;
   return goal(2);
 }
+/* the window for whoever reached one of the three places with the game just played */
+let fresh=false,won_=0;                    // this game was a personal best; the place already celebrated (0: none)
+function victory(){
+  const c=contest,W=$('win');
+  if(scene!=='field'||mode!=='done'||!c||c.over||!fresh||!last||(result!=='ok'&&!c.me)){W.hidden=true;return}
+  const mine=c.me&&c.me.score===last,place=c.me?mine?c.me.rank:0:1+c.top.filter(q=>q.score>=last).length;
+  if(!place||place>3||result!=='ok'){W.hidden=true;return}
+  const P=['ראשון','שני','שלישי'],prize=[c.prize,c.prize2,c.prize3][place-1],state=place+(c.me?'m':'g');
+  if(won_===state)return;                  // shown already, or closed by the player
+  won_=state;W.style.setProperty('--m',['#ffc928','#dfe5ea','#e09a5a'][place-1]);
+  $('wn').textContent=place;$('wt').textContent=`מקום ${P[place-1]}!`;$('wv').textContent=`${last} המבורגרים`;
+  const up=place>1&&c.top[c.me?place-2:place-2],next=up?`עוד ${up.score-last+1} והמקום ה${P[place-2]} שלך. `:'';
+  $('wd').textContent=c.me?(place===1?'השיא של כל הלקוחות שלך! ':next)+(prize?`מי שנשאר כאן עד ${c.until} זוכה ב${prize}`:''):'רושמים שם כדי שהמקום הזה יהיה שלך';
+  $('wj').hidden=!!c.me;$('ws').href='https://wa.me/?text='+encodeURIComponent(invite());
+  $('bits').innerHTML=calm?'':Array.from({length:place===1?46:22},(_,i)=>`<i style="inset-inline-start:${Math.random()*100}%;background:${['#ffc928','#ff8a1f','#d8261c','#6fae3a','#fff'][i%5]};animation-duration:${2.4+Math.random()*2.6}s;animation-delay:-${Math.random()*4}s"></i>`).join('');
+  W.hidden=false;$(c.me?'wb':'wj').focus({preventScroll:true});
+  [523,659,784,1047,1319].slice(0,place===1?5:3).forEach((f,i)=>setTimeout(()=>S.bell(f,.18),i*130));
+}
+$('wx').onclick=()=>{$('win').hidden=true};
+$('wj').onclick=()=>tell('habikta-contest-join');
+$('wb').onclick=()=>{$('win').hidden=true;startPlay()};
 function records(){
   const sh=scene==='field'&&mode==='done'&&last>0;$('share').hidden=!sh;if(sh)$('share').href='https://wa.me/?text='+encodeURIComponent(invite());
   $('end').classList.toggle('field',scene==='field');
@@ -609,6 +658,7 @@ function tick(dt){
 }
 function loop(t){tick(Math.min((t-prev)/1000,.04));prev=t;draw();requestAnimationFrame(loop)}
 function ui(){
+  victory();
   records();
   const idle=mode==='idle',done=mode==='done',play=mode==='play',T=scene==='tube',P=scene==='pick',Q=scene==='battle',N=NEW[scene];
   $('menu').hidden=scene!=='menu';$('pick').hidden=!P;

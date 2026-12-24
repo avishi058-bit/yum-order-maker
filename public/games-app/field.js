@@ -29,7 +29,7 @@ window.FieldGame = A => {
   }
   function begin(start) {
     view(); t = dist = 0; speed = 430; y = 0; vy = 0; held = false; lives = 3; safe = 0; count = 0; load = start; cheer = null; for (const f of flags) { f.x = W + 400; f.gone = false; } over = 0; bump = 0; puff = 0;
-    things = []; burgers = []; fx = []; trail = []; nextAt = 900; hutX = 250; level = 1; lt = 0; card = 1.9; magnet = 0; gift = true;
+    things = []; burgers = []; fx = []; trail = []; nextAt = 900; hutX = 40; level = 1; lt = 0; card = 1.9; magnet = 0; gift = true;
   }
   const down = () => { if (over) return; held = true; if (y === 0) { vy = 1040; S.tone(170, 420, .16, .14, 'triangle'); } };
   const up = () => { held = false; };
@@ -146,7 +146,7 @@ window.FieldGame = A => {
   }
   /* ---- הבקתה itself, after the owner's photo: the tent with its bulbs, the counter and
      the wooden sign, the wall of road signs, the tables and the red napkin boxes ---- */
-  const HUT = 760, box_ = (X, Y, w, h, r, f, s) => { g.beginPath(); g.roundRect(X, Y, w, h, r); g.fillStyle = f; g.fill(); if (s) { g.strokeStyle = s; g.lineWidth = 3; g.stroke(); } };
+  const HUT = 980, box_ = (X, Y, w, h, r, f, s) => { g.beginPath(); g.roundRect(X, Y, w, h, r); g.fillStyle = f; g.fill(); if (s) { g.strokeStyle = s; g.lineWidth = 3; g.stroke(); } };
   const mark = (X, Y, z, c) => {                            // the burger of the logo, in lines
     g.strokeStyle = c; g.lineWidth = z * .11; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - z / 2, Y - z * .08); g.bezierCurveTo(X - z / 2, Y - z * .62, X + z / 2, Y - z * .62, X + z / 2, Y - z * .08); g.closePath(); g.stroke();
     g.beginPath(); g.moveTo(X - z / 2, Y + z * .1); for (let i = 0; i < 4; i++) g.quadraticCurveTo(X - z / 2 + (i + .5) * z / 4, Y + z * (i % 2 ? .02 : .2), X - z / 2 + (i + 1) * z / 4, Y + z * .1); g.stroke();
@@ -178,24 +178,63 @@ window.FieldGame = A => {
     if (hutKey !== z) { hutPic = document.createElement('canvas'); hutPic.width = Math.ceil((HUT + 80) * z); hutPic.height = Math.ceil(470 * z); const q = hutPic.getContext('2d'); q.scale(z, z); q.translate(40, 450); A.on(q, hutArt); hutKey = document.fonts?.status === 'loading' ? 0 : z; }
     g.drawImage(hutPic, X - 40, Y + 2 - 450, HUT + 80, 470);
   }
+  function table(X, z) {                                    // a cable-drum table, a napkin box on it, black chairs around
+    chair(X - 74 * z, 0, 1); chair(X + 74 * z, 0, -1); g.fillStyle = '#17130f'; g.fillRect(X - 13, -62, 26, 58); g.beginPath(); g.ellipse(X, -5, 36, 7, 0, 0, PI2); g.fill();
+    g.fillStyle = '#8a4f22'; g.beginPath(); g.ellipse(X, -62, 80 * z, 15, 0, 0, PI2); g.fill(); g.strokeStyle = '#16100b'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#dc9444'; g.beginPath(); g.ellipse(X, -69, 80 * z, 15, 0, 0, PI2); g.fill(); g.stroke(); g.strokeStyle = '#a9672a'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, -69, 46 * z, 8, 0, 0, PI2); g.stroke();
+    napkins(X, -68, .66);
+  }
+  const edison = (X, Y, z) => {                             // a bulb hanging from the ridge pole
+    const w = g.createRadialGradient(X, Y + 15 * z, 2, X, Y + 15 * z, 62 * z); w.addColorStop(0, '#fff0b8d9'); w.addColorStop(.3, '#ffd06a66'); w.addColorStop(1, '#ffc04a00'); g.fillStyle = w; g.beginPath(); g.arc(X, Y + 15 * z, 62 * z, 0, PI2); g.fill();
+    g.fillStyle = '#16100b'; g.fillRect(X - 4 * z, Y - 6 * z, 8 * z, 11 * z); g.fillStyle = '#fff6d2'; g.beginPath(); g.moveTo(X - 4 * z, Y + 5 * z); g.bezierCurveTo(X - 13 * z, Y + 16 * z, X - 10 * z, Y + 32 * z, X, Y + 32 * z); g.bezierCurveTo(X + 10 * z, Y + 32 * z, X + 13 * z, Y + 16 * z, X + 4 * z, Y + 5 * z); g.fill();
+  };
+  const caps = (X1, Y1, X2, Y2) => {                        // the strip of bottle caps around the window
+    const n_ = Math.round(Math.hypot(X2 - X1, Y2 - Y1) / 13), c = ['#e9e4d8', '#3f8f4f', '#c9a13a', '#d8261c', '#e9e4d8', '#4a6fb0']; g.strokeStyle = '#16100b'; g.lineWidth = 14; g.lineCap = 'square'; g.beginPath(); g.moveTo(X1, Y1); g.lineTo(X2, Y2); g.stroke();
+    for (let q = 0; q <= n_; q++) { g.fillStyle = c[(q * 5 + 1) % 6]; g.beginPath(); g.arc(X1 + (X2 - X1) * q / n_, Y1 + (Y2 - Y1) * q / n_, 4.4, 0, PI2); g.fill(); }
+  };
   function hutArt() {
-    const roof = () => { g.beginPath(); g.moveTo(-26, -238); g.quadraticCurveTo(30, -292, 130, -372); g.quadraticCurveTo(HUT / 2, -430, HUT - 130, -372); g.quadraticCurveTo(HUT - 30, -292, HUT + 26, -238); g.quadraticCurveTo(HUT / 2, -312, -26, -238); g.closePath(); };
-    box_(8, -258, HUT - 16, 258, 0, '#4b2c18'); g.fillStyle = '#ffb84a26'; g.fillRect(8, -258, HUT - 16, 258); box_(60, -300, HUT - 120, 60, 0, '#4b2c18');
-    // the kitchen window, the shelf and the counter of planks
-    box_(26, -226, 300, 112, 4, '#8f979c', '#16100b'); g.fillStyle = '#c3cacd'; g.fillRect(34, -218, 130, 96); g.fillStyle = '#6a7277'; g.fillRect(172, -218, 146, 96);
-    box_(14, -122, 330, 122, 3, '#b9763a', '#16100b'); g.strokeStyle = '#7d4a20'; g.lineWidth = 3; g.beginPath(); for (const q of [-94, -70, -46, -22]) { g.moveTo(16, q); g.lineTo(342, q); } g.stroke(); box_(4, -134, 350, 18, 7, '#e0a35a', '#16100b'); napkins(300, -134, .5);
+    const O = '#16100b', E_ = HUT - 6;
+    // looking into the tent: the canvas overhead, its ropes, and the light of the bulbs on it
+    const tent = () => { g.beginPath(); g.moveTo(-14, -206); g.bezierCurveTo(200, -372, 340, -430, 490, -430); g.bezierCurveTo(640, -430, 780, -372, HUT + 14, -206); g.lineTo(HUT - 8, -4); g.lineTo(8, -4); g.closePath(); };
+    tent(); const c = g.createLinearGradient(0, -430, 0, -200); c.addColorStop(0, '#d8b47a'); c.addColorStop(.6, '#a57a45'); c.addColorStop(1, '#6b4a28'); g.fillStyle = c; g.fill();
+    g.save(); g.clip(); g.strokeStyle = '#5f4224'; g.lineWidth = 2; g.beginPath(); for (let q = -300; q < HUT; q += 92) { g.moveTo(q, -200); g.lineTo(q + 420, -440); } for (let q = 100; q < HUT + 400; q += 118) { g.moveTo(q, -200); g.lineTo(q - 250, -440); } g.stroke();
+    g.strokeStyle = '#e9cb95'; g.lineWidth = 2; g.beginPath(); for (let q = 0; q < 8; q++) { g.moveTo(80 + q * 118, -235 - (q % 3) * 22); g.quadraticCurveTo(140 + q * 118, -262 - (q % 2) * 30, 176 + q * 118, -302); } g.stroke(); g.restore();
+    // the kitchen: door, white wall, window with the caps
+    box_(20, -240, 590, 236, 0, '#ece6da'); box_(24, -232, 84, 228, 3, '#f4f4f1', '#8f979c'); box_(34, -222, 64, 116, 2, '#a9b4b9', '#8f979c'); box_(34, -96, 64, 84, 2, '#bcd6e4', '#8f979c'); g.fillStyle = O; g.fillRect(90, -112, 13, 5); box_(46, -186, 40, 15, 2, '#fff'); g.fillStyle = '#d8261c'; g.font = '700 13px Heebo,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('עוטף', 66, -178); box_(56, -160, 24, 24, 2, '#f6f3ea', O);
+    const st = g.createLinearGradient(176, 0, 440, 0); st.addColorStop(0, '#7d868b'); st.addColorStop(.35, '#c9cfd1'); st.addColorStop(.7, '#939ca1'); st.addColorStop(1, '#6d767b'); g.fillStyle = st; g.fillRect(172, -214, 268, 96); g.fillStyle = '#2b2622'; g.beginPath(); g.arc(238, -180, 21, 0, PI2); g.fill(); g.strokeStyle = '#6d767b'; g.lineWidth = 2; for (const q of [8, 14, 19]) { g.beginPath(); g.arc(238, -180, q, 0, PI2); g.stroke(); }
+    g.fillStyle = '#4c4640'; g.fillRect(440, -214, 128, 96); [['#e9dcae', 448, -206, 26, 16], ['#cfe0cf', 478, -208, 30, 14], ['#f3efe2', 514, -206, 20, 30], ['#d9c08a', 538, -204, 26, 44], ['#bcd0dd', 512, -168, 24, 13], ['#e3c9c9', 540, -152, 24, 13], ['#d6e2b8', 512, -148, 24, 13]].forEach(([f, a, b, w, h]) => box_(a, b, w, h, 1, f)); box_(434, -216, 9, 100, 0, '#7b7267');
+    caps(170, -218, 570, -218); caps(170, -218, 170, -128); caps(570, -218, 570, -128);
+    // the review plaque and the slate by the door
+    box_(113, -206, 46, 62, 4, '#c98d4e', O); box_(118, -201, 36, 36, 1, '#fff'); g.fillStyle = O; for (const [a, b] of [[120, -199], [142, -199], [120, -177]]) { g.fillRect(a, b, 10, 10); g.fillStyle = '#fff'; g.fillRect(a + 3, b + 3, 4, 4); g.fillStyle = O; } for (let q = 0; q < 26; q++) g.fillRect(132 + (q * 7) % 20, -198 + (q * 11) % 30, 3, 3); g.fillStyle = '#ffc928'; for (let q = 0; q < 5; q++) { g.beginPath(); g.arc(120 + q * 8, -154, 3, 0, PI2); g.fill(); }
+    // counter of pine planks, the live-edge shelf on branches
+    box_(112, -112, 484, 108, 2, '#c97f3c', O); for (let q = 0; q < 5; q++) { g.fillStyle = ['#d08a45', '#c67b38', '#d69150', '#c47a39', '#cd8642'][q]; g.fillRect(114, -110 + q * 21, 480, 19); g.fillStyle = '#f1d9b2'; g.fillRect(114, -91 + q * 21, 480, 2); g.fillStyle = '#8f5423'; for (let w = 0; w < 4; w++) { g.beginPath(); g.ellipse(150 + ((w * 131 + q * 57) % 420), -101 + q * 21, 4, 2.4, 0, 0, PI2); g.fill(); } }
+    g.strokeStyle = '#4e2f18'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 11; for (const q of [150, 330, 520]) { g.beginPath(); g.moveTo(q, -112); g.lineTo(q + 24, -78); g.lineTo(q + 58, -110); g.moveTo(q + 24, -78); g.lineTo(q + 18, -62); g.stroke(); } g.fillStyle = '#e8bd7c'; g.beginPath(); g.arc(560, -92, 10, 0, PI2); g.fill(); g.strokeStyle = '#7d4a20'; g.lineWidth = 3; g.stroke();
+    g.beginPath(); g.moveTo(104, -124); g.quadraticCurveTo(230, -130, 350, -124); g.quadraticCurveTo(480, -130, 606, -122); g.quadraticCurveTo(604, -110, 590, -109); g.quadraticCurveTo(470, -114, 340, -107); g.quadraticCurveTo(220, -112, 116, -106); g.quadraticCurveTo(104, -112, 104, -124); g.closePath(); g.fillStyle = '#e3a55c'; g.fill(); g.strokeStyle = O; g.lineWidth = 3; g.stroke();
+    // on the counter: burger boxes, the wooden speaker, the ordering screen
+    box_(186, -138, 40, 13, 2, '#c99a5e', O); A.food('burger', 206, -145, 24, 0); box_(282, -150, 104, 25, 3, '#6b5644', O); g.strokeStyle = '#8b7460'; g.lineWidth = 1.5; for (const q of [-144, -139, -134]) { g.beginPath(); g.moveTo(288, q); g.lineTo(380, q); g.stroke(); }
+    box_(470, -130, 40, 7, 2, O); box_(464, -204, 52, 78, 4, O); const sc = g.createLinearGradient(0, -200, 0, -130); sc.addColorStop(0, '#24305e'); sc.addColorStop(1, '#0d1230'); g.fillStyle = sc; g.fillRect(469, -199, 42, 66); g.fillStyle = '#fff'; g.font = '700 12px Heebo,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('הבקתה', 490, -168);
+    // the black beam with the log on it, the glowing heater, the ivy
+    box_(14, -262, 612, 24, 2, '#1d1814'); g.fillStyle = '#c79a63'; g.beginPath(); g.moveTo(10, -262); g.quadraticCurveTo(160, -278, 320, -270); g.quadraticCurveTo(500, -280, 634, -262); g.closePath(); g.fill(); g.strokeStyle = O; g.lineWidth = 3; g.stroke();
+    const ht = g.createRadialGradient(368, -304, 8, 368, -304, 120); ht.addColorStop(0, '#ff3a1c80'); ht.addColorStop(1, '#ff3a1c00'); g.fillStyle = ht; g.beginPath(); g.arc(368, -304, 120, 0, PI2); g.fill(); g.beginPath(); g.moveTo(288, -326); g.lineTo(446, -320); g.lineTo(440, -280); g.lineTo(300, -284); g.closePath(); g.fillStyle = '#1d1a19'; g.fill(); g.strokeStyle = O; g.lineWidth = 3; g.stroke(); g.fillStyle = '#c21c14'; g.fillRect(326, -317, 106, 31); g.fillStyle = '#ff8a6a'; g.fillRect(326, -304, 106, 6); g.strokeStyle = '#5c0d08'; g.lineWidth = 2; g.beginPath(); for (let q = 336; q < 432; q += 10) { g.moveTo(q, -317); g.lineTo(q, -286); } g.stroke();
+    // the wooden sign, burnt at the edges, the burger on its right
+    g.save(); g.translate(372, -240); g.rotate(.015); g.beginPath(); g.moveTo(-162, -26); g.lineTo(-150, -39); g.quadraticCurveTo(-60, -45, 30, -39); g.quadraticCurveTo(110, -43, 152, -36); g.lineTo(164, -22); g.quadraticCurveTo(156, 0, 165, 18); g.lineTo(154, 36); g.quadraticCurveTo(60, 42, -30, 37); g.quadraticCurveTo(-110, 43, -152, 36); g.lineTo(-165, 20); g.quadraticCurveTo(-155, -4, -162, -26); g.closePath(); g.lineJoin = 'round';
+    const w = g.createLinearGradient(0, -40, 0, 40); w.addColorStop(0, '#a9672f'); w.addColorStop(.35, '#dda05a'); w.addColorStop(.7, '#cc8c48'); w.addColorStop(1, '#8a5124'); g.fillStyle = w; g.fill(); g.strokeStyle = '#2f1a0b'; g.lineWidth = 7; g.stroke(); g.strokeStyle = '#a5692f'; g.lineWidth = 2; g.beginPath(); for (const q of [-22, -8, 12, 27]) { g.moveTo(-148, q); g.quadraticCurveTo(-20, q + 6, 148, q - 2); } g.stroke();
+    mark(112, -3, 54, '#1d120a'); g.fillStyle = '#1d120a'; g.font = '400 64px "Secular One",Heebo,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('הַבִּקְתָּה', -38, 2, 200); g.restore();
+    // the corner post with the round badges and the red telephone, then concrete and the standing heater
+    box_(616, -230, 78, 226, 0, '#8b857b'); g.strokeStyle = '#6f6a61'; g.lineWidth = 2; g.beginPath(); g.moveTo(616, -150); g.lineTo(694, -154); g.moveTo(616, -76); g.lineTo(694, -80); g.stroke(); box_(600, -240, 18, 236, 0, '#1d1814');
+    [['#d8261c', -142], ['#e0752a', -120], ['#b32a20', -76], ['#c9813a', -54], ['#a85a24', -32]].forEach(([f, q]) => { g.fillStyle = f; g.strokeStyle = '#f3e2c0'; g.lineWidth = 2; g.beginPath(); g.arc(609, q, 9, 0, PI2); g.fill(); g.stroke(); });
+    box_(622, -214, 30, 62, 5, '#d8261c', O); g.fillStyle = '#f3efe2'; g.beginPath(); g.arc(640, -193, 9, 0, PI2); g.fill(); g.fillStyle = '#d8261c'; g.beginPath(); g.arc(640, -193, 4, 0, PI2); g.fill(); box_(616, -212, 9, 40, 4, '#a5170f', O); box_(630, -176, 16, 12, 2, '#a5170f');
+    g.fillStyle = '#b9bec2'; g.fillRect(668, -120, 6, 116); box_(630, -140, 82, 26, 8, '#c4c9cc', O); g.fillStyle = '#5a1510'; g.fillRect(640, -135, 62, 16); g.fillStyle = '#ff5a34'; g.fillRect(640, -132, 62, 3); g.fillRect(640, -125, 62, 3);
+    g.strokeStyle = '#4d7a2c'; g.lineWidth = 3; for (const [a, b, d] of [[600, -262, 80], [600, -262, 46], [600, -262, -34], [600, -262, 14]]) { g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + d * .5, b - 36, a + d, b + 6 + Math.abs(d) * .3); g.stroke(); } [[628, -282], [650, -276], [670, -254], [684, -236], [634, -256], [646, -240], [586, -280], [570, -262], [562, -246], [610, -286], [612, -240], [616, -222], [600, -258]].forEach(([a, b], q) => { g.save(); g.translate(a, b); g.rotate(q * 1.3); g.fillStyle = q % 3 ? '#6fae3a' : '#9ccc55'; g.beginPath(); g.moveTo(0, -9); g.quadraticCurveTo(11, -7, 0, 9); g.quadraticCurveTo(-11, -7, 0, -9); g.fill(); g.restore(); });
     // the wall of signs
-    box_(372, -250, HUT - 390, 250, 0, '#7a3d20'); g.strokeStyle = '#5f2d16'; g.lineWidth = 3; g.beginPath(); for (let q = 400; q < HUT - 20; q += 30) { g.moveTo(q, -248); g.lineTo(q, -2); } g.stroke();
-    sign_.vinyl(414, -204, 29); sign_.plate(456, -230, 116, 34, '#ffc928', '01-01-22'); sign_.plate(456, -186, 104, 32, '#f6f3ea', 'תושייה'); sign_.diamond(622, -196, 36); sign_.vinyl(706, -216, 23); sign_.round(702, -146, 34);
-    box_(396, -160, 46, 58, 4, '#2f9fb0', '#16100b'); A.food('fries', 419, -130, 40, 0); box_(576, -140, 74, 50, 5, '#16100b', '#fff'); A.food('burger', 613, -115, 40, 0);
-    // the table
-    chair(438, 0, 1); chair(610, 0, -1); g.fillStyle = '#17130f'; g.fillRect(516, -66, 16, 62); box_(488, -8, 72, 8, 3, '#17130f'); box_(446, -80, 156, 19, 4, '#e0a050', '#16100b'); napkins(524, -80, .62);
-    box_(0, -8, HUT, 12, 3, '#5a3a22', '#16100b');
-    g.fillStyle = '#3b3128'; for (const q of [2, HUT - 12]) g.fillRect(q, -262, 10, 256);
-    roof(); const c = g.createLinearGradient(0, -420, 0, -240); c.addColorStop(0, '#d9bd8c'); c.addColorStop(1, '#a5804c'); g.fillStyle = c; g.fill(); g.strokeStyle = '#16100b'; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke();
-    g.save(); roof(); g.clip(); g.strokeStyle = '#8a673a'; g.lineWidth = 3; g.beginPath(); for (let i = 1; i < 7; i++) { g.moveTo(HUT * i / 7, -440); g.lineTo(HUT * i / 7 + (i - 3.5) * 26, -230); } g.stroke(); g.restore();
-    g.save(); g.translate(182, -262); g.rotate(-.02); box_(-136, -34, 272, 74, 17, '#c98d4e', '#16100b'); g.strokeStyle = '#94602c'; g.lineWidth = 2; g.beginPath(); g.moveTo(-120, -10); g.lineTo(122, -14); g.moveTo(-122, 20); g.lineTo(120, 18); g.stroke(); mark(-96, 2, 44, '#2a1508'); g.fillStyle = '#2a1508'; g.font = '400 56px "Secular One",Heebo,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('הבקתה', 32, 5); g.restore();
-    bulbs(2, -230, HUT / 2, -262, 30, 5); bulbs(HUT / 2, -280, HUT - 2, -246, 16, 5);
+    box_(694, -238, E_ - 694, 234, 0, '#7a3a1f'); g.strokeStyle = '#5b2a15'; g.lineWidth = 3; g.beginPath(); for (let q = 716; q < E_; q += 24) { g.moveTo(q, -236); g.lineTo(q, -6); } g.stroke();
+    sign_.vinyl(734, -204, 26); sign_.plate(768, -228, 100, 30, '#f6f3ea', 'תושייה'); sign_.plate(876, -232, 90, 27, '#ffc928', '01-01-22'); sign_.plate(708, -170, 74, 25, '#16100b', ''); g.fillStyle = '#fff'; g.font = '700 18px Heebo,Arial,sans-serif'; g.fillText('שדות נגב', 745, -157, 66); box_(794, -190, 48, 56, 4, '#2f9fb0', O); A.food('fries', 818, -162, 40, 0); box_(850, -194, 60, 46, 4, '#c22a1f', O); A.food('burger', 880, -171, 38, 0); sign_.vinyl(940, -176, 24);
+    box_(706, -138, 72, 74, 4, '#1f4fa8', '#fff'); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(742, -131); g.lineTo(772, -72); g.lineTo(712, -72); g.closePath(); g.fill(); g.strokeStyle = O; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(742, -104); g.lineTo(740, -90); g.lineTo(732, -78); g.moveTo(740, -90); g.lineTo(750, -78); g.stroke(); g.fillStyle = O; g.beginPath(); g.arc(743, -111, 5, 0, PI2); g.fill(); sign_.round(938, -108, 34); sign_.diamond(862, -112, 30);
+    // the floor of the deck, the tables, the edge of the canvas, the bulbs
+    box_(0, -8, HUT, 13, 2, '#6d4728', O); g.strokeStyle = '#3f2814'; g.lineWidth = 2; g.beginPath(); for (let q = 40; q < HUT; q += 58) { g.moveTo(q, -7); g.lineTo(q - 8, 4); } g.stroke();
+    table(300, 1); table(826, .9);
+    g.beginPath(); g.moveTo(8, -4); g.lineTo(-14, -206); g.bezierCurveTo(200, -372, 340, -430, 490, -430); g.bezierCurveTo(640, -430, 780, -372, HUT + 14, -206); g.lineTo(HUT - 8, -4); g.lineJoin = 'round'; g.strokeStyle = O; g.lineWidth = 17; g.stroke(); g.strokeStyle = '#d9bd8c'; g.lineWidth = 10; g.stroke();
+    g.strokeStyle = '#7d6a55'; g.lineWidth = 9; g.beginPath(); g.moveTo(150, -300); g.lineTo(716, -376); g.stroke(); g.strokeStyle = '#a8947b'; g.lineWidth = 3; g.beginPath(); g.moveTo(150, -302); g.lineTo(716, -378); g.stroke();
+    [[186, -302, .75], [262, -312, .85], [474, -340, 1], [576, -354, 1.12], [690, -370, 1.25]].forEach(q => edison(...q)); g.strokeStyle = O; g.lineWidth = 2.5; g.beginPath(); g.moveTo(612, -262); g.quadraticCurveTo(740, -250, 930, -286); g.stroke(); [[704, -256, .8], [800, -264, .85], [890, -277, .9]].forEach(q => edison(...q));
   }
   function roadside() {                                     // signs from the wall along the way, and bulbs on poles at night
     const st = 1180, off = dist * .8;
