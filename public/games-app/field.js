@@ -290,22 +290,26 @@ window.FieldGame = A => {
   const SIGNS = [
     X => { post(X - 74, 214, 1); post(X + 74, 214, 1); board(X, base - 204, 222, 72, 'הבקתה', 54, 1); },
     X => { post(X, 200); const z = 42, Y = base - 212; g.beginPath(); for (let i = 0; i < 8; i++) { const a = PI2 * (i + .5) / 8; g.lineTo(X + Math.cos(a) * z, Y + Math.sin(a) * z); } g.closePath(); g.fillStyle = '#d8261c'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke(); word('עצור', X, Y + 2, 28, '#fff', 66); },
-    // tractor and cow: big, in colour and with few details, since on a phone the whole sign is a thumbnail
+    // tractor and cow: black on white like a real road sign; big, with white gaps, so that on a phone they do not melt into a blot
     X => {
-      post(X, 200); big(X); g.save(); g.translate(X - 2, base - 182); g.lineJoin = 'round'; g.strokeStyle = '#16100b'; g.lineWidth = 4;
-      g.fillStyle = '#bfe6f5'; g.beginPath(); g.moveTo(-21, -24); g.lineTo(-17, -50); g.lineTo(6, -50); g.lineTo(10, -24); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ff7a1a'; g.beginPath(); g.roundRect(-24, -57, 34, 8, 3); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(-26, -27); g.lineTo(31, -27); g.quadraticCurveTo(37, -26, 37, -8); g.lineTo(-26, -6); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#16100b'; g.fillRect(21, -44, 6, 17);
-      for (const [q, r_] of [[-19, 20], [28, 13]]) { g.fillStyle = '#16100b'; g.beginPath(); g.arc(q, 8 - r_, r_, 0, PI2); g.fill(); g.fillStyle = '#ffd23c'; g.beginPath(); g.arc(q, 8 - r_, r_ * .5, 0, PI2); g.fill(); }
+      post(X, 200); big(X); g.save(); g.translate(X - 3, base - 176); g.fillStyle = '#111';
+      g.scale(.96, .96); g.fillRect(-21, -69, 34, 6); g.fillRect(-18, -65, 5, 30); g.beginPath(); g.moveTo(6, -65); g.lineTo(11, -65); g.lineTo(15, -44); g.lineTo(9, -44); g.fill();      // the cab, open
+      g.beginPath(); g.moveTo(2, -45); g.lineTo(37, -43); g.quadraticCurveTo(43, -42, 43, -34); g.lineTo(43, -19); g.lineTo(-10, -13); g.lineTo(-22, -36); g.lineTo(2, -36); g.closePath(); g.fill(); g.fillRect(26, -61, 5, 19);
+      g.fillStyle = '#fff'; g.fillRect(36, -37, 3, 12);
+      for (const [q, r_] of [[-20, 21], [31, 12]]) { g.fillStyle = '#fff'; g.beginPath(); g.arc(q, -r_ + 2, r_ + 4, 0, PI2); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(q, -r_ + 2, r_, 0, PI2); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(q, -r_ + 2, r_ * .52, 0, PI2); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(q, -r_ + 2, r_ * .2, 0, PI2); g.fill(); }
       g.restore();
     },
     X => { post(X, 214, 1); board(X, base - 214, 158, 48, 'תושייה', 36); board(X + 6, base - 160, 150, 44, 'שדות נגב', 30); },
     X => { post(X, 200); disc(X, base - 212, 41, '#d8261c'); g.fillStyle = '#fff'; g.fillRect(X - 27, base - 220, 54, 16); },
-    X => {                                                   // the cow looks straight at you
-      post(X, 200); big(X); g.save(); g.translate(X, base - 206); g.strokeStyle = '#16100b'; g.lineWidth = 4; g.lineJoin = 'round';
-      for (const e of [-1, 1]) { g.fillStyle = '#f1d38a'; g.beginPath(); g.moveTo(e * 9, -21); g.quadraticCurveTo(e * 20, -24, e * 19, -38); g.quadraticCurveTo(e * 5, -34, e * 3, -21); g.fill(); g.stroke(); g.fillStyle = e < 0 ? '#16100b' : '#fff'; g.beginPath(); g.ellipse(e * 29, -13, 12, 7, e * .35, 0, PI2); g.fill(); g.stroke(); }
-      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-19, -20); g.quadraticCurveTo(0, -29, 19, -20); g.quadraticCurveTo(22, 0, 16, 14); g.lineTo(-16, 14); g.quadraticCurveTo(-22, 0, -19, -20); g.closePath(); g.fill(); g.save(); g.clip(); g.fillStyle = '#16100b'; g.beginPath(); g.ellipse(-15, -10, 13, 16, .2, 0, PI2); g.fill(); g.restore(); g.stroke();
-      g.fillStyle = '#ff9fa6'; g.beginPath(); g.ellipse(0, 15, 23, 13, 0, 0, PI2); g.fill(); g.stroke(); g.fillStyle = '#16100b'; for (const e of [-1, 1]) { g.beginPath(); g.ellipse(e * 9, 15, 3.4, 4.6, 0, 0, PI2); g.fill(); }
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(-9, -7, 4.6, 0, PI2); g.fill(); g.fillStyle = '#16100b'; g.beginPath(); g.arc(10, -7, 4.6, 0, PI2); g.fill(); g.restore();
+    X => {                                                   // a cow from the side
+      post(X, 200); big(X); g.save(); g.translate(X + 1, base - 174); g.scale(1.08, 1.08); g.fillStyle = g.strokeStyle = '#111'; g.lineCap = g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(-17, -42); g.quadraticCurveTo(6, -38, 27, -42); g.quadraticCurveTo(35, -41, 35, -31); g.lineTo(34, -20); g.lineTo(35, 0); g.lineTo(28.500, 0); g.lineTo(27, -15); g.lineTo(23, -17); g.quadraticCurveTo(19, -11, 14, -16); g.lineTo(-7, -16); g.lineTo(-9, 0); g.lineTo(-15.500, 0); g.lineTo(-16, -17); g.quadraticCurveTo(-21, -22, -22, -30); g.closePath(); g.fill();   // body, near legs, udder
+      g.beginPath(); g.moveTo(20, -14); g.lineTo(23.500, -14); g.lineTo(24, 0); g.lineTo(18.500, 0); g.closePath(); g.moveTo(-5, -15); g.lineTo(-.5, -15); g.lineTo(0, 0); g.lineTo(-5.500, 0); g.closePath(); g.fill();                                                        // far legs
+      g.beginPath(); g.moveTo(-14, -43); g.lineTo(-25, -47); g.lineTo(-32, -45); g.lineTo(-43, -31); g.quadraticCurveTo(-45, -26, -40, -25); g.lineTo(-35, -26); g.lineTo(-27, -32); g.lineTo(-19, -27); g.closePath(); g.fill();                                                 // head and neck
+      g.lineWidth = 3; g.beginPath(); g.moveTo(-28, -47); g.quadraticCurveTo(-34, -51, -31, -57); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(-24, -46); g.lineTo(-17, -50); g.stroke();                                                                         // horn, ear
+      g.lineWidth = 2.500; g.beginPath(); g.moveTo(34, -39); g.quadraticCurveTo(41, -34, 39, -18); g.stroke(); g.beginPath(); g.ellipse(39, -15, 2.500, 4.500, 0, 0, PI2); g.fill();                                                                                                  // tail
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(-32, -39, 1.900, 0, PI2); g.fill(); g.beginPath(); g.ellipse(-3, -31, 8, 5, .3, 0, PI2); g.fill(); g.beginPath(); g.ellipse(19, -32, 6.500, 4.500, -.3, 0, PI2); g.fill();                                                    // eye and two patches
+      g.restore();
     },
     X => { post(X, 200); disc(X, base - 212, 41, '#fff', '#d8261c'); word('90', X, base - 210, 38, '#16100b', 56); },
     X => { post(X - 74, 214, 1); post(X + 74, 214, 1); board(X, base - 204, 222, 72, 'הבקתה', 54, 1); },
