@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { hesitatedItemIds } from "@/lib/hesitation";
+import { isFriesOrDrink, mealsCoverFriesAndDrinks } from "@/lib/cartSuggestions";
 import { X, Minus, Plus, ShoppingBag, ArrowRight, Sparkles, Pencil, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import {
@@ -97,8 +98,10 @@ const KioskCartDrawer = ({
   // "מיקס חברים" (friends-mix) is pinned first as the priority recommendation.
   const recommendations = useMemo(() => {
     const inCartMenuIds = new Set(items.map((i) => i.menuItemId));
+    const covered = mealsCoverFriesAndDrinks(items);
     const list = menuItems.filter((m) => {
       if (inCartMenuIds.has(m.id)) return false;
+      if (covered && isFriesOrDrink(m)) return false;
       if (m.category !== "side" && m.category !== "drink") return false;
       // Drinks with variants (cans, bottles, beers): the base id is not tracked
       // in inventory - show only if at least one variant is in stock.
@@ -121,6 +124,7 @@ const KioskCartDrawer = ({
     const hesitated = hesitatedItemIds()
       .map((id) => menuItems.find((m) => m.id === id))
       .filter((m): m is MenuItem => !!m && !inCartMenuIds.has(m.id) && (m.category === "side" || m.category === "drink"))
+      .filter((m) => !covered || !isFriesOrDrink(m))
       .filter((m) => {
         const subs = drinkSubOptions[m.id];
         if (subs && subs.length > 0) return subs.some((s) => isAvailable(drinkToAvailabilityId[s.id] || s.id));

@@ -321,19 +321,19 @@ const KioskTile = ({ item, onAdd, fontScale = 1, nameOverride, descOverride, bro
 
 /** Website drinks: a small tile (picture, name, price), three in a row, like a
  *  fridge shelf - customers pick by the can. One tap adds it. */
-const DrinkTile = ({ name, price, image, inCart = 0, onAdd, browseOnly }: { name: string; price: number; image?: string; inCart?: number; onAdd: () => void; browseOnly?: boolean }) => (
+const DrinkTile = ({ name, price, image, inCart = 0, onAdd, browseOnly, isKiosk = false }: { name: string; price: number; image?: string; inCart?: number; onAdd: () => void; browseOnly?: boolean; isKiosk?: boolean }) => (
   <button
     type="button"
     onClick={() => { if (!browseOnly) onAdd(); }}
-    className="relative flex flex-col items-center rounded-xl bg-card border border-border p-1.5 pb-2 active:scale-[0.97] transition-transform"
+    className={`relative flex flex-col items-center rounded-xl active:scale-[0.97] transition-transform ${isKiosk ? "bg-white border-2 border-gray-200 p-3 pb-4" : "bg-card border border-border p-1.5 pb-2"}`}
     dir="rtl"
   >
     <span className="relative block w-full aspect-square rounded-lg bg-white overflow-hidden">
       {image && <img src={image} alt={name} className="absolute inset-0 w-full h-full object-contain p-1.5" loading="lazy" decoding="async" />}
     </span>
     {/* Fixed two-line name height, so every tile in the grid is the same size */}
-    <span className="mt-1.5 h-[2.2em] flex items-center justify-center text-[13px] font-bold leading-[1.1] text-foreground text-center line-clamp-2">{name}</span>
-    <span className="text-sm font-black text-primary">₪{price}</span>
+    <span className={`mt-1.5 h-[2.2em] flex items-center justify-center font-bold leading-[1.1] text-center line-clamp-2 ${isKiosk ? "text-[20px] text-gray-900" : "text-[13px] text-foreground"}`}>{name}</span>
+    <span className={`font-black text-primary ${isKiosk ? "text-[20px]" : "text-sm"}`}>₪{price}</span>
     {inCart > 0 && (
       <span className="absolute top-1 left-1 min-w-[22px] h-[22px] px-1 rounded-full bg-green-600 text-white text-xs font-black flex items-center justify-center">
         {inCart}
@@ -524,25 +524,10 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                 <h3 className={`font-bold mb-4 text-primary text-right`} style={{ fontSize: `${24 * fontScale}px` }}>{cat.label}</h3>
               </Reveal>
             )}
-            {isKiosk ? (
+            {isKiosk && cat.key !== "drink" && cat.key !== "beer" ? (
               /* Kiosk: equal 2-column grid of square photo tiles (chosen direction) */
               <div className="grid grid-cols-2 gap-3">
-                {/* Kiosk drinks and beers: one tile per variant, added in one tap */}
-                {(cat.key === "beer" || cat.key === "drink") && onAddBeer && items.filter((item) => drinkSubOptions[item.id]).flatMap((item) =>
-                  (drinkSubOptions[item.id] ?? [])
-                    .filter((b) => { const a = drinkToAvailabilityId[b.id]; return !a || isAvailable(a); })
-                    .map((b) => (
-                      <KioskTile
-                        key={`variant-${b.id}`}
-                        item={{ ...item, name: b.name, description: settings.menu_item_overrides[item.id]?.name || item.name }}
-                        onAdd={() => onAddBeer(item, b.name)}
-                        imageOverride={drinkOptionImages[b.id] ?? menuImages[item.id]}
-                        browseOnly={browseOnly}
-                        fontScale={fontScale}
-                      />
-                    )),
-                )}
-                {items.filter((item) => !((cat.key === "beer" || cat.key === "drink") && onAddBeer && drinkSubOptions[item.id])).map((item) => (
+                {items.map((item) => (
                   <KioskTile
                     key={`${cat.key}-${item.id}`}
                     item={item}
@@ -555,7 +540,8 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                 ))}
               </div>
             ) : cat.key === "drink" || cat.key === "beer" ? (
-              <div className="grid grid-cols-3 gap-2">
+              /* Same shelf as the drink step of a meal: 4 in a row on the kiosk, 3 on a phone */
+              <div className={`grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
                 {items.flatMap((item) => {
                   const subs = onAddBeer ? drinkSubOptions[item.id] : undefined;
                   if (subs) {
@@ -563,6 +549,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                       .filter((b) => { const a = drinkToAvailabilityId[b.id]; return !a || isAvailable(a); })
                       .map((b) => (
                         <DrinkTile
+                          isKiosk={isKiosk}
                           key={`variant-${b.id}`}
                           name={b.name}
                           price={item.price}
@@ -575,6 +562,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                   }
                   return [
                     <DrinkTile
+                      isKiosk={isKiosk}
                       key={`${cat.key}-${item.id}`}
                       name={settings.menu_item_overrides[item.id]?.name || item.name}
                       price={item.price}
@@ -590,25 +578,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
               </div>
             ) : (
               <div className="divide-y divide-border">
-                {/* Website drinks and beers: one card per variant (קולה, קורונה...)
-                    instead of "פחית" / "בירה" with a picker; tapping one adds it straight away. */}
-                {(cat.key === "beer" || cat.key === "drink") && onAddBeer && items.filter((item) => drinkSubOptions[item.id]).flatMap((item) =>
-                  (drinkSubOptions[item.id] ?? [])
-                    .filter((b) => { const a = drinkToAvailabilityId[b.id]; return !a || isAvailable(a); })
-                    .map((b) => (
-                      <Reveal key={`variant-${b.id}`} distance={16}>
-                        <MenuCard
-                          item={{ ...item, name: b.name, description: settings.menu_item_overrides[item.id]?.name || item.name }}
-                          onAdd={() => onAddBeer(item, b.name)}
-                          imageOverride={drinkOptionImages[b.id] ?? menuImages[item.id]}
-                          browseOnly={browseOnly}
-                          inCart={cartCounts?.[`name:${item.name} - ${b.name}`] ?? 0}
-                          fontScale={fontScale}
-                        />
-                      </Reveal>
-                    )),
-                )}
-                {items.filter((item) => !((cat.key === "beer" || cat.key === "drink") && onAddBeer && drinkSubOptions[item.id])).map((item, i) => (
+                {items.map((item, i) => (
                   <Reveal key={`${cat.key}-${item.id}`} distance={16} delay={Math.min(i, 3) * 60}>
                     <MenuCard
                       item={item}
