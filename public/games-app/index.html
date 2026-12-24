@@ -115,7 +115,7 @@ const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- world: units as in the video, ring radius 474, y down ---------- */
-const R=24,RR=474,LIVE=620,MAX=1500,PI2=Math.PI*2;
+const R=24,RR=474,LIVE=620,MAX=640,PI2=Math.PI*2;
 const A1=1.22,A0=2.42;            // the gap at the bottom: gate at A1, tube entrance at A0
 const LEN=PI2-(A0-A1),OM=1.75,G=1500,H=1/480,FULL=.9;
 const x=new Float32Array(MAX),y=new Float32Array(MAX),vx=new Float32Array(MAX),vy=new Float32Array(MAX),
@@ -166,25 +166,25 @@ function stuff(max){
   return empty/all;
 }
 let closed=false,left=1;
-const FILLED=.012;
+const FILLED=.012,SWELL=1.1;          // full: a short swell, then it bursts
 function step(){
   clock+=H;
   if(mode==='play'&&tall()){if(tallPlay())return}
   else if(mode==='play'){
-    if(!(++count%24)){cov=cover();if(cov>.86||strain>0)left=stuff(strain>0?6:4)}
+    if(!(++count%24)){cov=cover();if(cov>.86||strain>0)left=stuff(strain>0?2:4)}
     if(strain<0&&(left<FILLED||n>=LIVE-8)){strain=clock;S.groan()}
     const u=strain<0?0:clamp(rot/PI2);
     let tg=1+.03*clamp((cov-.62)/(FULL-.62))+.075*u;if(strain>0)tg+=.01*Math.sin((clock-strain)*5.2)*(.4+u);
     sc+=(tg-sc)*.006;rr=RR*sc;ri=rr-tw;wamp=1.5*clamp((sc-1)/.03)+7.5*u;
     let w=OM;
     if(strain>0){const ph=(clock-strain)/.62,f=ph%1;w=(1.75-.75*u)*(f<.42?.12:1.55)+(f<.42?.5*Math.sin(clock*120):0);
-      if((ph|0)!==stroke){stroke=ph|0;S.groan()}rot+=w*H;if(rot>=PI2)return crush()}
+      if((ph|0)!==stroke){stroke=ph|0;S.groan()}rot=PI2*(clock-strain)/SWELL;if(rot>=PI2)return burst()}
     om+=(w-om)*.05;th+=om*H;
   }
   // pairs
   head.fill(-1);
   for(let i=0;i<n;i++){
-    vy[i]+=(track==='slide'?2500:track==='spat'?300:G)*H;const sp=Math.hypot(vx[i],vy[i]);if(sp>2200){vx[i]*=2200/sp;vy[i]*=2200/sp}
+    vy[i]+=(track==='slide'?2500:track==='spat'?700:G)*H;const sp=Math.hypot(vx[i],vy[i]);if(sp>2200){vx[i]*=2200/sp;vy[i]*=2200/sp}
     x[i]+=vx[i]*H;y[i]+=vy[i]*H;va[i]*=.998;an[i]+=va[i]*H;
     const c=clamp((y[i]+GN*cell/2)/cell|0,0,GN-1)*GN+clamp((x[i]+GN*cell/2)/cell|0,0,GN-1);next[i]=head[c];head[c]=i;
   }
@@ -198,7 +198,7 @@ function step(){
         dx/=d;dy/=d;const p=Math.min((2*R-d)*.45,3);
         x[i]-=dx*p;y[i]-=dy*p;x[j]+=dx*p;y[j]+=dy*p;
         const vn=(vx[j]-vx[i])*dx+(vy[j]-vy[i])*dy;
-        if(vn<0){const q=(vn<-60?.68:.5)*vn;vx[i]+=q*dx;vy[i]+=q*dy;vx[j]-=q*dx;vy[j]-=q*dy;
+        if(vn<0){const q=(vn<-60&&track!=='spat'?.68:.5)*vn;vx[i]+=q*dx;vy[i]+=q*dy;vx[j]-=q*dx;vy[j]-=q*dy;
           const s=((vx[j]-vx[i])*-dy+(vy[j]-vy[i])*dx)/R;va[i]+=(s-va[i])*.01;va[j]+=(s-va[j])*.01}
       }
     }
@@ -241,10 +241,10 @@ const BINS=[2,3,7,3,2];
 const tall=()=>track==='slide'||track==='pins';
 function tallPlay(){
   if(n>=CAP[track])closed=true;
-  if(closed&&!(++count%24))left=stuff(strain>0?6:5);
+  if(closed&&!(++count%24))left=stuff(strain>0?2:5);
   if(strain<0){if(closed&&(left<FILLED||n>=LIVE-8)){strain=clock;S.groan()}return false}
-  const u=(clock-strain)/3,p=(clock-strain)/.55|0;sc=1+.07*clamp(u)+.008*Math.sin(clock*22);wamp=8*clamp(u);if(p!==stroke){stroke=p;S.groan()}
-  if(u>=1){crush();return true}
+  const u=(clock-strain)/SWELL,p=(clock-strain)/.55|0;sc=1+.07*clamp(u)+.008*Math.sin(clock*22);wamp=8*clamp(u);if(p!==stroke){stroke=p;S.groan()}
+  if(u>=1){burst();return true}
 }
 function tallWalls(){
   const w=BW*sc,h=BH*sc;
@@ -267,40 +267,16 @@ function again_(i,q){
 /* the spatula: burgers go right through it, and each pass makes one more */
 const SPL=450,side=new Float32Array(MAX);
 function spatula(){
-  const C=Math.cos(th),Q=Math.sin(th),e=n<120?1:.86;
+  const C=Math.cos(th),Q=Math.sin(th),e=.5;
   for(let i=0,m=n;i<m;i++){
     const al=x[i]*C+y[i]*Q,s=-x[i]*Q+y[i]*C,was=side[i];side[i]=s;
     if(mode==='play'&&was*s<0&&Math.abs(was-s)<60&&al>20&&al<SPL+R&&clock-lastHit[i]>.35&&cov<.985&&n<LIVE-8){
-      const a=Math.atan2(vy[i],vx[i])+(Math.random()<.5?-1:1)*(.5+Math.random()*.6),p=Math.max(300,Math.hypot(vx[i],vy[i]));
-      lastHit[i]=lastHit[n]=clock;side[n]=s;add(x[i]+Math.cos(a)*14,y[i]+Math.sin(a)*14,Math.cos(a)*p,Math.sin(a)*p);S.pop(n);
+      const a=Math.atan2(vy[i],vx[i])+(Math.random()<.5?-1:1)*(.5+Math.random()*.6),p=clamp(Math.hypot(vx[i],vy[i]),120,260);
+      lastHit[i]=lastHit[n]=clock;side[n]=s;add(x[i]+Math.cos(a)*14,y[i]+Math.sin(a)*14,Math.cos(a)*p,Math.sin(a)*p);S.pop(n);vy[i]-=300;             // a small hop
     }
-    const d=Math.hypot(x[i],y[i])||1,ux=x[i]/d,uy=y[i]/d,wb=wamp?wob(Math.atan2(y[i],x[i])):0,v=Math.hypot(vx[i],vy[i]);
-    if(mode==='play'&&v>1&&v<520&&n<260){vx[i]*=1.004;vy[i]*=1.004}
-    if(d>rr+wb-R){
-      hit(i,-ux,-uy,d-rr-wb+R,e);
-      if(n<260){            // bounce back toward the middle, not along the wall
-        const sp=clamp(Math.hypot(vx[i],vy[i]),420,900),a=Math.atan2(-uy,-ux)+(Math.random()-.5)*1.5;vx[i]=Math.cos(a)*sp;vy[i]=Math.sin(a)*sp;S.tick(500-n)}
-    }
+    const d=Math.hypot(x[i],y[i])||1,ux=x[i]/d,uy=y[i]/d,wb=wamp?wob(Math.atan2(y[i],x[i])):0;
+    if(d>rr+wb-R)hit(i,-ux,-uy,d-rr-wb+R,e);
   }
-}
-/* the last second: burgers squeeze in on top of each other everywhere, twice as many, then it goes */
-let crushAt=0,packed=0,extra=1;
-function crush(){mode='crush';crushAt=clock;packed=n;extra=1.05+Math.random()*.2;S.tone(80,640,1.5,.3,'sawtooth');S.tone(120,960,1.5,.12,'square')}
-function squeeze(dt){
-  clock+=dt;const u=clamp((clock-crushAt)/1.5),goal=Math.min(MAX,packed*(1+extra*u*(.5+.5*u))|0);
-  while(n<goal){                                         // of eight random spots take the emptiest, so no hole survives
-    let X=0,Y=0,far=-1;
-    for(let q=0;q<8;q++){
-      const a=Math.random()*PI2,d=Math.sqrt(Math.random())*(rr-R*.8),u_=tall()?(Math.random()*2-1)*(BW*sc-R*.8):Math.cos(a)*d,v=tall()?(Math.random()*2-1)*(BH*sc-R*.8):Math.sin(a)*d;
-      let m=1e9;for(let i=0;i<n;i++){const e=(x[i]-u_)**2+(y[i]-v)**2;if(e<m)m=e}
-      if(m>far){far=m;X=u_;Y=v}
-    }
-    add(X,Y,0,0);lastHit[n-1]=clock;S.pop(n)}
-  sc+=.02*dt;rr=RR*sc;ri=rr-tw;wamp+=(3-wamp)*.05;
-  const grow=1+(tall()?.045:.1)*dt,bw=BW*sc-R*.8,bh=BH*sc-R*.8;       // the pile presses right up against the walls
-  for(let i=0;i<n;i++){x[i]*=grow;y[i]*=grow;if(tall()){x[i]=clamp(x[i],-bw,bw);y[i]=clamp(y[i],-bh,bh)}else{const d=Math.hypot(x[i],y[i]),l=rr+wob(Math.atan2(y[i],x[i]))-R*.8;if(d>l){x[i]*=l/d;y[i]*=l/d}}}
-if(!calm)shake=.12+.5*u;
-  if(u>=1)burst();
 }
 function burst(){
   mode='boom';boomAt=clock;top_=n;S.boom();shake=calm?0:1;
@@ -370,7 +346,7 @@ function sprite(kind,px){
   ART[kind](q,(X,Y,w,h,r,f)=>{q.fillStyle=f;q.beginPath();q.roundRect(X,Y,w,h,r);q.fill()});return c;
 }
 function box(){
-  const u=strain>0?clamp((clock-strain)/3):0,w=BW*sc+3,h=BH*sc+3,c=`rgb(255,${255-190*u|0},${255-215*u|0})`,b=(a,t)=>u?Math.sin(t*.02+clock*9+a)*7*u:0;
+  const u=strain>0?clamp((clock-strain)/SWELL):0,w=BW*sc+3,h=BH*sc+3,c=`rgb(255,${255-190*u|0},${255-215*u|0})`,b=(a,t)=>u?Math.sin(t*.02+clock*9+a)*7*u:0;
   g.lineWidth=7;g.lineCap=g.lineJoin='round';g.strokeStyle=c;g.beginPath();
   for(let t=-h;t<=h;t+=30)g.lineTo(-w-b(0,t),t);if(track==='slide'){g.lineTo(-w,h);g.lineTo(170,h)}g.stroke();
   g.beginPath();g.moveTo(-w-b(0,-h),-h);for(let t=-w;t<=w;t+=35)g.lineTo(t,-h-b(2,t));for(let t=-h;t<=h;t+=30)g.lineTo(w+b(4,t),t);g.stroke();
@@ -407,8 +383,8 @@ function draw(){
   g.setTransform(k*dpr,0,0,k*dpr,(ox+sx)*dpr,(oy+sy)*dpr);
   if(mode!=='boom'&&mode!=='done'){ring();if(!tall())arm(th+(strain>0&&om<.8?.012*Math.sin(clock*140):0))}
   for(const s of shards){if(s.arm){arm(s.a,s.x,s.y);continue}g.save();g.translate(s.x,s.y);g.rotate(s.a);g.fillStyle='#ff4a2a';g.fillRect(-30,-3,60,6);g.restore()}
-  const z=R*2.3;for(let i=0;i<n;i++){const pop=mode==='crush'||track==='spat'&&mode==='play'?1+.45*Math.exp(-(clock-lastHit[i])*9):1,c=Math.cos(an[i]),s=Math.sin(an[i]),m=k*dpr*pop;g.setTransform(m*c,m*s,-m*s,m*c,(ox+sx+x[i]*k)*dpr,(oy+sy+y[i]*k)*dpr);g.drawImage(spr,-z/2,-z/2,z,z)}
-  if(!tall()&&(mode==='play'||mode==='crush')&&n>(track==='spat'?150:330)){g.setTransform(k*dpr,0,0,k*dpr,(ox+sx)*dpr,(oy+sy)*dpr);arm(th)}   // keep it in sight once the ring is crowded
+  const z=R*2.3;for(let i=0;i<n;i++){const pop=track==='spat'&&mode==='play'?1+.45*Math.exp(-(clock-lastHit[i])*9):1,c=Math.cos(an[i]),s=Math.sin(an[i]),m=k*dpr*pop;g.setTransform(m*c,m*s,-m*s,m*c,(ox+sx+x[i]*k)*dpr,(oy+sy+y[i]*k)*dpr);g.drawImage(spr,-z/2,-z/2,z,z)}
+  if(!tall()&&mode==='play'&&n>(track==='spat'?150:330)){g.setTransform(k*dpr,0,0,k*dpr,(ox+sx)*dpr,(oy+sy)*dpr);arm(th)}   // keep it in sight once the ring is crowded
   if(mode==='boom'){const f=1-(clock-boomAt)/.25;if(f>0&&!calm){g.setTransform(1,0,0,1,0,0);g.fillStyle=`rgba(255,225,180,${f*.8})`;g.fillRect(0,0,cv.width,cv.height)}}
   pulse*=.88;
 }
@@ -505,13 +481,13 @@ function say(t,big_=false){$('num').textContent=shown=t;$('num').classList.toggl
 function tick(dt){
   if(scene==='battle'){if(mode==='play')B.tick(dt);return}
   if(scene!=='tube')return;
-  if(mode==='boom')fly(dt);else if(mode==='crush')squeeze(dt);else if(mode==='idle'&&tall()){}else if(mode!=='done'){acc+=dt*(hold&&mode==='play'&&track!=='pins'?1.8:1);let c=0;while(acc>=H&&c++<36){step();acc-=H;if(mode==='crush')break}if(c>=36)acc=0}
+  if(mode==='boom')fly(dt);else if(mode==='idle'&&tall()){}else if(mode!=='done'){acc+=dt*(hold&&mode==='play'&&track!=='pins'?1.8:1);let c=0;while(acc>=H&&c++<36){step();acc-=H;if(mode==='boom')break}if(c>=36)acc=0}
   if(mode==='done')return;
   const v=mode==='boom'?top_:n;if(v!==shown)say(v,true);
 }
 function loop(t){tick(Math.min((t-prev)/1000,.04));prev=t;draw();requestAnimationFrame(loop)}
 function ui(){
-  const idle=mode==='idle',done=mode==='done',play=mode==='play'||mode==='crush',T=scene==='tube',P=scene==='pick',Q=scene==='battle';
+  const idle=mode==='idle',done=mode==='done',play=mode==='play',T=scene==='tube',P=scene==='pick',Q=scene==='battle';
   $('menu').hidden=scene!=='menu';$('pick').hidden=!P;
   $('set').hidden=!(T&&idle);$('hint').hidden=!(T&&play);$('score').hidden=!(Q&&play);$('hint').textContent=track==='pins'?'מזיזים את האצבע כדי לבחור מאיפה נופלים':'מחזיקים את המסך כדי להאיץ';
   $('go').hidden=!(P||T&&idle);$('again').hidden=$('other').hidden=$('end').hidden=!done;$('other').textContent=Q?'לבחור מתחרים אחרים':'לבחור מסלול אחר';
@@ -534,7 +510,7 @@ function endBattle(){
 }
 function startPlay(){
   S.init();
-  if(scene==='tube'){reset();if(track==='spat')for(let i=0;i<n;i++){const a=-1.6+Math.random()*1.2;vx[i]=Math.cos(a)*520;vy[i]=Math.sin(a)*520}mode='play';size()}else{scene='battle';mode='play';size();B.begin(picked)}
+  if(scene==='tube'){reset();if(track==='spat')for(let i=0;i<n;i++){const a=-1.6+Math.random()*1.2;vx[i]=Math.cos(a)*180;vy[i]=Math.sin(a)*180}mode='play';size()}else{scene='battle';mode='play';size();B.begin(picked)}
   ui();
 }
 $('items').innerHTML=Object.entries(ITEMS).map(([i,o])=>`<button data-k="${i}" aria-pressed="false"><canvas></canvas><span>${o.name}</span></button>`).join('');
