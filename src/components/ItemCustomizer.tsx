@@ -1583,9 +1583,9 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                                 <Check size={isKiosk ? 18 : 12} strokeWidth={3} />
                               </span>
                             )}
-                            <span className={`block w-full aspect-square ${unavailable ? "opacity-40 grayscale" : ""}`}>
+                            <span className={`relative block w-full aspect-square overflow-hidden ${unavailable ? "opacity-40 grayscale" : ""}`}>
                               {mealDrinkImages[drink.id] && (
-                                <img src={mealDrinkImages[drink.id]} alt={drink.name} width={80} height={80} loading="lazy" className="w-full h-full object-contain p-1" />
+                                <img src={mealDrinkImages[drink.id]} alt={drink.name} width={80} height={80} loading="lazy" className="absolute inset-0 w-full h-full object-contain p-1" />
                               )}
                             </span>
                             <span className={`mt-1 h-[2.2em] flex items-center justify-center font-bold leading-[1.1] text-center line-clamp-2 ${isKiosk ? "text-[20px]" : "text-[13px]"} ${unavailable ? "line-through text-gray-400" : ""}`}>{drink.name}</span>
