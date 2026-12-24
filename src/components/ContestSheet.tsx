@@ -29,7 +29,7 @@ const ContestSheet = ({ prize, prize2, prize3, until, onEnter, onClose }: {
       </label>
       {error && <p role="alert" className="mt-4 text-center text-[15px] font-semibold text-[#b91c1c]">{error}</p>}
       <SheetButton onClick={join} disabled={loading || name.trim().length < 2}>{loading ? "רגע..." : "להיכנס לתחרות"}</SheetButton>
-      <SheetFine>השם והשיא יוצגו לכולם, גם בטבלת הזוכים. משחקים מאותו טלפון ומאותו דפדפן, שם גם רואים אם זכיתם.</SheetFine>
+      <SheetFine>פרס אחד לכל אדם, גם אם נרשם בכמה שמות. השם והשיא יוצגו לכולם, גם בטבלת הזוכים. משחקים מאותו טלפון ומאותו דפדפן, שם גם רואים אם זכיתם.</SheetFine>
     </SignInSheet>
   );
 };
