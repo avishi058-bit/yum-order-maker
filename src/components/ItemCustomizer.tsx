@@ -68,6 +68,8 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   const [selectedToppings, setSelectedToppings] = useState<string[]>([]);
   const [ingredientState, setIngredientState] = useState<Record<string, boolean>>({});
   const [step, setStep] = useState<Step>("customize");
+  // Website: the meal upgrade is a switch on the same sheet (no extra popup).
+  const [wantMeal, setWantMeal] = useState(false);
   const [selectedSide, setSelectedSide] = useState<string>("side-fries");
   const [selectedDrink, setSelectedDrink] = useState<string>("drink-cola");
   const [selectedDoneness, setSelectedDoneness] = useState<string>(DEFAULT_DONENESS);
@@ -643,6 +645,13 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   };
 
   const handleNext = () => {
+    // Website burgers: one tap. The meal switch decides whether to go on to
+    // fries + drink, otherwise the burger goes straight into the order.
+    if (!isKiosk && isBurger && step === "customize") {
+      if (wantMeal) goToSideSelect();
+      else handleFinish(false);
+      return;
+    }
     // If burger and user hasn't scrolled to see toppings, scroll there first
     if (isBurger && step === "customize" && !toppingsSeen && toppingsRef.current && scrollRef.current) {
       toppingsRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -716,6 +725,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     setOwnerName("");
     setToppingsSeen(false);
     setSideItemCounts({});
+    setWantMeal(false);
   };
 
   const handleClose = () => {
@@ -1724,6 +1734,28 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                 </div>
               )}
 
+              {/* Website: "make it a meal" switch, right above the add button */}
+              {step === "customize" && !isKiosk && isBurger && (
+                <div className="border-t border-gray-200 bg-white px-5 pt-3" dir="rtl">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={wantMeal}
+                    onClick={() => setWantMeal((v) => !v)}
+                    className={`w-full flex items-center gap-3 rounded-xl border-2 px-4 py-3 text-right transition-colors ${wantMeal ? "border-primary bg-primary/10" : "border-gray-200 bg-white"}`}
+                  >
+                    <span className="text-2xl" aria-hidden>🍟🥤</span>
+                    <span className="flex-1">
+                      <span className="block font-black text-gray-900">להפוך לארוחה עסקית</span>
+                      <span className="block text-sm text-gray-500">צ׳יפס + שתייה · +₪{mealUpgrade.price}</span>
+                    </span>
+                    <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${wantMeal ? "bg-primary" : "bg-gray-300"}`}>
+                      <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${wantMeal ? "right-0.5" : "right-[1.375rem]"}`} />
+                    </span>
+                  </button>
+                </div>
+              )}
+
               {/* Bottom bar - only on customize step */}
               {step === "customize" && (
                 <div className={`border-t border-gray-200 flex items-center gap-3 bg-white pwa-safe-bottom ${isKiosk ? "px-8 py-6" : "px-5 py-4"}`}>
@@ -1731,7 +1763,9 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     onClick={handleNext}
                     className={`flex-1 bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform ${isKiosk ? "py-5 text-[22px]" : "py-4 text-lg"}`}
                   >
-                    {isBurger ? `המשך · ₪${totalPrice}` : `הוספה להזמנה · ₪${totalPrice}`}
+                    {isBurger && (isKiosk || wantMeal)
+                      ? `המשך · ₪${!isKiosk ? totalPrice + mealUpgrade.price * quantity : totalPrice}`
+                      : `${!isKiosk && isBurger ? "להוסיף" : "הוספה להזמנה"} · ₪${totalPrice}`}
                   </button>
                   <div className={`flex items-center gap-3 bg-gray-100 rounded-xl ${isKiosk ? "px-5 py-4" : "px-4 py-3"}`}>
                     <button

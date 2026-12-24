@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, lazy, Suspense } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from "react";
 import { noteHesitation, clearHesitation } from "@/lib/hesitation";
 import { usePattyGrams } from "@/lib/pattyGrams";
 import { useStripsMeat } from "@/lib/stripsMeat";
@@ -68,7 +68,7 @@ import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { useSavedCart } from "@/hooks/useSavedCart";
 import { useAlcoholConsent } from "@/hooks/useAlcoholConsent";
-import { siteOpenState } from "@/lib/siteOpenState";
+import { isPreviewSite, siteOpenState } from "@/lib/siteOpenState";
 import { useBusinessHours } from "@/hooks/useBusinessHours";
 import { uiPositions } from "@/config/uiConfig";
 import { useFlyToCart } from "@/contexts/FlyToCartContext";
@@ -87,7 +87,7 @@ const Index = () => {
   const isStation = localStorage.getItem("habakta_station") === "true";
   const { status: businessStatus, now: businessNow } = useBusinessHours({ station: isStation, closedTonightDate: isStation ? null : restaurantStatus.closed_tonight_date });
   const { isLoggedIn, customer, loading: authLoading, favoriteItems } = useCustomerAuth();
-  const isClosed = isStation ? !restaurantStatus.station_open : !restaurantStatus.website_open;
+  const isClosed = isStation ? !restaurantStatus.station_open : !restaurantStatus.website_open && !isPreviewSite();
   // Manual closure = admin closed website while business hours say we should be open
   const [browseMenuOpen, setBrowseMenuOpen] = useState(false);
   // Closed hours: open the menu so the customer can build and save an order.
@@ -473,6 +473,11 @@ const Index = () => {
   );
   drinkConfirmRef.current = handleDrinkConfirm;
 
+  /** Website beer cards: the beer was picked on the card itself. */
+  const handleAddBeer = useCallback((item: MenuItem, beerName: string) => {
+    alcoholConsent.guard(item, () => handleDrinkConfirm(item, beerName));
+  }, [alcoholConsent, handleDrinkConfirm]);
+
   const updateQuantity = useCallback((id: string, delta: number) => {
     setCart((prev) => {
       // Taking something out of the cart counts as hesitating over it.
@@ -485,6 +490,15 @@ const Index = () => {
   }, []);
 
   const totalItems = cart.reduce((sum, c) => sum + c.quantity, 0);
+  // Per menu item, for the "✓ 1 בהזמנה" mark on the menu cards.
+  const cartCounts = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const c of cart) {
+      m[c.menuItemId] = (m[c.menuItemId] ?? 0) + c.quantity;
+      m[`name:${c.name}`] = (m[`name:${c.name}`] ?? 0) + c.quantity;
+    }
+    return m;
+  }, [cart]);
 
   // Count burgers in cart for free sauces calculation
   const FRIED_SIDE_IDS = ["fries", "sweet-potato-fries", "onion-rings", "tempura-onion"];
@@ -686,6 +700,12 @@ const Index = () => {
         </div>
       )}
 
+      {isPreviewSite() && !isStation && (
+        <div className="bg-amber-400 px-3 py-1.5 text-center text-xs font-black text-black" dir="rtl">
+          גרסת בדיקה - ההזמנות פתוחות לניסיון, שום הזמנה לא נשלחת למטבח
+        </div>
+      )}
+
       {/* Business hours status bar - sticky, public-facing only */}
       {!isStation && <BusinessStatusBar />}
 
@@ -787,7 +807,7 @@ const Index = () => {
                 {totalItems}
               </span>
             </span>
-            <span className="text-base">{isClosed ? "שמור הזמנה לשליחה מאוחרת" : "סיום הזמנה"}</span>
+            <span className="text-base whitespace-nowrap">{isClosed ? "שמור הזמנה לשליחה מאוחרת" : `סיום הזמנה · ₪${cartTotal}`}</span>
           </button>
         </div>
       )}
@@ -830,7 +850,7 @@ const Index = () => {
         </Reveal>
       ) : dineIn !== null ? (
         <Reveal distance={20}>
-          <MenuSection onAddItem={handleAddItem} dineIn={dineIn} onDineInChange={setDineIn} isAvailable={isAvailable} isKiosk={isStation} />
+          <MenuSection onAddItem={handleAddItem} dineIn={dineIn} onDineInChange={setDineIn} isAvailable={isAvailable} isKiosk={isStation} cartCounts={cartCounts} onAddBeer={isStation ? undefined : handleAddBeer} />
         </Reveal>
       ) : null}
 
