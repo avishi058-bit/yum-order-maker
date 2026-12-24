@@ -4,13 +4,10 @@ import { getTrackedOrder } from "@/components/OrderTopBar";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
 import { getLocalOrders } from "@/lib/localOrderHistory";
 import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
-import { enterContest, finishRun, getContest, startRun, type Contest } from "@/lib/gameContest";
+import { closing, enterContest, finishRun, getContest, startRun, type Contest } from "@/lib/gameContest";
 
 const ContestSheet = lazy(() => import("@/components/ContestSheet"));
-/** "20:00" when it closes today, "יום חמישי 31.12 ב-20:00" on another day. */
-const closing = (iso: string) => {
-  const at = new Date(iso), il = (o: Intl.DateTimeFormatOptions, d = at) => d.toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", ...o });
-  const day: Intl.DateTimeFormatOptions = { day: "numeric", month: "numeric" };
+
   const time = il({ hour: "2-digit", minute: "2-digit" });
   return il(day) === il(day, new Date()) ? time : `${il({ weekday: "long" })} ${il(day)} ב-${time}`;
 };

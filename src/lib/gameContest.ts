@@ -52,3 +52,13 @@ export const enterContest = async (name: string, run: string | null): Promise<st
   try { localStorage.setItem(ENTRY_KEY, r.entry); } catch { /* storage blocked */ }
   return null;
 };
+
+/** When the contest closes, in the owner's words: "יום חמישי הבא" a week ahead,
+ *  "יום חמישי הקרוב" from the next day on, and the hour itself on the last day. */
+export const closing = (iso: string, now = new Date()): string => {
+  const at = new Date(iso);
+  const day = (d: Date) => Date.parse(d.toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }));
+  const days = Math.round((day(at) - day(now)) / 86400000);
+  if (days <= 0) return at.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
+  return `${at.toLocaleDateString("he-IL", { weekday: "long", timeZone: "Asia/Jerusalem" })} ${days >= 7 ? "הבא" : "הקרוב"}`;
+};
