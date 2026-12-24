@@ -6,13 +6,14 @@ window.FieldGame = A => {
   const SHAPE = new Path2D('M50.6 68.0C45.0 67.8 44.6 67.7 44.8 67.0C45.0 66.3 44.8 66.0 43.4 64.5L42.1 63.2L38.9 63.2C35.7 63.1 34.7 63.0 34.0 62.6C33.6 62.4 33.6 62.5 34.5 61.6L35.2 60.8L34.3 59.8L33.3 58.8L33.3 57.9C33.4 56.6 33.4 56.6 31.9 55.0L30.6 53.7L29.3 54.9C28.7 55.6 28.1 56.2 28.1 56.3C28.1 56.4 27.7 56.9 27.3 57.4C26.3 58.4 26.2 58.6 26.1 59.6C25.9 61.3 25.8 61.5 25.4 61.9C24.9 62.5 24.9 62.7 25.2 63.2C25.9 64.2 25.6 64.4 22.6 64.5C21.3 64.6 20.1 64.6 19.9 64.6C19.2 64.7 10.7 64.4 8.4 64.1C7.7 64.1 7.0 64.0 7.0 64.0C6.9 64.0 6.4 63.6 5.9 63.1C5.4 62.6 4.8 62.0 4.6 61.9C4.2 61.6 4.2 61.6 4.2 60.5L4.1 59.4L3.2 58.4L2.2 57.4L2.2 48.3L2.2 39.2L2.6 38.7C3.1 38.2 3.3 37.4 3.4 36.4C3.4 35.9 3.4 35.5 3.4 35.4C3.4 35.3 3.9 34.7 4.5 34.1C5.2 33.4 5.7 32.8 5.7 32.7C5.7 32.6 5.3 32.1 4.8 31.6C3.7 30.6 3.7 30.5 4.0 29.8C4.3 29.2 7.0 26.4 7.7 26.0C8.0 25.8 8.5 25.5 8.8 25.3C9.6 24.7 12.1 23.5 13.4 23.2C14.7 22.9 14.7 22.9 15.9 21.7L17.1 20.4L17.1 16.0C17.1 10.9 17.1 11.3 16.2 10.3C14.9 9.1 15.7 7.9 18.2 7.1C18.7 6.9 19.3 6.7 19.6 6.5C20.2 6.2 20.7 6.1 22.1 5.9C22.5 5.8 23.5 5.7 24.3 5.5C26.1 5.2 27.5 5.2 28.8 5.6C29.4 5.7 30.5 5.9 31.4 6.0C32.9 6.1 34.4 6.3 35.0 6.5C35.5 6.7 38.2 7.1 39.0 7.2C40.1 7.2 42.6 7.7 44.1 8.0C44.7 8.2 46.3 8.5 47.7 8.6C49.9 9.0 52.5 9.6 53.1 9.9C53.3 10.0 53.6 10.3 54.0 10.7L54.7 11.3L55.9 10.1C57.3 8.6 57.3 8.8 56.7 7.2C56.0 5.5 56.6 4.1 58.1 3.6C60.0 3.1 61.4 5.0 60.5 7.2C60.3 7.8 60.3 7.8 60.2 12.5L60.2 17.2L61.4 18.5L62.6 19.7L65.0 19.7C68.1 19.6 70.0 19.9 71.5 20.5C72.2 20.8 72.5 20.8 73.8 20.9C75.4 21.0 75.8 21.1 76.8 21.6C77.1 21.8 77.9 22.0 78.4 22.2C82.2 23.1 82.8 24.7 82.0 30.9C81.8 32.0 81.7 33.5 81.6 34.4C81.5 35.9 81.4 37.2 81.2 38.9L81.1 39.7L82.8 41.4L84.5 43.2L85.4 43.1C86.6 43.1 86.9 43.2 87.9 44.3C88.5 45.1 88.6 45.2 88.6 45.5C88.6 45.9 88.6 46.0 89.1 46.5C89.4 46.8 89.8 47.3 90.0 47.5C90.2 47.8 90.5 48.3 90.7 48.6C91.3 49.5 91.5 50.2 91.3 51.1C91.2 51.4 91.2 51.7 91.4 52.6C91.9 55.5 91.7 56.6 90.6 57.9C90.1 58.4 90.1 58.4 90.1 59.0C90.1 60.1 89.4 61.3 87.8 63.1C87.1 63.8 86.9 64.1 86.8 64.5C86.6 65.2 86.4 65.3 85.3 65.5C83.6 65.9 77.0 66.0 74.1 65.7C70.8 65.4 70.9 65.4 71.4 64.9C72.1 64.2 72.1 63.9 71.0 62.7C70.0 61.7 69.1 60.3 68.9 59.7C68.8 59.4 68.4 59.0 67.5 58.1L66.2 56.8L65.1 58.0C63.8 59.3 63.3 60.1 62.9 61.3C62.7 62.3 61.8 64.0 61.1 64.7C60.3 65.6 60.1 66.4 60.5 67.1C60.8 67.5 60.7 67.6 59.9 67.9C59.4 68.0 53.0 68.1 50.6 68.0Z');
   const PI2 = Math.PI * 2, TX = 215, TW = 190, SC = TW / 96, GRAV = 2700;
   let W = 0, H = 0, k = 1, base = 0;                       // world units on screen, ground line
+  let load = 0, target = null, passed = 0;             // burgers of the order on the wagon; the record to beat
   let t, dist, speed, y, vy, held, lives, safe, count, things, burgers, fx, trail, nextAt, over, bump, puff;
 
   function view() {
     const v = A.view(); k = Math.min(v.W / 800, v.H / 1150); W = v.W / k; H = v.H / k; base = H - (H > 1250 ? 330 : 240);
   }
   function begin(start) {
-    view(); t = dist = 0; speed = 430; y = 0; vy = 0; held = false; lives = 3; safe = 0; count = start; over = 0; bump = 0; puff = 0;
+    view(); t = dist = 0; speed = 430; y = 0; vy = 0; held = false; lives = 3; safe = 0; count = 0; load = start; passed = 0; over = 0; bump = 0; puff = 0;
     things = []; burgers = []; fx = []; trail = []; nextAt = 900;
   }
   const down = () => { if (over) return; held = true; if (y === 0) { vy = 1040; S.tone(170, 420, .16, .14, 'triangle'); } };
@@ -36,8 +37,8 @@ window.FieldGame = A => {
   }
   function tick(dt) {
     if (over) { over += dt; speed *= Math.exp(-3 * dt); if (over > 1.3) return A.finish(count); }
-    else speed = Math.min(1050, 430 + t * 8);
-    t += dt; dist += speed * dt; safe -= dt; bump *= Math.exp(-5 * dt);
+    else speed = t < 77 ? 430 + t * 8 : Math.min(1550, 1046 + (t - 77) * 2.6);
+    if (passed > .01) passed = Math.max(.01, passed - dt); t += dt; dist += speed * dt; safe -= dt; bump *= Math.exp(-5 * dt);
     if (y > 0 || vy > 0) { vy -= (held && vy > 0 ? GRAV * .5 : GRAV) * dt; y += vy * dt; if (y <= 0) { y = 0; vy = 0; puff = 1; S.tone(90, 60, .08, .15); } }
     trail.unshift(y); if (trail.length > 90) trail.pop();
     if (!over && dist > nextAt) plan();
@@ -49,7 +50,8 @@ window.FieldGame = A => {
       if (!o.done && o.x + w > a && o.x - w < b && y < h) { o.done = 1; hit(); break; }
     }
     for (const b of burgers) if (!over && !b.got && Math.abs(b.x - (TX + 100)) < 118 && Math.abs(b.y - (y + 65)) < 95) {
-      b.got = 1; count++; S.pop(3 + count % 40); fx.push({ b: 1, fly: 1, x: b.x, y: b.y, l: .32, m: .32 });
+      b.got = 1; count++; S.pop(3 + count % 40);
+      if (target !== null && !passed && count > target) { passed = 2.6; [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => S.bell(f, .2), i * 110)); } fx.push({ b: 1, fly: 1, x: b.x, y: b.y, l: .32, m: .32 });
     }
     things = things.filter(o => o.x > -200); burgers = burgers.filter(b => b.x > -90 && !b.got);
     for (const f of fx) { f.l -= dt; if (!f.fly) { f.vy -= 1900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += 6 * dt; } }
@@ -88,7 +90,7 @@ window.FieldGame = A => {
     g.fillStyle = '#16100b'; g.fill(SHAPE); g.fillStyle = '#fff'; g.fill(WHITE, 'evenodd'); g.restore();
   }
   function wagon(X, Y, wy) {
-    const z = 44, show = Math.min(count, 26); let i = 0;
+    const z = 44, show = Math.min(count + load, 26); let i = 0;
     for (let r = 0; i < show; r++) { const m = Math.max(2, 5 - (r >> 1)); for (let c = 0; c < m && i < show; c++, i++) A.food('burger', X + 60 + (c - (m - 1) / 2) * 25, Y - 72 - r * 23, z, ((i * 7) % 5 - 2) * .12); }
     g.fillStyle = '#8a4b1a'; g.beginPath(); g.roundRect(X, Y - 70, 122, 42, 5); g.fill(); g.fillStyle = '#b8692a'; for (const q of [0, 1, 2]) g.fillRect(X + 4, Y - 66 + q * 13, 114, 10);
     g.fillStyle = '#16100b'; g.beginPath(); g.arc(X + 30, Y - 20, 20, 0, PI2); g.arc(X + 92, Y - 20, 20, 0, PI2); g.fill();
@@ -123,8 +125,12 @@ window.FieldGame = A => {
     if (safe <= 0 || over || (safe * 12 | 0) % 2) { wagon(46, base - wy + 4, base - y); tractor(TX, base - y - by + 6, clamp(-vy / 5200, -.2, .2)); }
     if (!calm && mode !== 'idle') for (let i = 0; i < 3; i++) { const u = (t * 1.3 + i / 3) % 1; g.fillStyle = `rgba(255,255,255,${.35 * (1 - u)})`; g.beginPath(); g.arc(TX + 58 * SC - u * 70, base - y - 66 * SC - u * 60, 8 + u * 18, 0, PI2); g.fill(); }
     for (const f of fx) { if (f.fly) { const u = 1 - f.l / f.m; A.food('burger', f.x + (105 - f.x) * u, base - (f.y + (110 + wy - f.y) * u + Math.sin(u * Math.PI) * 90), 58, u * 4); } else A.food('burger', f.x, base - f.y, 52, f.a); }
-    if (mode === 'play') A.hearts(lives, 58, 205);
+    if (mode === 'play') {
+      A.hearts(lives, 58, 205); g.textBaseline = 'middle'; g.direction = 'rtl';
+      if (target !== null) { g.font = '700 30px Heebo,Arial,sans-serif'; g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(passed ? 'שיא חדש!' : `השיא: ${target}`, W - 32, 205); }
+      if (passed > .02) { g.globalAlpha = clamp(passed * 2); g.font = '400 84px "Secular One",Heebo,sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#1a0d02'; g.strokeText('שברת את השיא!', W / 2, base - 470); g.fillStyle = '#ffd23c'; g.fillText('שברת את השיא!', W / 2, base - 470); g.globalAlpha = 1; }
+    }
     g.restore();
   }
-  return { begin, tick, draw, down, up, move() {}, score: () => count, hint: 'נוגעים כדי לקפוץ, מחזיקים כדי לקפוץ גבוה', shape: { WHITE, SHAPE }, info: () => ({ count, lives, t, y, things, speed }) };
+  return { begin, tick, draw, down, up, move() {}, score: () => count, setTarget: v => { target = v; }, hint: 'נוגעים כדי לקפוץ, מחזיקים כדי לקפוץ גבוה', shape: { WHITE, SHAPE }, info: () => ({ count, lives, t, y, things, speed }) };
 };

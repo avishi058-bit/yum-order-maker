@@ -90,8 +90,14 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 #score u{flex:1 1 0}
 #score p{display:flex;justify-content:space-between;margin:10px 0 0;font-size:15px;color:var(--dim)}
 #score p img{width:26px;height:26px}
+#rec{width:min(100%,360px);background:#0b0908d9;border-radius:18px;padding:10px 14px;text-align:center;font-size:16px}
+#rec div{display:flex;justify-content:space-around;gap:10px}
+#rec b{display:block;font:400 30px/1.1 "Secular One",Heebo,sans-serif;color:var(--fire)}
+#rec p{margin:6px 0 0;font-weight:700}
+#mine{background:#ffd23c;color:#1a0d02;font-weight:700;border-radius:16px;padding:0 22px;width:min(100%,360px);min-height:50px}
 #hint{font-size:16px;text-align:center;margin:0;padding:6px 14px;border-radius:14px;background:#0b0908a6}
 #pick{bottom:92px}
+#menu.gift{bottom:70px}
 </style>
 <main id="menu">
   <button id="mField"><canvas width="720" height="300"></canvas><b>הטרקטור</b><span>קופצים ואוספים המבורגרים</span></button>
@@ -107,6 +113,8 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 <footer>
   <div id="set"><h2>בוחרים מסלול</h2><div class="chips" id="trk"></div><div class="chips" id="run"></div></div>
   <div id="score" hidden></div>
+  <button id="mine" hidden>הצ'יפס שלי 🍟</button>
+  <div id="rec" hidden></div>
   <p id="hint"></p>
   <button id="go">בוא נצא לדרך</button>
   <button id="again" hidden>עוד פעם</button>
@@ -508,10 +516,24 @@ const API={g:new Proxy({},{get:(_,q)=>{const v=pen[q];return typeof v==='functio
   logo(X,Y,q){g.fillStyle='#000';g.beginPath();g.arc(X,Y,q,0,PI2);g.fill();if(badge.complete&&badge.naturalWidth)g.drawImage(badge,X-q,Y-q,q*2,q*2)},
   hearts(c,X,Y){for(let i=0;i<3;i++){g.save();g.translate(X+i*50,Y);g.scale(1.5,1.5);g.beginPath();g.moveTo(0,11);g.bezierCurveTo(-22,-4,-11,-18,0,-7);g.bezierCurveTo(11,-18,22,-4,0,11);g.fillStyle=i<c?'#ff3b22':'#00000055';g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke();g.restore()}},
   finish(v){
+    if(scene==='field')return fieldDone(v);
     const key='habikta-best-'+scene;let old=0;try{old=+localStorage.getItem(key)||0;if(v>old)localStorage.setItem(key,v)}catch{}
-    mode='done';const F=scene==='field';$('e1').textContent=F?'הטרקטור אסף':'הרכבת';$('e2').textContent=v;
+    mode='done';$('e1').textContent='הרכבת';$('e2').textContent=v;
     $('e3').textContent=(v===1?'המבורגר אחד':'המבורגרים')+(v>old&&v>0?'. שיא חדש!':old?`. השיא שלך: ${old}`:'');ui();
   }};
+/* the tractor keeps two records: this phone's, and one for all customers (kept by the site) */
+let world=null,prize=false,won=false,own=0;
+try{own=+localStorage.getItem('habikta-tractor-own')||0}catch{}
+function fieldDone(v){
+  const best=v>own&&v>0;if(best){own=v;try{localStorage.setItem('habikta-tractor-own',v)}catch{}}
+  mode='done';won=false;$('e1').textContent='אספת';$('e2').textContent=v;$('e3').textContent=v===1?'המבורגר אחד':'המבורגרים'+(best?'. שיא אישי חדש!':'');
+  tell('habikta-tractor-finish',{score:v});ui();
+}
+function records(){
+  const F=scene==='field',show_=F&&mode!=='play';$('rec').hidden=!show_;
+  if(show_)$('rec').innerHTML=`<div><span><b>${own}</b>השיא שלך</span>${world===null?'':`<span><b>${world}</b>שיא כל הלקוחות</span>`}</div>`+(world===null?'':`<p>${won?'השיא עכשיו שלך!':"שוברים את שיא הלקוחות? צ'יפס חינם"}</p>`);
+  $('mine').hidden=!(prize&&(scene==='menu'||F&&mode!=='play'));$('mine').textContent=won?"לקבל את הצ'יפס 🍟":"הצ'יפס שלי 🍟";
+}
 const NEW={field:FieldGame(API),catch:CatchGame(API)};
 
 /* ---------- flow ---------- */
@@ -528,6 +550,7 @@ function tick(dt){
 }
 function loop(t){tick(Math.min((t-prev)/1000,.04));prev=t;draw();requestAnimationFrame(loop)}
 function ui(){
+  records();$('menu').classList.toggle('gift',prize);
   const idle=mode==='idle',done=mode==='done',play=mode==='play',T=scene==='tube',P=scene==='pick',Q=scene==='battle',N=NEW[scene];
   $('menu').hidden=scene!=='menu';$('pick').hidden=!P;
   $('set').hidden=!(T&&idle);$('hint').hidden=!(T&&play||N&&idle);$('score').hidden=!(Q&&play);$('hint').textContent=N?N.hint:track==='pins'?'מזיזים את האצבע כדי לבחור מאיפה נופלים':'מחזיקים את המסך כדי להאיץ';
@@ -551,7 +574,7 @@ function endBattle(){
 }
 function startPlay(){
   S.init();
-  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play'}
+  if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){won=false;NEW.field.setTarget(world);tell('habikta-tractor-start')}}
   else if(scene==='tube'){reset();if(track==='spat')for(let i=0;i<n;i++){const a=-1.6+Math.random()*1.2;vx[i]=Math.cos(a)*180;vy[i]=Math.sin(a)*180}mode='play';size()}else{scene='battle';mode='play';size();B.begin(picked)}
   ui();
 }
@@ -582,7 +605,14 @@ const setOrder=v=>{order=clamp(v,1,12);show('tube')};
 $('plus').onclick=()=>setOrder(order+1);$('minus').onclick=()=>setOrder(order-1);
 /* ---------- the site (src/pages/Games.tsx) sends the order and its status ---------- */
 let site=null,status=null;
-const tell=type=>{if(parent!==window)parent.postMessage({type},location.origin)};
+const tell=(type,more)=>{if(parent!==window)parent.postMessage({type,...more},location.origin)};
+$('mine').onclick=()=>tell('habikta-prize-open');
+addEventListener('message',e=>{
+  if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='habikta-game-record')return;
+  world=typeof e.data.record==='number'?e.data.record:null;prize=!!e.data.prize;NEW.field.setTarget(world);
+  if(e.data.won&&scene==='field'&&mode==='done'){won=true;$('e1').textContent='שברת את שיא הלקוחות!';[523,659,784,1047].forEach((f,i)=>setTimeout(()=>S.bell(f,.18),i*120))}
+  ui();
+});
 function roster(){                    // from the order when it has three kinds or more; otherwise the rest join in
   const all=Object.keys(ITEMS),own=(site?.kinds||[]).filter(q=>ITEMS[q]);
   return own.length>=3?own:[...own,...all.filter(q=>!own.includes(q))];
@@ -629,7 +659,8 @@ const start=d=>{order=clamp(+d.order||3,1,12);if(Array.isArray(d.picked))picked=
 menuPics();badge.onload=menuPics;document.fonts?.ready.then(menuPics);
 start({});
 tell('habikta-game-loaded');
-window.burgerDemo={NEW,show,mode:()=>mode,tick,draw,B,aim:v=>hx=v,hold:v=>hold=v,info:()=>({n,mode,strain,cov,empty:left,left:B.cnt,t:B.t})};
+/* test hook, on a developer's machine only */
+if(location.hostname==='127.0.0.1')window.burgerDemo={NEW,finish:v=>API.finish(v),show,mode:()=>mode,tick,draw,B,aim:v=>hx=v,hold:v=>hold=v,info:()=>({n,mode,strain,cov,empty:left,left:B.cnt,t:B.t})};
 }
 </script>
 </body>
