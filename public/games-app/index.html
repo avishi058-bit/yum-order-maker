@@ -555,7 +555,7 @@ function records(){
     const l=add('ol',''),row=(k,n,v,me)=>{const li=add('li','',me?'me':'');li.append(add('b',k),add('span',n),add('b',v));l.append(li)};
     c.top.forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
     if(c.me&&c.me.rank>3)row(c.me.rank,c.me.name,c.me.score,true);
-    if(c.top.length||!c.over)R.append(add('h3',w?`השיא הכללי: ${w.score}`:'השיא הכללי: עוד אין, המקום הראשון פנוי'));
+    if(c.top.length||!c.over)R.append(add('h3',w?`השיא הכללי: ${w.score}`:'השיא הכללי: עוד פנוי'));
     R.append(l);
   }
   const bad=mode==='done'&&{late:'נגמר הזמן, התוצאה הזאת לא נספרה',offline:'אין חיבור, התוצאה הזאת לא נרשמה',refused:'התוצאה הזאת לא נרשמה'}[result];
