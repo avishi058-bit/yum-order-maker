@@ -24,8 +24,11 @@ window.FieldGame = A => {
   let level = 1, lt = 0, card = 0, magnet = 0, gift = false, extra = 0, hutX = 0;
   let t, dist, speed, y, vy, held, lives, safe, count, things, burgers, fx, trail, nextAt, over, bump, puff;
 
+  // Everyone sees the same 800 units of road. A wide screen used to show obstacles from much further away,
+  // which is not fair in a contest: now it gets the same view, centred, with dark sides.
+  let side = 0;
   function view() {
-    const v = A.view(); k = Math.min(v.W / 800, v.H / 1150); W = v.W / k; H = v.H / k; base = H - (H > 1250 ? 330 : 240);
+    const v = A.view(); k = Math.min(v.W / 800, v.H / 1150); W = 800; side = (v.W / k - W) / 2; H = v.H / k; base = H - (H > 1250 ? 330 : 240);
   }
   function begin(start) {
     view(); t = dist = 0; speed = 430; y = 0; vy = 0; held = false; lives = 3; safe = 0; count = 0; load = start; cheer = null; for (const f of flags) { f.x = W + 400; f.gone = false; } over = 0; bump = 0; puff = 0;
@@ -299,7 +302,7 @@ window.FieldGame = A => {
     g.font = '700 36px Heebo,Arial,sans-serif'; g.fillStyle = '#fff'; g.fillText(again ? 'הכול ביחד, ומהר יותר' : L.tip, W / 2, Y + 40, 560); if (extra) { g.fillStyle = '#ffd23c'; g.fillText('קיבלת לב נוסף', W / 2, Y + 94, 560); } g.globalAlpha = 1;
   }
   function draw(mode) {
-    view(); g.save(); g.scale(k, k); if (bump > .02 && !calm) g.translate((Math.random() - .5) * 22 * bump, (Math.random() - .5) * 22 * bump);
+    view(); g.save(); g.scale(k, k); if (side > .5) { g.fillStyle = '#0b0908'; g.fillRect(0, 0, W + side * 2, H); g.translate(side, 0); g.beginPath(); g.rect(0, 0, W, H); g.clip(); } if (bump > .02 && !calm) g.translate((Math.random() - .5) * 22 * bump, (Math.random() - .5) * 22 * bump);
     scene();
     roadside(); if (SHOW_HUT && hutX > -HUT && hutX < W + 60) hut(hutX, base);
     if (mode === 'play') for (const f of flags) flag(f);
