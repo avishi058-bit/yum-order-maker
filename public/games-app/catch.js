@@ -13,8 +13,8 @@ window.CatchGame = A => {
   const recipe = () => list[idx % list.length];
   function next() { stack = []; need = recipe().parts.slice(); closing = 0; items = items.filter(i => i.out); wait = .5; since = 0; }
   function begin() { view(); t = 0; bx = want = 390; items = []; idx = done = 0; lives = 3; over = 0; note = ''; noteT = 0; bump = 0; bits = []; next(); }
-  const move = X => { want = clamp(X / k - left, 95, 685); }, down = move, up = () => {};
-  const nudge = d => { want = clamp(want + d * 90, 95, 685); };
+  const move = X => { want = clamp(X / k - left, 80, 700); }, down = move, up = () => {};
+  const nudge = d => { want = clamp(want + d * 90, 80, 700); };
   const top = () => base - 40 - stack.reduce((s, p) => s + (THICK[p.k] || 11), 0);
 
   function spawn() {
@@ -28,7 +28,7 @@ window.CatchGame = A => {
   }
   const say = s => { note = s; noteT = 1.1; };
   function tick(dt) {
-    t += dt; noteT -= dt; bump *= Math.exp(-6 * dt); bx += (want - bx) * Math.min(1, dt * 18);
+    t += dt; noteT -= dt; bump *= Math.exp(-6 * dt); bx = want;                       // glued to the finger, no easing
     if (over) { over += dt; if (over > 1.2) return A.finish(done); }
     else if (closing) { closing += dt; if (closing > 1) { idx++; next(); } }
     else if ((wait -= dt) <= 0) spawn();
