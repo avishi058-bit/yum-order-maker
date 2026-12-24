@@ -1,5 +1,7 @@
-// Joining the tractor contest: a name, and that is all.
+// Joining the tractor contest: a name, and the rules.
 import { useState } from "react";
+import { GameTermsCheck } from "@/components/GameTermsCheck";
+import { acceptTerms } from "@/lib/gameTerms";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine } from "@/components/auth/SignInSheet";
 
 const ContestSheet = ({ prize, prize2, prize3, until, onEnter, onClose }: {
@@ -8,13 +10,14 @@ const ContestSheet = ({ prize, prize2, prize3, until, onEnter, onClose }: {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [terms, setTerms] = useState(false);
 
   const join = async () => {
-    if (loading || name.trim().length < 2) return;
+    if (loading || !terms || name.trim().length < 2) return;
     setLoading(true); setError("");
     const problem = await onEnter(name);
     setLoading(false);
-    if (problem) setError(problem); else onClose();
+    if (problem) setError(problem); else { acceptTerms(); onClose(); }
   };
 
   return (
@@ -27,9 +30,10 @@ const ContestSheet = ({ prize, prize2, prize3, until, onEnter, onClose }: {
           onKeyDown={(e) => e.key === "Enter" && join()} placeholder="שם ושם משפחה"
           className="min-w-0 flex-1 bg-transparent text-[18px] outline-none placeholder:text-[#c2bcb5]" />
       </label>
+      <GameTermsCheck checked={terms} onChange={setTerms} />
       {error && <p role="alert" className="mt-4 text-center text-[15px] font-semibold text-[#b91c1c]">{error}</p>}
-      <SheetButton onClick={join} disabled={loading || name.trim().length < 2}>{loading ? "רגע..." : "להיכנס לתחרות"}</SheetButton>
-      <SheetFine>פרס אחד לכל אדם, גם אם נרשם בכמה שמות. השם והשיא יוצגו לכולם, גם בטבלת הזוכים. משחקים מאותו טלפון ומאותו דפדפן, שם גם רואים אם זכיתם.</SheetFine>
+      <SheetButton onClick={join} disabled={loading || !terms || name.trim().length < 2}>{loading ? "רגע..." : "להיכנס לתחרות"}</SheetButton>
+      <SheetFine>אסור להשתמש ב-AI או לרמות. פרס אחד לכל אדם, גם אם נרשם בכמה שמות. השם והשיא יוצגו לכולם, גם בטבלת הזוכים. משחקים מאותו טלפון ומאותו דפדפן, שם גם רואים אם זכיתם.</SheetFine>
     </SignInSheet>
   );
 };

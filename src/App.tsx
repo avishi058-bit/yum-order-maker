@@ -58,6 +58,7 @@ const About = lazy(() => import("./pages/About"));
 const OtefAza = lazy(() => import("./pages/OtefAza"));
 const OtefTourLunch = lazy(() => import("./pages/OtefTourLunch"));
 const TermsOfService = lazy(() => import("./pages/TermsOfService"));
+const GameRules = lazy(() => import("./pages/GameRules"));
 const CookiePolicy = lazy(() => import("./pages/CookiePolicy"));
 const AccessibilityStatement = lazy(() => import("./pages/AccessibilityStatement"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
@@ -120,6 +121,7 @@ const App = () => (
               <Route path="/en/otef-tour-lunch" element={<OtefTourLunch lang="en" />} />
               <Route path="/terms" element={<TermsOfService />} />
               <Route path="/cookie-policy" element={<CookiePolicy />} />
+              <Route path="/game-rules" element={<GameRules />} />
               <Route path="/accessibility-statement" element={<AccessibilityStatement />} />
               <Route path="/unsubscribe" element={<Unsubscribe />} />
               

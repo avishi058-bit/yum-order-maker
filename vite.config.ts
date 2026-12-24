@@ -52,6 +52,7 @@ export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")):
         { page: SEO_PAGES.privacy, body: renderBody(SEO_PAGES.privacy) },
         { page: SEO_PAGES.terms, body: renderBody(SEO_PAGES.terms) },
         { page: SEO_PAGES.cookiePolicy, body: renderBody(SEO_PAGES.cookiePolicy) },
+        { page: SEO_PAGES.gameRules, body: renderBody(SEO_PAGES.gameRules) },
         { page: SEO_PAGES.accessibilityStatement, body: renderBody(SEO_PAGES.accessibilityStatement) },
         { page: SEO_PAGES.otefAza, body: renderBody(SEO_PAGES.otefAza, otefHtml) },
         { page: SEO_PAGES.otefTourLunch, body: renderBody(SEO_PAGES.otefTourLunch) },

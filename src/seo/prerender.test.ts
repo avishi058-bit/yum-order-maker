@@ -15,6 +15,7 @@ const addedPages = [
   SEO_PAGES.privacy,
   SEO_PAGES.terms,
   SEO_PAGES.cookiePolicy,
+  SEO_PAGES.gameRules,
   SEO_PAGES.accessibilityStatement,
 ];
 

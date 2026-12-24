@@ -20,7 +20,7 @@ const APP_ROUTES = [
   /^\/courier$/,
   /^\/station-setup$/,
   /^\/pay\/[^/]+$/,
-  /^\/(privacy|about|terms|cookie-policy|accessibility-statement|faq|our-story|otef-aza|otef-tour-lunch|hamburger-kasher-netivot|eat-evening-otef|groups|events|jobs)$/,
+  /^\/(privacy|about|terms|cookie-policy|game-rules|accessibility-statement|faq|our-story|otef-aza|otef-tour-lunch|hamburger-kasher-netivot|eat-evening-otef|groups|events|jobs)$/,
   /^\/en\/(groups|otef-tour-lunch)$/,
   // App sections with sub-pages: allow everything under them.
   /^\/(kitchen|pos|admin|inventory|staff|events)(\/.*)?$/,

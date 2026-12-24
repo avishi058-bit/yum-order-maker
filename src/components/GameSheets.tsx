@@ -1,5 +1,7 @@
 // The two sheets over the tractor game: the friends' table, and the gift for reaching 400.
 import { useState, type ReactNode } from "react";
+import { GameTermsCheck } from "@/components/GameTermsCheck";
+import { acceptTerms, termsAccepted } from "@/lib/gameTerms";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine } from "@/components/auth/SignInSheet";
 import { giftToppings, giftUntil, groupInvite, showCode, type Gift, type Group } from "@/lib/gameFriends";
 
@@ -22,13 +24,14 @@ export const FriendsSheet = ({ group, needName, onStart, onClose }: {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const ready = !needName || name.trim().length >= 2;
+  const [terms, setTerms] = useState(false);
+  const ready = !needName || (terms && name.trim().length >= 2);
   const start = async () => {
     if (busy || !ready) return;
     setBusy(true); setError("");
     const problem = await onStart(name);
     setBusy(false);
-    if (problem) setError(problem);
+    if (problem) setError(problem); else if (needName) acceptTerms();
   };
 
   if (group?.in) return (
@@ -57,6 +60,7 @@ export const FriendsSheet = ({ group, needName, onStart, onClose }: {
         <br />כל שיא נספר גם בתחרות הכללית על הפרסים.
       </SheetSub>
       {needName && <NameField value={name} onChange={setName} onEnter={start} />}
+      {needName && <GameTermsCheck checked={terms} onChange={setTerms} />}
       {error && <p role="alert" className="mt-4 text-center text-[15px] font-semibold text-[#b91c1c]">{error}</p>}
       <SheetButton onClick={start} disabled={busy || !ready}>{busy ? "רגע..." : group ? "להצטרף" : "לפתוח טבלה"}</SheetButton>
       {needName && <SheetFine>השם והשיא יוצגו לכולם, גם בטבלה הכללית.</SheetFine>}
@@ -70,18 +74,28 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [terms, setTerms] = useState(false);
   const enter = async () => {
-    if (busy || name.trim().length < 2) return;
+    if (busy || !terms || name.trim().length < 2) return;
     setBusy(true); setError("");
     const problem = await onEnter(name);
     setBusy(false);
-    if (problem) setError(problem);
+    if (problem) setError(problem); else { acceptTerms(); setAgreed(true); }
   };
+  const [agreed, setAgreed] = useState(termsAccepted);   // joined before there were rules: accepted here, once
   if (gift === "full") return (
     <SignInSheet labelledBy="gift-title" onClose={onClose}>
       <SheetTitle id="gift-title">הגעת ל-400! 👏</SheetTitle>
       <SheetSub>המתנות להיום נגמרו. מי שמגיע ל-400 מחר יכול לקבל קוד לתוספת במתנה.</SheetSub>
       <SheetButton onClick={onClose}>הבנתי</SheetButton>
+    </SignInSheet>
+  );
+  if (gift && !agreed) return (
+    <SignInSheet labelledBy="gift-title" onClose={onClose}>
+      <SheetTitle id="gift-title">זכית בתוספת במתנה! 🎁</SheetTitle>
+      <SheetSub>הגעת ל-400! מאשרים את התקנון ורואים את הקוד לתוספת לבחירה על ההמבורגר.</SheetSub>
+      <GameTermsCheck checked={terms} onChange={setTerms} />
+      <SheetButton onClick={() => { acceptTerms(); setAgreed(true); }} disabled={!terms}>להציג את הקוד</SheetButton>
     </SignInSheet>
   );
   return (
@@ -102,8 +116,9 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
       </div> : <>
         <SheetSub>הגעת ל-400! רושמים שם ומקבלים קוד לתוספת לבחירה על ההמבורגר.</SheetSub>
         <NameField value={name} onChange={setName} onEnter={enter} />
+        <GameTermsCheck checked={terms} onChange={setTerms} />
         {error && <p role="alert" className="mt-4 text-center text-[15px] font-semibold text-[#b91c1c]">{error}</p>}
-        <SheetButton onClick={enter} disabled={busy || name.trim().length < 2}>{busy ? "רגע..." : "לקבל את הקוד"}</SheetButton>
+        <SheetButton onClick={enter} disabled={busy || !terms || name.trim().length < 2}>{busy ? "רגע..." : "לקבל את הקוד"}</SheetButton>
         <SheetFine>השם והשיא נכנסים גם לתחרות ומוצגים לכולם.</SheetFine>
       </>}
     </SignInSheet>

@@ -1169,6 +1169,8 @@ const Index = () => {
             <span>·</span>
             <a href="/cookie-policy" className="hover:text-foreground transition-colors">מדיניות עוגיות</a>
             <span>·</span>
+            <a href="/game-rules" className="hover:text-foreground transition-colors">תקנון התחרות</a>
+            <span>·</span>
             <a href="/accessibility-statement" className="hover:text-foreground transition-colors">הצהרת נגישות</a>
             <span>·</span>
             <a href="/unsubscribe" className="hover:text-foreground transition-colors">הסרה מרשימת תפוצה</a>
