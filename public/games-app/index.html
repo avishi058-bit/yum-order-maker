@@ -66,7 +66,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 #menu>button b{position:absolute;inset:auto 18px 36px;font:400 29px/1 "Secular One",Heebo,sans-serif}
 #menu>button span{position:absolute;inset:auto 18px 12px;font-size:16px}
 #menu canvas,#items canvas{position:static;width:100%;height:100%;display:block}
-#mField{background:#a8405f}#mCatch{background:#3a2214}#mBattle{background:#d9201f}#mTube{background:var(--fire);color:#1a0d02}
+#mPress{background:#17484c}#mField{background:#a8405f}#mCatch{background:#3a2214}#mBattle{background:#d9201f}#mTube{background:var(--fire);color:#1a0d02}
 #pick h2,#set h2{margin:0;font:400 23px/1.2 "Secular One",Heebo,sans-serif;text-align:center}
 #items{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px}
 #items button{grid-column:span 2;background:#1f1a17;border-radius:20px;padding:8px 6px;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;border:3px solid transparent}
@@ -96,6 +96,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 #rec div{display:flex;justify-content:space-around;gap:10px}
 #rec b{display:block;font:400 30px/1.1 "Secular One",Heebo,sans-serif;color:var(--fire)}
 #rec p{margin:0 0 8px;font-weight:700;text-wrap:balance}
+#rec h3{margin:0 0 4px;font:400 20px/1.3 "Secular One",Heebo,sans-serif;color:var(--fire)}
 #rec ol{list-style:none;margin:0;padding:0}
 #rec li{display:flex;gap:10px;padding:3px 6px;border-radius:8px}
 #rec li span{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -108,6 +109,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 <main id="menu">
   <button id="mField"><canvas width="720" height="300"></canvas><b>הטרקטור</b><span>קופצים ואוספים המבורגרים</span></button>
   <button id="mCatch"><canvas width="720" height="300"></canvas><b>תופסים את ההזמנה</b><span>תופסים רק מה שברשימה</span></button>
+  <button id="mPress"><canvas width="720" height="300"></canvas><b>הלחיצה</b><span>לוחצים עד שמתפוצץ</span></button>
   <button id="mBattle"><canvas width="720" height="300"></canvas><b>הקרב</b><span>בוחרים מי נלחם</span></button>
   <button id="mTube"><canvas width="720" height="300"></canvas><b>המסלולים</b><span>ממלאים עד שמתפוצץ</span></button>
 </main>
@@ -117,7 +119,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
   <div id="items"></div>
 </section>
 <footer>
-  <div id="set"><h2>בוחרים מסלול</h2><div class="chips" id="trk"></div><div class="chips" id="run"></div></div>
+  <div id="set"><h2 id="sh">בוחרים מסלול</h2><div class="chips" id="trk"></div><div class="chips" id="run"></div></div>
   <div id="score" hidden></div>
   <button id="mine" hidden>להיכנס לתחרות</button>
   <div id="rec" hidden></div>
@@ -130,6 +132,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 
 <script src="field.js"></script>
 <script src="catch.js"></script>
+<script src="press.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
@@ -517,12 +520,16 @@ const ICON={},icon=q=>ICON[q]??=sprite(q,96).toDataURL();
 /* ---------- the two games that live in their own files ---------- */
 const badge=new Image();badge.src='logo.webp';
 let pen=g;
-const API={g:new Proxy({},{get:(_,q)=>{const v=pen[q];return typeof v==='function'?v.bind(pen):v},set:(_,q,v)=>{pen[q]=v;return true}}),on(q,f){pen=q;try{f()}finally{pen=g}},S,clamp,calm,view:()=>({W,H:Hh}),
+const API={runner:()=>runner,art:(i,px)=>sprite(i,px),g:new Proxy({},{get:(_,q)=>{const v=pen[q];return typeof v==='function'?v.bind(pen):v},set:(_,q,v)=>{pen[q]=v;return true}}),on(q,f){pen=q;try{f()}finally{pen=g}},S,clamp,calm,view:()=>({W,H:Hh}),
   food(q,X,Y,z,a){const i=API.pics[q]??=sprite(q,170);g.save();g.translate(X,Y);if(a)g.rotate(a);g.drawImage(i,-z/2,-z/2,z,z);g.restore()},pics:{},
   logo(X,Y,q){g.fillStyle='#000';g.beginPath();g.arc(X,Y,q,0,PI2);g.fill();if(badge.complete&&badge.naturalWidth)g.drawImage(badge,X-q,Y-q,q*2,q*2)},
   hearts(c,X,Y){for(let i=0;i<3;i++){g.save();g.translate(X+i*50,Y);g.scale(1.5,1.5);g.beginPath();g.moveTo(0,11);g.bezierCurveTo(-22,-4,-11,-18,0,-7);g.bezierCurveTo(11,-18,22,-4,0,11);g.fillStyle=i<c?'#ff3b22':'#00000055';g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke();g.restore()}},
   finish(v){
     if(scene==='field')return fieldDone(v);
+    if(scene==='press'){                       // the fewer the better
+      let old=0;try{old=+localStorage.getItem('habikta-best-press')||0;if(!old||v<old)localStorage.setItem('habikta-best-press',v)}catch{}
+      mode='done';$('e1').textContent='התפוצץ אחרי';$('e2').textContent=v;$('e3').textContent='לחיצות. '+(!old||v<old?'שיא חדש!':`השיא שלך: ${old}`);return ui();
+    }
     const key='habikta-best-'+scene;let old=0;try{old=+localStorage.getItem(key)||0;if(v>old)localStorage.setItem(key,v)}catch{}
     mode='done';$('e1').textContent='הרכבת';$('e2').textContent=v;
     $('e3').textContent=(v===1?'המבורגר אחד':'המבורגרים')+(v>old&&v>0?'. שיא חדש!':old?`. השיא שלך: ${old}`:'');ui();
@@ -548,13 +555,13 @@ function records(){
     const l=add('ol',''),row=(k,n,v,me)=>{const li=add('li','',me?'me':'');li.append(add('b',k),add('span',n),add('b',v));l.append(li)};
     c.top.forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
     if(c.me&&c.me.rank>3)row(c.me.rank,c.me.name,c.me.score,true);
-    if(!c.top.length&&!c.over)l.append(add('li','המקום הראשון עוד פנוי'));
+    if(c.top.length||!c.over)R.append(add('h3',w?`השיא הכללי: ${w.score}`:'השיא הכללי: עוד אין, המקום הראשון פנוי'));
     R.append(l);
   }
   const bad=mode==='done'&&{late:'נגמר הזמן, התוצאה הזאת לא נספרה',offline:'אין חיבור, התוצאה הזאת לא נרשמה',refused:'התוצאה הזאת לא נרשמה'}[result];
   R.append(add('small',bad||`השיא האישי שלך: ${own}`));
 }
-const NEW={field:FieldGame(API),catch:CatchGame(API)};
+const NEW={field:FieldGame(API),catch:CatchGame(API),press:PressGame(API)};
 
 /* ---------- flow ---------- */
 let acc=0,prev=0,shown=null,picked=[];
@@ -573,7 +580,7 @@ function ui(){
   records();
   const idle=mode==='idle',done=mode==='done',play=mode==='play',T=scene==='tube',P=scene==='pick',Q=scene==='battle',N=NEW[scene];
   $('menu').hidden=scene!=='menu';$('pick').hidden=!P;
-  $('set').hidden=!(T&&idle);$('hint').hidden=!(T&&play||N&&idle);$('score').hidden=!(Q&&play);$('hint').textContent=N?N.hint:track==='pins'?'מזיזים את האצבע כדי לבחור מאיפה נופלים':'מחזיקים את המסך כדי להאיץ';
+  const X=scene==='press'&&idle;$('set').hidden=!(T&&idle||X);$('trk').hidden=X;$('sh').textContent=X?'את מי לוחצים?':'בוחרים מסלול';$('hint').hidden=!(T&&play||N&&idle);$('score').hidden=!(Q&&play);$('hint').textContent=N?N.hint:track==='pins'?'מזיזים את האצבע כדי לבחור מאיפה נופלים':'מחזיקים את המסך כדי להאיץ';
   $('go').hidden=!(P||(T||N)&&idle);$('again').hidden=$('other').hidden=$('end').hidden=!done;$('other').textContent=N?'לכל המשחקים':Q?'לבחור מתחרים אחרים':'לבחור מסלול אחר';
   $('demo').hidden=!(T&&idle)||!!site?.burgers;
   $('num').hidden=done||P||(T||N)&&idle||scene==='menu';$('q').textContent=order;$('end').classList.toggle('fight',Q);
@@ -610,6 +617,9 @@ const menuPics=()=>{
     q.save();q.translate(28,66);q.scale(2.9,2.9);q.fillStyle='#16100b';q.fill(NEW.field.shape.SHAPE);q.fillStyle='#fff';q.fill(NEW.field.shape.WHITE,'evenodd');q.restore();});
   pic('mCatch',q=>{q.fillStyle='#3a2214';q.fillRect(0,0,720,300);q.fillStyle='#2e1a0f';for(let i=0;i<5;i++)q.fillRect(0,i*62,720,4);for(let i=0;i<10;i++){q.fillStyle=i%2?'#ff8a1f':'#fff7ec';q.beginPath();q.moveTo(i*76,0);q.lineTo(i*76+76,0);q.lineTo(i*76+76,20);q.arc(i*76+38,20,38,0,Math.PI);q.fill()}
     const X=NEW.catch;API.on(q,()=>{X.bun(112,276);X.part('patty',112,234);X.part('lettuce',116,216);X.part('tomato',96,132,.9,-.3);X.part('onion',240,112,.8,.35)})});
+  pic('mPress',q=>{q.fillStyle='#17484c';q.fillRect(0,0,720,300);q.fillStyle='#0c2527';q.beginPath();q.arc(190,150,136,0,PI2);q.fill();q.strokeStyle='#fff';q.lineWidth=6;q.stroke();
+    q.save();q.translate(190,150);q.rotate(-.35);for(const e of [1,-1]){q.save();q.scale(e,1);q.fillStyle='#e0a042';q.fillRect(80,-7,54,14);q.fillStyle='#c4cacf';q.beginPath();q.roundRect(62,-60,22,120,6);q.fill();q.fillStyle='#23272b';q.beginPath();q.roundRect(69,-46,8,92,4);q.fill();q.restore()}q.restore();
+    [[178,128,'burger'],[206,164,'fries'],[182,176,'cola'],[212,122,'burger'],[150,60,'cola'],[232,238,'burger'],[128,226,'fries'],[262,66,'fries']].forEach(([X,Y,i],a)=>put(q,i,X,Y,40,a))});
   pic('mBattle',q=>{q.fillStyle='#b81413';q.beginPath();for(let i=0;i<24;i++){const a=i/24*PI2,d=i%2?130:330;q.lineTo(210+Math.cos(a)*d,150+Math.sin(a)*d)}q.fill();put(q,'burger',110,165,175,-.22);put(q,'cola',335,150,160,.25);put(q,'fries',226,120,125,.05)});
   pic('mTube',q=>{q.fillStyle='#1a0d02';q.beginPath();q.arc(190,150,140,0,PI2);q.fill();for(const [d,c] of [[130,0],[98,1]]){q.strokeStyle='#fff7ec';q.lineWidth=6;q.beginPath();q.arc(190,150,d,c?2.4:0,c?PI2+1.2:PI2);q.stroke()}for(let i=0;i<14;i++){const a=2.6+i*.3;put(q,'burger',190+Math.cos(a)*114,150+Math.sin(a)*114,32,a)}for(let i=0;i<9;i++)put(q,'burger',142+(i%4)*32+(i>3?16:0),216-(i/4|0)*28,38,i);q.save();q.translate(190,150);q.rotate(-.7);q.fillStyle='#e0a042';q.beginPath();q.roundRect(0,-8,124,16,8);q.fill();q.restore()});
 };
@@ -618,7 +628,7 @@ $('trk').innerHTML=Object.entries(TRACKS).map(([i,o])=>`<button data-k="${i}">${
 $('trk').onclick=e=>{const b=e.target.closest('button');if(b){track=b.dataset.k;S.init();S.pop(9);show('tube')}};
 $('other').onclick=()=>show(NEW[scene]?'menu':scene==='battle'?'pick':'tube');
 $('run').onclick=e=>{const b=e.target.closest('button');if(b){runner=b.dataset.k;size();ui()}};
-$('mField').onclick=()=>show('field');$('mCatch').onclick=()=>show('catch');$('mBattle').onclick=()=>show('pick');$('mTube').onclick=()=>show('tube');
+$('mField').onclick=()=>show('field');$('mCatch').onclick=()=>show('catch');$('mPress').onclick=()=>show('press');$('mBattle').onclick=()=>show('pick');$('mTube').onclick=()=>show('tube');
 $('home').onclick=()=>scene==='menu'?tell('habikta-game-close'):show(scene==='battle'?'pick':'menu');
 $('go').onclick=$('again').onclick=startPlay;
 const setOrder=v=>{order=clamp(v,1,12);show('tube')};
@@ -671,7 +681,7 @@ addEventListener('pointermove',e=>{if(hold)aim(e);if(mode==='play')NEW[scene]?.m
 addEventListener('touchmove',e=>{if(mode==='play'&&e.cancelable)e.preventDefault()},{passive:false});
 addEventListener('pointerup',()=>{hold=false;NEW[scene]?.up()});addEventListener('pointercancel',()=>{hold=false;NEW[scene]?.up()});addEventListener('blur',()=>{hold=false;NEW[scene]?.up()});
 addEventListener('contextmenu',e=>{if(mode==='play')e.preventDefault()});
-addEventListener('keydown',e=>{if(mode==='play'&&NEW[scene]){if((e.code==='Space'||e.key==='ArrowUp')&&!e.repeat){if(scene==='field')NEW.field.down();e.preventDefault()}if(e.key==='ArrowLeft')NEW[scene].nudge?.(-1);if(e.key==='ArrowRight')NEW[scene].nudge?.(1)}
+addEventListener('keydown',e=>{if(mode==='play'&&NEW[scene]){if((e.code==='Space'||e.key==='ArrowUp')&&!e.repeat){if(scene==='field'||scene==='press')NEW[scene].down();e.preventDefault()}if(e.key==='ArrowLeft')NEW[scene].nudge?.(-1);if(e.key==='ArrowRight')NEW[scene].nudge?.(1)}
   if(mode==='play'&&scene==='tube'&&e.code==='Space'){hold=true;e.preventDefault()}
   if(mode==='play'&&track==='pins'){if(e.key==='ArrowLeft')hx=clamp(hx-40,-300,300);if(e.key==='ArrowRight')hx=clamp(hx+40,-300,300)}});
 addEventListener('keyup',()=>{hold=false;NEW[scene]?.up()});
