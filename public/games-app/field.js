@@ -296,7 +296,7 @@ window.FieldGame = A => {
     if (L.sand) { g.fillStyle = `rgba(222,160,80,${.17 * a})`; g.fillRect(0, 0, W, H); g.strokeStyle = `rgba(255,226,170,${.4 * a})`; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 44; i++) { const v = calm ? 0 : t, X = ((i * 211.7 - v * (900 + i % 4 * 160)) % (W + 140) + W + 140) % (W + 140) - 70, Y = 330 + (i * 67.3) % (H - 330); g.moveTo(X, Y); g.lineTo(X + 46, Y - 3); } g.stroke(); }
   }
   function sign() {                                         // "level 2" with what is new in it
-    if (card <= 0) return; const L = themeOf(level), again = level > LEVELS.length, Y = base * .5; g.globalAlpha = clamp(card * 3); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.lineJoin = 'round';
+    if (card <= 0 || cheer) return; const L = themeOf(level), again = level > LEVELS.length, Y = base * .5; g.globalAlpha = clamp(card * 3); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.lineJoin = 'round';
     g.fillStyle = '#0b0908c4'; g.beginPath(); g.roundRect(W / 2 - 300, Y - 88, 600, extra ? 224 : 176, 30); g.fill();
     g.font = '400 66px "Secular One",Heebo,sans-serif'; g.fillStyle = '#ff8a1f'; g.fillText(`שלב ${level}: ${L.name}`, W / 2, Y - 34, 560);
     g.font = '700 36px Heebo,Arial,sans-serif'; g.fillStyle = '#fff'; g.fillText(again ? 'הכול ביחד, ומהר יותר' : L.tip, W / 2, Y + 40, 560); if (extra) { g.fillStyle = '#ffd23c'; g.fillText('קיבלת לב נוסף', W / 2, Y + 94, 560); } g.globalAlpha = 1;
@@ -319,8 +319,8 @@ window.FieldGame = A => {
     if (mode === 'play') {
       A.hearts(lives, 58, 205); g.textBaseline = 'middle'; g.direction = 'rtl'; sign();
       g.font = '700 28px Heebo,Arial,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(`שלב ${level}`, W / 2, 312); g.fillStyle = '#ffffff4d'; g.beginPath(); g.roundRect(W / 2 - 80, 334, 160, 10, 5); g.fill(); g.fillStyle = '#ff8a1f'; g.beginPath(); const p_ = Math.max(10, 160 * clamp(lt / LEN)); g.roundRect(W / 2 + 80 - p_, 334, p_, 10, 5); g.fill();
-      const next = flags.filter(f => !f.gone).sort((a, b) => a.score - b.score)[0];
-      if (flags.length) { g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = '700 26px Heebo,Arial,sans-serif'; g.fillText(next ? next.me ? 'השיא שלך' : next.name : 'מקום ראשון!', W - 32, 192, 230); if (next) { g.font = '400 34px "Secular One",Heebo,sans-serif'; const n_ = next.score - count + 1, hot = n_ <= 50; if (hot) g.fillStyle = '#ffd23c'; g.fillText(hot ? `עוד ${n_}` : next.score, W - 32, 228); } }
+      const past = flags.filter(f => f.gone && !f.me).sort((a, b) => b.score - a.score)[0];             // only whom you passed, nothing else
+      if (past) { g.textAlign = 'right'; g.fillStyle = '#7fe08a'; g.font = '700 27px Heebo,Arial,sans-serif'; g.fillText(`עקפת את ${past.name}`, W - 32, 205, 235); }
       if (cheer) { g.globalAlpha = clamp(cheer.l * 2); g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = '#1a0d02'; g.fillStyle = '#ffd23c';
         for (const [q, z, dy] of [[cheer.a, 74, 0], [cheer.b, 56, 76]]) if (q) { g.font = `400 ${z}px "Secular One",Heebo,sans-serif`; g.lineWidth = 15; g.strokeText(q, W / 2, base - 500 + dy, W - 60); g.fillText(q, W / 2, base - 500 + dy, W - 60); }
         g.globalAlpha = 1; }
