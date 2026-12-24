@@ -695,7 +695,7 @@ function ui(){
   const idle=mode==='idle',done=mode==='done',play=mode==='play',T=scene==='tube',P=scene==='pick',Q=scene==='battle',N=NEW[scene];
   $('menu').hidden=scene!=='menu';$('pick').hidden=!P;
   $('set').hidden=!(T&&idle);$('hint').hidden=!(T&&play||N&&idle);$('score').hidden=!(Q&&play);$('hint').textContent=N?N.hint:track==='pins'?'מזיזים את האצבע כדי לבחור מאיפה נופלים':'מחזיקים את המסך כדי להאיץ';
-  $('go').hidden=!(P||(T||N)&&idle);$('again').hidden=$('other').hidden=$('end').hidden=!done;$('eat').hidden=!done||!!status;$('we').hidden=!!status;document.querySelector('footer').classList.toggle('done',done);$('other').textContent=N?'לכל המשחקים':Q?'לבחור מתחרים אחרים':'לבחור מסלול אחר';
+  $('go').hidden=!(P||(T||N)&&idle);$('again').hidden=$('end').hidden=!done;$('other').hidden=!(done||idle&&scene==='field');$('eat').hidden=!done||!!status;$('we').hidden=!!status;document.querySelector('footer').classList.toggle('done',done);$('other').textContent=scene==='field'?'להתחרות עם חברים':N?'לכל המשחקים':Q?'לבחור מתחרים אחרים':'לבחור מסלול אחר';
   $('demo').hidden=!(T&&idle)||!!site?.burgers;
   $('num').hidden=done||P||(T||N)&&idle||scene==='menu';$('q').textContent=order;$('end').classList.toggle('fight',Q);
   const miss=3-picked.length;$('go').disabled=P&&miss>0;$('go').textContent=P&&miss>0?(miss===1?'חסר עוד מתחרה אחד':`חסרים עוד ${miss} מתחרים`):P?'צאו לקרב!':'בוא נצא לדרך';
@@ -737,7 +737,7 @@ const menuPics=()=>{
 $('items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.k;if(picked.includes(i))picked=picked.filter(z=>z!==i);else if(picked.length<4)picked.push(i);S.init();S.pop(2+picked.length*3);ui()};
 $('trk').innerHTML=Object.entries(TRACKS).map(([i,o])=>`<button data-k="${i}">${o}</button>`).join('');
 $('trk').onclick=e=>{const b=e.target.closest('button');if(b){track=b.dataset.k;S.init();S.pop(9);show('tube')}};
-$('other').onclick=()=>show(NEW[scene]?'menu':scene==='battle'?'pick':'tube');
+$('other').onclick=()=>scene==='field'?tell('habikta-friends'):show(NEW[scene]?'menu':scene==='battle'?'pick':'tube');
 $('run').onclick=e=>{const b=e.target.closest('button');if(b){runner=b.dataset.k;size();ui()}};
 $('mField').onclick=()=>show('field');$('mCatch').onclick=()=>show('catch');$('mBattle').onclick=()=>show('pick');$('mTube').onclick=()=>show('tube');
 $('home').onclick=()=>scene==='menu'?tell('habikta-game-close'):show(scene==='battle'?'pick':'menu');

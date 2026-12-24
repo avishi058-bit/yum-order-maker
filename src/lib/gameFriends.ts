@@ -1,0 +1,69 @@
+// "להתחרות עם חברים" and the gift for passing 300 (docs/sql/game_friends_gift.sql). The database decides everything.
+import { getAllToppings } from "@/lib/toppingsLookup";
+import { menuItems, type Topping } from "@/data/menu";
+import { contestEntry, contestRpc } from "@/lib/gameContest";
+
+/* ---- the friends' table ---- */
+const GROUP_KEY = "habikta_game_group";
+export interface Group { code: string; owner: string; in: boolean; players: { name: string; score: number; me: boolean }[] }
+
+export const groupCode = (): string | null => { try { return localStorage.getItem(GROUP_KEY); } catch { return null; } };
+export const keepGroup = (code: string) => { try { localStorage.setItem(GROUP_KEY, code); } catch { /* storage blocked */ } };
+export const getGroup = (code: string) => contestRpc<Group>("game_group", { p_code: code, p_entry: contestEntry() });
+export const openGroup = () => contestRpc<string>("game_group_open", { p_entry: contestEntry() });
+export const joinGroup = (code: string) => contestRpc<boolean>("game_group_join", { p_code: code, p_entry: contestEntry() });
+export const groupInvite = (code: string) =>
+  `פתחתי טבלה לחברים במשחק הטרקטור של הבקתה 🚜\nמי עובר אותי?\n\nhttps://habikta-burger.com/tractor?g=${code}`;
+
+/* ---- the gift ---- */
+const GIFT_KEY = "habikta_game_gift";
+export const GIFT_SCORE = 300;
+export interface Gift { code: string; until: string }
+
+/** Toppings up to 8 shekels. The price is never shown to the customer. The bun is not a topping, and "on the side" repeats one. */
+const GIFT_PRICE = 8;
+const NOT_GIFTS = ["gluten-free-bun", "pickled-jalapeno-side"];
+export const giftToppings = (all: Topping[] = getAllToppings()) =>
+  all.filter((t) => t.price > 0 && t.price <= GIFT_PRICE && !NOT_GIFTS.includes(t.id));
+/** The name without the emoji: this is what the kitchen reads. */
+export const plainName = (t: Topping) => t.name.replace(/\p{Extended_Pictographic}|\uFE0F/gu, "").trim();
+
+export const claimGift = async (run: string): Promise<Gift | null> => {
+  const g = await contestRpc<Gift>("game_gift", { p_run: run });
+  if (g?.code) try { localStorage.setItem(GIFT_KEY, JSON.stringify(g)); } catch { /* storage blocked */ }
+  return g ?? null;
+};
+export const savedGift = (): Gift | null => {
+  try {
+    const g = JSON.parse(localStorage.getItem(GIFT_KEY) ?? "null") as Gift | null;
+    return g?.code && Date.parse(g.until) > Date.now() ? g : null;
+  } catch { return null; }
+};
+export const showCode = (code: string) => `${code.slice(0, 4)} ${code.slice(4)}`;
+
+const isBurger = (id: string) => ["burger", "meal", "deal"].includes(menuItems.find((m) => m.id === id)?.category ?? "");
+export const hasBurger = (items: { id: string; menuItemId?: string; dealBurgers?: unknown }[]) =>
+  items.some((i) => !!i.dealBurgers || isBurger(i.menuItemId ?? i.id));
+
+const WHY: Record<string, string> = {
+  used: "הקוד הזה כבר נוצל",
+  expired: "תוקף הקוד נגמר",
+  unknown: "הקוד לא נכון, בדקו שוב",
+};
+/** Keeps the code for this checkout. Returns what is wrong, or null. */
+export const holdGift = async (code: string, topping: string, by: string): Promise<string | null> => {
+  const r = await contestRpc<string>("game_gift_hold", { p_code: code, p_topping: topping, p_by: by });
+  return r === "ok" ? null : WHY[r ?? ""] ?? "לא הצלחנו לבדוק את קוד המתנה, נסו שוב";
+};
+export const giftDone = async (code: string, by: string, order: string) => {
+  for (let i = 0; i < 3; i++) {
+    if (await contestRpc("game_gift_done", { p_code: code, p_by: by, p_order: order }) !== undefined) break;
+    await new Promise((d) => setTimeout(d, 1500));
+  }
+};
+/** Paid by card: the gift is forgotten only when the payment is confirmed. */
+export const giftWaitsFor = (order: string) => { try { localStorage.setItem(`${GIFT_KEY}_order`, order); } catch { /* storage blocked */ } };
+export const giftPaid = (order: string) => { try { if (localStorage.getItem(`${GIFT_KEY}_order`) === order) forgetGift(); } catch { /* storage blocked */ } };
+export const forgetGift = () => { try { localStorage.removeItem(GIFT_KEY); } catch { /* storage blocked */ } };
+export const giftNote = (topping: string, notes: string) =>
+  `מתנה מהמשחק (בחינם): ${topping} על המבורגר אחד${notes ? ` | ${notes}` : ""}`.slice(0, 500);

@@ -6,8 +6,12 @@ import { getLocalOrders } from "@/lib/localOrderHistory";
 import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
 import { bestRun, closing, enterContest, finishRun, getContest, keepBestRun, ownScore, startRun, type Contest } from "@/lib/gameContest";
 import { cameFromGame } from "@/lib/gameOrderMark";
+import { claimGift, getGroup, GIFT_SCORE, groupCode, joinGroup, keepGroup, openGroup, type Gift, type Group } from "@/lib/gameFriends";
+import { contestEntry } from "@/lib/gameContest";
 
 const ContestSheet = lazy(() => import("@/components/ContestSheet"));
+const FriendsSheet = lazy(() => import("@/components/GameSheets").then((m) => ({ default: m.FriendsSheet })));
+const GiftSheet = lazy(() => import("@/components/GameSheets").then((m) => ({ default: m.GiftSheet })));
 
 /**
  * The waiting games. The games themselves are one static file
@@ -36,7 +40,8 @@ const Games = () => {
 
   // The tractor contest. Everything here is optional: with no answer from the
   // server the game simply plays without it. /tractor opens straight on the game.
-  const direct = useLocation().pathname === "/tractor";
+  const place = useLocation();
+  const direct = place.pathname === "/tractor";
   const [contest, setContest] = useState<Contest | null>(null);
   const [joining, setJoining] = useState(false);
   const run = useRef<Promise<string | null | undefined>>(Promise.resolve(null));
@@ -52,6 +57,18 @@ const Games = () => {
       window.location.origin,
     );
   }, []);
+  // A table of friends (/tractor?g=...), and the gift for passing 300.
+  const [friends, setFriends] = useState<{ group: Group | null } | null>(null);
+  const [gift, setGift] = useState<{ gift: Gift | null; run: string } | null>(null);
+  const showFriends = useCallback(async (code: string | null) => {
+    const g = code ? await getGroup(code) : null;
+    if (g && !g.in && contestEntry() && await joinGroup(g.code)) return void showFriends(code);
+    if (g?.in) keepGroup(g.code);
+    setFriends({ group: g ?? null });
+  }, []);
+  const invited = useMemo(() => new URLSearchParams(place.search).get("g"), [place.search]);
+  useEffect(() => { if (direct && invited) void showFriends(invited); }, [direct, invited, showFriends]);
+
   useEffect(() => { const t = setInterval(() => void refresh(), 20000); return () => clearInterval(t); }, [refresh]);
 
   useEffect(() => {
@@ -69,14 +86,27 @@ const Games = () => {
           const result = id ? await finishRun(id, score, e.data.check) : id === undefined ? "offline" : undefined;
           if (id && result === "ok") played.current = { id, score };
           await refresh(result);
+          if (id && result === "ok" && score > GIFT_SCORE) {
+            const won = contestEntry() ? await claimGift(id) : null;
+            if (won || !contestEntry()) setGift({ gift: won, run: id });
+          }
         });
       }
       if (e.data?.type === "habikta-contest-join") setJoining(true);
+      if (e.data?.type === "habikta-friends") void showFriends(groupCode());
       if (e.data?.type === "habikta-game-close") { if (e.data.order) cameFromGame(e.data.order); navigate("/"); }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [navigate, send, refresh, direct]);
+  }, [navigate, send, refresh, direct, showFriends]);
+
+  // A name for the contest, with the best game so far. Asked once, wherever the player joins from.
+  const enter = async (name: string, played_: string | null) => {
+    await saving.current;
+    const problem = await enterContest(name, played_);
+    if (!problem) await refresh();
+    return problem;
+  };
 
   return (
     <>
@@ -93,13 +123,42 @@ const Games = () => {
           prize2={contest.prize2}
           prize3={contest.prize3}
           until={closing(contest.ends)}
-          onEnter={async (name) => {
-            await saving.current;
-            const problem = await enterContest(name, bestRun(contest)?.id ?? null);
-            if (!problem) await refresh();
-            return problem;
-          }}
+          onEnter={(name) => enter(name, bestRun(contest)?.id ?? null)}
           onClose={() => setJoining(false)}
+        />
+      </Suspense>
+    )}
+    {friends && (
+      <Suspense fallback={null}>
+        <FriendsSheet
+          key={`${friends.group?.code}${friends.group?.in}`}
+          group={friends.group}
+          needName={!contestEntry()}
+          onStart={async (name) => {
+            if (!contestEntry()) { const problem = await enter(name, bestRun(contest)?.id ?? null); if (problem) return problem; }
+            const code = friends.group ? (await joinGroup(friends.group.code) ? friends.group.code : null) : await openGroup();
+            if (!code) return "לא הצלחנו, נסו שוב";
+            await showFriends(code);
+            return null;
+          }}
+          onClose={() => setFriends(null)}
+        />
+      </Suspense>
+    )}
+    {gift && (
+      <Suspense fallback={null}>
+        <GiftSheet
+          gift={gift.gift}
+          onEnter={async (name) => {
+            const problem = await enter(name, gift.run);
+            if (problem) return problem;
+            const won = await claimGift(gift.run);
+            if (!won) return "לא הצלחנו להוציא קוד, נסו שוב";
+            setGift({ gift: won, run: gift.run });
+            return null;
+          }}
+          onOrder={() => { cameFromGame("gift"); navigate("/"); }}
+          onClose={() => setGift(null)}
         />
       </Suspense>
     )}

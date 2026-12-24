@@ -13,6 +13,8 @@ import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useCustomerAuth, rememberLastOrderCustomer, takePendingMarketingConsent, clearPendingMarketingConsent } from "@/contexts/CustomerAuthContext";
 import { addLocalOrder } from "@/lib/localOrderHistory";
 import { markGameOrder } from "@/lib/gameOrderMark";
+import { GiftCode, type GiftChoice } from "@/components/GiftCode";
+import { forgetGift, giftDone, giftNote, giftWaitsFor, hasBurger, holdGift } from "@/lib/gameFriends";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { validateIsraeliPhone } from "@/lib/utils";
 import { Banknote, CreditCard, Store, ArrowRight, ArrowUp, Smartphone } from "lucide-react";
@@ -83,6 +85,9 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
   // donating; logged server-side in consent_events via create-order.
   const [soldierTermsAt, setSoldierTermsAt] = useState<string | null>(() => pendingDonation?.termsAt ?? null);
   const total = Math.round((cartTotal + soldierDonation) * 100) / 100;
+  // A free topping won in the game. It is a note for the kitchen: the price of the order never changes.
+  const [giftChoice, setGiftChoice] = useState<GiftChoice | null>(null);
+  const [giftBy] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const { trigger: triggerSkibidi } = useSkibidiGuard();
   // Lock background scroll while the checkout modal is mounted (iOS-safe).
   useBodyScrollLock(true);
@@ -96,6 +101,10 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
   const nameContext = !isKiosk && localStorage.getItem("habakta_station") === "true" && isStaff() ? "staff" : "customer";
   const [nameTouched, setNameTouched] = useState(false);
   const [nameShake, setNameShake] = useState(0);
+
+  const giftAllowed = !isKiosk && !donationOnly && localStorage.getItem("habakta_station") !== "true" && hasBurger(items);
+  // Half a choice (a code with no topping, or the other way round) waits for the rest. A saved code alone never blocks.
+  const giftHalf = giftAllowed && !!giftChoice && !!giftChoice.code.trim() !== !!giftChoice.topping;
 
   // Kiosk uses a high-contrast light theme for readability on the kiosk screen.
   const th = isKiosk
@@ -565,12 +574,18 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
       ? "station"
       : "website";
 
+    const gift = giftAllowed && giftChoice?.code.trim() && giftChoice.topping ? giftChoice : null;
+    if (gift) {
+      const problem = await holdGift(gift.code, gift.topping, giftBy);
+      if (problem) throw new Error(problem);
+    }
+
     const { data, error } = await supabase.functions.invoke("create-order", {
       body: {
         customerName: cleanCustomerName(form.name),
         // Kiosk skip-phone flow: send empty string; server normalizes to placeholder.
         customerPhone: (isKioskPath && RUNTIME_FLAGS.KIOSK_SKIP_PHONE) ? "" : form.phone,
-        notes: form.notes || null,
+        notes: (gift ? giftNote(gift.topping, form.notes) : form.notes) || null,
         paymentMethod,
         orderSource,
         dineIn: dineIn ?? null,
@@ -651,6 +666,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
     if (showSmsOptIn && smsReady && validateIsraeliPhone(smsTargetPhone).valid) void optInReadySms(data.orderId, smsTargetPhone);
     clearPendingMarketingConsent();
     // Device-only order history (never on shared kiosk/station screens).
+    if (gift) { void giftDone(gift.code, giftBy, data.orderId); if (paymentMethod === "credit") giftWaitsFor(data.orderId); else forgetGift(); }
     if (!isKioskPath && !isStation && !donationOnly) {
       markGameOrder(data.orderId);
       addLocalOrder({
@@ -1028,7 +1044,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
   // Payment buttons require terms + Turnstile only when the soft-launch flag enforces it.
   // "הזמן חייל/ת": a chosen amount without regulation approval blocks payment.
   const soldierOk = (soldierDonation === 0 || !!soldierTermsAt) && (!donationOnly || soldierDonation > 0);
-  const canSubmit = nameValid && soldierOk && termsAccepted && (isKiosk || !RUNTIME_FLAGS.WEBSITE_REQUIRE_TURNSTILE || !!turnstileToken);
+  const canSubmit = nameValid && !giftHalf && soldierOk && termsAccepted && (isKiosk || !RUNTIME_FLAGS.WEBSITE_REQUIRE_TURNSTILE || !!turnstileToken);
 
   return (
     <motion.div
@@ -1281,6 +1297,8 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
         {/* Step 4: Payment Method */}
         {step === "payment" && (
           <div className="space-y-4">
+            {giftAllowed && <GiftCode value={giftChoice} onChange={setGiftChoice} />}
+            {giftHalf && <p role="alert" className="text-sm font-semibold text-destructive">{giftChoice?.topping ? "חסר קוד המתנה" : "בוחרים תוספת במתנה, או מוחקים את הקוד"}</p>}
             {(soldierFundOn || donationOnly) && <SoldierDonation
               donationOnly={donationOnly}
               value={soldierDonation}

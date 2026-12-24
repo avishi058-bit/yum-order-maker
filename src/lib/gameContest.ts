@@ -20,7 +20,7 @@ export interface Contest {
 
 // The RPCs are not in the generated types (types.ts is never edited by hand).
 // undefined = no answer from the server.
-const rpc = async <T,>(fn: string, args: object): Promise<T | null | undefined> => {
+export const contestRpc = async <T,>(fn: string, args: object): Promise<T | null | undefined> => {
   try {
     const { data, error } = await (supabase as unknown as {
       rpc: (f: string, a: object) => PromiseLike<{ data: T | null; error: unknown }>;
@@ -31,7 +31,9 @@ const rpc = async <T,>(fn: string, args: object): Promise<T | null | undefined> 
   }
 };
 
-const entry = (): string | null => {
+const rpc = contestRpc;
+
+export const contestEntry = (): string | null => {
   try { return localStorage.getItem(ENTRY_KEY); } catch { return null; }
 };
 
@@ -51,8 +53,8 @@ export const keepBestRun = (contest: Contest, id: string, score: number) => {
 /** One number everywhere: what the contest has for this player, or will have once he joins. */
 export const ownScore = (contest: Contest) => contest.me ? contest.me.score : bestRun(contest)?.score ?? 0;
 
-export const getContest = () => rpc<Contest>("game_contest", { p_game: "tractor", p_entry: entry() });
-export const startRun = () => rpc<string>("game_start", { p_game: "tractor", p_entry: entry() });
+export const getContest = () => rpc<Contest>("game_contest", { p_game: "tractor", p_entry: contestEntry() });
+export const startRun = () => rpc<string>("game_start", { p_game: "tractor", p_entry: contestEntry() });
 
 /** The score, with how the game was played (tap times and places, screen size): when most taps
  *  came from a program the answer is "fake" and the score does not count. A run counts once, so asking again is safe. */
