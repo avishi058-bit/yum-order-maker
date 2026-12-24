@@ -81,7 +81,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 .chips button{background:#ffffff1f;border-radius:14px;padding:0 13px}
 .chips button[aria-pressed=true]{background:var(--ink);color:#1a0d02;font-weight:700}
 #share{background:#25d366;color:#06260f;font-weight:700;text-decoration:none;border-radius:16px;min-height:48px;display:grid;place-items:center;flex:1;padding:0 8px}
-.eat{background:#d8261c;color:#fff;font:400 20px/1.1 "Secular One",Heebo,sans-serif;border-radius:18px;padding:0 14px;width:min(100%,360px);min-height:50px}
+.eat{background:#fff7ec;color:#1a0d02;font:400 20px/1.1 "Secular One",Heebo,sans-serif;border-radius:18px;padding:0 14px;width:min(100%,360px);min-height:50px}
 .done{gap:8px;padding-bottom:12px}
 @media (max-height:690px){.done #rec li:nth-child(n+4):not(.me){display:none}#end.field{padding-top:72px;gap:0}#end.field strong{font-size:50px}.done #mine{min-height:44px}}
 .done #again{padding:13px 28px}
@@ -139,8 +139,8 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
   <p id="hint"></p>
   <button id="go">בוא נצא לדרך</button>
   <button id="again" hidden>עוד פעם</button>
-  <button id="eat" class="eat" hidden>רעבים? להזמנת המבורגר אמיתי 🍔</button>
   <div class="two"><a id="share" hidden target="_blank" rel="noopener">שיתוף בוואטסאפ</a><button id="other" hidden></button></div>
+  <button id="eat" class="eat" hidden>רעבים? להזמנת המבורגר אמיתי 🍔</button>
   <div class="demo" id="demo"><span id="dq">עם כמה מתחילים?</span><button id="plus" aria-label="עוד אחד">+</button><output id="q">3</output><button id="minus" aria-label="אחד פחות">−</button></div>
 </footer>
 
@@ -170,9 +170,9 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
     <h2 id="wt"></h2><p id="wv"></p><p id="wd"></p>
     <button id="wj" hidden>להיכנס לתחרות</button>
     <button id="wb">לשפר את התוצאה</button>
-    <button id="we" class="eat">רעבים? להזמנת המבורגר אמיתי 🍔</button>
     <a id="ws" target="_blank" rel="noopener">שיתוף בוואטסאפ</a>
     <button id="wx">לטבלה</button>
+    <button id="we" class="eat">רעבים? להזמנת המבורגר אמיתי 🍔</button>
   </div>
 </div>
 <script src="field.js"></script>
