@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine } from "@/components/auth/SignInSheet";
 
-const ContestSheet = ({ prize, until, onEnter, onClose }: {
-  prize: string; until: string; onEnter: (name: string) => Promise<string | null>; onClose: () => void;
+const ContestSheet = ({ prize, prize2, until, onEnter, onClose }: {
+  prize: string; prize2?: string | null; until: string; onEnter: (name: string) => Promise<string | null>; onClose: () => void;
 }) => {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -20,7 +20,7 @@ const ContestSheet = ({ prize, until, onEnter, onClose }: {
   return (
     <SignInSheet labelledBy="contest-title" onClose={onClose}>
       <SheetTitle id="contest-title">נכנסים לתחרות</SheetTitle>
-      <SheetSub>השיא הכי גבוה עד {until} זוכה ב{prize}.<br />איזה שם לרשום בטבלה?</SheetSub>
+      <SheetSub>עד {until}: מקום ראשון זוכה ב{prize}{prize2 ? `, מקום שני ב${prize2}` : ""}.<br />איזה שם לרשום בטבלה?</SheetSub>
       <label className="mt-6 flex items-center rounded-2xl border border-[#e7e2dc] bg-white px-4 py-3.5 focus-within:border-[#f59e0b]">
         <span className="w-14 text-[14px] text-[#78716c]">שם</span>
         <input type="text" autoComplete="name" maxLength={20} value={name} onChange={(e) => setName(e.target.value)}
@@ -29,7 +29,7 @@ const ContestSheet = ({ prize, until, onEnter, onClose }: {
       </label>
       {error && <p role="alert" className="mt-4 text-center text-[15px] font-semibold text-[#b91c1c]">{error}</p>}
       <SheetButton onClick={join} disabled={loading || name.trim().length < 2}>{loading ? "רגע..." : "להיכנס לתחרות"}</SheetButton>
-      <SheetFine>השם יופיע בטבלת המובילים לכל מי שמשחק. משחקים מאותו טלפון ומאותו דפדפן, שם גם רואים אם זכיתם.</SheetFine>
+      <SheetFine>השם והשיא יוצגו לכולם, גם בטבלת הזוכים. משחקים מאותו טלפון ומאותו דפדפן, שם גם רואים אם זכיתם.</SheetFine>
     </SignInSheet>
   );
 };

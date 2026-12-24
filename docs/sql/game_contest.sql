@@ -126,6 +126,27 @@ insert into public.game_contests (game, prize, ends_at)
 select 'tractor', 'המבורגר', '2026-12-24 20:00:00+02'
  where not exists (select 1 from public.game_contests where game = 'tractor' and ends_at = '2026-12-24 20:00:00+02');
 
--- 24.12, before anything was published: the contest became a weekly one.
--- update public.game_contests set prize = 'עסקית', ends_at = '2026-12-31 20:00:00+02'
---  where game = 'tractor' and ends_at = '2026-12-24 20:00:00+02';
+-- 24.12, later: a weekly contest, a prize for second place, winners shown for a week.
+alter table public.game_contests add column if not exists prize2 text;
+create or replace function public.game_contest(p_game text, p_entry uuid default null)
+returns jsonb language plpgsql stable security definer set search_path to 'public' as $f$
+declare c public.game_contests; me public.game_entries; v_top jsonb; v_rank int;
+begin
+  select * into c from public.game_contests
+   where game = p_game and starts_at <= now() and ends_at > now() - interval '7 days'
+   order by ends_at desc limit 1;
+  if c.id is null then return null; end if;
+  select jsonb_agg(jsonb_build_object('name', t.name, 'score', t.best) order by t.best desc, t.best_at) into v_top
+    from (select name, best, best_at from public.game_entries where contest_id = c.id and best > 0
+           order by best desc, best_at limit 3) t;
+  select * into me from public.game_entries where id = p_entry and contest_id = c.id;
+  if me.best > 0 then
+    select count(*) + 1 into v_rank from public.game_entries e
+     where e.contest_id = c.id and (e.best > me.best or (e.best = me.best and e.best_at < me.best_at));
+  end if;
+  return jsonb_build_object('prize', c.prize, 'prize2', c.prize2, 'ends', c.ends_at, 'over', now() >= c.ends_at,
+    'top', coalesce(v_top, '[]'::jsonb),
+    'me', case when me.id is null then null else jsonb_build_object('name', me.name, 'score', me.best, 'rank', v_rank) end);
+end $f$;
+update public.game_contests set prize = 'עסקית', prize2 = 'צ''יפס', ends_at = '2026-12-31 20:00:00+02'
+ where game = 'tractor' and ends_at = '2026-12-24 20:00:00+02';
