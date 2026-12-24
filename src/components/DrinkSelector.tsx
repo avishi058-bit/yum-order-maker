@@ -21,6 +21,8 @@ import drinkBluMelonAppleImg from "@/assets/drink-blu-melon-apple.webp";
 import drinkGoldstarImg from "@/assets/drink-goldstar.webp";
 import drinkUnfilteredImg from "@/assets/drink-unfiltered.webp";
 import drinkStellaImg from "@/assets/drink-stella.webp";
+import drinkHoegaardenImg from "@/assets/drink-hoegaarden.webp";
+import drinkMaltiImg from "@/assets/drink-malti.webp";
 import drinkHeinekenImg from "@/assets/drink-heineken.webp";
 import drinkCoronaImg from "@/assets/drink-corona.webp";
 import drinkCarlsbergImg from "@/assets/drink-carlsberg.webp";
@@ -55,6 +57,8 @@ const drinkOptionImages: Record<string, string> = {
   "beer-corona": drinkCoronaImg,
   "beer-carlsberg": drinkCarlsbergImg,
   "beer-stella": drinkStellaImg,
+  "beer-hoegaarden": drinkHoegaardenImg,
+  "beer-malti": drinkMaltiImg,
   "beer-paulaner": drinkPaulanerImg,
   "beer-weiss": drinkWeissImg,
 };
@@ -162,51 +166,43 @@ const DrinkSelector = ({ item, onClose, onConfirm, isAvailable, isKiosk = false 
                 בחר/י איזה {item.name} - ₪{item.price}
               </p>
 
-              <div className={isKiosk ? "space-y-4" : "space-y-2"}>
+              <div className={`grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
                 {options.map((opt) => {
                   const unavailable = isDrinkUnavailable(opt.id);
                   // Hide out-of-stock beer / BLU variants entirely instead of showing "אזל"
                   if (unavailable && (opt.id.startsWith("can-") || opt.id.startsWith("beer-"))) return null;
+                  const active = selected === opt.id;
 
                   return (
                     <button
                       key={opt.id}
                       disabled={unavailable}
-                      aria-pressed={selected === opt.id}
+                      aria-pressed={active}
                       onClick={() => !unavailable && setSelected(opt.id)}
-                      className={`w-full text-right rounded-xl border transition-all ${
-                        isKiosk ? "px-6 py-5" : "px-4 py-3"
-                      } ${
-                        unavailable
-                          ? "border-border bg-muted/30 cursor-not-allowed opacity-60"
-                          : selected === opt.id
-                            ? "border-primary bg-primary/10 text-foreground"
-                            : "border-border bg-secondary/50 text-foreground hover:border-primary/50"
-                      }`}
+                      className={`relative flex flex-col items-center rounded-xl border-2 bg-white text-gray-900 transition-colors ${isKiosk ? "p-3 pb-4" : "p-1.5 pb-2"} ${
+                        active && !unavailable ? "border-primary bg-primary/5" : "border-gray-200"
+                      } ${unavailable ? "opacity-50 cursor-not-allowed" : ""}`}
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          {unavailable && <span className="text-xs text-destructive">אזל</span>}
-                          {!unavailable && selected === opt.id && (
-                            <Check size={isKiosk ? 28 : 18} className="text-primary" />
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3 flex-1 justify-end min-w-0">
-                          <span className={`font-medium ${isKiosk ? "text-2xl" : ""} ${unavailable ? "line-through text-muted-foreground" : ""}`}>{opt.name}</span>
-                          {drinkOptionImages[opt.id] && (
-                            <img
-                              src={drinkOptionImages[opt.id]}
-                              alt={opt.name}
-                              width={64}
-                              height={64}
-                              loading="eager"
-                              decoding="sync"
-                              fetchPriority="high"
-                              className={`${isKiosk ? "w-20 h-20" : "w-14 h-14"} object-contain flex-shrink-0 ${unavailable ? "opacity-40 grayscale" : ""}`}
-                            />
-                          )}
-                        </div>
-                      </div>
+                      {active && !unavailable && (
+                        <span className={`absolute top-1 left-1 rounded-full bg-primary text-white flex items-center justify-center ${isKiosk ? "w-8 h-8" : "w-5 h-5"}`}>
+                          <Check size={isKiosk ? 18 : 12} strokeWidth={3} />
+                        </span>
+                      )}
+                      <span className={`relative block w-full aspect-square overflow-hidden ${unavailable ? "opacity-40 grayscale" : ""}`}>
+                        {drinkOptionImages[opt.id] && (
+                          <img
+                            src={drinkOptionImages[opt.id]}
+                            alt={opt.name}
+                            width={80}
+                            height={80}
+                            loading="eager"
+                            decoding="async"
+                            className="absolute inset-0 w-full h-full object-contain p-1"
+                          />
+                        )}
+                      </span>
+                      <span className={`mt-1 h-[2.2em] flex items-center justify-center font-bold leading-[1.1] text-center line-clamp-2 ${isKiosk ? "text-[20px]" : "text-[13px]"} ${unavailable ? "line-through text-gray-400" : ""}`}>{opt.name}</span>
+                      {unavailable && <span className={`text-destructive ${isKiosk ? "text-[16px]" : "text-[11px]"}`}>אזל</span>}
                     </button>
                   );
                 })}

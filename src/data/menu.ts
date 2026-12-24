@@ -86,7 +86,7 @@ const MENU_UI: Record<string, MenuItemUIOverlay> = {
   water: { description: "בקבוק מים מינרליים" },
   "flavored-water": { description: "מים בטעם תפוח / ענבים" },
   soda: { description: "בקבוק סודה" },
-  "beer-regular": { description: "קלסטברג, גולדסטאר, הייניקן, קורונה, סטלה" },
+  "beer-regular": { description: "קלסטברג, גולדסטאר, הייניקן, קורונה, סטלה, מאלטי" },
   "beer-premium": { description: "הוגרדן, גולסטאר אנפילטר, פאולנר, גינס" },
   "beer-weiss": { description: "בירת חיטה גרמנית" },
   "beer-shapira": { description: "בירת קראפט ירושלמית - Pale Ale 5%" },
@@ -293,6 +293,8 @@ export const drinkSubOptions: Record<string, DrinkSubOption[]> = {
     { id: "beer-heineken", name: "הייניקן" },
     { id: "beer-corona", name: "קורונה" },
     { id: "beer-stella", name: "סטלה" },
+    // No alcohol; sold at the regular beer price (18)
+    { id: "beer-malti", name: "מאלטי" },
   ],
   "beer-premium": [
     { id: "beer-hoegaarden", name: "הוגרדן" },
@@ -359,6 +361,7 @@ export const drinkToAvailabilityId: Record<string, string> = {
   "beer-heineken": "drink-heineken", "beer-corona": "drink-corona",
   "beer-hoegaarden": "drink-hoegaarden", "beer-laffe": "drink-laffe", "beer-unfiltered": "drink-unfiltered",
   "beer-paulaner": "drink-paulaner", "beer-stella": "drink-stella", "beer-guinness": "drink-guinness",
+  "beer-malti": "drink-malti",
   // meal drink options (ItemCustomizer)
   "drink-cola": "drink-cola", "drink-zero": "drink-zero", "drink-fanta": "drink-fanta",
   "drink-fanta-grape": "drink-fanta-grape", "drink-fanta-exotic": "drink-fanta-exotic",
@@ -373,7 +376,7 @@ export const drinkToAvailabilityId: Record<string, string> = {
   "drink-laffe": "drink-laffe", "drink-unfiltered": "drink-unfiltered", "drink-guinness": "drink-guinness",
   "drink-weiss": "drink-weiss", "drink-paulaner": "drink-paulaner", "drink-hoegaarden": "drink-hoegaarden",
   "drink-stella": "drink-stella",
-  "drink-shapira": "drink-shapira", "drink-maccabi": "drink-maccabi",
+  "drink-shapira": "drink-shapira", "drink-maccabi": "drink-maccabi", "drink-malti": "drink-malti",
   "drink-fuze-tea": "fuze-tea",
 
   "drink-water": "water", "drink-soda": "soda",

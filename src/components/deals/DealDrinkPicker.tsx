@@ -1,5 +1,6 @@
 // A deal's drink choice - the same list as choosing a drink for a meal
-// (ItemCustomizer "drink-select"): round radio, price badge, big picture.
+// (ItemCustomizer "drink-select"): a grid of same-size picture tiles.
+import { Check } from "lucide-react";
 import { drinkToAvailabilityId } from "@/data/menu";
 import { mealDrinkImages } from "@/lib/customizerImages";
 import type { TapGuard } from "@/hooks/useTapGuard";
@@ -33,45 +34,46 @@ const DealDrinkPicker = ({ isKiosk, guard, title, options, selected, onSelect, i
     const out = isUnavailable(drink.id);
     const img = imageOf(drink.id);
     const showPrice = !out && (priceMode === "full" || drink.price > 0);
+    // Same tile as the meal drink step and the menu's drink grid
     return (
       <button
         disabled={out}
         aria-pressed={active}
         onClick={guard(() => { if (!out) onSelect(drink.id); })}
-        className={`w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-4"} ${out ? "opacity-50 cursor-not-allowed" : ""}`}
+        className={`relative flex flex-col items-center rounded-xl border-2 bg-white transition-colors ${isKiosk ? "p-3 pb-4" : "p-1.5 pb-2"} ${
+          active && !out ? "border-primary bg-primary/5" : "border-gray-200"
+        } ${out ? "opacity-50 cursor-not-allowed" : ""}`}
       >
-        <div className="flex items-center gap-3">
-          <div className={`rounded-full border-2 flex items-center justify-center transition-colors ${isKiosk ? "w-9 h-9" : "w-7 h-7"} ${
-            out ? "border-gray-200" : active ? "border-primary bg-primary" : "border-gray-300"
-          }`}>
-            {active && !out && <div className="w-3 h-3 rounded-full bg-white" />}
-          </div>
-          {showPrice && (
-            <span className={`inline-flex items-center justify-center rounded-full bg-primary px-2 py-0.5 font-black text-primary-foreground shadow-sm ${isKiosk ? "text-[22px] min-w-[52px]" : "text-base min-w-[40px]"}`}>
-              {priceMode === "extra" ? `+₪${drink.price}` : `₪${drink.price}`}
-            </span>
-          )}
-          {out && <span className={`text-destructive ${isKiosk ? "text-[18px]" : "text-sm"}`}>(אזל מהמלאי)</span>}
-        </div>
-        <div className="flex items-center gap-3">
-          <span className={`font-bold ${isKiosk ? "text-[26px]" : "text-lg"} ${out ? "line-through text-gray-400" : ""}`}>{drink.name}</span>
-          {img && (
-            <img src={img} alt={drink.name} width={80} height={80} loading="lazy"
-              className={`${isKiosk ? "w-20 h-20" : "w-16 h-16"} object-contain flex-shrink-0 ${out ? "opacity-40 grayscale" : ""}`} />
-          )}
-        </div>
+        {active && !out && (
+          <span className={`absolute top-1 left-1 rounded-full bg-primary text-white flex items-center justify-center ${isKiosk ? "w-8 h-8" : "w-5 h-5"}`}>
+            <Check size={isKiosk ? 18 : 12} strokeWidth={3} />
+          </span>
+        )}
+        <span className={`relative block w-full aspect-square overflow-hidden ${out ? "opacity-40 grayscale" : ""}`}>
+          {img && <img src={img} alt={drink.name} width={80} height={80} loading="lazy" className="absolute inset-0 w-full h-full object-contain p-1" />}
+        </span>
+        <span className={`mt-1 h-[2.2em] flex items-center justify-center font-bold leading-[1.1] text-center line-clamp-2 ${isKiosk ? "text-[20px]" : "text-[13px]"} ${out ? "line-through text-gray-400" : ""}`}>{drink.name}</span>
+        {out ? (
+          <span className={`text-destructive ${isKiosk ? "text-[16px]" : "text-[11px]"}`}>אזל</span>
+        ) : showPrice ? (
+          <span className={`font-black text-primary ${isKiosk ? "text-[20px]" : "text-sm"}`}>{priceMode === "extra" ? `+₪${drink.price}` : `₪${drink.price}`}</span>
+        ) : (
+          <span className={`invisible ${isKiosk ? "text-[20px]" : "text-sm"}`}>·</span>
+        )}
       </button>
     );
   };
 
+  const grid = isKiosk ? "grid grid-cols-4 gap-3" : "grid grid-cols-3 gap-2";
+
   return (
     <div className={isKiosk ? "px-8 py-8" : "px-5 py-6"}>
       <h3 className={`font-black text-center ${isKiosk ? "text-[30px] mb-8" : "text-lg mb-4"}`}>{title}</h3>
-      {soft.map((d) => <Row key={d.id} drink={d} />)}
+      <div className={grid}>{soft.map((d) => <Row key={d.id} drink={d} />)}</div>
       {beer.length > 0 && (
         <>
           <h4 className={`font-black text-right mt-6 mb-3 ${isKiosk ? "text-[26px]" : "text-base"}`}>בירות:</h4>
-          {beer.map((d) => <Row key={d.id} drink={d} />)}
+          <div className={grid}>{beer.map((d) => <Row key={d.id} drink={d} />)}</div>
         </>
       )}
     </div>
