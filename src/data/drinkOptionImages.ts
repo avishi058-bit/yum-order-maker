@@ -7,7 +7,7 @@ import drinkSpriteZeroImg from "@/assets/drink-sprite-zero.webp";
 import drinkFantaImg from "@/assets/drink-fanta.webp";
 import drinkFantaGrapeImg from "@/assets/drink-fanta-grape.webp";
 import drinkFantaExoticImg from "@/assets/drink-fanta-exotic.webp";
-import drinkFantaWildberryAsset from "@/assets/drink-fanta-wildberry.png.asset.json";
+import drinkFantaWildberryImg from "@/assets/drink-fanta-wildberry.webp";
 import drinkBluImg from "@/assets/drink-blu.webp";
 import drinkBluWatermelonImg from "@/assets/drink-blu-watermelon.webp";
 import drinkBluMojitoImg from "@/assets/drink-blu-mojito.webp";
@@ -35,7 +35,7 @@ export const drinkOptionImages: Record<string, string> = {
   "can-fanta": drinkFantaImg,
   "can-fanta-grape": drinkFantaGrapeImg,
   "can-fanta-exotic": drinkFantaExoticImg,
-  "can-fanta-wildberry": drinkFantaWildberryAsset.url,
+  "can-fanta-wildberry": drinkFantaWildberryImg,
   "can-sprite": drinkSpriteImg,
   "can-sprite-zero": drinkSpriteZeroImg,
   "can-blu": drinkBluImg,
