@@ -289,7 +289,13 @@ window.FieldGame = A => {
   const SIGNS = [
     X => { post(X - 74, 214, 1); post(X + 74, 214, 1); board(X, base - 204, 222, 72, 'הבקתה', 54, 1); },
     X => { post(X, 200); const z = 42, Y = base - 212; g.beginPath(); for (let i = 0; i < 8; i++) { const a = PI2 * (i + .5) / 8; g.lineTo(X + Math.cos(a) * z, Y + Math.sin(a) * z); } g.closePath(); g.fillStyle = '#d8261c'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke(); word('עצור', X, Y + 2, 28, '#fff', 66); },
-    X => { post(X, 200); warn(X, base - 210, 46); g.save(); g.translate(X - 25, base - 224); g.scale(.52, .52); g.fillStyle = '#16100b'; g.fill(SHAPE); g.restore(); },
+    X => {                                                   // a plain tractor, easy to read at a glance
+      post(X, 206); warn(X, base - 214, 56); g.save(); g.translate(X, base - 184); g.scale(1.06, 1.06); g.fillStyle = g.strokeStyle = '#16100b';
+      g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-15, -16); g.lineTo(-12, -35); g.lineTo(4, -35); g.lineTo(7, -18); g.stroke(); g.fillRect(-16, -38, 23, 4);
+      g.beginPath(); g.moveTo(-18, -18); g.lineTo(23, -18); g.quadraticCurveTo(26, -17, 26, -7); g.lineTo(-18, -5); g.closePath(); g.fill(); g.fillRect(14, -31, 4, 14);
+      for (const [q, r_] of [[-13, 13], [19, 8.5]]) { const y_ = 5 - r_; g.fillStyle = '#fff'; g.beginPath(); g.arc(q, y_, r_ + 2.5, 0, PI2); g.fill(); g.fillStyle = '#16100b'; g.beginPath(); g.arc(q, y_, r_, 0, PI2); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(q, y_, r_ * .4, 0, PI2); g.fill(); }
+      g.restore();
+    },
     X => { post(X, 214, 1); board(X, base - 214, 158, 48, 'תושייה', 36); board(X + 6, base - 160, 150, 44, 'שדות נגב', 30); },
     X => { post(X, 200); disc(X, base - 212, 41, '#d8261c'); g.fillStyle = '#fff'; g.fillRect(X - 27, base - 220, 54, 16); },
     X => { post(X, 200); warn(X, base - 210, 46); g.fillStyle = '#16100b'; g.beginPath(); g.roundRect(X - 17, base - 214, 30, 15, 6); g.fill(); for (const q of [-14, -6, 4, 10]) g.fillRect(X + q, base - 202, 4, 16); g.beginPath(); g.ellipse(X - 21, base - 215, 8, 6, .4, 0, PI2); g.fill(); g.fillRect(X - 27, base - 225, 3, 7); g.fillRect(X - 19, base - 225, 3, 7); },
