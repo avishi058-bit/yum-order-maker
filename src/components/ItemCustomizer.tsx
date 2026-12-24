@@ -1557,94 +1557,60 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                   >
                     <h3 className={`font-black text-center ${isKiosk ? "text-[30px] mb-8" : "text-lg mb-4"}`}>בחר שתייה לעסקית:</h3>
 
-                    <div className="space-y-0">
-                      {softDrinks.map((drink) => {
+                    {/* Drinks and beers as a grid of small tiles (picture, name, price),
+                        like the menu's drink shelf. Same choices and handlers as before. */}
+                    {(() => {
+                      const tile = (drink: (typeof softDrinks)[number], isBeer: boolean) => {
                         const active = selectedDrink === drink.id;
                         const unavailable = isDrinkUnavailable(drink.id);
-                        // Hide out-of-stock BLU variants entirely instead of showing "אזל"
-                        if (unavailable && drink.id.startsWith("drink-blu")) return null;
-
+                        // Hide out-of-stock BLU variants and beers entirely instead of showing "אזל"
+                        if (unavailable && (isBeer || drink.id.startsWith("drink-blu"))) return null;
                         return (
                           <button
                             key={drink.id}
                             disabled={unavailable}
-                            onClick={tapGuard(() => { if (!unavailable) { setSelectedDrink(drink.id); scrollToDrinkAddButton(); } })}
-                            className={`w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-4"} ${unavailable ? "opacity-50 cursor-not-allowed" : ""}`}
+                            onClick={tapGuard(() => {
+                              if (unavailable) return;
+                              if (isBeer) handleDrinkSelection(drink.id);
+                              else { setSelectedDrink(drink.id); scrollToDrinkAddButton(); }
+                            })}
+                            className={`relative flex flex-col items-center rounded-xl border-2 bg-white transition-colors ${isKiosk ? "p-3 pb-4" : "p-1.5 pb-2"} ${
+                              active && !unavailable ? "border-primary bg-primary/5" : "border-gray-200"
+                            } ${unavailable ? "opacity-50 cursor-not-allowed" : ""}`}
                           >
-                            <div className="flex items-center gap-3">
-                              <div
-                                className={`rounded-full border-2 flex items-center justify-center transition-colors ${isKiosk ? "w-9 h-9" : "w-7 h-7"} ${
-                                  unavailable ? "border-gray-200" : active ? "border-primary bg-primary" : "border-gray-300"
-                                }`}
-                              >
-                                {active && !unavailable && <div className="w-3 h-3 rounded-full bg-white" />}
-                              </div>
-                              {drink.price > 0 && !unavailable && (
-                                <span className={`inline-flex items-center justify-center rounded-full bg-primary px-2 py-0.5 font-black text-primary-foreground shadow-sm ${isKiosk ? "text-[22px] min-w-[52px]" : "text-base min-w-[40px]"}`}>+₪{drink.price}</span>
-                              )}
-                              {unavailable && <span className={`text-destructive ${isKiosk ? "text-[18px]" : "text-sm"}`}>(אזל מהמלאי)</span>}
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <span className={`font-bold ${isKiosk ? "text-[26px]" : "text-lg"} ${unavailable ? "line-through text-gray-400" : ""}`}>{drink.name}</span>
+                            {active && !unavailable && (
+                              <span className={`absolute top-1 left-1 rounded-full bg-primary text-white flex items-center justify-center ${isKiosk ? "w-8 h-8" : "w-5 h-5"}`}>
+                                <Check size={isKiosk ? 18 : 12} strokeWidth={3} />
+                              </span>
+                            )}
+                            <span className={`block w-full aspect-square ${unavailable ? "opacity-40 grayscale" : ""}`}>
                               {mealDrinkImages[drink.id] && (
-                                <img
-                                  src={mealDrinkImages[drink.id]}
-                                  alt={drink.name}
-                                  width={80}
-                                  height={80}
-                                  loading="lazy"
-                                  className={`${isKiosk ? "w-20 h-20" : "w-16 h-16"} object-contain flex-shrink-0 ${unavailable ? "opacity-40 grayscale" : ""}`}
-                                />
+                                <img src={mealDrinkImages[drink.id]} alt={drink.name} width={80} height={80} loading="lazy" className="w-full h-full object-contain p-1" />
                               )}
-                            </div>
+                            </span>
+                            <span className={`mt-1 font-bold leading-tight text-center line-clamp-2 ${isKiosk ? "text-[20px]" : "text-[13px]"} ${unavailable ? "line-through text-gray-400" : ""}`}>{drink.name}</span>
+                            {unavailable ? (
+                              <span className={`text-destructive ${isKiosk ? "text-[16px]" : "text-[11px]"}`}>אזל</span>
+                            ) : drink.price > 0 ? (
+                              <span className={`font-black text-primary ${isKiosk ? "text-[20px]" : "text-sm"}`}>+₪{drink.price}</span>
+                            ) : null}
                           </button>
                         );
-                      })}
-                    </div>
-
-                    {beerDrinks.some((d) => !isDrinkUnavailable(d.id)) && (
-                    <h4 className={`font-black text-right mt-6 mb-3 ${isKiosk ? "text-[26px]" : "text-base"}`}>בירות:</h4>
-                    )}
-                    <div className="space-y-0">
-                      {beerDrinks.map((drink) => {
-                        const active = selectedDrink === drink.id;
-                        const unavailable = isDrinkUnavailable(drink.id);
-                        if (unavailable) return null;
-                        return (
-                          <button
-                            key={drink.id}
-                            disabled={unavailable}
-                            onClick={tapGuard(() => { if (!unavailable) handleDrinkSelection(drink.id); })}
-                            className={`w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-4"} ${unavailable ? "opacity-50 cursor-not-allowed" : ""}`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div
-                                className={`rounded-full border-2 flex items-center justify-center transition-colors ${isKiosk ? "w-9 h-9" : "w-7 h-7"} ${
-                                  unavailable ? "border-gray-200" : active ? "border-primary bg-primary" : "border-gray-300"
-                                }`}
-                              >
-                                {active && !unavailable && <div className="w-3 h-3 rounded-full bg-white" />}
-                              </div>
-                              {unavailable && <span className={`text-destructive ${isKiosk ? "text-[18px]" : "text-sm"}`}>(אזל מהמלאי)</span>}
-                              {!unavailable && <span className={`inline-flex items-center justify-center rounded-full bg-primary px-2 py-0.5 font-black text-primary-foreground shadow-sm ${isKiosk ? "text-[22px] min-w-[52px]" : "text-base min-w-[40px]"}`}>+₪{drink.price}</span>}
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <span className={`font-bold ${isKiosk ? "text-[26px]" : "text-lg"} ${unavailable ? "line-through text-gray-400" : ""}`}>{drink.name}</span>
-                              {mealDrinkImages[drink.id] && (
-                                <img
-                                  src={mealDrinkImages[drink.id]}
-                                  alt={drink.name}
-                                  width={80}
-                                  height={80}
-                                  loading="lazy"
-                                  className={`${isKiosk ? "w-20 h-20" : "w-16 h-16"} object-contain flex-shrink-0 ${unavailable ? "opacity-40 grayscale" : ""}`}
-                                />
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
+                      };
+                      return (
+                        <>
+                          <div className={`grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
+                            {softDrinks.map((d) => tile(d, false))}
+                          </div>
+                          {beerDrinks.some((d) => !isDrinkUnavailable(d.id)) && (
+                            <h4 className={`font-black text-right mt-6 mb-3 ${isKiosk ? "text-[26px]" : "text-base"}`}>בירות:</h4>
+                          )}
+                          <div className={`grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
+                            {beerDrinks.map((d) => tile(d, true))}
+                          </div>
+                        </>
+                      );
+                    })()}
 
                     {/* Floating: stays at the bottom of the list while scrolling the drinks */}
                     <div className={`sticky z-10 bg-white border-t border-gray-100 ${isKiosk ? "-bottom-8 -mx-8 px-8 pb-8 pt-4 mt-6" : "-bottom-6 -mx-5 px-5 pb-6 pt-3 mt-4"}`}>

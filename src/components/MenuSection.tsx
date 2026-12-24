@@ -553,7 +553,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                   />
                 ))}
               </div>
-            ) : cat.key === "drink" ? (
+            ) : cat.key === "drink" || cat.key === "beer" ? (
               <div className="grid grid-cols-3 gap-2">
                 {items.flatMap((item) => {
                   const subs = onAddBeer ? drinkSubOptions[item.id] : undefined;
@@ -578,7 +578,9 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                       name={settings.menu_item_overrides[item.id]?.name || item.name}
                       price={item.price}
                       image={menuImages[item.id]}
-                      inCart={inCartFor(item.id)}
+                      inCart={isBeerVariant(item)
+                        ? (cartCounts?.[`name:${beerVariantParent(item)?.name} - ${item.variantName}`] ?? 0)
+                        : inCartFor(item.id)}
                       onAdd={() => onAddItem(item)}
                       browseOnly={browseOnly}
                     />,
