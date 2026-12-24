@@ -2,6 +2,14 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { ShoppingBag, Star, Plus } from "lucide-react";
 import { menuItems, MenuItem, drinkSubOptions, drinkToAvailabilityId } from "@/data/menu";
 import { menuImages } from "@/data/menuImages";
+import beerGoldstarImg from "@/assets/drink-goldstar.webp";
+import beerUnfilteredImg from "@/assets/drink-unfiltered.webp";
+import beerHeinekenImg from "@/assets/drink-heineken.webp";
+import beerCoronaImg from "@/assets/drink-corona.webp";
+import beerCarlsbergImg from "@/assets/drink-carlsberg.webp";
+import beerStellaImg from "@/assets/drink-stella.webp";
+import beerPaulanerImg from "@/assets/drink-paulaner.webp";
+import beerLeffeImg from "@/assets/menu/beer-leffe.webp";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import Reveal from "@/components/Reveal";
 import { stripsText } from "@/lib/stripsMeat";
@@ -36,8 +44,21 @@ const availabilityIdFor = (id: string) => menuItemAvailabilityAlias[id] ?? id;
 const needsCustomization = (item: MenuItem) =>
   item.category === "burger" || item.category === "meal" || item.id === "friends-deal" || (item.category === "drink" && !!drinkSubOptions[item.id]);
 
-const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, descOverride, browseOnly = false, inCart = 0, eagerImage = false }: { item: MenuItem; onAdd: (item: MenuItem) => void; isKiosk?: boolean; fontScale?: number; nameOverride?: string; descOverride?: string; browseOnly?: boolean; inCart?: number; eagerImage?: boolean }) => {
-  const image = menuImages[item.id];
+// Each beer's own photo on the website's beer cards (the same pictures the
+// drink picker uses). A beer with no photo of its own shows its group's photo.
+const beerImages: Record<string, string> = {
+  "beer-goldstar": beerGoldstarImg,
+  "beer-unfiltered": beerUnfilteredImg,
+  "beer-heineken": beerHeinekenImg,
+  "beer-corona": beerCoronaImg,
+  "beer-carlsberg": beerCarlsbergImg,
+  "beer-stella": beerStellaImg,
+  "beer-paulaner": beerPaulanerImg,
+  "beer-laffe": beerLeffeImg,
+};
+
+const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, descOverride, browseOnly = false, inCart = 0, eagerImage = false, imageOverride }: { item: MenuItem; onAdd: (item: MenuItem) => void; isKiosk?: boolean; fontScale?: number; nameOverride?: string; descOverride?: string; browseOnly?: boolean; inCart?: number; eagerImage?: boolean; imageOverride?: string }) => {
+  const image = imageOverride ?? menuImages[item.id];
   const displayName = nameOverride || item.name;
   const displayDesc = stripsText(descOverride || item.description);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -516,6 +537,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                         <MenuCard
                           item={{ ...item, name: b.name, description: settings.menu_item_overrides[item.id]?.name || item.name }}
                           onAdd={() => onAddBeer(item, b.name)}
+                          imageOverride={beerImages[b.id]}
                           browseOnly={browseOnly}
                           inCart={cartCounts?.[`name:${item.name} - ${b.name}`] ?? 0}
                           fontScale={fontScale}
