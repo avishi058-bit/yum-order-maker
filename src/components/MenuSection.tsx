@@ -331,7 +331,8 @@ const DrinkTile = ({ name, price, image, inCart = 0, onAdd, browseOnly }: { name
     <span className="block w-full aspect-square rounded-lg bg-white overflow-hidden">
       {image && <img src={image} alt={name} className="w-full h-full object-contain p-1.5" loading="lazy" decoding="async" />}
     </span>
-    <span className="mt-1.5 text-[13px] font-bold leading-tight text-foreground text-center line-clamp-2">{name}</span>
+    {/* Fixed two-line name height, so every tile in the grid is the same size */}
+    <span className="mt-1.5 h-[2.2em] flex items-center justify-center text-[13px] font-bold leading-[1.1] text-foreground text-center line-clamp-2">{name}</span>
     <span className="text-sm font-black text-primary">₪{price}</span>
     {inCart > 0 && (
       <span className="absolute top-1 left-1 min-w-[22px] h-[22px] px-1 rounded-full bg-green-600 text-white text-xs font-black flex items-center justify-center">

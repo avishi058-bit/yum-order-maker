@@ -1588,12 +1588,15 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                                 <img src={mealDrinkImages[drink.id]} alt={drink.name} width={80} height={80} loading="lazy" className="w-full h-full object-contain p-1" />
                               )}
                             </span>
-                            <span className={`mt-1 font-bold leading-tight text-center line-clamp-2 ${isKiosk ? "text-[20px]" : "text-[13px]"} ${unavailable ? "line-through text-gray-400" : ""}`}>{drink.name}</span>
+                            <span className={`mt-1 h-[2.2em] flex items-center justify-center font-bold leading-[1.1] text-center line-clamp-2 ${isKiosk ? "text-[20px]" : "text-[13px]"} ${unavailable ? "line-through text-gray-400" : ""}`}>{drink.name}</span>
                             {unavailable ? (
                               <span className={`text-destructive ${isKiosk ? "text-[16px]" : "text-[11px]"}`}>אזל</span>
                             ) : drink.price > 0 ? (
                               <span className={`font-black text-primary ${isKiosk ? "text-[20px]" : "text-sm"}`}>+₪{drink.price}</span>
-                            ) : null}
+                            ) : (
+                              // keeps every tile the same height
+                              <span className={`invisible ${isKiosk ? "text-[20px]" : "text-sm"}`}>·</span>
+                            )}
                           </button>
                         );
                       };
