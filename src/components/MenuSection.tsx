@@ -2,15 +2,15 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { ShoppingBag, Star, Plus } from "lucide-react";
 import { menuItems, MenuItem, drinkSubOptions, drinkToAvailabilityId } from "@/data/menu";
 import { menuImages } from "@/data/menuImages";
-// Beer bottles in front of the restaurant wall (the same wall as the burger photos).
-import beerGoldstarImg from "@/assets/menu/beer-card-goldstar.webp";
-import beerUnfilteredImg from "@/assets/menu/beer-card-unfiltered.webp";
-import beerHeinekenImg from "@/assets/menu/beer-card-heineken.webp";
-import beerCoronaImg from "@/assets/menu/beer-card-corona.webp";
-import beerCarlsbergImg from "@/assets/menu/beer-card-carlsberg.webp";
-import beerStellaImg from "@/assets/menu/beer-card-stella.webp";
-import beerPaulanerImg from "@/assets/menu/beer-card-paulaner.webp";
-import beerLeffeImg from "@/assets/menu/beer-card-leffe.webp";
+// Beer bottles on a white background (the drink picker's pictures).
+import beerGoldstarImg from "@/assets/drink-goldstar.webp";
+import beerUnfilteredImg from "@/assets/drink-unfiltered.webp";
+import beerHeinekenImg from "@/assets/drink-heineken.webp";
+import beerCoronaImg from "@/assets/drink-corona.webp";
+import beerCarlsbergImg from "@/assets/drink-carlsberg.webp";
+import beerStellaImg from "@/assets/drink-stella.webp";
+import beerPaulanerImg from "@/assets/drink-paulaner.webp";
+import beerLeffeImg from "@/assets/menu/beer-leffe.webp";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import Reveal from "@/components/Reveal";
 import { stripsText } from "@/lib/stripsMeat";
