@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { ShoppingBag, Star, Plus } from "lucide-react";
-import { menuItems, MenuItem, drinkSubOptions } from "@/data/menu";
+import { menuItems, MenuItem, drinkSubOptions, drinkToAvailabilityId } from "@/data/menu";
 import { menuImages } from "@/data/menuImages";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import Reveal from "@/components/Reveal";
@@ -315,7 +315,7 @@ const KioskTile = ({ item, onAdd, fontScale = 1, nameOverride, descOverride, bro
   );
 };
 
-const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk = false, browseOnly = false, cartCounts }: { onAddItem: (item: MenuItem) => void; dineIn: boolean | null; onDineInChange: (val: boolean) => void; isAvailable: (id: string) => boolean; isKiosk?: boolean; browseOnly?: boolean; cartCounts?: Record<string, number> }) => {
+const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk = false, browseOnly = false, cartCounts, onAddBeer }: { onAddItem: (item: MenuItem) => void; dineIn: boolean | null; onDineInChange: (val: boolean) => void; isAvailable: (id: string) => boolean; isKiosk?: boolean; browseOnly?: boolean; cartCounts?: Record<string, number>; onAddBeer?: (item: MenuItem, beerName: string) => void }) => {
   // How many of an item are in the order; a burger card also counts it as a meal.
   const inCartFor = (id: string) =>
     (cartCounts?.[id] ?? 0) +
@@ -506,7 +506,24 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
               </div>
             ) : (
               <div className="divide-y divide-border">
-                {items.map((item, i) => (
+                {/* Website beers: one card per beer (קורונה, הייניקן...) instead of
+                    "בירה" with a picker; tapping one adds that beer straight away. */}
+                {cat.key === "beer" && onAddBeer && items.flatMap((item) =>
+                  (drinkSubOptions[item.id] ?? [])
+                    .filter((b) => { const a = drinkToAvailabilityId[b.id]; return !a || isAvailable(a); })
+                    .map((b) => (
+                      <Reveal key={`beer-${b.id}`} distance={16}>
+                        <MenuCard
+                          item={{ ...item, name: b.name, description: settings.menu_item_overrides[item.id]?.name || item.name }}
+                          onAdd={() => onAddBeer(item, b.name)}
+                          browseOnly={browseOnly}
+                          inCart={cartCounts?.[`name:${item.name} - ${b.name}`] ?? 0}
+                          fontScale={fontScale}
+                        />
+                      </Reveal>
+                    )),
+                )}
+                {items.filter((item) => !(cat.key === "beer" && onAddBeer && drinkSubOptions[item.id])).map((item, i) => (
                   <Reveal key={`${cat.key}-${item.id}`} distance={16} delay={Math.min(i, 3) * 60}>
                     <MenuCard
                       item={item}

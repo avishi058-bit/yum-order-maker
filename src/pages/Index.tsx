@@ -460,6 +460,11 @@ const Index = () => {
     [addToCartDirect, flyFromCenter]
   );
 
+  /** Website beer cards: the beer was picked on the card itself. */
+  const handleAddBeer = useCallback((item: MenuItem, beerName: string) => {
+    alcoholConsent.guard(item, () => handleDrinkConfirm(item, beerName));
+  }, [alcoholConsent, handleDrinkConfirm]);
+
   const updateQuantity = useCallback((id: string, delta: number) => {
     setCart((prev) => {
       // Taking something out of the cart counts as hesitating over it.
@@ -475,7 +480,10 @@ const Index = () => {
   // Per menu item, for the "✓ 1 בהזמנה" mark on the menu cards.
   const cartCounts = useMemo(() => {
     const m: Record<string, number> = {};
-    for (const c of cart) m[c.menuItemId] = (m[c.menuItemId] ?? 0) + c.quantity;
+    for (const c of cart) {
+      m[c.menuItemId] = (m[c.menuItemId] ?? 0) + c.quantity;
+      m[`name:${c.name}`] = (m[`name:${c.name}`] ?? 0) + c.quantity;
+    }
     return m;
   }, [cart]);
 
@@ -829,7 +837,7 @@ const Index = () => {
         </Reveal>
       ) : dineIn !== null ? (
         <Reveal distance={20}>
-          <MenuSection onAddItem={handleAddItem} dineIn={dineIn} onDineInChange={setDineIn} isAvailable={isAvailable} isKiosk={isStation} cartCounts={cartCounts} />
+          <MenuSection onAddItem={handleAddItem} dineIn={dineIn} onDineInChange={setDineIn} isAvailable={isAvailable} isKiosk={isStation} cartCounts={cartCounts} onAddBeer={isStation ? undefined : handleAddBeer} />
         </Reveal>
       ) : null}
 
