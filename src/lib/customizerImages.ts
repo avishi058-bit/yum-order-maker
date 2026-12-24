@@ -8,6 +8,7 @@ import mapleImg from "@/assets/maple.webp";
 import onionRingsImg from "@/assets/onion-rings.webp";
 import garlicConfitImg from "@/assets/garlic-confit.webp";
 import friedOnionImg from "@/assets/fried-onion.webp";
+import sauteedMushroomsImg from "@/assets/sauteed-mushrooms.webp";
 import onionJamImg from "@/assets/onion-jam.webp";
 import extraPattyImg from "@/assets/extra-patty.webp";
 import cheddarIcon from "@/assets/menu/cheddar-icon.webp";
@@ -109,6 +110,7 @@ export const ingredientImages: Record<string, string> = {
   "garlic-confit": garlicConfitImg,
   "fried-onion": friedOnionImg,
   "onion-jam": onionJamImg,
+  "sauteed-mushrooms": sauteedMushroomsImg,
   "extra-patty": extraPattyImg,
   "cheddar": cheddarIcon,
 };

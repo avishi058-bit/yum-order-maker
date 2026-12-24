@@ -72,6 +72,7 @@ const TOPPING_COST: { match: string; cost: number }[] = [
   { match: "ריבת בצל", cost: C.addon },
   { match: "בצל מטוגן", cost: C.addon },
   { match: "קונפי שום", cost: C.addon },
+  { match: "פטריות", cost: C.addon },
   { match: "ריבת פלפלים", cost: C.addon },
   { match: "מיונז", cost: C.sauce },
   { match: "קטשופ", cost: C.sauce },

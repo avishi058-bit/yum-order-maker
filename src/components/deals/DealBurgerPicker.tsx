@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { ingredients, toppings as allToppings, donenessOptions, excludedToppingsByItem } from "@/data/menu";
+import { useCustomToppings } from "@/lib/customToppingsStore";
 import { menuImages } from "@/data/menuImages";
 import { pattyText } from "@/lib/pattyGrams";
 import { donenessImages, ingredientImages } from "@/lib/customizerImages";
@@ -13,9 +14,8 @@ import type { TapGuard } from "@/hooks/useTapGuard";
 
 /** Toppings the single classic burger offers (same filters as ItemCustomizer). */
 const HIDDEN_TOPPINGS = ["arayes-extra-quarter", "pickled-jalapeno-side", "extra-smash-patty", "extra-vegan-patty"];
-const dealToppings = allToppings.filter(
-  (t) => !HIDDEN_TOPPINGS.includes(t.id) && !(excludedToppingsByItem.classic ?? []).includes(t.id),
-);
+const offered = (t: { id: string }) =>
+  !HIDDEN_TOPPINGS.includes(t.id) && !(excludedToppingsByItem.classic ?? []).includes(t.id);
 
 type Props = {
   isKiosk: boolean;
@@ -38,6 +38,8 @@ const DealBurgerPicker = ({
   isKiosk, guard, isAvailable, name, onName, doneness, onDoneness,
   ingredientState, onToggleIngredient, selectedToppings, onToggleTopping, nameMode,
 }: Props) => {
+  const customToppings = useCustomToppings();
+  const dealToppings = [...allToppings, ...customToppings].filter(offered);
   const [nameOpen, setNameOpen] = useState(!!name);
   const available = (id: string) => !isAvailable || isAvailable(id);
   const section = `border-b border-gray-200 ${isKiosk ? "px-8 py-6" : "px-5 py-4"}`;

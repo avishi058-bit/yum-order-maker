@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 
 type Listener = () => void;
 
+/** Pictures (keys of ingredientImages) for toppings that live in the database. */
+const IMAGES: Record<string, string> = { "sauteed-mushrooms": "sauteed-mushrooms" };
+
 let cache: Topping[] = [];
 const listeners = new Set<Listener>();
 
@@ -28,7 +31,7 @@ const fetchAll = async () => {
     .from("custom_toppings")
     .select("id, item_id, name, price");
   if (data) {
-    cache = data.map((r: any) => ({ id: r.item_id, name: r.name, price: Number(r.price) }));
+    cache = data.map((r: any) => ({ id: r.item_id, name: r.name, price: Number(r.price), image: IMAGES[r.item_id] }));
     notify();
   }
 };
