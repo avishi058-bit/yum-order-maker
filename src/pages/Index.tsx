@@ -868,6 +868,8 @@ const Index = () => {
               onDineInChange={() => {}}
               isAvailable={isAvailable}
               isKiosk={isStation}
+              cartCounts={cartCounts}
+              onAddBeer={isStation ? undefined : handleAddBeer}
             />
           </div>
         </Suspense>
