@@ -1,10 +1,13 @@
 import { motion } from "framer-motion";
 import { CheckCircle2 } from "lucide-react";
+import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 
 interface OrderSuccessModalProps {
   /** Optional payment instruction shown under the confirmation. */
   note?: string;
   onClose: () => void;
+  /** Offer the waiting games. Off on the restaurant's own stations. */
+  offerGames?: boolean;
 }
 
 /**
@@ -14,7 +17,7 @@ interface OrderSuccessModalProps {
  * went through - the main cause of accidental double orders was a confirmation
  * that was too subtle (toast only).
  */
-const OrderSuccessModal = ({ note, onClose }: OrderSuccessModalProps) => {
+const OrderSuccessModal = ({ note, onClose, offerGames = false }: OrderSuccessModalProps) => {
   return (
     <div className="fixed inset-0 z-[10040] flex items-center justify-center p-4" dir="rtl">
       <div className="absolute inset-0 bg-black/80" onClick={onClose} />
@@ -49,6 +52,7 @@ const OrderSuccessModal = ({ note, onClose }: OrderSuccessModalProps) => {
         >
           הבנתי, תודה!
         </button>
+        {offerGames && <PlayWhileWaiting className="mt-3" />}
       </motion.div>
     </div>
   );

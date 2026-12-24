@@ -38,6 +38,7 @@ const StationSetup = lazy(() => import("./pages/StationSetup"));
 const Kiosk = lazy(() => import("./pages/Kiosk"));
 const Inventory = lazy(() => import("./pages/Inventory"));
 const InventoryHome = lazy(() => import("./pages/InventoryHome"));
+const Games = lazy(() => import("./pages/Games"));
 const Pay = lazy(() => import("./pages/Pay"));
 const GroupOrder = lazy(() => import("./pages/GroupOrder"));
 const InventoryFridge = lazy(() => import("./pages/InventoryFridge"));
@@ -188,6 +189,7 @@ const App = () => (
                   </ProtectedRoute>
                 }
               />
+              <Route path="/games" element={<Games />} />
               <Route path="/pay/:token" element={<Pay />} />
               <Route path="/inventory" element={<InventoryHome />} />
               <Route path="/inventory/:token" element={<Inventory />} />

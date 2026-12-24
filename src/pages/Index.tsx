@@ -1254,6 +1254,7 @@ const Index = () => {
         {successOrder && (
           <OrderSuccessModal
             note={successOrder.note}
+            offerGames={!isStation}
             onClose={() => setSuccessOrder(null)}
           />
         )}

@@ -4,6 +4,7 @@ import { ChefHat, CheckCircle, Package, X, Bell, BellOff, Volume2 } from "lucide
 import { useOrderPoll } from "@/hooks/useOrderPoll";
 import OnWayButton from "@/components/OnWayButton";
 import DeliveryReceivedButton from "@/components/DeliveryReceivedButton";
+import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 import DeliveryStatusNote from "@/components/DeliveryStatusNote";
 
 
@@ -300,6 +301,8 @@ const OrderTopBar = () => {
                 {order.is_delivery && (order.out_for_delivery || order.delivered_at) && tracked && (
                   <DeliveryReceivedButton orderNumber={tracked.orderNumber} phone={tracked.phone} deliveredAt={order.delivered_at} className="mt-3" />
                 )}
+
+                {(order.status === "new" || order.status === "preparing") && <PlayWhileWaiting className="mt-3" />}
 
                 {order.status === "completed" && (
                   <p className="text-center text-sm text-muted-foreground">ההזמנה הושלמה ✅ בתיאבון!</p>
