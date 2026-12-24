@@ -87,7 +87,7 @@ const MENU_UI: Record<string, MenuItemUIOverlay> = {
   "flavored-water": { description: "מים בטעם תפוח / ענבים" },
   soda: { description: "בקבוק סודה" },
   "beer-regular": { description: "קלסטברג, גולדסטאר, הייניקן, קורונה, סטלה" },
-  "beer-premium": { description: "הוגרדן, לאף, גולסטאר אנפילטר, פאולנר" },
+  "beer-premium": { description: "הוגרדן, גולסטאר אנפילטר, פאולנר, גינס" },
   "beer-weiss": { description: "בירת חיטה גרמנית" },
   "beer-shapira": { description: "בירת קראפט ירושלמית - Pale Ale 5%" },
   "beer-maccabi": { description: "בירת לאגר חזקה 7.9%" },
@@ -296,12 +296,37 @@ export const drinkSubOptions: Record<string, DrinkSubOption[]> = {
   ],
   "beer-premium": [
     { id: "beer-hoegaarden", name: "הוגרדן" },
-    { id: "beer-laffe", name: "לאף" },
     { id: "beer-unfiltered", name: "גולדסטאר אנפילטר" },
     { id: "beer-paulaner", name: "פאולנר" },
     { id: "beer-guinness", name: "גינס" },
   ],
 };
+
+// Beers sold as one item with a choice ("בירה" / "בירה פרימיום") show on the
+// menu as one card per beer, with its own picture and price. The order still
+// goes through the parent item (same cart line, kitchen bon and stock as before).
+export type BeerVariantItem = MenuItem & { variantOf: string; variantName: string };
+
+export const isBeerVariant = (item: MenuItem): item is BeerVariantItem =>
+  typeof (item as Partial<BeerVariantItem>).variantOf === "string";
+
+export const expandBeerVariants = (item: MenuItem): BeerVariantItem[] | null => {
+  if (item.category !== "drink" || !item.id.startsWith("beer-")) return null;
+  const subs = drinkSubOptions[item.id];
+  if (!subs) return null;
+  return subs.map((s) => ({
+    ...item,
+    id: s.id,
+    name: s.name,
+    description: "",
+    variantOf: item.id,
+    variantName: s.name,
+  }));
+};
+
+/** The parent menu item of a beer card (e.g. "בירה" for "גולדסטאר"). */
+export const beerVariantParent = (item: BeerVariantItem): MenuItem | undefined =>
+  menuItems.find((m) => m.id === item.variantOf);
 
 // Deal drinks (friends-deal "deal-*" + family-deal "fam-*"). Frontend uses only the deal-* prefix here.
 export const dealDrinkOptions: DrinkOption[] = DEAL_DRINKS_PRICING

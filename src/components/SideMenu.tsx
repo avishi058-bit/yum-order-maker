@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Menu,
   LogIn,
@@ -10,6 +11,7 @@ import {
   AlertTriangle,
   ChevronLeft,
   Heart,
+  Gamepad2,
 } from "lucide-react";
 import {
   Sheet,
@@ -39,6 +41,7 @@ type ModalKey = null | "hours" | "address" | "menu" | "gluten" | "allergens";
 const SideMenu = ({ onLoginClick, onUpdateFavorite }: SideMenuProps) => {
   const [open, setOpen] = useState(false);
   const [modal, setModal] = useState<ModalKey>(null);
+  const navigate = useNavigate();
   const { isLoggedIn, customer, logout } = useCustomerAuth();
   const { comingDays } = useBusinessHours();
 
@@ -86,6 +89,7 @@ const SideMenu = ({ onLoginClick, onUpdateFavorite }: SideMenuProps) => {
     { label: "שעות פעילות", icon: Clock, onClick: () => openModal("hours") },
     { label: "כתובת", icon: MapPin, onClick: () => openModal("address") },
     { label: "תפריט", icon: UtensilsCrossed, onClick: scrollToMenu },
+    { label: "המשחקים שלנו", icon: Gamepad2, onClick: () => { setOpen(false); navigate("/games"); } },
     { label: "ללא גלוטן", icon: Wheat, onClick: () => openModal("gluten") },
     { label: "מידע אלרגנים", icon: AlertTriangle, onClick: () => openModal("allergens") },
   ];

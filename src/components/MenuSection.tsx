@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { ShoppingBag, Star, Plus } from "lucide-react";
-import { menuItems, MenuItem, drinkSubOptions, drinkToAvailabilityId } from "@/data/menu";
+import { menuItems, MenuItem, drinkSubOptions, drinkToAvailabilityId, expandBeerVariants, isBeerVariant, beerVariantParent } from "@/data/menu";
 import { menuImages } from "@/data/menuImages";
 import { drinkOptionImages } from "@/data/drinkOptionImages";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
@@ -12,10 +12,10 @@ import { stripsText } from "@/lib/stripsMeat";
 const categories = [
   { key: "burger" as const, label: "🍔 ההמבורגרים שלנו", chip: "🍔 המבורגרים" },
   { key: "meal" as const, label: "🍽️ ארוחות עסקיות", chip: "🍽️ ארוחות" },
-  { key: "side" as const, label: "🍟 צ׳יפס אחי?", chip: "🍟 צ׳יפס" },
-  { key: "drink" as const, label: "🥤 שתיה", chip: "🥤 שתיה" },
+  { key: "side" as const, label: "🍟 צ׳יפס ותוספות", chip: "🍟 צ׳יפס" },
+  { key: "drink" as const, label: "🥤 שתייה", chip: "🥤 שתייה" },
   { key: "beer" as const, label: "🍺 בירות", chip: "🍺 בירות" },
-  { key: "deal" as const, label: "🤝 עשינו עסק", chip: "🤝 עשינו עסק" },
+  { key: "deal" as const, label: "🤝 דילים", chip: "🤝 דילים" },
 ];
 
 const matchesCategory = (item: MenuItem, key: typeof categories[number]["key"]) => {
@@ -138,7 +138,7 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
             : undefined
         }
       >
-        <div className={`w-full h-full rounded-xl overflow-hidden flex items-center justify-center ${imageOverride ? "bg-white" : "bg-muted"}`}>
+        <div className={`w-full h-full rounded-xl overflow-hidden flex items-center justify-center ${imageOverride || item.category === "drink" ? "bg-white" : "bg-muted"}`}>
           {image ? (
             <img
               src={image}
@@ -146,7 +146,7 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
               width={isKiosk ? 176 : 112}
               height={isKiosk ? 176 : 112}
               // Beer bottles: whole bottle on white; dishes fill the frame.
-              className={`w-full h-full ${imageOverride ? "object-contain p-1.5" : "object-cover"}`}
+              className={`w-full h-full ${imageOverride || item.category === "drink" ? "object-contain p-1.5" : "object-cover"}`}
               loading={isKiosk || eagerImage ? "eager" : "lazy"}
               decoding={isKiosk ? "sync" : "async"}
               // High fetch priority on kiosk (and the first website cards) so
@@ -225,7 +225,7 @@ const KioskTile = ({ item, onAdd, fontScale = 1, nameOverride, descOverride, bro
     >
       {/* The source food photos are landscape. Keeping their native 16:9 ratio
           avoids enlarging and heavily cropping them, so they look sharper. */}
-      <div className={`relative w-full aspect-video overflow-hidden ${imageOverride ? "bg-white" : "bg-muted"} ${isDrink ? "p-3" : ""}`}>
+      <div className={`relative w-full aspect-video overflow-hidden ${imageOverride || isDrink ? "bg-white" : "bg-muted"} ${isDrink ? "p-3" : ""}`}>
         {image ? (
           <img
             src={image}
@@ -318,6 +318,28 @@ const KioskTile = ({ item, onAdd, fontScale = 1, nameOverride, descOverride, bro
     </div>
   );
 };
+
+/** Website drinks: a small tile (picture, name, price), three in a row, like a
+ *  fridge shelf - customers pick by the can. One tap adds it. */
+const DrinkTile = ({ name, price, image, inCart = 0, onAdd, browseOnly }: { name: string; price: number; image?: string; inCart?: number; onAdd: () => void; browseOnly?: boolean }) => (
+  <button
+    type="button"
+    onClick={() => { if (!browseOnly) onAdd(); }}
+    className="relative flex flex-col items-center rounded-xl bg-card border border-border p-1.5 pb-2 active:scale-[0.97] transition-transform"
+    dir="rtl"
+  >
+    <span className="block w-full aspect-square rounded-lg bg-white overflow-hidden">
+      {image && <img src={image} alt={name} className="w-full h-full object-contain p-1.5" loading="lazy" decoding="async" />}
+    </span>
+    <span className="mt-1.5 text-[13px] font-bold leading-tight text-foreground text-center line-clamp-2">{name}</span>
+    <span className="text-sm font-black text-primary">₪{price}</span>
+    {inCart > 0 && (
+      <span className="absolute top-1 left-1 min-w-[22px] h-[22px] px-1 rounded-full bg-green-600 text-white text-xs font-black flex items-center justify-center">
+        {inCart}
+      </span>
+    )}
+  </button>
+);
 
 const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk = false, browseOnly = false, cartCounts, onAddBeer }: { onAddItem: (item: MenuItem) => void; dineIn: boolean | null; onDineInChange: (val: boolean) => void; isAvailable: (id: string) => boolean; isKiosk?: boolean; browseOnly?: boolean; cartCounts?: Record<string, number>; onAddBeer?: (item: MenuItem, beerName: string) => void }) => {
   // How many of an item are in the order; a burger card also counts it as a meal.
@@ -415,6 +437,14 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
         return (idxA === -1 ? 9999 : idxA) - (idxB === -1 ? 9999 : idxB);
       });
     }
+    if (key === "beer") {
+      // No "בירה" / "בירה פרימיום" groups: every beer gets its own card.
+      items = items.flatMap((item) => {
+        const variants = expandBeerVariants(item);
+        if (!variants) return [item];
+        return variants.filter((v) => isAvailable(drinkToAvailabilityId[v.id] ?? v.id));
+      });
+    }
     if (key === "burger") {
       items = [...items].sort((a, b) => {
         if (a.id === "arayes-special") return 1;
@@ -445,7 +475,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
             : { top: "var(--status-bar-h, 0px)", paddingTop: "0.5rem" }
         }
       >
-        {/* Website: every category visible at once (wraps to two rows), so fries,
+        {/* Website: every category visible at once (3 x 2 grid), so fries,
             drinks and beers are not hidden off-screen. Kiosk keeps the scrolling row. */}
         <div ref={tabsRef} className={isKiosk ? "flex overflow-x-auto no-scrollbar gap-8" : "grid grid-cols-3 gap-1.5"} dir="rtl">
 
@@ -523,6 +553,38 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                   />
                 ))}
               </div>
+            ) : cat.key === "drink" ? (
+              <div className="grid grid-cols-3 gap-2">
+                {items.flatMap((item) => {
+                  const subs = onAddBeer ? drinkSubOptions[item.id] : undefined;
+                  if (subs) {
+                    return subs
+                      .filter((b) => { const a = drinkToAvailabilityId[b.id]; return !a || isAvailable(a); })
+                      .map((b) => (
+                        <DrinkTile
+                          key={`variant-${b.id}`}
+                          name={b.name}
+                          price={item.price}
+                          image={drinkOptionImages[b.id] ?? menuImages[item.id]}
+                          inCart={cartCounts?.[`name:${item.name} - ${b.name}`] ?? 0}
+                          onAdd={() => onAddBeer!(item, b.name)}
+                          browseOnly={browseOnly}
+                        />
+                      ));
+                  }
+                  return [
+                    <DrinkTile
+                      key={`${cat.key}-${item.id}`}
+                      name={settings.menu_item_overrides[item.id]?.name || item.name}
+                      price={item.price}
+                      image={menuImages[item.id]}
+                      inCart={inCartFor(item.id)}
+                      onAdd={() => onAddItem(item)}
+                      browseOnly={browseOnly}
+                    />,
+                  ];
+                })}
+              </div>
             ) : (
               <div className="divide-y divide-border">
                 {/* Website drinks and beers: one card per variant (קולה, קורונה...)
@@ -549,7 +611,9 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                       item={item}
                       onAdd={onAddItem}
                       browseOnly={browseOnly}
-                      inCart={inCartFor(item.id)}
+                      inCart={isBeerVariant(item)
+                        ? (cartCounts?.[`name:${beerVariantParent(item)?.name} - ${item.variantName}`] ?? 0)
+                        : inCartFor(item.id)}
                       eagerImage={cat.key === categories[0].key && i < 3}
                       fontScale={fontScale}
                       nameOverride={settings.menu_item_overrides[item.id]?.name || undefined}

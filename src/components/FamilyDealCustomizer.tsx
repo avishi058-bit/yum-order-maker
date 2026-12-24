@@ -52,7 +52,6 @@ const familyDrinkOptions = [
   { id: "fam-heineken", name: "הייניקן", price: 18, category: "beer" as const },
   { id: "fam-corona", name: "קורונה", price: 18, category: "beer" as const },
   { id: "fam-carlsberg", name: "קאלסברג", price: 18, category: "beer" as const },
-  { id: "fam-laffe", name: "לאפ בראון", price: 23, category: "beer" as const },
   { id: "fam-unfiltered", name: "גולדסטאר אנפילטר", price: 23, category: "beer" as const },
   { id: "fam-guinness", name: "גינס", price: 23, category: "beer" as const },
 ];

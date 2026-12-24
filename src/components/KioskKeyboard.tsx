@@ -278,14 +278,16 @@ const KioskKeyboard = () => {
             <div className={`flex flex-col ${kioskKeyboard.rowGap}`}>
               {rows.map((row, i) => (
                 <div key={i} className={`flex flex-row-reverse ${kioskKeyboard.rowGap} justify-center`}>
-                  {row.map((k, j) => (
-                    <button key={j} type="button" onPointerDown={handlePointerDown} onClick={() => press(k)}
-                      className={`${keyCls} ${kioskKeyboard.keyHeight} flex-1 ${kioskKeyboard.maxKeyWidth} min-w-0 ${kioskKeyboard.keyText}`}>{k}</button>
-                  ))}
+                  {/* Delete key first: the row renders row-reverse, so this puts it
+                      on the RIGHT end of the top row, like the iPhone keyboard. */}
                   {i === 0 && (
                     <button type="button" onPointerDown={handlePointerDown} onClick={onBackspace}
                       className={`${fnCls} ${kioskKeyboard.keyHeight} px-5`} aria-label="מחק"><Delete size={30} /></button>
                   )}
+                  {row.map((k, j) => (
+                    <button key={j} type="button" onPointerDown={handlePointerDown} onClick={() => press(k)}
+                      className={`${keyCls} ${kioskKeyboard.keyHeight} flex-1 ${kioskKeyboard.maxKeyWidth} min-w-0 ${kioskKeyboard.keyText}`}>{k}</button>
+                  ))}
                 </div>
               ))}
               <div className={`flex flex-row-reverse ${kioskKeyboard.rowGap}`}>

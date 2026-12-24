@@ -24,6 +24,13 @@ import flavoredWaterAsset from "@/assets/menu/flavored-water-grape-opt.webp";
 import arayesSpecialAsset from "@/assets/menu/arayes-special-opt.webp";
 import arayesSpecial4Asset from "@/assets/menu/arayes-special-4-opt.webp";
 import fuzeTeaAsset from "@/assets/menu/fuze-tea.webp";
+import drinkGoldstarImg from "@/assets/drink-goldstar.webp";
+import drinkUnfilteredImg from "@/assets/drink-unfiltered.webp";
+import drinkStellaImg from "@/assets/drink-stella.webp";
+import drinkHeinekenImg from "@/assets/drink-heineken.webp";
+import drinkCoronaImg from "@/assets/drink-corona.webp";
+import drinkCarlsbergImg from "@/assets/drink-carlsberg.webp";
+import drinkPaulanerImg from "@/assets/drink-paulaner.webp";
 
 
 
@@ -54,6 +61,14 @@ export const menuImages: Record<string, string> = {
   "beer-shapira": beerShapiraImg,
   "beer-maccabi": beerMaccabiImg,
   "fuze-tea": fuzeTeaAsset,
+  // One card per beer (see expandBeerVariants in data/menu.ts)
+  "beer-carlsberg": drinkCarlsbergImg,
+  "beer-goldstar": drinkGoldstarImg,
+  "beer-heineken": drinkHeinekenImg,
+  "beer-corona": drinkCoronaImg,
+  "beer-stella": drinkStellaImg,
+  "beer-unfiltered": drinkUnfilteredImg,
+  "beer-paulaner": drinkPaulanerImg,
   double: doubleImg,
   "haf-mifsha": hafMifsha,
   "crispy-chicken": crispyChickenAsset.url,

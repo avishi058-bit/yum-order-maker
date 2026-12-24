@@ -7,6 +7,7 @@ import { isPushSupported, iosNeedsInstall, isIos, isStandalonePwa, subscribeToPu
 import IosInstallModal from "@/components/IosInstallModal";
 import SmartPushPrompt from "@/components/SmartPushPrompt";
 import GoogleReviewCard from "@/components/GoogleReviewCard";
+import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 import OnWayButton from "@/components/OnWayButton";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
@@ -438,6 +439,8 @@ const OrderLiveTracker = ({ orderNumber, phone, onClose }: OrderLiveTrackerProps
                     />
                   </motion.div>
                 )}
+
+                {(order.status === "new" || order.status === "preparing") && <PlayWhileWaiting />}
 
                 {/* Waze navigation - visible while order is active */}
                 {order.status !== "completed" && (

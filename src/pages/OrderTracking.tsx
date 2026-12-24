@@ -7,6 +7,7 @@ import { ChefHat, CheckCircle, Package, Bell, BellRing } from "lucide-react";
 
 import { toast } from "sonner";
 import GoogleReviewCard from "@/components/GoogleReviewCard";
+import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 import OnWayButton from "@/components/OnWayButton";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import {
@@ -240,6 +241,8 @@ const OrderTracking = () => {
             <GoogleReviewCard url={settings.google_review_url} completedAt={order.updated_at} className="mt-4" />
           </>
         )}
+
+        {(order.status === "new" || order.status === "preparing") && <PlayWhileWaiting className="mt-4" />}
 
         {/* Waze navigation - visible on the timer screen for all live statuses */}
         {!order.is_delivery && (order.status === "new" || order.status === "preparing" || order.status === "ready") && (

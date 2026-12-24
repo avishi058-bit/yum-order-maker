@@ -5,6 +5,7 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { setTrackedOrder } from "@/components/OrderTopBar";
 import { confirmLocalOrder } from "@/lib/localOrderHistory";
+import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 import { EVENT_DEPOSIT_KEY } from "@/lib/eventDeposit";
 
 /**
@@ -83,7 +84,7 @@ const OrderConfirmation = () => {
     return "";
   };
 
-  const goHomeTracking = () => {
+  const startTracking = () => {
     if (orderNumber) {
       setTrackedOrder({
         orderNumber,
@@ -92,6 +93,10 @@ const OrderConfirmation = () => {
         soundEnabled: true,
       });
     }
+  };
+
+  const goHomeTracking = () => {
+    startTracking();
     navigate("/");
   };
 
@@ -152,6 +157,7 @@ const OrderConfirmation = () => {
           >
             למעקב אחרי ההזמנה לחץ כאן
           </button>
+          <PlayWhileWaiting className="mt-3" onClick={startTracking} />
         </motion.div>
       )}
     </div>
