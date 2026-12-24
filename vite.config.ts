@@ -2,9 +2,27 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import fs from "fs";
+import { createHash } from "crypto";
 import { componentTagger } from "lovable-tagger";
 import { SEO_PAGES, SITE_URL } from "./src/seo/pages";
 import { prerenderPage, prerenderStandalone, renderBody } from "./src/seo/prerender";
+
+/** The games are plain files with fixed names, so a phone could mix an old saved script
+ *  with a new page (24.12: the start screen stayed over the running game). Every script
+ *  address gets a stamp of its content: a changed file is always a new address. */
+function stampGameScripts(outputDirectory = path.resolve(__dirname, "dist")): Plugin {
+  return {
+    name: "stamp-game-scripts",
+    apply: "build",
+    closeBundle() {
+      const dir = path.join(outputDirectory, "games-app"), page = path.join(dir, "index.html");
+      if (!fs.existsSync(page)) return;
+      const html = fs.readFileSync(page, "utf8").replace(/<script src="([\w-]+\.js)">/g, (_, file: string) =>
+        `<script src="${file}?v=${createHash("sha256").update(fs.readFileSync(path.join(dir, file))).digest("hex").slice(0, 10)}">`);
+      fs.writeFileSync(page, html);
+    },
+  };
+}
 
 /** Writes dist/<route>/index.html with the page's own head + crawler text. */
 export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")): Plugin {
@@ -101,7 +119,7 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
-  plugins: [react(), mode === "development" && componentTagger(), seoPrerender()].filter(Boolean),
+  plugins: [react(), mode === "development" && componentTagger(), seoPrerender(), stampGameScripts()].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

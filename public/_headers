@@ -17,6 +17,7 @@ https://www.habikta-burger.com/*
 # The waiting games run inside /games; the bare file is not a page of its own.
 /games-app/*
   X-Robots-Tag: noindex
+  Cache-Control: no-cache
 
 # Self-hosted fonts of the groups page.
 /groups-page/fonts/*
