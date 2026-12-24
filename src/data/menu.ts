@@ -345,6 +345,8 @@ export interface SauceOption {
 
 // Mapping from any drink option ID to canonical availability ID
 export const drinkToAvailabilityId: Record<string, string> = {
+  // menu items that are one beer with no sub-options: the basket recommendations look them up by the menu id
+  "beer-weiss": "drink-weiss", "beer-shapira": "drink-shapira", "beer-maccabi": "drink-maccabi",
   // can sub-options (DrinkSelector)
   "can-cola": "drink-cola", "can-zero": "drink-zero", "can-fanta": "drink-fanta",
   "can-fanta-grape": "drink-fanta-grape", "can-fanta-exotic": "drink-fanta-exotic",
