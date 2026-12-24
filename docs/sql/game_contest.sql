@@ -170,3 +170,91 @@ begin
   update public.game_entries set best = p_score, best_at = now() where id = r.entry_id and best < p_score;
   return 'ok';
 end $f$;
+
+-- 24.12, 19:05: one player took two places ("דוד סמיט" and "דוד סמיט 1").
+-- A merged entry keeps working on its own device, but plays for the entry it was merged into.
+alter table public.game_entries add column if not exists merged_into uuid references public.game_entries (id);
+
+create or replace function public.game_entry_of(p_entry uuid)
+returns uuid language sql stable security definer set search_path to 'public' as $f$
+  select coalesce(merged_into, id) from public.game_entries where id = p_entry;
+$f$;
+revoke execute on function public.game_entry_of(uuid) from public, anon, authenticated;
+
+-- The same name with a digit, a dot, a space or one letter changed is the same name.
+create or replace function public.game_same_name(a text, b text)
+returns boolean language plpgsql immutable set search_path to 'public' as $f$
+declare x text := regexp_replace(lower(a), '[^א-תa-z]', '', 'g'); y text := regexp_replace(lower(b), '[^א-תa-z]', '', 'g'); n int; p int := 0; s int := 0;
+begin
+  if x = '' or y = '' then return lower(btrim(a)) = lower(btrim(b)); end if;
+  if x = y then return true; end if;
+  n := greatest(length(x), length(y));
+  if n < 6 or abs(length(x) - length(y)) > 1 then return false; end if;
+  while p < least(length(x), length(y)) and substr(x, p + 1, 1) = substr(y, p + 1, 1) loop p := p + 1; end loop;
+  while s < least(length(x), length(y)) - p and substr(x, length(x) - s, 1) = substr(y, length(y) - s, 1) loop s := s + 1; end loop;
+  return p + s >= n - 1;
+end $f$;
+create or replace function public.game_contest(p_game text, p_entry uuid default null)
+returns jsonb language plpgsql stable security definer set search_path to 'public' as $f$
+declare c public.game_contests; me public.game_entries; v_top jsonb; v_rank int;
+begin
+  select * into c from public.game_contests
+   where game = p_game and starts_at <= now() and ends_at > now() - interval '7 days'
+   order by ends_at desc limit 1;
+  if c.id is null then return null; end if;
+  select jsonb_agg(jsonb_build_object('name', t.name, 'score', t.best) order by t.best desc, t.best_at) into v_top
+    from (select name, best, best_at from public.game_entries where contest_id = c.id and best > 0
+           order by best desc, best_at limit 3) t;
+  select * into me from public.game_entries where id = public.game_entry_of(p_entry) and contest_id = c.id;
+  if me.best > 0 then
+    select count(*) + 1 into v_rank from public.game_entries e
+     where e.contest_id = c.id and (e.best > me.best or (e.best = me.best and e.best_at < me.best_at));
+  end if;
+  return jsonb_build_object('prize', c.prize, 'prize2', c.prize2, 'prize3', c.prize3, 'ends', c.ends_at, 'over', now() >= c.ends_at,
+    'top', coalesce(v_top, '[]'::jsonb),
+    'me', case when me.id is null then null else jsonb_build_object('name', me.name, 'score', me.best, 'rank', v_rank) end);
+end $f$;
+create or replace function public.game_start(p_game text, p_entry uuid default null)
+returns uuid language plpgsql security definer set search_path to 'public' as $f$
+declare c uuid; v_run uuid;
+begin
+  select id into c from public.game_contests where game = p_game and starts_at <= now() and ends_at > now()
+   order by ends_at desc limit 1;
+  if c is null then return null; end if;
+  -- Against floods only.
+  if (select count(*) from public.game_runs where started_at > now() - interval '1 hour') >= 5000 then return null; end if;
+  insert into public.game_runs (contest_id, entry_id)
+    values (c, (select id from public.game_entries where id = public.game_entry_of(p_entry) and contest_id = c)) returning id into v_run;
+  return v_run;
+end $f$;
+create or replace function public.game_enter(p_game text, p_name text, p_run uuid default null)
+returns jsonb language plpgsql security definer set search_path to 'public' as $f$
+declare c uuid; v_name text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')); e uuid; r public.game_runs;
+begin
+  select id into c from public.game_contests where game = p_game and starts_at <= now() and ends_at > now()
+   order by ends_at desc limit 1;
+  if c is null then return jsonb_build_object('error', 'התחרות נגמרה'); end if;
+  if char_length(v_name) < 2 or char_length(v_name) > 20 then return jsonb_build_object('error', 'השם צריך להיות בין 2 ל-20 תווים'); end if;
+  if (select count(*) from public.game_entries where contest_id = c) >= 5000 then return jsonb_build_object('error', 'אי אפשר להצטרף כרגע'); end if;
+  perform pg_advisory_xact_lock(hashtext('game_enter'));
+  if exists (select 1 from public.game_entries g where g.contest_id = c and public.game_same_name(g.name, v_name)) then
+    return jsonb_build_object('error', 'השם הזה כבר בתחרות. הוסיפו שם משפחה או כינוי');
+  end if;
+  insert into public.game_entries (contest_id, name) values (c, v_name) on conflict do nothing returning id into e;
+  if e is null then return jsonb_build_object('error', 'השם הזה כבר בתחרות. הוסיפו שם משפחה או כינוי'); end if;
+  select * into r from public.game_runs where id = p_run and contest_id = c for update;
+  if r.id is not null and r.entry_id is null then
+    update public.game_runs set entry_id = e where id = r.id;
+    if r.score > 0 then update public.game_entries set best = r.score, best_at = r.finished_at where id = e; end if;
+  end if;
+  return jsonb_build_object('entry', e);
+end $f$;
+
+do $m$ declare keep uuid; extra uuid; begin
+  select id into keep from public.game_entries where name = 'דוד סמיט' and merged_into is null;
+  select id into extra from public.game_entries where name = 'דוד סמיט 1' and merged_into is null;
+  if keep is null or extra is null then return; end if;
+  update public.game_entries k set best = e.best, best_at = e.best_at from public.game_entries e where k.id = keep and e.id = extra and e.best > k.best;
+  update public.game_runs set entry_id = keep where entry_id = extra;
+  update public.game_entries set best = 0, best_at = null, merged_into = keep where id = extra;
+end $m$;
