@@ -14,6 +14,7 @@ import { israelBusinessDate } from "@/lib/businessDate";
 import { stripsText } from "@/lib/stripsMeat";
 import { Button } from "@/components/ui/button";
 import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
+import { useReopenSmsStats } from "@/hooks/useReopenSmsStats";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { getDependentDishes, isDishSatisfied, getDishIngredients, getAllRequiredIngredients, SMASH_DISH_IDS } from "@/lib/menuDependencies";
 import DayOpenChecklist, { shouldShowDayOpenChecklist, markDayOpenChecklistDone } from "@/components/DayOpenChecklist";
@@ -379,6 +380,7 @@ const Kitchen = () => {
         ? " בקיוסק"
         : "";
   const { status: restaurantStatus, toggleWebsite, toggleStation, toggleCash, toggleCredit, toggleKioskCash, toggleKioskCredit, toggleKioskPaybox, toggleHighLoad, togglePreorder, setPreorderWindow, toggleDelivery, toggleSoldierFund, closeAll, openAll, setPattyWeight, setStripsMeatType, setClosedTonight } = useRestaurantStatus();
+  const { waiting: reopenSmsWaiting } = useReopenSmsStats(restaurantStatus.website_open);
   const [orders, setOrders] = useState<Order[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("active");
   // Stuck group orders: shown as cards among the orders and ring until acknowledged.
@@ -2245,6 +2247,13 @@ const Kitchen = () => {
               </div>
             </>, document.body)}
           </div>
+
+          {/* Customers waiting for the "we're open" SMS (site closed only) */}
+          {!restaurantStatus.website_open && reopenSmsWaiting !== null && (
+            <span className="px-3 py-2 rounded-lg text-xs font-bold bg-primary/15 text-primary whitespace-nowrap" title="לקוחות שביקשו SMS כשנפתח היום">
+              ממתינים ל-SMS: {reopenSmsWaiting}
+            </span>
+          )}
 
           {/* 🟢 Availability group */}
           <div className="relative">
