@@ -1,5 +1,5 @@
 -- "עדכנו אותי כשנפתח" - owner's rules (24.12):
--- 1. A request is good for its own business day only (Israel, day starts 06:00).
+-- 1. A request is good for its own business day only (Israel date, changes at midnight).
 --    If we don't open that day, no SMS the next day.
 -- 2. Every opening is logged with how many SMS went out (reopen_sms_runs).
 -- 3. The kitchen screen reads only counts (reopen_sms_staff_stats), never phones or names.
@@ -14,7 +14,7 @@ alter table public.reopen_sms_runs enable row level security;
 create or replace function public.reopen_sms_send_all()
 returns integer language plpgsql security definer set search_path to 'public', 'extensions' as $f$
 declare v_mode text; v_url text; v_tests text; r record; n int := 0;
-  v_day date := ((now() - interval '6 hours') at time zone 'Asia/Jerusalem')::date;
+  v_day date := (now() at time zone 'Asia/Jerusalem')::date;
 begin
   select value into v_mode from public.internal_config where key = 'sms_ready_mode';
   if coalesce(v_mode, 'off') = 'off' then return 0; end if;
@@ -24,7 +24,7 @@ begin
   for r in
     update public.reopen_sms set sent_at = now()
      where sent_at is null
-       and ((requested_at - interval '6 hours') at time zone 'Asia/Jerusalem')::date = v_day
+       and (requested_at at time zone 'Asia/Jerusalem')::date = v_day
        and (v_mode <> 'test' or position(phone in coalesce(v_tests, '')) > 0)
     returning phone, name
   loop
@@ -43,7 +43,7 @@ end $f$;
 
 create or replace function public.reopen_sms_staff_stats()
 returns jsonb language plpgsql stable security definer set search_path to 'public' as $f$
-declare v_day date := ((now() - interval '6 hours') at time zone 'Asia/Jerusalem')::date;
+declare v_day date := (now() at time zone 'Asia/Jerusalem')::date;
   v_last_at timestamptz; v_last_n integer;
 begin
   if not (public.has_role(auth.uid(), 'admin') or public.has_role(auth.uid(), 'kitchen')) then
@@ -53,7 +53,7 @@ begin
   return jsonb_build_object(
     'waiting', (select count(*) from public.reopen_sms
                  where sent_at is null
-                   and ((requested_at - interval '6 hours') at time zone 'Asia/Jerusalem')::date = v_day),
+                   and (requested_at at time zone 'Asia/Jerusalem')::date = v_day),
     'last_opened_at', v_last_at,
     'last_sent', v_last_n);
 end $f$;
