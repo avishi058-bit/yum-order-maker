@@ -577,7 +577,7 @@ function invite(){
   const c=contest,L=['הגעתי ל-'+Math.max(last,own)+' במשחק הטרקטור של הבקתה 🚜','מי עובר אותי?'];
   if(c&&!c.over){
     const z={timeZone:'Asia/Jerusalem'},d=new Date(c.ends),day=d.toLocaleDateString('he-IL',{...z,weekday:'long'}),date=d.toLocaleDateString('he-IL',{...z,day:'numeric',month:'numeric'}),hr=d.toLocaleTimeString('he-IL',{...z,hour:'2-digit',minute:'2-digit'});
-    L.push('','התחרות: השיאים הכי גבוהים עד '+day+' '+date+' ב-'+hr+' זוכים','🥇 '+c.prize);if(c.prize2)L.push('🥈 '+c.prize2);if(c.prize3)L.push('🥉 '+c.prize3);L.push('רושמים שם ומשחקים כמה שרוצים');
+    L.push('','מי שיחזיק בשיאים עד '+day+' '+date+' ב-'+hr+' זוכה:','🥇 '+c.prize);if(c.prize2)L.push('🥈 '+c.prize2);if(c.prize3)L.push('🥉 '+c.prize3);L.push('רושמים שם ומשחקים כמה שרוצים');
   }
   return L.concat('','https://habikta-burger.com/tractor').join('\n');
 }
@@ -633,7 +633,7 @@ function records(){
     const w=c.top[0];
     const gift=[c.prize,c.prize2,c.prize3].filter(Boolean),won=c.over&&c.me&&gift[c.me.rank-1];
     const near=mode==='done'&&!c.over&&!['late','offline','refused'].includes(result)&&hope(last,c);
-    R.append(near?add('p',near,'near'):add('p',!c.over?`עד ${c.until}: מקום ראשון זוכה ב${c.prize}`+(c.prize2?`, שני ב${c.prize2}`:'')+(c.prize3?`, שלישי ב${c.prize3}`:''):won?`${['ניצחת!','מקום שני!','מקום שלישי!'][c.me.rank-1]} מראים את המסך הזה בהבקתה ומקבלים ${won}`:w?'התחרות נגמרה. אלה הזוכים':'התחרות נגמרה'));
+    R.append(near?add('p',near,'near'):add('p',!c.over?`מי שיחזיק בשיאים עד ${c.until} זוכה`:won?`${['ניצחת!','מקום שני!','מקום שלישי!'][c.me.rank-1]} מראים את המסך הזה בהבקתה ומקבלים ${won}`:w?'התחרות נגמרה. אלה הזוכים':'התחרות נגמרה'));
     const l=add('ol',''),row=(k,n,v,me)=>{const li=add('li','',me?'me':'');li.append(add('b',k),add('span',n));if(gift[k-1])li.append(add('i',gift[k-1]));li.append(add('b',v));l.append(li)};
     (c.over?c.top.slice(0,gift.length):c.top).forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
     if(c.me&&c.me.rank>(c.over?gift.length:c.top.length))row(c.me.rank,c.me.name,c.me.score,true);
