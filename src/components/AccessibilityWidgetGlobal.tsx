@@ -25,10 +25,15 @@ const isInternalRoute = (pathname: string) =>
 // (same settings storage key), so the global one would only sit on top of it.
 const SELF_HOSTED_WIDGET_ROUTES = ["/groups", "/en/groups"];
 
+// The games fill the whole screen, and the floating button covered the play area
+// (owner's decision). Every other public page keeps it.
+const FULL_SCREEN_GAME_ROUTES = ["/games"];
+
 const AccessibilityWidgetGlobal = () => {
   const { pathname } = useLocation();
   if (isInternalRoute(pathname)) return null;
   if (SELF_HOSTED_WIDGET_ROUTES.includes(pathname.replace(/\/$/, ""))) return null;
+  if (FULL_SCREEN_GAME_ROUTES.includes(pathname.replace(/\/$/, ""))) return null;
   return (
     <Suspense fallback={null}>
       <AccessibilityWidget />
