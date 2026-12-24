@@ -20,7 +20,7 @@ const ContestSheet = ({ prize, until, onEnter, onClose }: {
   return (
     <SignInSheet labelledBy="contest-title" onClose={onClose}>
       <SheetTitle id="contest-title">נכנסים לתחרות</SheetTitle>
-      <SheetSub>השיא הכי גבוה ב-{until} זוכה ב{prize}.<br />איזה שם לרשום בטבלה?</SheetSub>
+      <SheetSub>השיא הכי גבוה עד {until} זוכה ב{prize}.<br />איזה שם לרשום בטבלה?</SheetSub>
       <label className="mt-6 flex items-center rounded-2xl border border-[#e7e2dc] bg-white px-4 py-3.5 focus-within:border-[#f59e0b]">
         <span className="w-14 text-[14px] text-[#78716c]">שם</span>
         <input type="text" autoComplete="name" maxLength={20} value={name} onChange={(e) => setName(e.target.value)}

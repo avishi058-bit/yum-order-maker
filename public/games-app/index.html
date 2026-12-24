@@ -551,7 +551,7 @@ function records(){
   R.textContent='';
   if(c){
     const w=c.top[0],mine=c.me&&c.me.rank===1;
-    R.append(add('p',!c.over?`השיא הכי גבוה ב-${c.until} זוכה ב${c.prize}`:mine?`ניצחת! מראים את המסך הזה בהבקתה ומקבלים ${c.prize}`:w?`התחרות נגמרה. המקום הראשון: ${w.name}`:'התחרות נגמרה'));
+    R.append(add('p',!c.over?`השיא הכי גבוה עד ${c.until} זוכה ב${c.prize}`:mine?`ניצחת! מראים את המסך הזה בהבקתה ומקבלים ${c.prize}`:w?`התחרות נגמרה. המקום הראשון: ${w.name}`:'התחרות נגמרה'));
     const l=add('ol',''),row=(k,n,v,me)=>{const li=add('li','',me?'me':'');li.append(add('b',k),add('span',n),add('b',v));l.append(li)};
     c.top.forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
     if(c.me&&c.me.rank>3)row(c.me.rank,c.me.name,c.me.score,true);
