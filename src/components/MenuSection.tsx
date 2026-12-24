@@ -2,15 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { ShoppingBag, Star, Plus } from "lucide-react";
 import { menuItems, MenuItem, drinkSubOptions, drinkToAvailabilityId } from "@/data/menu";
 import { menuImages } from "@/data/menuImages";
-// Beer bottles on a white background (the drink picker's pictures).
-import beerGoldstarImg from "@/assets/drink-goldstar.webp";
-import beerUnfilteredImg from "@/assets/drink-unfiltered.webp";
-import beerHeinekenImg from "@/assets/drink-heineken.webp";
-import beerCoronaImg from "@/assets/drink-corona.webp";
-import beerCarlsbergImg from "@/assets/drink-carlsberg.webp";
-import beerStellaImg from "@/assets/drink-stella.webp";
-import beerPaulanerImg from "@/assets/drink-paulaner.webp";
-import beerLeffeImg from "@/assets/menu/beer-leffe.webp";
+import { drinkOptionImages } from "@/data/drinkOptionImages";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import Reveal from "@/components/Reveal";
 import { stripsText } from "@/lib/stripsMeat";
@@ -45,18 +37,7 @@ const availabilityIdFor = (id: string) => menuItemAvailabilityAlias[id] ?? id;
 const needsCustomization = (item: MenuItem) =>
   item.category === "burger" || item.category === "meal" || item.id === "friends-deal" || (item.category === "drink" && !!drinkSubOptions[item.id]);
 
-// Each beer's own photo on the website's beer cards (the same pictures the
-// drink picker uses). A beer with no photo of its own shows its group's photo.
-const beerImages: Record<string, string> = {
-  "beer-goldstar": beerGoldstarImg,
-  "beer-unfiltered": beerUnfilteredImg,
-  "beer-heineken": beerHeinekenImg,
-  "beer-corona": beerCoronaImg,
-  "beer-carlsberg": beerCarlsbergImg,
-  "beer-stella": beerStellaImg,
-  "beer-paulaner": beerPaulanerImg,
-  "beer-laffe": beerLeffeImg,
-};
+
 
 const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, descOverride, browseOnly = false, inCart = 0, eagerImage = false, imageOverride }: { item: MenuItem; onAdd: (item: MenuItem) => void; isKiosk?: boolean; fontScale?: number; nameOverride?: string; descOverride?: string; browseOnly?: boolean; inCart?: number; eagerImage?: boolean; imageOverride?: string }) => {
   const image = imageOverride ?? menuImages[item.id];
@@ -529,17 +510,17 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
               </div>
             ) : (
               <div className="divide-y divide-border">
-                {/* Website beers: one card per beer (קורונה, הייניקן...) instead of
-                    "בירה" with a picker; tapping one adds that beer straight away. */}
-                {cat.key === "beer" && onAddBeer && items.flatMap((item) =>
+                {/* Website drinks and beers: one card per variant (קולה, קורונה...)
+                    instead of "פחית" / "בירה" with a picker; tapping one adds it straight away. */}
+                {(cat.key === "beer" || cat.key === "drink") && onAddBeer && items.filter((item) => drinkSubOptions[item.id]).flatMap((item) =>
                   (drinkSubOptions[item.id] ?? [])
                     .filter((b) => { const a = drinkToAvailabilityId[b.id]; return !a || isAvailable(a); })
                     .map((b) => (
-                      <Reveal key={`beer-${b.id}`} distance={16}>
+                      <Reveal key={`variant-${b.id}`} distance={16}>
                         <MenuCard
                           item={{ ...item, name: b.name, description: settings.menu_item_overrides[item.id]?.name || item.name }}
                           onAdd={() => onAddBeer(item, b.name)}
-                          imageOverride={beerImages[b.id]}
+                          imageOverride={drinkOptionImages[b.id] ?? menuImages[item.id]}
                           browseOnly={browseOnly}
                           inCart={cartCounts?.[`name:${item.name} - ${b.name}`] ?? 0}
                           fontScale={fontScale}
@@ -547,7 +528,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                       </Reveal>
                     )),
                 )}
-                {items.filter((item) => !(cat.key === "beer" && onAddBeer && drinkSubOptions[item.id])).map((item, i) => (
+                {items.filter((item) => !((cat.key === "beer" || cat.key === "drink") && onAddBeer && drinkSubOptions[item.id])).map((item, i) => (
                   <Reveal key={`${cat.key}-${item.id}`} distance={16} delay={Math.min(i, 3) * 60}>
                     <MenuCard
                       item={item}
