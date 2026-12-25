@@ -45,13 +45,15 @@ const Held = ({ src, fromRight, w, h, x, y, unit, away, onAway }: HeldProps) => 
   }, [away]);
 
   // The hand is drawn reaching to the right; from the right side of the screen all of it is mirrored, but not what it holds.
+  // The tray (left) is served on an open hand from below: the same hand turned over, fingers under the tray and the
+  // thumb on its rim. The can (right) is held by its middle from behind, so its logo stays in full view.
+  const tray = !fromRight;
   const grip = w / 2 - (edge ?? 0) * w; // from the thing's middle to the side that is held
-  const low = fromRight ? 0 : 13 * unit; // the tray is held by its rim, between the fingers and the thumb
   const arm = (kind: "back" | "front") => {
     const from = kind === "back" ? HAND.x : HAND.x - HAND.frontX;
-    const css = { left: -grip - from * px, top: h / 2 - tall * 0.92 - HAND.y * px + low, height: HAND.h * px, maxWidth: "none" } as const;
+    const css = { left: -grip - from * px + (tray ? 16 : 0) * unit, top: (tray ? tall * 0.1 - h / 2 : 0) - HAND.y * px, height: HAND.h * px, maxWidth: "none" } as const;
     return (
-      <div className="absolute" style={{ transform: fromRight ? "scaleX(-1)" : undefined }}>
+      <div className="absolute" style={{ transform: fromRight ? "scaleX(-1)" : "scaleY(-1)" }}>
         {kind === "back" && (
           // on a wide screen one arm is too short to reach the edge: more sleeve behind it
           <div className="absolute overflow-hidden" style={{ ...css, left: css.left - 1500 * px + 1, width: 1500 * px }}>
@@ -73,7 +75,7 @@ const Held = ({ src, fromRight, w, h, x, y, unit, away, onAway }: HeldProps) => 
             onLoad={(e) => { const i = e.currentTarget; setTall(Math.min(h, (w * i.naturalHeight) / i.naturalWidth)); const s = shape(e.currentTarget); setEdge(fromRight ? 1 - s.r : s.l); }}
             onError={() => setEdge(0)}
           />
-          {arm("front")}
+          {tray && arm("front")}
         </div>
       </div>
     </div>
