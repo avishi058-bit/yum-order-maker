@@ -81,6 +81,7 @@ export const CodeFloor = ({ value, onChange, onComplete, disabled, result, onFel
     <div className="mx-auto mt-7 mb-9 max-w-[312px]" dir="ltr">
       <div ref={field} className={`relative h-[60px] rounded-t-[14px] border-x-[1.5px] border-t-[1.5px] bg-white transition-colors ${side}`}>
         <div className="pointer-events-none absolute inset-0 z-10" aria-hidden>
+          <svg className="absolute inset-0 h-full w-full overflow-visible"><path ref={floor} fill="none" strokeWidth="3" strokeLinecap="round" stroke={INK.idle} d={`M0 ${H}H312`} /></svg>
           {Array.from({ length: N }, (_, i) => (
             <span key={`dot${i}`} className={`absolute top-[27px] h-[6px] w-[6px] -translate-x-1/2 rounded-full bg-[#e7e2dc] ${i < value.length || result === "wrong" ? "opacity-0" : i === value.length && !locked ? "animate-pulse !bg-[#f59e0b]" : ""}`} style={{ left: `${((i + 0.5) / N) * 100}%` }} />
           ))}
@@ -90,7 +91,6 @@ export const CodeFloor = ({ value, onChange, onComplete, disabled, result, onFel
               {value[i] ?? ""}
             </span>
           ))}
-          <svg className="absolute inset-0 h-full w-full overflow-visible"><path ref={floor} fill="none" strokeWidth="3" strokeLinecap="round" stroke={INK.idle} d={`M0 ${H}H312`} /></svg>
         </div>
         <input
           ref={input}
@@ -107,6 +107,8 @@ export const CodeFloor = ({ value, onChange, onComplete, disabled, result, onFel
           aria-invalid={result === "wrong"}
           className="absolute inset-0 h-full w-full opacity-0 caret-transparent"
         />
+        {/* in its own place, so the sheet does not jump */}
+        {disabled && !result && <p dir="rtl" className="absolute inset-x-0 top-full mt-3.5 text-center text-[14px] text-[#a8a29e]">מאמתים...</p>}
       </div>
     </div>
   );

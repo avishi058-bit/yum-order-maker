@@ -1147,7 +1147,6 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
               <br />פעם אחת בלבד: מאז נשאיר אותך מחובר/ת.
             </SheetSub>
             <CodeFloor value={otpCode} onChange={setOtpCode} onComplete={(v) => handleVerifyOtp(v)} disabled={verifying} result={otpResult} onFell={() => { setOtpCode(""); setOtpResult(null); }} />
-            {verifying && !otpResult && <p className="text-[14px] text-[#a8a29e] text-center mt-4">מאמתים...</p>}
             <button type="button" className="block mx-auto text-[15px] font-semibold text-[#b45309] mt-5"
               onClick={() => { setStep(smsPendingMethod ? "payment" : "details"); setSmsPendingMethod(null); setOtpCode(""); }}>
               שינוי מספר

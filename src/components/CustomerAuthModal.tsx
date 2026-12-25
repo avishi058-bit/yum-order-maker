@@ -97,7 +97,6 @@ const CustomerAuthModal = ({ open, onClose, onSuccess }: CustomerAuthModalProps)
           <SheetTitle id="signin-title">הזן את הקוד</SheetTitle>
           <SheetSub>שלחנו 6 ספרות ל-<b dir="ltr" className="text-[#1c1917]">{phone}</b></SheetSub>
           <CodeFloor value={code} onChange={setCode} onComplete={verify} disabled={loading} result={codeResult} onFell={() => { setCode(""); setCodeResult(null); }} />
-          {loading && !codeResult && <p className="text-[14px] text-[#a8a29e] text-center mt-4">מאמתים...</p>}
           <button type="button" onClick={() => setStep("phone")} className="block mx-auto text-[15px] font-semibold text-[#b45309] mt-5">שינוי מספר</button>
           <ResendLine sentAt={sentAt} onResend={() => { setSentAt(Date.now()); void send(); }} busy={loading} />
           <SheetFine>בהזנת הקוד את/ה מאשר/ת שנשמור את השם והטלפון שלך כדי לזכור אותך ולשלוח לך SMS כשההזמנה מוכנה. אפשר להתנתק בכל רגע ולבקש מחיקה.</SheetFine>
