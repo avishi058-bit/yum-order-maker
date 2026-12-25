@@ -1276,6 +1276,7 @@ const Index = () => {
           <OrderHistoryModal
             open={historyModalOpen}
             onClose={() => setHistoryModalOpen(false)}
+            isAvailable={isAvailable}
             onReorder={(newItems) => {
               setCart((prev) => [...prev, ...newItems]);
               setCartOpen(true);
