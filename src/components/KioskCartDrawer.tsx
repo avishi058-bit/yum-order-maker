@@ -20,9 +20,6 @@ import { lineDrinkImage } from "@/data/drinkOptionImages";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { CartItem, DealBurgerConfig } from "@/components/CartDrawer";
 import { computeCartItemTotal } from "@/lib/cartPricing";
-import { dishName } from "@/lib/dishName";
-import DishNameTag from "@/components/DishNameTag";
-import { sidePicture } from "@/lib/besideBurger";
 import { findTopping } from "@/lib/toppingsLookup";
 
 interface KioskCartDrawerProps {
@@ -40,8 +37,6 @@ interface KioskCartDrawerProps {
   isAvailable: (id: string) => boolean;
   /** Reopens the customizer with this cart item's selections prefilled. */
   onEditItem?: (id: string) => void;
-  /** Take-away on the site: a name can be put on a dish here too. */
-  onNameItem?: (id: string, name: string) => void;
   /** Kiosk uses larger sizes; website uses compact sizes. */
   isKiosk?: boolean;
   /** When true, ordering is not possible right now; the drawer saves a future order. */
@@ -95,7 +90,6 @@ const KioskCartDrawer = ({
   onBackToMenu,
   isAvailable,
   onEditItem,
-  onNameItem,
   isKiosk = false,
   isClosed = false,
   soldierDonation = 0,
@@ -356,9 +350,7 @@ const KioskCartDrawer = ({
                 ) : (
                   items.map((item) => {
                     const drink = lineDrinkImage(item.menuItemId, item.name);
-                    // fries, waffle fries, rings and the mix: the same picture as in the animations (owner's choice)
-                    const tray = sidePicture(item.menuItemId);
-                    const img = drink ?? tray ?? menuImages[item.menuItemId];
+                    const img = drink ?? menuImages[item.menuItemId];
                     return (
                       <div
                         key={item.id}
@@ -371,7 +363,7 @@ const KioskCartDrawer = ({
                           <img
                             src={img}
                             alt={item.name}
-                            className={`${sz.img} ${drink ? "bg-white object-contain p-1.5" : tray ? "bg-gradient-to-b from-white to-[#f6efe6] object-contain p-1.5" : "object-cover"} flex-none`}
+                            className={`${sz.img} ${drink ? "bg-white object-contain p-1.5" : "object-cover"} flex-none`}
                             loading="lazy"
                           />
                         ) : (
@@ -383,7 +375,7 @@ const KioskCartDrawer = ({
                         {/* Details */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2 mb-1">
-                            <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{dishName(item)}{!onNameItem && item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
+                            <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{item.name}{item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
                             <span className={`${sz.itemPrice} font-black text-primary whitespace-nowrap`}>
                               ₪{getItemTotal(item)}
                             </span>
@@ -432,8 +424,6 @@ const KioskCartDrawer = ({
                             )}
                             {item.dealBurgers && <DealBurgerLines burgers={item.dealBurgers} className={sz.modText} changes={getRemovalNames} toppings={getToppingNames} />}
                           </div>
-
-                          {onNameItem && !item.dealBurgers && canDrawDish(item) && <DishNameTag name={item.ownerName?.trim() || undefined} onChange={(name) => onNameItem(item.id, name)} />}
 
                           {/* Quantity controls + edit */}
                           <div className="flex items-center gap-3">
@@ -544,7 +534,7 @@ const KioskCartDrawer = ({
                   <div className={`overflow-x-auto pb-4 ${isKiosk ? "px-6" : "px-4"}`}>
                     <div className={`flex ${isKiosk ? "gap-4" : "gap-3"} min-w-min`}>
                       {recommendations.map((rec) => {
-                        const tray = sidePicture(rec.id), img = tray ?? menuImages[rec.id];
+                        const img = menuImages[rec.id];
                         const hasVariants = rec.category === "drink" && !!drinkSubOptions[rec.id];
                         return (
                           <div
@@ -557,7 +547,7 @@ const KioskCartDrawer = ({
                                 <img
                                   src={img}
                                   alt={rec.name}
-                                  className={`w-full h-full ${tray ? "bg-gradient-to-b from-white to-[#f6efe6] object-contain p-3" : "object-cover"}`}
+                                  className="w-full h-full object-cover"
                                   loading="lazy"
                                 />
                               ) : (

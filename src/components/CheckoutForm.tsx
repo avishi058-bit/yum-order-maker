@@ -1,5 +1,3 @@
-import { dishName } from "@/lib/dishName";
-import LinePicture from "@/components/LinePicture";
 import AccessibilitySlot from "@/components/AccessibilitySlot";
 import SoldierDonation from "@/components/SoldierDonation";
 import { maxSplitCards } from "../../supabase/functions/_shared/menu-pricing";
@@ -1177,10 +1175,9 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
                   })
                   .filter(Boolean);
                 return (
-                  <div key={item.id} className={`flex text-sm ${isKiosk ? "justify-between" : "items-center gap-3 py-1 text-[15px]"}`}>
-                    {!isKiosk && <LinePicture item={item} basket={items} />}
+                  <div key={item.id} className="flex justify-between text-sm">
                     <span>
-                      {dishName(item)} x{item.quantity}
+                      {item.name} x{item.quantity}
                       {toppingNames.length > 0 && (
                         <span className={`${th.textMuted}`}> ({toppingNames.join(", ")})</span>
                       )}

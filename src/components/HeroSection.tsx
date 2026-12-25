@@ -211,7 +211,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
               onClick={onBuildOrderAhead}
               className="w-full h-16 rounded-[2rem] font-black text-xl bg-primary text-primary-foreground shadow-2xl hover:brightness-110 active:scale-[0.98] transition-all"
             >
-              לצפייה בתפריט
+              הרכיבו הזמנה מראש
             </button>
             <p className="text-sm text-muted-foreground">סגור כרגע להזמנות - שומרים עכשיו ושולחים כשנפתחים</p>
           </motion.div>

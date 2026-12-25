@@ -83,7 +83,7 @@ import { useTrackGroupPresence } from "@/hooks/useGroupPresence";
 import { useTrackCustomerActivity } from "@/hooks/useCustomerActivity";
 import { dishNameMode } from "@/lib/dishOwners";
 import { besideOf, extraLines, type SideItem } from "@/lib/besideBurger";
-import { dropDeal, dropDish, dropItem, stillMotion } from "@/lib/dropDish";
+import { dropDish } from "@/lib/dropDish";
 
 const Index = () => {
   const { isAvailable } = useAvailability();
@@ -378,7 +378,7 @@ const Index = () => {
       setCustomizerInitial(undefined);
       // Stay on the menu after add. Fly the item toward the cart icon for
       // a clear "added!" cue. Skip on EDIT (no fly - user is just updating).
-      if (!editingCartId) dropDish(item.baseBurgerId || item.id, selectedToppings, selectedRemovals, isAvailable, () => cartButtonRef.current, false, flyFromCenter, withMeal ? { side: mealSideId, drink: mealDrinkId } : besideOf(sideItems));
+      if (!editingCartId) dropDish(item.baseBurgerId || item.id, selectedToppings, selectedRemovals, isAvailable, () => cartButtonRef.current?.getBoundingClientRect() ?? null, false, flyFromCenter, withMeal ? { side: mealSideId, drink: mealDrinkId } : besideOf(sideItems));
     },
     [editingCartId, flyFromCenter, isAvailable]
   );
@@ -438,9 +438,9 @@ const Index = () => {
         },
       ]);
       setDealOpen(false);
-      dropDeal(burgers, isAvailable, () => cartButtonRef.current, flyFromCenter);
+      flyFromCenter();
     },
-    [flyFromCenter, isAvailable]
+    [flyFromCenter]
   );
 
   const handleFamilyDealConfirm = useCallback(
@@ -465,9 +465,9 @@ const Index = () => {
         },
       ]);
       setFamilyDealOpen(false);
-      dropDeal(burgers, isAvailable, () => cartButtonRef.current, flyFromCenter);
+      flyFromCenter();
     },
-    [flyFromCenter, isAvailable]
+    [flyFromCenter]
   );
 
   const handleDrinkConfirm = useCallback(
@@ -480,7 +480,8 @@ const Index = () => {
         name: `${item.name} - ${selectedDrink}`,
         _menuItemId: item.id,
       } as MenuItem & { _menuItemId?: string });
-      dropItem(item.id, selectedDrink, () => cartButtonRef.current, flyFromCenter);
+      // Same fly-to-cart cue as the kiosk so the customer sees the can was added.
+      flyFromCenter();
     },
     [addToCartDirect, flyFromCenter]
   );
@@ -974,7 +975,7 @@ const Index = () => {
                 },
               ]);
               setArayesItem(null);
-              dropItem(it.id, undefined, () => cartButtonRef.current, flyFromCenter);
+              flyFromCenter();
             }}
           />
         )}
@@ -1026,7 +1027,6 @@ const Index = () => {
             }}
             isAvailable={isAvailable}
             onEditItem={handleEditCartItem}
-            onNameItem={!isStation && dineIn === false ? (id, name) => setCart((prev) => prev.map((c) => (c.id === id ? { ...c, ownerName: name || undefined } : c))) : undefined}
             isKiosk={isStation}
             isClosed={isClosed}
             soldierDonation={pendingDonation?.amount ?? 0}
@@ -1087,7 +1087,6 @@ const Index = () => {
           setPreviewItem(null);
         }}
         onAdd={(item) => { previewAddedRef.current = true; addToCartDirect(item); }}
-        onDrop={isStation || stillMotion() ? undefined : (item) => dropItem(item.id, undefined, () => cartButtonRef.current, flyFromCenter)}
         cartButtonRef={cartButtonRef}
       />
 

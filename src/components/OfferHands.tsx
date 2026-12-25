@@ -59,10 +59,10 @@ const Held = ({ src, fromRight, w, h, x, y, unit, away, onAway }: HeldProps) => 
   return (
     <div className="absolute" style={{ left: `calc(50% + ${x * unit}px)`, top: y }}>
       <div ref={move} style={{ visibility: ready ? "visible" : "hidden", willChange: "transform" }}>
-        <div data-held={fromRight ? "drink" : "side"} className={`offer-hand ${fromRight ? "offer-hand-late" : ""}`}>
+        <div className={`offer-hand ${fromRight ? "offer-hand-late" : ""}`}>
           {!fromRight && hand(trayHand, -PALM.x * z, h / 2 - PALM.y * z, 0, PIC.w)}
           <img
-            data-thing src={src} alt="" draggable={false} className="absolute object-contain object-bottom"
+            src={src} alt="" draggable={false} className="absolute object-contain object-bottom"
             style={{ left: -w / 2, top: -h / 2, width: w, height: h, maxWidth: "none" }}
             onLoad={(e) => { setEnds(shape(e.currentTarget)); setReady(true); }}
             onError={() => setReady(true)}

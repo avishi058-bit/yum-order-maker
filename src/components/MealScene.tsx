@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { carry, readyHand } from "@/lib/carry";
-import { bringTo } from "@/lib/handOver";
 import { drinkSize, sideSize } from "@/lib/besideBurger";
 import { MEAL_SPOTS, stillMotion } from "@/lib/dropDish";
 
@@ -32,9 +31,6 @@ const Spot = ({ thing, place, unit }: { thing: Thing; place: keyof typeof MEAL_S
       setShown(null);
       stop = carry(from, box.current, thing.src!, place === "drink", unit, () => setShown(thing));
     };
-    // the hands of the meal offer are already here with it
-    const handed = first.current && box.current ? bringTo(place, box.current, thing.src, () => setShown(thing)) : null;
-    if (handed) { first.current = false; return handed; }
     // on arrival the step fades in first
     const wait = window.setTimeout(go, first.current ? 420 : 0);
     first.current = false;
