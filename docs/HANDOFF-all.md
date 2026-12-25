@@ -82,3 +82,4 @@ Owner decisions (25.11): no number confirmation on the "ready" SMS opt-in and ke
 - (25.12 22:15) On `one-fries`, NOT live: the finish button does not dance any more (he finds it annoying).
 - (25.12 22:45) On `one-fries`, NOT live: fried sides, drinks and beers fall into the basket like the burger (`dropItem`, site only). Not arayes and not the deals.
 - (25.12 22:45) On `one-fries`, NOT live: the owner's new veggie patty picture (`src/assets/burger/veggie.webp`, same size as before; also on the kiosk and for an extra vegan patty).
+- (25.12 23:58) On `one-fries`, NOT live: a fried side opens in its own place in the menu (`OpenSide`, site only, his choice "2"): picture, quantity, "הוספה להזמנה" / "לא תודה". Nothing goes in before the button. Not arayes, not drinks; the kiosk is unchanged. Next: a hand with a salt shaker over it on the way to the basket (waits for his picture).

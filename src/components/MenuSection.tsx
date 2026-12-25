@@ -5,6 +5,8 @@ import { menuImages } from "@/data/menuImages";
 import { drinkOptionImages } from "@/data/drinkOptionImages";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import Reveal from "@/components/Reveal";
+import OpenSide, { opensInPlace } from "@/components/OpenSide";
+import { noteHesitation } from "@/lib/hesitation";
 import { stripsText } from "@/lib/stripsMeat";
 import { look } from "@/lib/look";
 
@@ -43,7 +45,7 @@ const needsCustomization = (item: MenuItem) =>
 
 
 
-const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, descOverride, browseOnly = false, inCart = 0, eagerImage = false, imageOverride }: { item: MenuItem; onAdd: (item: MenuItem) => void; isKiosk?: boolean; fontScale?: number; nameOverride?: string; descOverride?: string; browseOnly?: boolean; inCart?: number; eagerImage?: boolean; imageOverride?: string }) => {
+const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, descOverride, browseOnly = false, inCart = 0, eagerImage = false, imageOverride }: { item: MenuItem; onAdd: (item: MenuItem, card?: HTMLElement | null) => void; isKiosk?: boolean; fontScale?: number; nameOverride?: string; descOverride?: string; browseOnly?: boolean; inCart?: number; eagerImage?: boolean; imageOverride?: string }) => {
   const image = imageOverride ?? menuImages[item.id];
   const displayName = nameOverride || item.name;
   const displayDesc = stripsText(descOverride || item.description);
@@ -54,7 +56,7 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
   // the actual add action inside the preview/customizer modal.
   const handleAdd = () => {
     if (browseOnly) return;
-    onAdd(item);
+    onAdd(item, cardRef.current);
   };
 
   // Fixed kiosk card height - locks every row to identical dimensions so no
@@ -346,7 +348,14 @@ const DrinkTile = ({ name, price, image, inCart = 0, onAdd, browseOnly, isKiosk 
   </button>
 );
 
-const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk = false, browseOnly = false, cartCounts, onAddBeer }: { onAddItem: (item: MenuItem) => void; dineIn: boolean | null; onDineInChange: (val: boolean) => void; isAvailable: (id: string) => boolean; isKiosk?: boolean; browseOnly?: boolean; cartCounts?: Record<string, number>; onAddBeer?: (item: MenuItem, beerName: string) => void }) => {
+const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk = false, browseOnly = false, cartCounts, onAddBeer, onAddSide }: { onAddItem: (item: MenuItem) => void; dineIn: boolean | null; onDineInChange: (val: boolean) => void; isAvailable: (id: string) => boolean; isKiosk?: boolean; browseOnly?: boolean; cartCounts?: Record<string, number>; onAddBeer?: (item: MenuItem, beerName: string) => void; onAddSide?: (item: MenuItem, quantity: number) => void }) => {
+  // The site: a fried side opens in its place in the menu, one at a time.
+  const [openSide, setOpenSide] = useState<{ id: string; from: number } | null>(null);
+  const tapSide = (item: MenuItem, card?: HTMLElement | null) => {
+    if (!onAddSide || !card || !opensInPlace(item)) { onAddItem(item); return; }
+    if (openSide) noteHesitation(openSide.id);
+    setOpenSide({ id: item.id, from: card.getBoundingClientRect().top });
+  };
   // How many of an item are in the order; a burger card also counts it as a meal.
   const inCartFor = (id: string) =>
     (cartCounts?.[id] ?? 0) +
@@ -584,9 +593,18 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
               <div className="divide-y divide-border">
                 {items.map((item, i) => (
                   <Reveal key={`${cat.key}-${item.id}`} distance={16} delay={Math.min(i, 3) * 60}>
-                    <MenuCard
+                    {openSide?.id === item.id && onAddSide ? (
+                      <OpenSide
+                        item={item}
+                        name={settings.menu_item_overrides[item.id]?.name || item.name}
+                        desc={settings.menu_item_overrides[item.id]?.description || item.description}
+                        from={openSide.from}
+                        onAdd={(n) => { setOpenSide(null); onAddSide(item, n); }}
+                        onClose={() => { noteHesitation(item.id); setOpenSide(null); }}
+                      />
+                    ) : <MenuCard
                       item={item}
-                      onAdd={onAddItem}
+                      onAdd={cat.key === "side" ? tapSide : onAddItem}
                       browseOnly={browseOnly}
                       inCart={isBeerVariant(item)
                         ? (cartCounts?.[`name:${beerVariantParent(item)?.name} - ${item.variantName}`] ?? 0)
@@ -595,7 +613,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                       fontScale={fontScale}
                       nameOverride={settings.menu_item_overrides[item.id]?.name || undefined}
                       descOverride={settings.menu_item_overrides[item.id]?.description || undefined}
-                    />
+                    />}
                   </Reveal>
                 ))}
               </div>

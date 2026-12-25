@@ -481,6 +481,12 @@ const Index = () => {
   );
   drinkConfirmRef.current = handleDrinkConfirm;
 
+  /** The site: a fried side that was opened in the menu and then added. */
+  const handleAddSide = useCallback((item: MenuItem, quantity: number) => {
+    for (let i = 0; i < quantity; i++) addToCartDirect(item);
+    dropItem(item.id, undefined, () => cartButtonRef.current?.getBoundingClientRect() ?? null, flyFromCenter);
+  }, [addToCartDirect, flyFromCenter]);
+
   /** Website beer cards: the beer was picked on the card itself. */
   const handleAddBeer = useCallback((item: MenuItem, beerName: string) => {
     alcoholConsent.guard(item, () => handleDrinkConfirm(item, beerName));
@@ -872,7 +878,7 @@ const Index = () => {
         </Reveal>
       ) : dineIn !== null ? (
         <Reveal distance={20}>
-          <MenuSection onAddItem={handleAddItem} dineIn={dineIn} onDineInChange={setDineIn} isAvailable={isAvailable} isKiosk={isStation} cartCounts={cartCounts} onAddBeer={isStation ? undefined : handleAddBeer} />
+          <MenuSection onAddItem={handleAddItem} dineIn={dineIn} onDineInChange={setDineIn} isAvailable={isAvailable} isKiosk={isStation} cartCounts={cartCounts} onAddBeer={isStation ? undefined : handleAddBeer} onAddSide={isStation ? undefined : handleAddSide} />
         </Reveal>
       ) : null}
 
@@ -891,7 +897,7 @@ const Index = () => {
               isAvailable={isAvailable}
               isKiosk={isStation}
               cartCounts={cartCounts}
-              onAddBeer={isStation ? undefined : handleAddBeer}
+              onAddBeer={isStation ? undefined : handleAddBeer} onAddSide={isStation ? undefined : handleAddSide}
             />
           </div>
         </Suspense>
