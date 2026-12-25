@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Package, RefreshCw, ChevronDown, ChevronUp, Smartphone } from "lucide-react";
 import { getLocalOrders } from "@/lib/localOrderHistory";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
-import { menuItems, type MenuItem } from "@/data/menu";
+import { historyText, reorderItems } from "@/lib/reorder";
 import type { CartItem } from "@/components/CartDrawer";
 import { toast } from "@/hooks/use-toast";
 import IosInstallModal from "@/components/IosInstallModal";
@@ -39,6 +39,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onReorder: (items: CartItem[]) => void;
+  isAvailable: (id: string) => boolean;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -65,7 +66,7 @@ const formatDate = (iso: string) => {
     + " " + d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
 };
 
-const OrderHistoryModal = ({ open, onClose, onReorder }: Props) => {
+const OrderHistoryModal = ({ open, onClose, onReorder, isAvailable }: Props) => {
   useBodyScrollLock(open);
   const stripsMeat = useStripsMeat();
   const [orders, setOrders] = useState<HistoryOrder[] | null>(null);
@@ -80,30 +81,16 @@ const OrderHistoryModal = ({ open, onClose, onReorder }: Props) => {
   }, [open]);
 
   const handleReorder = (order: HistoryOrder) => {
-    const cartItems: CartItem[] = [];
-    for (const it of order.items) {
-      if (!it.item_id) continue; // legacy orders without item_id can't be re-ordered
-      if (it.item_name === "רטבים") continue;
-      const menuItem: MenuItem | undefined = menuItems.find((m) => m.id === it.item_id);
-      if (!menuItem) continue;
-      cartItems.push({
-        id: `${it.item_id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        menuItemId: it.item_id,
-        name: menuItem.name,
-        price: menuItem.price,
-        quantity: it.quantity,
-        toppings: [],
-        removals: [],
-        withMeal: false,
-      });
-    }
+    const { lines: cartItems, missing } = reorderItems(order.items, isAvailable);
     if (cartItems.length === 0) {
-      toast({ title: "לא ניתן להזמין שוב", description: "הזמנה ישנה - חלק מהפריטים אינם זמינים" });
+      toast({ title: "לא ניתן להזמין שוב", description: missing.length ? `אזל כרגע: ${missing.join(", ")}` : "ההזמנה הזאת ישנה מדי" });
       return;
     }
     onReorder(cartItems);
     onClose();
-    toast({ title: "נוספו לעגלה ✅", description: `${cartItems.length} פריטים נוספו` });
+    toast(missing.length
+      ? { title: "נוספו לעגלה, חוץ ממה שאזל", description: `לא נוסף: ${missing.join(", ")}` }
+      : { title: "נוספו לעגלה ✅", description: "בדיוק כמו בפעם הקודמת" });
   };
 
   return (
@@ -208,27 +195,27 @@ const OrderHistoryModal = ({ open, onClose, onReorder }: Props) => {
                                 </div>
                                 {(it.toppings && it.toppings.length > 0) && (
                                   <p className="text-xs text-muted-foreground mt-0.5">
-                                    תוספות: {stripsText(it.toppings.join(", "), stripsMeat)}
+                                    תוספות: {stripsText(historyText(it.toppings), stripsMeat)}
                                   </p>
                                 )}
                                 {(it.removals && it.removals.filter(r => !r.startsWith("__OWNER__")).length > 0) && (
                                   <p className="text-xs text-muted-foreground mt-0.5">
-                                    שינויים: {it.removals.filter(r => !r.startsWith("__OWNER__")).join(", ")}
+                                    שינויים: {historyText(it.removals)}
                                   </p>
                                 )}
                                 {it.meal_side && (
-                                  <p className="text-xs text-muted-foreground mt-0.5">תוספת: {it.meal_side}</p>
+                                  <p className="text-xs text-muted-foreground mt-0.5">תוספת: {historyText([it.meal_side])}</p>
                                 )}
                                 {it.meal_drink && (
-                                  <p className="text-xs text-muted-foreground mt-0.5">שתייה: {it.meal_drink}</p>
+                                  <p className="text-xs text-muted-foreground mt-0.5">שתייה: {historyText([it.meal_drink])}</p>
                                 )}
                                 {it.deal_burgers && Array.isArray(it.deal_burgers) && it.deal_burgers.length > 0 && (
                                   <ul className="text-xs text-muted-foreground mt-1 mr-3 list-disc">
                                     {it.deal_burgers.map((b: any, i: number) => (
                                       <li key={i}>
                                         {b.name || "המבורגר"}
-                                        {b.removals?.length ? ` - ${b.removals.join(", ")}` : ""}
-                                        {Array.isArray(b.toppings) && b.toppings.length > 0 ? ` · + ${stripsText(b.toppings.join(", "), stripsMeat)}` : ""}
+                                        {b.removals?.length ? ` - ${historyText(b.removals)}` : ""}
+                                        {Array.isArray(b.toppings) && b.toppings.length > 0 ? ` · + ${stripsText(historyText(b.toppings), stripsMeat)}` : ""}
                                       </li>
                                     ))}
                                   </ul>
