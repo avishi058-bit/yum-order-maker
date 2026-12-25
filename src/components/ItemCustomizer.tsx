@@ -15,6 +15,8 @@ import BurgerBuild from "@/components/BurgerBuild";
 import { burgerLayers, canDrawBurger } from "@/lib/burgerStack";
 import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
 import { buildSize } from "@/lib/dropDish";
+import { trayPicture } from "@/lib/carry";
+import MealScene from "@/components/MealScene";
 import { mealSideImages, mealDrinkImages, donenessImages, ingredientImages, friendsMixTrioImg } from "@/lib/customizerImages";
 
 export interface ItemCustomizerInitialState {
@@ -218,19 +220,22 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
   const heroHeight = isKiosk ? readKioskHeroHeight() : HERO_HEIGHT;
   const heroImage = item ? menuImages[item.id] || menuImages[item.baseBurgerId || ""] : null;
-  const showHero = !!heroImage && step === "customize";
+  // The meal steps keep the burger on top, and what is picked is set down beside it.
+  const mealStep = step === "side-select" || step === "drink-select";
+  const showHero = !!heroImage && (step === "customize" || mealStep);
   // The burger builds itself as the dish opens, instead of the photo,
   // and stays on top while scrolling.
   const [buildBroken, setBuildBroken] = useState(false);
   const showBuild = RUNTIME_FLAGS.BURGER_BUILD && showHero && !buildBroken && !!item && canDrawBurger(item.baseBurgerId || item.id);
-  const showCollapsingHero = showHero && (!isKiosk || showBuild);
+  const showCollapsingHero = showHero && (showBuild || (!isKiosk && !mealStep));
   const showStaticScrollHero = showHero && !showCollapsingHero;
   // opens at the size it stays while scrolling (owner's choice)
-  const { height: buildHeight, maxScale: buildMax } = buildSize(isKiosk);
+  const { height: fullHeight, maxScale: buildMax } = buildSize(isKiosk);
+  const buildHeight = mealStep ? Math.round(fullHeight * 0.82) : fullHeight;
 
   // While the dish sheet is up, the accessibility button sits in its empty header corner
   // (index.css), so it doesn't cover the toppings.
-  const sheetUp = !isKiosk && !!item && step === "customize";
+  const sheetUp = !isKiosk && !!item && step !== "meal-upgrade";
   useEffect(() => {
     if (!sheetUp) return;
     document.documentElement.setAttribute("data-dish-open", "");
@@ -759,9 +764,9 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
   /** Small pictures for the standalone extras, the same ones the meal steps use. */
   const extraSideImage: Record<string, string> = {
-    fries: mealSideImages["side-fries"], "sweet-potato-fries": mealSideImages["side-sweet-potato"],
-    "onion-rings": mealSideImages["side-onion-rings"], "tempura-onion": mealSideImages["side-tempura"],
-    "friends-mix": friendsMixTrioImg,
+    fries: trayPicture("side-fries") || mealSideImages["side-fries"], "sweet-potato-fries": trayPicture("side-sweet-potato") || mealSideImages["side-sweet-potato"],
+    "onion-rings": trayPicture("side-onion-rings") || mealSideImages["side-onion-rings"], "tempura-onion": trayPicture("side-tempura") || mealSideImages["side-tempura"],
+    "friends-mix": trayPicture("friends-mix") || friendsMixTrioImg,
   };
   const extraDrinkImage = (id: string) => {
     const avail = drinkToAvailabilityId[id] || id;
@@ -968,6 +973,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                       // surrounding modal - kills the scroll-jitter on kiosk.
                       contain: "layout paint size",
                       willChange: "height",
+                      transition: showBuild ? "height 260ms ease" : undefined,
                     }}
                   >
                     {!showBuild && (
@@ -1000,6 +1006,13 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                             selectedToppings,
                           )}
                         />
+                        {mealStep && (
+                          <MealScene
+                            height={buildHeight}
+                            side={{ id: selectedSide, src: trayPicture(selectedSide) || mealSideImages[selectedSide] }}
+                            drink={step === "drink-select" ? { id: selectedDrink, src: mealDrinkImages[selectedDrink] } : undefined}
+                          />
+                        )}
                       </div>
                     )}
                   </div>
@@ -1457,6 +1470,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                         return (
                           <button
                             key={side.id}
+                            data-pick={side.id}
                             aria-pressed={active}
                             onClick={tapGuard(() => { if (!unavailable) setSelectedSide(side.id); })}
                             disabled={unavailable}
@@ -1489,7 +1503,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
                               {mealSideImages[side.id] && (
                                 <img
-                                  src={mealSideImages[side.id]}
+                                  src={trayPicture(side.id) || mealSideImages[side.id]}
                                   alt={side.name}
                                   width={80}
                                   height={80}
@@ -1609,6 +1623,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                         return (
                           <button
                             key={drink.id}
+                            data-pick={drink.id}
                             disabled={unavailable}
                             onClick={tapGuard(() => {
                               if (unavailable) return;

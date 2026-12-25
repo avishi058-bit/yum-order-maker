@@ -8,15 +8,21 @@ export const buildSize = (isKiosk: boolean) => {
   return { height: h < 640 ? 120 : 184, maxScale: 1 };
 };
 
+/** The customer asked for less movement: on the phone, or in the accessibility menu. */
+export const stillMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches || !!document.querySelector(".accessibility-stop-animations");
+
+/** Where the side dish and the drink stand, from the middle of the burger, on a strip 150 px high. */
+export const MEAL_SPOTS = { side: { x: -122, w: 118, h: 66 }, drink: { x: 110, w: 100, h: 106 } };
+
 /** Drops the burger that was just added into the basket. Anything that isn't a burger we can draw gets the old effect. */
 export function dropDish(
   burgerId: string, toppings: string[], removals: string[], inStock: (id: string) => boolean,
-  basket: () => DOMRect | null, isKiosk: boolean, otherwise: () => void,
+  basket: () => DOMRect | null, isKiosk: boolean, otherwise: () => void, meal?: { side?: string; drink?: string },
 ) {
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || !!document.querySelector(".accessibility-stop-animations");
-  if (!RUNTIME_FLAGS.BURGER_BUILD || still || !canDrawBurger(burgerId)) { otherwise(); return; }
+  if (!RUNTIME_FLAGS.BURGER_BUILD || stillMotion() || !canDrawBurger(burgerId)) { otherwise(); return; }
   const { height, maxScale } = buildSize(isKiosk);
   import("@/lib/dropBurger")
-    .then(({ dropBurger }) => dropBurger(layersOfCartItem(burgerId, toppings, removals, inStock), basket, height, maxScale))
+    .then(({ dropBurger }) => dropBurger(layersOfCartItem(burgerId, toppings, removals, inStock), basket, meal ? height * 0.82 : height, maxScale, meal))
     .catch(otherwise);
 }

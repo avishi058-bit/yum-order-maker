@@ -1,5 +1,8 @@
 import { LAYERS, type Layer } from "@/lib/burgerStack";
 import { layerPicture } from "@/lib/burgerPictures";
+import { trayPicture } from "@/lib/carry";
+import { mealDrinkImages, mealSideImages } from "@/lib/customizerImages";
+import { MEAL_SPOTS } from "@/lib/dropDish";
 import { burgerScale, fallFrom, fallStep, squashScale, squashStep } from "@/lib/burgerFall";
 
 const REST = 0.14, IN = 0.24; // seconds: whole on the basket, then into it
@@ -9,7 +12,7 @@ const REST = 0.14, IN = 0.24; // seconds: whole on the basket, then into it
  * opened, and goes in. Decoration only: it never takes a tap, and the dish is already in the basket.
  * @param basket where the basket button is right now (it may appear only a moment after the first dish)
  */
-export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height: number, maxScale: number) {
+export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height: number, maxScale: number, meal?: { side?: string; drink?: string }) {
   // the sheet is cut at the basket's edge, so the burger sinks behind it
   const sheet = document.createElement("div"), box = document.createElement("div");
   sheet.setAttribute("aria-hidden", "true");
@@ -26,9 +29,21 @@ export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height
     box.append(el);
     const to = -tall;
     tall += add;
-    return { el, to, y: to - fallFrom(i), v: 0 };
+    return { el, x: 0, to, y: to - fallFrom(i), v: 0 };
   });
   const k = burgerScale(height, tall, maxScale), spring = { squash: 0, squashV: 0 };
+  // what comes with it stands where it stood beside the burger
+  const beside = (src: string | undefined, spot: { x: number; w: number; h: number }, i: number) => {
+    if (!src) return;
+    const el = document.createElement("img"), u = height / 150 / k, w = spot.w * u, h = spot.h * u;
+    el.alt = ""; el.src = src;
+    el.onerror = () => el.remove();
+    el.style.cssText = `position:absolute;left:${-w / 2}px;top:${-h}px;width:${w}px;height:${h}px;object-fit:contain;object-position:bottom;max-width:none;will-change:transform`;
+    box.append(el);
+    pieces.push({ el, x: spot.x * u, to: 0, y: -fallFrom(i), v: 0 });
+  };
+  if (meal?.side) beside(trayPicture(meal.side) || mealSideImages[meal.side], MEAL_SPOTS.side, 2);
+  if (meal?.drink) beside(mealDrinkImages[meal.drink], MEAL_SPOTS.drink, 4);
   let last = 0, landed = 0, age = 0, goal: DOMRect | null = null;
   document.body.append(sheet);
 
@@ -40,11 +55,12 @@ export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height
     let falling = false;
     for (const p of pieces) {
       if (p.y < p.to || p.v < 0) { spring.squashV += fallStep(p, dt); if (p.y < p.to - 4) falling = true; }
-      p.el.style.transform = `translate3d(0,${p.y}px,0)`;
     }
     squashStep(spring, dt);
     if (!falling) landed += dt;
-    const into = Math.min(1, Math.max(0, (landed - REST) / IN)), small = k * (1 - 0.35 * into);
+    const into = Math.min(1, Math.max(0, (landed - REST) / IN));
+    for (const p of pieces) p.el.style.transform = `translate3d(${p.x * (1 - into)}px,${p.y}px,0)`;
+    const small = k * (1 - 0.35 * into);
     sheet.style.height = `${edge}px`;
     sheet.style.opacity = String(Math.min(1, age / 0.08));
     box.style.transform = `translate3d(${x}px,${edge + (tall + 40) * small * into * into}px,0) ${squashScale(small, spring.squash)}`;

@@ -275,7 +275,7 @@ const Kiosk = () => {
       setEditingCartId(null);
       setCustomizerInitial(undefined);
       // Stay on menu after add - no auto-open. Fly to cart for clear feedback.
-      if (!editingCartId) dropDish(item.baseBurgerId || item.id, selectedToppings, selectedRemovals, isAvailable, () => cartButtonRef.current?.getBoundingClientRect() ?? null, true, flyFromCenter);
+      if (!editingCartId) dropDish(item.baseBurgerId || item.id, selectedToppings, selectedRemovals, isAvailable, () => cartButtonRef.current?.getBoundingClientRect() ?? null, true, flyFromCenter, withMeal ? { side: mealSideId, drink: mealDrinkId } : undefined);
     },
     [editingCartId, flyFromCenter, isAvailable]
   );
