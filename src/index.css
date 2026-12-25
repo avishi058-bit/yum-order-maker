@@ -80,6 +80,9 @@
   }
 
   /* Bright "warm sand" scope - used by the groups landing page */
+  /* walnut and honey: the customers' site (lib/look.ts). Before the contrast modes, so they win */
+  .look-wood { --background: 24 30% 8%; --foreground: 38 48% 91%; --card: 25 27% 12%; --card-foreground: 38 48% 91%; --popover: 25 27% 12%; --popover-foreground: 38 48% 91%; --primary: 36 74% 55%; --primary-foreground: 24 40% 9%; --secondary: 26 24% 18%; --secondary-foreground: 38 48% 91%; --muted: 26 22% 16%; --muted-foreground: 35 24% 70%; --border: 30 30% 23%; --input: 30 30% 23%; --ring: 36 74% 55%; --honey-edge: 32 74% 33%; }
+
   .theme-sand {
     --background: 40 33% 98%;
     --foreground: 24 12% 12%;
@@ -666,3 +669,24 @@ html.pwa-installed .pwa-safe-absolute-bottom {
   box-shadow: inset 0 0 26px rgb(125 90 45 / 0.22);
 }
 .press-tape { position: absolute; top: -7px; left: 50%; width: 92px; height: 24px; transform: translateX(-50%) rotate(-2deg); background: rgb(255 214 130 / 0.75); box-shadow: 0 1px 2px rgb(0 0 0 / 0.18); }
+
+@font-face { font-family: "Suez One"; src: url("./assets/fonts/suez-one-hebrew-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Suez One"; src: url("./assets/fonts/suez-one-latin-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+.look-wood :is(h2, h3) { font-family: "Suez One", Heebo, serif; font-weight: 400; letter-spacing: 0; }
+.look-wood .press-clipping h3 { line-height: 1.25; }
+
+/* The buttons that finish the order: honey with a darker honey frame. */
+.look-wood .finish-order { border: 3px solid hsl(var(--honey-edge)); }
+/* Things in the basket, and nobody pressed for a while: the button dances, rests, and dances again. */
+.finish-dance { animation: finish-dance 3.6s ease-in-out infinite; transform-origin: 50% 80%; }
+@keyframes finish-dance {
+  0%, 46%, 100% { transform: none; }
+  5% { transform: translateY(-9px) rotate(-5deg) scale(1.06); }
+  12% { transform: translateY(0) rotate(5deg) scale(1.06); }
+  19% { transform: translateY(-9px) rotate(-5deg) scale(1.06); }
+  26% { transform: translateY(0) rotate(4deg) scale(1.05); }
+  34% { transform: translateY(-5px) rotate(-3deg) scale(1.03); }
+  40% { transform: translateY(0) rotate(2deg) scale(1.01); }
+}
+.accessibility-stop-animations .finish-dance { animation: none; }
+@media (prefers-reduced-motion: reduce) { .finish-dance { animation: none; } }

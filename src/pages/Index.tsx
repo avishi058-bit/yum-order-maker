@@ -7,6 +7,8 @@ import { ShoppingBag, Phone, LogIn, Smartphone, Check } from "lucide-react";
 import HeroSection from "@/components/HeroSection";
 import MenuSection from "@/components/MenuSection";
 import PressSection from "@/components/PressSection";
+import { look } from "@/lib/look";
+import { useStuckNudge } from "@/hooks/useStuckNudge";
 import StoryLink from "@/components/StoryLink";
 import { CartItem, DealBurgerConfig, DealDrinkChoice } from "@/components/CartDrawer";
 import type { ItemCustomizerInitialState } from "@/components/ItemCustomizer";
@@ -300,6 +302,11 @@ const Index = () => {
       sauceSelectorOpen ||
       !!previewItem);
   useTrackCustomerActivity(isBuildingOrder);
+  // Food in the basket, no window open, and nothing added for a while: they may not see where to pay.
+  const cartNudge = useStuckNudge(
+    cart.length > 0 && !isStation && !isClosed && !isBuildingOrder && !cartOpen && !checkoutOpen && !deliveryFlowOpen,
+    String(cart.reduce((n, i) => n + i.quantity, 0)),
+  );
   // Group page shows "X בונה הזמנה..." / "X בתשלום..." to everyone in the group.
   useTrackGroupPresence(activeGroup?.code ?? null, activeGroup?.name ?? "", checkoutOpen ? "paying" : "building");
 
@@ -733,10 +740,11 @@ const Index = () => {
         <div className="flex items-center justify-between px-3 py-2 bg-card border-b border-border" dir="rtl">
           <SideMenu
             onLoginClick={() => setAuthModalOpen(true)}
+            onInstall={look && !isInstalled ? handleInstallClick : undefined}
             onUpdateFavorite={() => { setFavoriteStartInSetup(true); setFavoriteModalOpen(true); }}
           />
           <div className="flex items-center gap-2">
-            <a
+            {!look && <a
               href="https://waze.com/ul?q=דרך%20ערבי%20נחל%2021%20תושיה"
               target="_blank"
               rel="noopener noreferrer"
@@ -744,8 +752,8 @@ const Index = () => {
               className="w-9 h-9 hover:scale-105 active:scale-95 transition-transform overflow-hidden shrink-0"
             >
               <img src="/waze-icon.png" alt="Waze" className="w-full h-full object-cover" />
-            </a>
-            {!isInstalled && (
+            </a>}
+            {!isInstalled && !look && (
               <button
                 onClick={handleInstallClick}
                 className="animate-wiggle-dance flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-green-600 hover:bg-green-700 text-white transition-colors text-[11px] font-bold shadow-md shadow-green-600/30"
@@ -817,12 +825,12 @@ const Index = () => {
         <div ref={cartButtonCallbackRef} className={uiPositions.cartButton.position}>
           <button
             onClick={() => setCartOpen(true)}
-            className="bg-green-600 hover:bg-green-700 text-white font-black px-5 py-3.5 rounded-full flex items-center gap-3 shadow-xl shadow-green-600/40 transition-colors"
+            className={`finish-order bg-primary text-primary-foreground font-black px-5 py-3 rounded-full flex items-center gap-3 shadow-xl shadow-black/50 transition-[filter] hover:brightness-105 ${cartNudge ? "finish-dance" : ""}`}
             dir="rtl"
           >
-            <span className="relative flex items-center justify-center w-9 h-9 rounded-full bg-white/20">
+            <span className="relative flex items-center justify-center w-9 h-9 rounded-full bg-primary-foreground/15">
               <ShoppingBag size={20} />
-              <span className="absolute -top-1 -right-1 bg-white text-green-700 text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-sm">
+              <span className="absolute -top-1 -right-1 bg-primary-foreground text-primary text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-sm">
                 {totalItems}
               </span>
             </span>
@@ -1141,6 +1149,12 @@ const Index = () => {
         </AnimatePresence>
       </Suspense>
 
+      {look && !isStation && (
+        <a href="/groups" dir="rtl" className="mx-4 mt-8 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4">
+          <span><span className="block font-black">מגיעים בקבוצה או בסיור?</span><span className="text-sm text-muted-foreground">שולחן שוק מוכן, מ-20 איש, בתיאום מראש</span></span>
+          <span aria-hidden="true" className="text-xl text-primary">←</span>
+        </a>
+      )}
       {!isStation && <StoryLink />}
       {!isStation && <Reveal><PressSection /></Reveal>}
 

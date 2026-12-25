@@ -6,7 +6,7 @@ import {
   LogOut,
   Clock,
   MapPin,
-  UtensilsCrossed,
+  UtensilsCrossed, Bus, Smartphone,
   Wheat,
   AlertTriangle,
   ChevronLeft,
@@ -28,17 +28,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
+import { look } from "@/lib/look";
 import { useBusinessHours, DAY_NAMES_HE } from "@/hooks/useBusinessHours";
 import WazeIcon from "@/components/icons/WazeIcon";
 
 interface SideMenuProps {
   onLoginClick: () => void;
   onUpdateFavorite?: () => void;
+  /** Set when installing on the home screen is offered from this menu. */
+  onInstall?: () => void;
 }
 
 type ModalKey = null | "hours" | "address" | "menu" | "gluten" | "allergens";
 
-const SideMenu = ({ onLoginClick, onUpdateFavorite }: SideMenuProps) => {
+const SideMenu = ({ onLoginClick, onUpdateFavorite, onInstall }: SideMenuProps) => {
   const [open, setOpen] = useState(false);
   const [modal, setModal] = useState<ModalKey>(null);
   const navigate = useNavigate();
@@ -90,6 +93,8 @@ const SideMenu = ({ onLoginClick, onUpdateFavorite }: SideMenuProps) => {
     { label: "כתובת", icon: MapPin, onClick: () => openModal("address") },
     { label: "תפריט", icon: UtensilsCrossed, onClick: scrollToMenu },
     { label: "המשחקים שלנו", icon: Gamepad2, onClick: () => { setOpen(false); navigate("/games"); } },
+    ...(look ? [{ label: "קבוצות וסיורים", icon: Bus, onClick: () => { setOpen(false); window.location.href = "/groups"; } }] : []),
+    ...(onInstall ? [{ label: "הוסף למסך הבית", icon: Smartphone, onClick: () => { setOpen(false); onInstall(); } }] : []),
     { label: "ללא גלוטן", icon: Wheat, onClick: () => openModal("gluten") },
     { label: "מידע אלרגנים", icon: AlertTriangle, onClick: () => openModal("allergens") },
   ];

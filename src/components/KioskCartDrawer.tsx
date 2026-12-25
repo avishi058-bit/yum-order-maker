@@ -570,7 +570,7 @@ const KioskCartDrawer = ({
                   <motion.button
                     whileTap={{ scale: 0.96 }}
                     onClick={onCheckout}
-                    className={`font-black ${sz.ckBtn} rounded-2xl shadow-lg active:opacity-90 ${
+                    className={`finish-order font-black ${sz.ckBtn} rounded-2xl shadow-lg active:opacity-90 ${
                       isClosed
                         ? "bg-amber-500 text-white shadow-amber-500/30"
                         : "bg-primary text-primary-foreground shadow-primary/30"

@@ -6,6 +6,10 @@ import { drinkOptionImages } from "@/data/drinkOptionImages";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import Reveal from "@/components/Reveal";
 import { stripsText } from "@/lib/stripsMeat";
+import { look } from "@/lib/look";
+
+/** The tidy looks do without the little pictures in the headings. */
+const plain = (t: string) => (look ? t.replace(/^\P{L}+/u, "") : t);
 
 // `chip` is the short name on the website's category chips (3 per row);
 // `label` stays the section heading and the kiosk tab.
@@ -478,7 +482,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
       >
         {/* Website: every category visible at once (3 x 2 grid), so fries,
             drinks and beers are not hidden off-screen. Kiosk keeps the scrolling row. */}
-        <div ref={tabsRef} className={isKiosk ? "flex overflow-x-auto no-scrollbar gap-8" : "grid grid-cols-3 gap-1.5"} dir="rtl">
+        <div ref={tabsRef} className={isKiosk ? "flex overflow-x-auto no-scrollbar gap-8" : look ? "flex justify-between gap-0.5" : "grid grid-cols-3 gap-1.5"} dir="rtl">
 
           {visibleCategories.map((cat) => {
             const active = activeCategory === cat.key;
@@ -492,7 +496,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                     ? `px-1 pb-3 text-2xl border-b-4 ${
                         active ? "text-primary border-primary" : "text-gray-400 border-transparent"
                       }`
-                    : `rounded-full px-1.5 py-2 text-sm text-center ${
+                    : `rounded-full ${look ? "px-2 text-[13px]" : "px-1.5 text-sm"} py-2 text-center ${
                         active ? "text-primary-foreground" : "text-muted-foreground hover:bg-secondary"
                       }`
                 }`}
@@ -500,7 +504,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                 {active && !isKiosk && (
                   <div className="absolute inset-0 bg-primary rounded-full" />
                 )}
-                <span className="relative z-10">{isKiosk ? cat.label : cat.chip}</span>
+                <span className="relative z-10">{isKiosk ? cat.label : plain(cat.chip)}</span>
               </button>
             );
           })}
@@ -521,7 +525,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
               <h3 className={`font-bold mb-4 text-primary text-right`} style={{ fontSize: `${28 * fontScale}px` }}>{cat.label}</h3>
             ) : (
               <Reveal distance={12}>
-                <h3 className={`font-bold mb-4 text-primary text-right`} style={{ fontSize: `${24 * fontScale}px` }}>{cat.label}</h3>
+                <h3 className={`font-bold mb-4 text-primary text-right`} style={{ fontSize: `${24 * fontScale}px` }}>{plain(cat.label)}</h3>
               </Reveal>
             )}
             {isKiosk && cat.key !== "drink" && cat.key !== "beer" ? (

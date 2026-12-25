@@ -9,6 +9,7 @@ import { useTapGuard } from "@/hooks/useTapGuard";
 import { useDealNamePrompt } from "@/hooks/useDealNamePrompt";
 import DealNamePopup from "@/components/deals/DealNamePopup";
 import DealBurgerPicker from "@/components/deals/DealBurgerPicker";
+import DealBurgerHero from "@/components/deals/DealBurgerHero";
 import DealDrinkPicker, { type DealDrinkOption } from "@/components/deals/DealDrinkPicker";
 import { DealBurgerConfig, DealDrinkChoice } from "@/components/CartDrawer";
 import { useAlcoholConsent } from "@/hooks/useAlcoholConsent";
@@ -190,6 +191,15 @@ const DealCustomizer = ({ open, onClose, onConfirm, isAvailable }: DealCustomize
         stepKey={step}
         onClose={handleClose}
         onScroll={markScroll}
+        hero={currentBurgerIndex >= 0 && (
+          <DealBurgerHero
+            key={currentBurgerIndex}
+            isKiosk={isKiosk}
+            isAvailable={isAvailable}
+            ingredientState={burgerIngredients[currentBurgerIndex]}
+            selectedToppings={burgerToppings[currentBurgerIndex]}
+          />
+        )}
         footer={{
           label: step === "drink-3" ? "הוספה להזמנה 🍔" : "המשך",
           onClick: isBurgerStep

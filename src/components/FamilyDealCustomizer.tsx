@@ -7,6 +7,7 @@ import { Minus, Plus } from "lucide-react";
 import { drinkToAvailabilityId, DEFAULT_DONENESS } from "@/data/menu";
 import DealSheet from "@/components/deals/DealSheet";
 import DealBurgerPicker from "@/components/deals/DealBurgerPicker";
+import DealBurgerHero from "@/components/deals/DealBurgerHero";
 import DealDrinkPicker from "@/components/deals/DealDrinkPicker";
 import { useTapGuard } from "@/hooks/useTapGuard";
 import { useDealNamePrompt } from "@/hooks/useDealNamePrompt";
@@ -259,6 +260,15 @@ const FamilyDealCustomizer = ({ open, onClose, onConfirm, isAvailable }: FamilyD
         stepKey={step}
         onClose={handleClose}
         onScroll={markScroll}
+        hero={currentBurgerIndex >= 0 && (
+          <DealBurgerHero
+            key={currentBurgerIndex}
+            isKiosk={isKiosk}
+            isAvailable={isAvailable}
+            ingredientState={burgerIngredients[currentBurgerIndex]}
+            selectedToppings={burgerToppings[currentBurgerIndex]}
+          />
+        )}
         footer={{
           label: isLastStep ? "הוספה להזמנה 🍔" : "המשך",
           onClick: isBurgerStep

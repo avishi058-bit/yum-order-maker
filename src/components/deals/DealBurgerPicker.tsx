@@ -1,12 +1,11 @@
 // One classic burger inside a deal - the same screen as ordering a single
-// burger: photo, name, doneness, "מה במנה שלך", paid toppings and an optional
+// burger (the burger itself is DealBurgerHero): name, doneness, "מה במנה שלך", paid toppings and an optional
 // name on the dish. Only the deal's own rules differ (classic only, toppings
 // are on/off, paid on top of the deal price).
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { ingredients, toppings as allToppings, donenessOptions, excludedToppingsByItem } from "@/data/menu";
 import { useCustomToppings } from "@/lib/customToppingsStore";
-import { menuImages } from "@/data/menuImages";
 import { pattyText } from "@/lib/pattyGrams";
 import { donenessImages, ingredientImages } from "@/lib/customizerImages";
 import type { IngredientState } from "@/components/BurgerIngredientChecklist";
@@ -52,9 +51,6 @@ const DealBurgerPicker = ({
 
   return (
     <>
-      <div className="relative w-full overflow-hidden" style={{ height: isKiosk ? 300 : 220 }}>
-        <img src={menuImages.classic} alt="קלאסי" className="w-full h-full object-cover" draggable={false} />
-      </div>
       <div className={isKiosk ? "mx-8 mt-4" : "mx-5 mt-3"}>
         <p className={`font-black text-right ${isKiosk ? "text-[30px]" : "text-xl"}`}>{pattyText("קלאסי (220 גרם)")}</p>
         <p className={`text-black font-bold leading-relaxed text-right ${isKiosk ? "text-[20px]" : "text-base"}`}>

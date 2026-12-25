@@ -18,10 +18,12 @@ type Props = {
   onClose: () => void;
   onScroll: () => void;
   footer: { label: string; onClick: () => void; disabled?: boolean; note?: string };
+  /** Stays on top while the step scrolls (the burger being built). */
+  hero?: ReactNode;
   children: ReactNode;
 };
 
-const DealSheet = ({ open, isKiosk, title, stepLabel, progress, stepKey, onClose, onScroll, footer, children }: Props) => {
+const DealSheet = ({ open, isKiosk, title, stepLabel, progress, stepKey, onClose, onScroll, footer, hero, children }: Props) => {
   useBodyScrollLock(open);
   return (
     <AnimatePresence>
@@ -68,6 +70,7 @@ const DealSheet = ({ open, isKiosk, title, stepLabel, progress, stepKey, onClose
                   <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= progress.current ? "bg-primary" : "bg-gray-200"}`} />
                 ))}
               </div>
+              {hero}
             </div>
 
             <AnimatePresence mode="wait">

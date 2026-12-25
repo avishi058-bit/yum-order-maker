@@ -7,6 +7,9 @@ import { preloadSelectorIcons } from "./lib/preloadSelectorIcons";
 import { prefetchCustomerFlow } from "./lib/prefetchCustomerFlow";
 import { reloadForNewVersion } from "./lib/chunkReload";
 import { watchForNewVersion } from "./lib/appUpdate";
+import { applyLook } from "./lib/look";
+
+applyLook();
 
 // A file of the old version is gone after a deploy: reload to the new one
 // instead of crashing (see lib/chunkReload).

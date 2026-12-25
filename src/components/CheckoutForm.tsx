@@ -1283,7 +1283,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
                 <Button
                   type="submit"
                   disabled={!nameValid || notesInvalid}
-                  className="flex-1 bg-primary text-primary-foreground font-bold py-3 rounded-full active:scale-[0.98] transition-transform"
+                  className="finish-order flex-1 bg-primary text-primary-foreground font-bold py-3 rounded-full active:scale-[0.98] transition-transform"
                 >
                   המשך לתשלום 💳
                 </Button>
