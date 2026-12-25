@@ -81,3 +81,4 @@ Owner decisions (25.11): no number confirmation on the "ready" SMS opt-in and ke
 - (25.12 22:06) Live, his OK in chat (version before it: branch `backup-live-2512-e`): an upgraded burger is "ארוחת X" in the basket and the checkout summary (`dishName`, site only); the meal offer button says only "שדרגו לי!" and the line "המבורגר + צ׳יפס + שתייה" is bold (site only).
 - (25.12 22:15) On `one-fries`, NOT live: the finish button does not dance any more (he finds it annoying).
 - (25.12 22:45) On `one-fries`, NOT live: fried sides, drinks and beers fall into the basket like the burger (`dropItem`, site only). Not arayes and not the deals.
+- (25.12 22:45) On `one-fries`, NOT live: the owner's new veggie patty picture (`src/assets/burger/veggie.webp`, same size as before; also on the kiosk and for an extra vegan patty).
