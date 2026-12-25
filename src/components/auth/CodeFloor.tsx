@@ -5,7 +5,7 @@ import { stillMotion } from "@/lib/dropDish";
 import { ballSound, digitSound, doneSound, readySound, snapSound, solidSound } from "@/lib/codeSound";
 
 const N = 6, H = 46, STEP = 15, PAD = 20, R = 4.2;
-const INK = { idle: "rgba(255,255,255,.28)", typing: "#f87171", wrong: "#ef3b3b", ok: "#22d07a", ball: "#fff6ea" };
+const INK = { idle: "rgba(255,255,255,.28)", typing: "#f87171", wrong: "#ef3b3b", ok: "#22d07a", ball: "#ffffff" };
 const DROP = 0.165; // how low the broken floor hangs, of its length
 
 let held: HTMLInputElement | null = null;
@@ -151,7 +151,7 @@ export const CodeFloor = ({ value, onChange, onComplete, busy, result, error, on
         const p = still ? 1 : Math.min(1, (t - okAt - 560) / 260), pop = still ? 1 : 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2;
         g.save(); g.translate(mid, H / 2 - 1); g.scale(Math.max(0.35, pop), Math.max(0.35, pop));
         g.fillStyle = INK.ok; g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fill();
-        g.strokeStyle = "#1b120c"; g.lineWidth = 2.6; g.lineJoin = "round"; g.setLineDash([20]); g.lineDashOffset = 20 * (1 - Math.min(1, Math.max(0, p * 1.6 - 0.6)));
+        g.strokeStyle = "#0d0d0d"; g.lineWidth = 2.6; g.lineJoin = "round"; g.setLineDash([20]); g.lineDashOffset = 20 * (1 - Math.min(1, Math.max(0, p * 1.6 - 0.6)));
         g.beginPath(); g.moveTo(-5, 0.5); g.lineTo(-1.5, 4); g.lineTo(5.5, -4); g.stroke();
         g.restore();
       }

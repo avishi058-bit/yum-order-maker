@@ -80,8 +80,8 @@
   }
 
   /* Bright "warm sand" scope - used by the groups landing page */
-  /* walnut and honey: the customers' site (lib/look.ts). Before the contrast modes, so they win */
-  .look-wood { --background: 24 30% 8%; --foreground: 38 48% 91%; --card: 25 27% 12%; --card-foreground: 38 48% 91%; --popover: 25 27% 12%; --popover-foreground: 38 48% 91%; --primary: 36 74% 55%; --primary-foreground: 24 40% 9%; --secondary: 26 24% 18%; --secondary-foreground: 38 48% 91%; --muted: 26 22% 16%; --muted-foreground: 35 24% 70%; --border: 30 30% 23%; --input: 30 30% 23%; --ring: 36 74% 55%; --honey-edge: 32 74% 33%; }
+  /* clean black and honey (26.12, the owner's choice; it was walnut brown): the customers' site (lib/look.ts). Before the contrast modes, so they win */
+  .look-wood { --background: 0 0% 5%; --foreground: 0 0% 98%; --card: 0 0% 9%; --card-foreground: 0 0% 98%; --popover: 0 0% 9%; --popover-foreground: 0 0% 98%; --primary: 36 74% 55%; --primary-foreground: 0 0% 7%; --secondary: 0 0% 15%; --secondary-foreground: 0 0% 98%; --muted: 0 0% 13%; --muted-foreground: 0 0% 71%; --border: 0 0% 20%; --input: 0 0% 20%; --ring: 36 74% 55%; --honey-edge: 32 74% 33%; }
 
   .theme-sand {
     --background: 40 33% 98%;
@@ -687,14 +687,14 @@ html.pwa-installed .pwa-safe-absolute-bottom {
 /* The buttons that finish the order: honey with a darker honey frame. */
 .look-wood .finish-order { border: 3px solid hsl(var(--honey-edge)); }
 
-/* The phone sign-in (SignInSheet dark): walnut with honey light from above, after the reel the owner sent for the code field. */
-.sheet-dark { background: radial-gradient(120% 70% at 25% 0%, #7a4a14 0%, #3b2413 48%, #21150e 100%) !important; color: #fbf3e6 !important; border-top: 1px solid rgba(255, 255, 255, 0.14); }
-.sheet-dark .text-\[\#1c1917\] { color: #fff6ea; }
-.sheet-dark .text-\[\#78716c\] { color: rgba(255, 246, 234, 0.78); }
-.sheet-dark .text-\[\#a8a29e\] { color: rgba(255, 246, 234, 0.62); }
+/* The phone sign-in (SignInSheet dark): clean black, after the reel the owner sent for the code field. */
+.sheet-dark { background: #121212 !important; color: #fafafa !important; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.sheet-dark .text-\[\#1c1917\] { color: #ffffff; }
+.sheet-dark .text-\[\#78716c\] { color: rgba(255, 255, 255, 0.78); }
+.sheet-dark .text-\[\#a8a29e\] { color: rgba(255, 255, 255, 0.62); }
 .sheet-dark .text-\[\#b45309\]:not(.rounded-full) { color: #f0b252; }
 .sheet-dark .bg-white { background: rgba(0, 0, 0, 0.25); border-color: rgba(255, 255, 255, 0.25); }
-.sheet-dark .bg-\[\#eeeae5\] { background: rgba(255, 255, 255, 0.12); color: #fff6ea; }
+.sheet-dark .bg-\[\#eeeae5\] { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
 .sheet-dark .bg-\[\#d6d1cb\] { background: rgba(255, 255, 255, 0.25); }
 .sheet-dark .bg-\[\#1c1917\] { background: #e9a13b; color: #1c1209; }
 .sheet-dark .bg-\[\#1c1917\]:disabled { background: rgba(233, 161, 59, 0.35); color: rgba(28, 18, 9, 0.75); }
@@ -703,5 +703,5 @@ html.pwa-installed .pwa-safe-absolute-bottom {
 @keyframes say-after-fall { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .say-after-fall { animation: none; } }
 .accessibility-stop-animations .say-after-fall { animation: none; }
-.sheet-dark input { color: #fff6ea; }
-.sheet-dark input::placeholder { color: rgba(255, 246, 234, 0.4); }
+.sheet-dark input { color: #ffffff; }
+.sheet-dark input::placeholder { color: rgba(255, 255, 255, 0.4); }
