@@ -51,7 +51,7 @@ const ING_LOOKUP: Record<string, { label: string; kind: "remove" | "add" }> = ((
 
 const FRIED_RX = /צ['׳]?יפס|טבעות|טמפורה|מיקס\s*חברים/;
 // Same drinks as isDrinkOrMisc in kitchenReceipt (Fuze tea, soda, Shapira... used to print as a numbered dish).
-const DRINK_RX = /פחית|בקבוק|בירה|קולה|זירו|פאנטה|ספרייט|בלו|גולדסטאר|הייניקן|קורונה|מים|מוחיטו|אבטיח|ויינשטפאן|לאף|לאפ|גינס|הוגרדן|קאלסברג|קלסטברג|אנפילטר|פיוז|סודה|שפירא|מכבי|סטלה|פאולנר/;
+const DRINK_RX = /פחית|בקבוק|בירה|קולה|זירו|פאנטה|ספרייט|בלו|גולדסטאר|הייניקן|קורונה|מים|מוחיטו|אבטיח|ויינשטפאן|לאף|לאפ|גינס|הוגרדן|קאלסברג|קלסטברג|קרלסברג|אנפילטר|פיוז|סודה|שפירא|מכבי|סטלה|פאולנר/;
 function isCustomizableBurger(name: string): boolean {
   if (!name || name === "רטבים") return false;
   const base = baseItemName(name);

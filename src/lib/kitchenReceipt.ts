@@ -174,7 +174,7 @@ export const baseItemName = (name: string | null | undefined): string =>
 // Fuze tea, soda, Shapira beer and the terminal test line used to fall through
 // and were counted as a regular burger.
 const isDrinkOrMisc = (name: string): boolean =>
-  /פחית|בקבוק|בירה|ויינשטפאן|קולה|זירו|פאנטה|ספרייט|בלו|גולדסטאר|הייניקן|קורונה|קאלסברג|קלסטברג|לאפ|לאף|גינס|אנפילטר|הוגרדן|מים|מוחיטו|אבטיח|פיוז|סודה|שפירא|מכבי|סטלה|פאולנר|בדיקת\s*מסוף/.test(name);
+  /פחית|בקבוק|בירה|ויינשטפאן|קולה|זירו|פאנטה|ספרייט|בלו|גולדסטאר|הייניקן|קורונה|קאלסברג|קלסטברג|קרלסברג|לאפ|לאף|גינס|אנפילטר|הוגרדן|מים|מוחיטו|אבטיח|פיוז|סודה|שפירא|מכבי|סטלה|פאולנר|בדיקת\s*מסוף/.test(name);
 
 /** Dishes that get a running number on the bon (mains). Fries/sides, drinks
  *  and the synthetic sauces line are never numbered. */
@@ -434,7 +434,7 @@ const normaliseDrinkLabel = (raw: string): string | null => {
   if (/גולדסטאר/.test(s)) return "גולדסטאר";
   if (/הייניקן/.test(s)) return "הייניקן";
   if (/קורונה/.test(s)) return "קורונה";
-  if (/קאלסברג|קלסטברג/.test(s)) return "קאלסברג";
+  if (/קאלסברג|קלסטברג|קרלסברג/.test(s)) return "קאלסברג";
   if (/לאפ|לאף/.test(s)) return "לאפ בראון";
   if (/גינס/.test(s)) return "גינס";
   if (/ויינשטפאן/.test(s)) return "ויינשטפאן";

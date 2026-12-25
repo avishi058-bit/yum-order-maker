@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { menuItems, drinkSubOptions, mealSideOptions, mealDrinkOptions, donenessOptions, DEFAULT_DONENESS, type MenuItem } from "@/data/menu";
+import { menuItems, drinkSubOptions, mealSideOptions, mealDrinkOptions, orderedName, donenessOptions, DEFAULT_DONENESS, type MenuItem } from "@/data/menu";
 import { isRegisterDevice, openCashDrawer, printReceipt, registerDeviceName, type ReceiptLine } from "@/lib/posDevice";
 import { CashTray, countsSummary, countsTotal, type Counts } from "@/components/pos/CashMoney";
 import { downloadBackup, openDocumentsReport } from "@/lib/posExport";
@@ -239,7 +239,7 @@ const Pos = () => {
         allowDuplicate: true,
         items: cart.filter((l) => !l.general).map((l) => ({
           itemId: l.item.id,
-          nameOverride: l.name,
+          nameOverride: orderedName(l.name),
           quantity: l.quantity,
           toppings: [],
           removals: l.doneness ? [l.doneness] : [],

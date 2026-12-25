@@ -5,7 +5,7 @@ import { SOLDIER_PENDING_KEY } from "@/components/SoldierFundHowItWorks";
 import { useState, useEffect, useRef, useCallback, forwardRef } from "react";
 import { motion } from "framer-motion";
 import { CartItem } from "@/components/CartDrawer";
-import { toppings, removalDisplayNames, mealSideOptions, mealDrinkOptions } from "@/data/menu";
+import { toppings, removalDisplayNames, mealSideOptions, mealDrinkOptions, orderedName } from "@/data/menu";
 import { findTopping } from "@/lib/toppingsLookup";
 import { shouldChargeMealUpgrade, MEAL_UPGRADE_PRICE } from "@/lib/cartPricing";
 import { toast } from "@/hooks/use-toast";
@@ -534,7 +534,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
       itemId: menuItemId,
       // Send the cart's display name (e.g. "פחית - קולה") so the kitchen sees
       // the selected sub-variant instead of the canonical menu name.
-      nameOverride: item.name,
+      nameOverride: orderedName(item.name),
       quantity: item.quantity,
       toppings: item.toppings,
       removals: item.removals,

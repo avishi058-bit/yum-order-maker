@@ -86,7 +86,7 @@ const MENU_UI: Record<string, MenuItemUIOverlay> = {
   water: { description: "בקבוק מים מינרליים" },
   "flavored-water": { description: "מים בטעם תפוח / ענבים" },
   soda: { description: "בקבוק סודה" },
-  "beer-regular": { description: "קלסטברג, גולדסטאר, הייניקן, קורונה, סטלה, מאלטי" },
+  "beer-regular": { description: "קרלסברג, גולדסטאר, הייניקן, קורונה, סטלה, מאלטי" },
   "beer-premium": { description: "הוגרדן, גולסטאר אנפילטר, פאולנר, גינס" },
   "beer-weiss": { description: "בירת חיטה גרמנית" },
   "beer-shapira": { description: "בירת קראפט ירושלמית - Pale Ale 5%" },
@@ -250,8 +250,14 @@ export interface DrinkOption {
 const BEER_SUFFIXES = ["goldstar", "heineken", "corona", "carlsberg", "laffe", "unfiltered", "paulaner", "hoegaarden", "weiss", "guinness", "stella", "shapira", "maccabi"];
 const isBeerId = (id: string) => BEER_SUFFIXES.some((s) => id.endsWith(s));
 
+/** The shared price list (locked server code) spells it "קאלסברג"; customers see the right spelling. */
+const shownName = (name: string) => name.replace("קאלסברג", "קרלסברג");
+/** What leaves the site with an order: the kitchen, the receipt and the stock in the database know this beer by its old spelling. */
+export const orderedName = (name: string) => name.replace("קרלסברג", "קלסטברג");
+
 export const mealDrinkOptions: DrinkOption[] = MEAL_DRINKS_PRICING.map((d) => ({
   ...d,
+  name: shownName(d.name),
   category: isBeerId(d.id) ? "beer" : "soft",
 }));
 
@@ -288,7 +294,7 @@ export const drinkSubOptions: Record<string, DrinkSubOption[]> = {
     { id: "flavored-water-grape", name: "ענבים" },
   ],
   "beer-regular": [
-    { id: "beer-carlsberg", name: "קלסטברג" },
+    { id: "beer-carlsberg", name: "קרלסברג" },
     { id: "beer-goldstar", name: "גולדסטאר" },
     { id: "beer-heineken", name: "הייניקן" },
     { id: "beer-corona", name: "קורונה" },
@@ -333,7 +339,7 @@ export const beerVariantParent = (item: BeerVariantItem): MenuItem | undefined =
 // Deal drinks (friends-deal "deal-*" + family-deal "fam-*"). Frontend uses only the deal-* prefix here.
 export const dealDrinkOptions: DrinkOption[] = DEAL_DRINKS_PRICING
   .filter((d) => d.id.startsWith("deal-"))
-  .map((d) => ({ ...d, category: isBeerId(d.id) ? "beer" : "soft" }));
+  .map((d) => ({ ...d, name: shownName(d.name), category: isBeerId(d.id) ? "beer" : "soft" }));
 
 export interface SauceOption {
   id: string;

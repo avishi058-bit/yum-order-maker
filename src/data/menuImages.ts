@@ -8,6 +8,8 @@ import specialHadegelAsset from "@/assets/menu-originals/special-hadegel-origina
 import fries from "@/assets/menu/fries.webp";
 import waffleFriesAsset from "@/assets/menu/waffle-fries-opt.webp";
 import tempuraOnionAsset from "@/assets/menu-originals/tempura-onion-original.jpeg.asset.json";
+import friendsDealImg from "@/assets/menu/friends-deal.webp";
+import familyDealImg from "@/assets/menu/family-deal.webp";
 import friendsMixAsset from "@/assets/menu/friends-mix-opt.webp";
 import canDrink from "@/assets/menu/coca-cola-can.webp";
 import beerImg from "@/assets/menu/beer-goldstar.webp";
@@ -48,6 +50,9 @@ export const menuImages: Record<string, string> = {
   "sweet-potato-fries": waffleFriesAsset,
   "tempura-onion": tempuraOnionAsset.url,
   "friends-mix": friendsMixAsset,
+  // drawn from the same pictures as the burger on the dish sheet
+  "friends-deal": friendsDealImg,
+  "family-deal": familyDealImg,
   "arayes-special": arayesSpecialAsset,
   "arayes-special-4": arayesSpecial4Asset,
   can: canDrink,
