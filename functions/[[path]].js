@@ -31,6 +31,17 @@ export async function onRequest({ request, env }) {
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
 
   if (request.method !== "GET" && request.method !== "HEAD") return env.ASSETS.fetch(request);
+  // A script of the build. While a new version spreads, a server may not have it yet, and Pages then answers with the
+  // home page and "200". That answer used to be kept for a year as if it were the script, and the site stayed broken
+  // for whoever came at that moment. So: a real script is kept, anything else is a 404 that nobody keeps.
+  if (path.startsWith("/assets/")) {
+    const res = await env.ASSETS.fetch(request);
+    const html = (res.headers.get("content-type") || "").includes("text/html");
+    if (html || res.status >= 400) return new Response("not found", { status: 404, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain" } });
+    const headers = new Headers(res.headers);
+    headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    return new Response(res.body, { status: res.status, headers });
+  }
   if (path === "/" || APP_ROUTES.some((re) => re.test(path))) return env.ASSETS.fetch(request);
 
   // A file that is not in the static list (new file, typo): let Pages decide,
