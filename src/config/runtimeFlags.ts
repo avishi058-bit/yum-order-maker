@@ -40,4 +40,10 @@ export const RUNTIME_FLAGS = {
    * a device opened once with ?smstest=1 sees them (owner testing).
    */
   CUSTOMER_SMS: true,
+
+  /**
+   * The burger that is built on the website's toppings screen (BurgerBuild.tsx).
+   * Set to `false` to go back to the photo that folds away completely.
+   */
+  BURGER_BUILD: true,
 } as const;
