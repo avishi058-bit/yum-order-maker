@@ -63,7 +63,7 @@ export function dropPicture({ src, w, h, sink = 0, tile, salt }: { src: string; 
   el.style.cssText = `position:absolute;left:${-w / 2}px;top:${-h * (1 - sink)}px;width:${w}px;height:${h}px;object-fit:contain;object-position:bottom;max-width:none;will-change:transform${tile ? ";background:#fff;border-radius:18px;padding:8px" : ""}`;
   box.append(el);
   const go = () => fall(sheet, box, [{ el, x: 0, to: 0, y: -fallFrom(0), v: 0 }], basket, h, 1, 0, over);
-  const over = salt ? saltOver(sheet, w, h) : null;
+  const over = salt ? saltOver(sheet, el, w, h) : null;
   // the menu shows other pictures, so this one may still be on its way
   if (el.complete) go(); else el.onload = go;
 }

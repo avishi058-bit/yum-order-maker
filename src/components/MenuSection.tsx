@@ -6,6 +6,7 @@ import { drinkOptionImages } from "@/data/drinkOptionImages";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import Reveal from "@/components/Reveal";
 import OpenSide, { opensInPlace } from "@/components/OpenSide";
+import { sidePicture } from "@/lib/besideBurger";
 import { noteHesitation } from "@/lib/hesitation";
 import { stripsText } from "@/lib/stripsMeat";
 import { look } from "@/lib/look";
@@ -605,6 +606,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                     ) : <MenuCard
                       item={item}
                       onAdd={cat.key === "side" ? tapSide : onAddItem}
+                      imageOverride={onAddSide && opensInPlace(item) ? sidePicture(item.id) : undefined}
                       browseOnly={browseOnly}
                       inCart={isBeerVariant(item)
                         ? (cartCounts?.[`name:${beerVariantParent(item)?.name} - ${item.variantName}`] ?? 0)
