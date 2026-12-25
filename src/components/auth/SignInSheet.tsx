@@ -1,16 +1,16 @@
 // Apple-style pieces for the phone sign-in: a light bottom sheet (centered card
-// on wide screens) (the code field is in CodeFloor.tsx). Used by the checkout code step and
+// on wide screens; the code field is in CodeFloor.tsx). Used by the checkout code step and
 // the header sign-in (CustomerAuthModal).
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
-export const SignInSheet = ({ onClose, children, labelledBy }: { onClose?: () => void; children: ReactNode; labelledBy: string }) =>
+export const SignInSheet = ({ onClose, children, labelledBy, dark }: { onClose?: () => void; children: ReactNode; labelledBy: string; /** the phone sign-in: walnut and honey */ dark?: boolean }) =>
   createPortal(
     <div dir="rtl" role="dialog" aria-modal="true" aria-labelledby={labelledBy}
       className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[6px]">
       <div className="absolute inset-0" onClick={onClose} aria-hidden />
-      <div className="relative w-full sm:max-w-[400px] bg-[#faf8f5] text-[#1c1917] rounded-t-[28px] sm:rounded-[28px] px-6 pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom-8 fade-in duration-200">
+      <div className={`${dark ? "sheet-dark " : ""}relative w-full sm:max-w-[400px] bg-[#faf8f5] text-[#1c1917] rounded-t-[28px] sm:rounded-[28px] px-6 pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom-8 fade-in duration-200`}>
         <div className="w-9 h-[5px] rounded-full bg-[#d6d1cb] mx-auto mb-5 sm:hidden" aria-hidden />
         {onClose && (
           <button type="button" onClick={onClose} aria-label="סגירה"

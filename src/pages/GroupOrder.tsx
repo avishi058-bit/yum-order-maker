@@ -15,6 +15,7 @@ import { isPhoneVerified, sendPhoneCode, verifyPhoneCode } from "@/lib/sms";
 import { validateIsraeliPhone } from "@/lib/utils";
 import { SignInSheet, SheetTitle, SheetSub, ResendLine, SheetFine } from "@/components/auth/SignInSheet";
 import { CodeFloor, seenOk } from "@/components/auth/CodeFloor";
+import { readySound } from "@/lib/codeSound";
 import heroBurger from "@/assets/hero-burger.webp";
 import logo from "@/assets/logo.webp";
 import {
@@ -166,6 +167,7 @@ const CreateGroup = () => {
   };
 
   const submit = async () => {
+    readySound();
     if (name.trim().length < 2) return setError("מה השם שלך?");
     if (!validateIsraeliPhone(phone).valid) return setError("מה מספר הטלפון שלך?");
     if (dineIn === null) return setError("לשבת או לקחת?");
@@ -204,11 +206,10 @@ const CreateGroup = () => {
       <DineSwitch value={dineIn} onChange={setDineIn} />
 
       {codeSentAt && (
-        <SignInSheet labelledBy="group-code-title" onClose={() => { setCodeSentAt(null); setBusy(false); }}>
+        <SignInSheet dark labelledBy="group-code-title" onClose={() => { setCodeSentAt(null); setBusy(false); }}>
           <SheetTitle id="group-code-title">קוד אימות</SheetTitle>
           <SheetSub>שלחנו קוד ב-SMS ל-{phone}</SheetSub>
-          <CodeFloor value={code} onChange={(v) => { setCode(v); setCodeError(""); }} onComplete={(v) => void checkCode(v)} result={codeResult} onFell={() => { setCode(""); setCodeResult(null); }} />
-          {codeError && <p className="mt-3 text-center text-sm font-bold text-red-600">{codeError}</p>}
+          <CodeFloor value={code} onChange={(v) => { setCode(v); setCodeError(""); }} onComplete={(v) => void checkCode(v)} result={codeResult} error={codeError} onBroke={() => { setCode(""); setCodeResult(null); }} />
           <ResendLine sentAt={codeSentAt} onResend={() => void sendCode()} />
           <SheetFine>הטלפון ישמש רק כדי לשלוח לך SMS כשההזמנה מוכנה. <a href="/privacy" className="underline">מדיניות הפרטיות</a></SheetFine>
         </SignInSheet>

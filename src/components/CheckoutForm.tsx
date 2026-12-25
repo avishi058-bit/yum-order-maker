@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import SmsReadyOptIn from "@/components/SmsReadyOptIn";
 import { SignInSheet, SheetTitle, SheetSub, SheetFine, ResendLine } from "@/components/auth/SignInSheet";
 import { CodeFloor, seenOk } from "@/components/auth/CodeFloor";
+import { readySound } from "@/lib/codeSound";
 import { getActiveGroup, attachToGroup } from "@/lib/groupSession";
 import { armMessageSound } from "@/lib/messageSound";
 import { noteReadySms } from "@/lib/readySmsNote";
@@ -197,6 +198,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
   const [step, setStep] = useState<"phone" | "otp" | "details" | "payment">(computeInitialStep);
   const [otpCode, setOtpCode] = useState("");
   const [otpResult, setOtpResult] = useState<"ok" | "wrong" | null>(null);
+  const [otpError, setOtpError] = useState("");
   // Customer SMS (phone code + "SMS me when ready"), see src/lib/sms.ts.
   const [smsOn] = useState(smsEnabled);
   const [smsReady, setSmsReady] = useState(false);
@@ -317,6 +319,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
   // Sends the SMS code. Returns false when SMS is unavailable right now, so the
   // caller lets the customer continue without the check.
   const handleSendOtp = async (): Promise<boolean> => {
+    readySound();
     const phoneCheck = validateIsraeliPhone(form.phone);
     if (!phoneCheck.valid) {
       toast({ title: phoneCheck.error, variant: "destructive" });
@@ -327,6 +330,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
     const last = lastCodeSent.current;
     if (last && last.phone === form.phone && Date.now() - last.at < 60_000) {
       setOtpResult(null);
+      setOtpError("");
       setStep("otp");
       if (step === "otp") toast({ title: "הקוד נשלח לפני רגע, אפשר לבקש חדש בעוד דקה" });
       return true;
@@ -335,7 +339,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
     const wasOtp = step === "otp";
     const back = step;
     setSendingOtp(true);
-    if (!wasOtp) { setOtpCode(""); setOtpResult(null); setStep("otp"); }
+    if (!wasOtp) { setOtpCode(""); setOtpResult(null); setOtpError(""); setStep("otp"); }
     try {
       const r = await sendPhoneCode(form.phone);
       if (r.result === "sent") lastCodeSent.current = { phone: form.phone, at: Date.now() };
@@ -365,7 +369,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
     try {
       const r = await verifyPhoneCode(form.phone, code);
       if (!r.ok) {
-        toast({ title: r.error, variant: "destructive" });
+        setOtpError(r.error || "קוד שגוי");
         setOtpResult("wrong");
         return;
       }
@@ -375,7 +379,6 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
       const name = form.name.trim() || (r.name ?? "").trim();
       if (!form.name.trim() && r.name) setForm((prev) => ({ ...prev, name: r.name ?? prev.name }));
       if (!isLoggedIn && name) signInVerified(form.phone, name);
-      toast({ title: "המספר אומת ✅" });
       if (smsPendingMethod) {
         const m = smsPendingMethod;
         setSmsPendingMethod(null);
@@ -1140,13 +1143,13 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
 
         {/* Step 2: OTP */}
         {step === "otp" && (
-          <SignInSheet labelledBy="otp-title" onClose={() => { setStep(smsPendingMethod ? "payment" : "details"); setSmsPendingMethod(null); setOtpCode(""); }}>
+          <SignInSheet dark labelledBy="otp-title" onClose={() => { setStep(smsPendingMethod ? "payment" : "details"); setSmsPendingMethod(null); setOtpCode(""); }}>
             <SheetTitle id="otp-title">{sendingOtp && !lastCodeSent.current ? "שולחים לך קוד..." : "הזן את הקוד"}</SheetTitle>
             <SheetSub>
               {customerName ? `${customerName.split(" ")[0]}, ` : ""}שלחנו 6 ספרות ב-SMS ל-<b dir="ltr" className="text-[#1c1917]">{form.phone}</b>
               <br />פעם אחת בלבד: מאז נשאיר אותך מחובר/ת.
             </SheetSub>
-            <CodeFloor value={otpCode} onChange={setOtpCode} onComplete={(v) => handleVerifyOtp(v)} disabled={verifying} result={otpResult} onFell={() => { setOtpCode(""); setOtpResult(null); }} />
+            <CodeFloor value={otpCode} onChange={(v) => { setOtpCode(v); setOtpError(""); }} onComplete={(v) => handleVerifyOtp(v)} busy={verifying} result={otpResult} error={otpError} onBroke={() => { setOtpCode(""); setOtpResult(null); }} />
             <button type="button" className="block mx-auto text-[15px] font-semibold text-[#b45309] mt-5"
               onClick={() => { setStep(smsPendingMethod ? "payment" : "details"); setSmsPendingMethod(null); setOtpCode(""); }}>
               שינוי מספר

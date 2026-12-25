@@ -7,6 +7,7 @@ import { validateIsraeliPhone } from "@/lib/utils";
 import { sendPhoneCode, verifyPhoneCode } from "@/lib/sms";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine, ResendLine } from "@/components/auth/SignInSheet";
 import { CodeFloor, seenOk } from "@/components/auth/CodeFloor";
+import { readySound } from "@/lib/codeSound";
 
 interface CustomerAuthModalProps {
   open: boolean;
@@ -23,13 +24,14 @@ const CustomerAuthModal = ({ open, onClose, onSuccess }: CustomerAuthModalProps)
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [codeResult, setCodeResult] = useState<"ok" | "wrong" | null>(null);
+  const [codeError, setCodeError] = useState("");
   const [sentAt, setSentAt] = useState(0);
   const [verified, setVerified] = useState(false);
   const [returning, setReturning] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (open) { setStep("phone"); setPhone(""); setName(""); setCode(""); setCodeResult(null); setVerified(false); setReturning(false); setLoading(false); }
+    if (open) { setStep("phone"); setPhone(""); setName(""); setCode(""); setCodeResult(null); setCodeError(""); setVerified(false); setReturning(false); setLoading(false); }
   }, [open]);
 
   if (!open) return null;
@@ -43,13 +45,14 @@ const CustomerAuthModal = ({ open, onClose, onSuccess }: CustomerAuthModalProps)
   };
 
   const send = async () => {
+    readySound();
     const check = validateIsraeliPhone(phone);
     if (!check.valid) { toast({ title: check.error, variant: "destructive" }); return; }
     setLoading(true);
     try {
       const r = await sendPhoneCode(phone);
       if (r.result === "error") toast({ title: r.error, variant: "destructive" });
-      else if (r.result === "sent") { if (!r.cooldown || !sentAt) setSentAt(Date.now()); setCode(""); setCodeResult(null); setStep("code"); }
+      else if (r.result === "sent") { if (!r.cooldown || !sentAt) setSentAt(Date.now()); setCode(""); setCodeResult(null); setCodeError(""); setStep("code"); }
       else setStep("name"); // SMS unavailable right now: sign in on this device without the check
     } finally { setLoading(false); }
   };
@@ -59,7 +62,7 @@ const CustomerAuthModal = ({ open, onClose, onSuccess }: CustomerAuthModalProps)
     setLoading(true);
     try {
       const r = await verifyPhoneCode(phone, value);
-      if (!r.ok) { toast({ title: r.error, variant: "destructive" }); setCodeResult("wrong"); return; }
+      if (!r.ok) { setCodeError(r.error || "קוד שגוי"); setCodeResult("wrong"); return; }
       setCodeResult("ok");
       await seenOk();
       setVerified(true);
@@ -70,7 +73,7 @@ const CustomerAuthModal = ({ open, onClose, onSuccess }: CustomerAuthModalProps)
   };
 
   return (
-    <SignInSheet labelledBy="signin-title" onClose={step === "done" ? undefined : close}>
+    <SignInSheet dark labelledBy="signin-title" onClose={step === "done" ? undefined : close}>
       {step === "phone" && (
         <>
           <div className="w-14 h-14 rounded-2xl bg-[#f59e0b] mx-auto mb-4 flex items-center justify-center text-3xl" aria-hidden>🍔</div>
@@ -96,7 +99,7 @@ const CustomerAuthModal = ({ open, onClose, onSuccess }: CustomerAuthModalProps)
         <>
           <SheetTitle id="signin-title">הזן את הקוד</SheetTitle>
           <SheetSub>שלחנו 6 ספרות ל-<b dir="ltr" className="text-[#1c1917]">{phone}</b></SheetSub>
-          <CodeFloor value={code} onChange={setCode} onComplete={verify} disabled={loading} result={codeResult} onFell={() => { setCode(""); setCodeResult(null); }} />
+          <CodeFloor value={code} onChange={(v) => { setCode(v); setCodeError(""); }} onComplete={verify} busy={loading} result={codeResult} error={codeError} onBroke={() => { setCode(""); setCodeResult(null); }} />
           <button type="button" onClick={() => setStep("phone")} className="block mx-auto text-[15px] font-semibold text-[#b45309] mt-5">שינוי מספר</button>
           <ResendLine sentAt={sentAt} onResend={() => { setSentAt(Date.now()); void send(); }} busy={loading} />
           <SheetFine>בהזנת הקוד את/ה מאשר/ת שנשמור את השם והטלפון שלך כדי לזכור אותך ולשלוח לך SMS כשההזמנה מוכנה. אפשר להתנתק בכל רגע ולבקש מחיקה.</SheetFine>

@@ -1,102 +1,153 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Eye, EyeOff } from "lucide-react";
 import { stillMotion } from "@/lib/dropDish";
+import { ballSound, digitSound, doneSound, readySound, snapSound, solidSound } from "@/lib/codeSound";
 
-const N = 6, H = 60, GONE = 1000; // boxes, height, how long a wrong code takes to slide off (ms)
-const INK = { idle: "#d6d1cb", typing: "#f59e0b", wrong: "#dc2626", ok: "#16a34a" };
+const N = 6, H = 46, STEP = 15, PAD = 20, R = 4.2;
+const INK = { idle: "rgba(255,255,255,.28)", typing: "#f87171", wrong: "#ef3b3b", ok: "#22d07a", ball: "#fff6ea" };
+const DROP = 0.165; // how low the broken floor hangs, of its length
+
+interface Ball { x: number; y: number; vx: number; vy: number; a: number; off: boolean; born: number; r: number; quiet: boolean }
 
 /**
- * The SMS code (owner's idea, after a reel he sent): the digits stand on the field's floor and it bends under them.
- * A wrong code snaps it and they slide off; the right one makes it straight and green.
- * One real input lies over it, so the phone's "code from Messages" and paste work.
+ * The SMS code, as in the reel the owner sent: every digit becomes a ball on the field's floor, and the floor bends under them.
+ * A wrong code breaks it, and the balls roll off and fall. The right one makes it solid and green, and the balls run together into a check mark.
+ * One real input lies over it, so the phone's "code from Messages" and paste work. The eye shows the digits.
  */
-export const CodeFloor = ({ value, onChange, onComplete, disabled, result, onFell }: {
-  value: string; onChange: (v: string) => void; onComplete: (v: string) => void; disabled?: boolean;
-  result?: "ok" | "wrong" | null; onFell?: () => void;
+export const CodeFloor = ({ value, onChange, onComplete, busy, result, error, onBroke }: {
+  value: string; onChange: (v: string) => void; onComplete: (v: string) => void; busy?: boolean;
+  result?: "ok" | "wrong" | null; error?: string; /** the floor broke: empty the code */ onBroke: () => void;
 }) => {
-  const input = useRef<HTMLInputElement>(null), field = useRef<HTMLDivElement>(null), floor = useRef<SVGPathElement>(null);
-  const digits = useRef<(HTMLSpanElement | null)[]>([]);
-  const now = useRef({ value, result, onFell });
-  now.current = { value, result, onFell };
+  const input = useRef<HTMLInputElement>(null), field = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
+  const [show, setShow] = useState(false), [focus, setFocus] = useState(false);
+  const now = useRef({ value, result, show, focus, onBroke });
+  now.current = { value, result, show, focus, onBroke };
   const wake = useRef<() => void>(() => {});
   useEffect(() => { input.current?.focus(); }, []);
 
   useEffect(() => {
-    const still = stillMotion();
-    let raf = 0, last = 0, sag = 0, v = 0, tilt = 0, tv = 0, broke = 0, told = false;
-    const ds = Array.from({ length: N }, () => ({ y: -34, v: 0, x: 0, vx: 0, on: false }));
+    const still = stillMotion(), g = canvas.current?.getContext("2d");
+    if (!g || !canvas.current) return;
+    const c = canvas.current;
+    let raf = 0, last = 0, sag = 0, v = 0, hang = 0, hv = 0, broke = -1e9, okAt = 0, rang = false, told = false, had = "", seen: number[] = [], balls: Ball[] = [];
 
     const frame = (t: number) => {
-      const dt = Math.min(0.03, last ? (t - last) / 1000 : 0.016);
+      const dt = Math.min(0.025, last ? (t - last) / 1000 : 0.016);
       last = t;
-      const { value, result, onFell } = now.current, W = field.current?.clientWidth ?? 300;
-      const wrong = result === "wrong";
-      if (wrong && !broke) { broke = t; told = false; }
-      if (!wrong) broke = 0;
-      const goal = result === "ok" || wrong ? 0 : value.length * 2.3;
-      const open = wrong && t - broke < GONE - 200 ? 1 : 0;
-      if (still) { sag = goal; v = 0; } else {
-        v += (260 * (goal - sag) - 13 * v) * dt; sag += v * dt;
-        tv += (170 * (open - tilt) - (open ? 9 : 20) * tv) * dt; tilt += tv * dt;
-      }
-      const end = tilt * 44;
-      floor.current?.setAttribute("d", `M0 ${H} Q${W / 2} ${H + 2 * sag + end / 2} ${W} ${H + end}`);
-      floor.current?.setAttribute("fill", wrong || tilt > 0.02 ? "none" : "#fff"); // the bent floor is still part of the field
-      floor.current?.setAttribute("stroke", wrong ? INK.wrong : result === "ok" ? INK.ok : value ? INK.typing : INK.idle);
+      const { value, result, show, focus, onBroke } = now.current;
+      const box = field.current?.getBoundingClientRect();
+      if (!box) return;
+      const W = box.width, vw = window.innerWidth, vh = window.innerHeight, k = Math.min(3, window.devicePixelRatio || 1);
+      if (c.width !== Math.round(vw * k) || c.height !== Math.round(vh * k)) { c.width = Math.round(vw * k); c.height = Math.round(vh * k); }
+      g.setTransform(k, 0, 0, k, 0, 0);
+      g.clearRect(0, 0, vw, vh);
+      g.translate(box.left, box.top);
+      const seenBottom = (window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : vh) - box.top - R - 2;
 
-      let moving = Math.abs(goal - sag) > 0.05 || Math.abs(v) > 0.5 || Math.abs(open - tilt) > 0.003 || Math.abs(tv) > 0.02 || wrong;
-      ds.forEach((d, i) => {
-        const el = digits.current[i];
-        if (!el) return;
-        const has = i < value.length;
-        if (!has) { d.on = false; el.style.opacity = "0"; return; }
-        if (!d.on) { d.on = true; d.y = still ? 0 : -34; d.v = 0; d.x = 0; d.vx = 0; }
-        const slot = ((i + 0.5) / N) * W;
-        if (wrong && !still) {
-          d.vx += (900 + i * 60) * dt; d.x += d.vx * dt;
-          if (slot + d.x > W) { d.v += 1700 * dt; d.y += d.v * dt; }
-        } else if (d.y < 0 || d.v < 0) {
-          d.v += 1500 * dt; d.y += d.v * dt;
-          if (d.y >= 0) { d.y = 0; if (d.v > 120) { v += d.v * 0.16; d.v *= -0.22; } else d.v = 0; }
-          moving = true;
+      if (value.length > had.length) {
+        for (let i = had.length; i < value.length; i++) seen[i] = t;
+        digitSound(value.length);
+        if (!still) v += 95 * (value.length - had.length > 1 ? 2 : 1);
+        if (t - broke > 250) broke = Math.min(broke, t - 1100); // typing again: the floor comes back
+      }
+      seen = seen.slice(0, value.length); had = value;
+
+      const bend = (x: number) => { const p = Math.min(1, Math.max(0, x / W)); return 4 * sag * p * (1 - p) + hang * p; };
+      const spot = (i: number) => PAD + i * STEP;
+
+      if (result !== "wrong") told = false;
+      if (result === "wrong" && value && !told) {
+        told = true;
+        if (!still) balls = value.split("").map((_, i) => ({ x: spot(i), y: H / 2 + bend(spot(i)), vx: 0, vy: 0, a: 0.8 + Math.random() * 0.4, off: false, born: t, r: R, quiet: false }));
+        broke = t; had = "";
+        snapSound();
+        onBroke();
+      }
+      if (result === "ok" && !okAt) { okAt = t; solidSound(); }
+      if (result !== "ok") { okAt = 0; rang = false; }
+
+      const goal = okAt || result === "wrong" ? 0 : value.length * 2, open = !still && t - broke < 1100 ? W * DROP : 0;
+      if (still) { sag = 0; hang = 0; } else {
+        v += (300 * (goal - sag) - 15 * v) * dt; sag += v * dt;
+        hv += ((open ? 420 : 260) * (open - hang) - (open ? 24 : 30) * hv) * dt; hang += hv * dt;
+      }
+
+      // what rolled off
+      const slope = hang / W;
+      balls = balls.filter((b) => t - b.born < 4200);
+      for (const b of balls) {
+        if (!b.off) {
+          b.vx += 3100 * slope * b.a * dt; b.x += b.vx * dt;
+          b.vy += 1500 * dt; b.y += b.vy * dt;
+          const top = H + bend(b.x) - R - 1.5;
+          if (b.y > top) { b.y = top; b.vy = 0; }
+          if (b.x > W) { b.off = true; b.vx *= 0.35 + Math.random() * 0.4; b.vx *= Math.random() < 0.35 ? -0.4 : 1; b.vy = 30; ballSound(0.2); }
+        } else {
+          b.vy += 1500 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+          if (b.y > seenBottom) {
+            if (b.vy > 90) ballSound(b.vy / 1600);
+            b.y = seenBottom; b.vy = b.vy > 60 ? -b.vy * 0.42 : 0; b.vx *= 0.86;
+          }
+          if (b.x + box.left > vw - R || b.x + box.left < R) { b.vx *= -0.6; b.x = Math.min(vw - R - box.left, Math.max(R - box.left, b.x)); }
         }
-        const x = slot + d.x, p = Math.min(1, x / W);
-        const ground = 4 * sag * p * (1 - p) + end * p;
-        el.style.opacity = d.y > 60 ? String(Math.max(0, 1 - (d.y - 60) / 60)) : "1";
-        el.style.transform = `translate(${x}px, ${ground + d.y}px) translateX(-50%) rotate(${((4 * sag * (1 - 2 * p) + end) / W) * 57 + (d.x > 0 ? d.vx * 0.05 : 0)}deg)`;
+      }
+      for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) { // they do not stand inside one another
+        const a = balls[i], b = balls[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        if (a.off === b.off && d < 2 * R && d > 0) { const s = (2 * R - d) / d / 2; a.x -= dx * s; b.x += dx * s; }
+      }
+
+      // the floor
+      const line = okAt ? INK.ok : value ? INK.typing : t - broke < 1400 ? INK.wrong : INK.idle;
+      g.lineCap = "round"; g.strokeStyle = line; g.lineWidth = okAt ? 4 : value || t - broke < 1400 ? 2.5 : 1.5;
+      g.beginPath(); g.moveTo(0, H); g.quadraticCurveTo(W / 2, H + 2 * sag + hang / 2, W, H + hang); g.stroke();
+
+      // the digits, on it
+      const run = okAt ? Math.min(1, Math.max(0, (t - okAt - 260) / 300)) : 0, mid = W / 2, close = still ? (okAt ? 1 : 0) : run * run * (3 - 2 * run);
+      g.fillStyle = INK.ball; g.textAlign = "center"; g.textBaseline = "middle";
+      if (close < 1) value.split("").forEach((d, i) => {
+        const x = spot(i) + (mid - spot(i)) * close, y = H / 2 + bend(x);
+        const last = i === value.length - 1, age = t - seen[i], word = !okAt && (show || (last && age < 700)), small = word ? 0 : Math.min(1, last ? (age - 700) / 120 : (t - (seen[i + 1] ?? 0)) / 120);
+        if (word) { g.font = "600 21px Heebo, sans-serif"; g.fillText(d, x, y + 1); }
+        else { g.beginPath(); g.arc(x, y, R * (0.55 + 0.45 * Math.max(0, small)), 0, 7); g.fill(); }
       });
-      if (wrong && !told && t - broke > GONE) { told = true; onFell?.(); }
-      raf = moving ? requestAnimationFrame(frame) : 0;
-      if (!raf) last = 0;
+      if (!okAt && focus && result !== "wrong" && Math.floor(t / 530) % 2 === 0) {
+        const x = value.length ? spot(value.length - 1) + 11 : PAD - 6;
+        g.fillRect(x, H / 2 - 10 + bend(x), 1.5, 20);
+      }
+      if (close >= 1) {
+        if (!rang) { rang = true; doneSound(); }
+        const p = still ? 1 : Math.min(1, (t - okAt - 560) / 260), pop = still ? 1 : 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2;
+        g.save(); g.translate(mid, H / 2 - 1); g.scale(Math.max(0.35, pop), Math.max(0.35, pop));
+        g.fillStyle = INK.ok; g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fill();
+        g.strokeStyle = "#1b120c"; g.lineWidth = 2.6; g.lineJoin = "round"; g.setLineDash([20]); g.lineDashOffset = 20 * (1 - Math.min(1, Math.max(0, p * 1.6 - 0.6)));
+        g.beginPath(); g.moveTo(-5, 0.5); g.lineTo(-1.5, 4); g.lineTo(5.5, -4); g.stroke();
+        g.restore();
+      }
+      for (const b of balls) { g.globalAlpha = Math.min(1, (4200 - (t - b.born)) / 500); g.fillStyle = INK.ball; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); }
+      g.globalAlpha = 1;
+      raf = requestAnimationFrame(frame);
     };
     wake.current = () => { if (!raf) raf = requestAnimationFrame(frame); };
     wake.current();
-    window.addEventListener("resize", wake.current);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", wake.current); };
+    return () => cancelAnimationFrame(raf);
   }, []);
-  useEffect(() => { wake.current(); }, [value, result]);
 
-  const locked = disabled || !!result;
-  const side = result === "wrong" ? "border-[#dc2626]" : result === "ok" ? "border-[#16a34a]" : "border-[#e7e2dc] focus-within:border-[#f59e0b]";
+  const left = N - value.length, locked = busy || result === "ok";
+  const say = result === "ok" ? "מעולה, הקוד נכון" : error ? error : !value ? "6 ספרות מה-SMS" : left > 1 ? `עוד ${left} ספרות` : left === 1 ? "עוד ספרה אחת" : "בודקים...";
   return (
-    <div className="mx-auto mt-7 mb-9 max-w-[312px]" dir="ltr">
-      <div ref={field} className={`relative h-[60px] rounded-t-[14px] border-x-[1.5px] border-t-[1.5px] bg-white transition-colors ${side}`}>
-        <div className="pointer-events-none absolute inset-0 z-10" aria-hidden>
-          <svg className="absolute inset-0 h-full w-full overflow-visible"><path ref={floor} fill="none" strokeWidth="3" strokeLinecap="round" stroke={INK.idle} d={`M0 ${H}H312`} /></svg>
-          {Array.from({ length: N }, (_, i) => (
-            <span key={`dot${i}`} className={`absolute top-[27px] h-[6px] w-[6px] -translate-x-1/2 rounded-full bg-[#e7e2dc] ${i < value.length || result === "wrong" ? "opacity-0" : i === value.length && !locked ? "animate-pulse !bg-[#f59e0b]" : ""}`} style={{ left: `${((i + 0.5) / N) * 100}%` }} />
-          ))}
-          {Array.from({ length: N }, (_, i) => (
-            <span key={i} ref={(el) => { digits.current[i] = el; }} style={{ opacity: 0 }}
-              className={`absolute left-0 top-[14px] text-[32px] font-black leading-[46px] ${result === "ok" ? "text-[#16a34a]" : result === "wrong" ? "text-[#dc2626]" : "text-[#1c1917]"}`}>
-              {value[i] ?? ""}
-            </span>
-          ))}
-        </div>
+    <div className="mt-7">
+      <div ref={field} dir="ltr" className={`relative h-[46px] rounded-t-[10px] border-x-[1.5px] border-t-[1.5px] bg-black/25 transition-[border-color,box-shadow] ${focus && result !== "ok" ? "border-[#e9a13b] shadow-[0_-1px_0_3px_rgba(233,161,59,.22)]" : "border-white/25"}`} style={{ clipPath: "inset(-6px -6px 0 -6px)" }}>
         <input
           ref={input}
           value={value}
           readOnly={locked}
+          onFocus={() => setFocus(true)}
+          onBlur={() => setFocus(false)}
+          onPointerDown={readySound}
+          onKeyDown={readySound}
           onChange={(e) => {
+            readySound();
             const v = e.target.value.replace(/\D/g, "").slice(0, N);
             onChange(v);
             if (v.length === N) onComplete(v);
@@ -104,15 +155,19 @@ export const CodeFloor = ({ value, onChange, onComplete, disabled, result, onFel
           inputMode="numeric"
           autoComplete="one-time-code"
           aria-label="קוד אימות בן 6 ספרות"
-          aria-invalid={result === "wrong"}
+          aria-invalid={!!error}
+          aria-describedby="code-says"
           className="absolute inset-0 h-full w-full opacity-0 caret-transparent"
         />
-        {/* in its own place, so the sheet does not jump */}
-        {disabled && !result && <p dir="rtl" className="absolute inset-x-0 top-full mt-3.5 text-center text-[14px] text-[#a8a29e]">מאמתים...</p>}
+        <button type="button" onClick={() => { setShow((s) => !s); input.current?.focus(); }} aria-label={show ? "הסתרת הספרות" : "הצגת הספרות"} aria-pressed={show}
+          className="absolute right-0 top-0 flex h-full w-11 items-center justify-center text-white/65">{show ? <Eye size={18} /> : <EyeOff size={18} />}</button>
       </div>
+      {/* room for the broken floor */}
+      <p id="code-says" key={error ? "error" : "say"} role="status" className={`${error ? "say-after-fall " : ""}mt-4 min-h-[44px] text-right text-[15px] ${result === "ok" ? "text-[#22d07a]" : error ? "text-[#ff6b6b]" : "text-white/70"}`}>{say}</p>
+      {createPortal(<canvas ref={canvas} aria-hidden className="pointer-events-none fixed left-0 top-0 z-[10060] h-full w-full" />, document.body)}
     </div>
   );
 };
 
-/** Long enough to see the floor go green before the next screen. */
-export const seenOk = () => new Promise<void>((r) => setTimeout(r, stillMotion() ? 0 : 650));
+/** Long enough to see the check mark before the next screen. */
+export const seenOk = () => new Promise<void>((r) => setTimeout(r, stillMotion() ? 500 : 1350));
