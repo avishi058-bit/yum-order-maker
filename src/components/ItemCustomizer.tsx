@@ -1893,7 +1893,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     </div>
                     <h3 className={`font-black mb-4 ${isKiosk ? "text-[40px]" : "text-xl mb-3"}`}>לשדרג לארוחה עסקית?</h3>
                     <p className={`text-primary font-black mb-2 ${isKiosk ? "text-[36px]" : "text-lg mb-1"}`}>+₪{mealUpgrade.price}</p>
-                    <p className={`text-gray-500 ${isKiosk ? "text-[24px] mb-10" : "text-sm mb-8"}`}>המבורגר + צ׳יפס + שתייה</p>
+                    <p className={isKiosk ? "text-gray-500 text-[24px] mb-10" : "text-gray-900 font-black text-base mb-8"}>המבורגר + צ׳יפס + שתייה</p>
 
                     <div className={`w-full ${isKiosk ? "space-y-4" : "space-y-3"}`}>
                       <button
@@ -1902,7 +1902,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                           isKiosk ? "py-7 text-[32px]" : "py-4 text-lg"
                         }`}
                       >
-                        שדרגו לי! 🍟🥤 (צ׳יפס + שתייה)
+                        {isKiosk ? "שדרגו לי! 🍟🥤 (צ׳יפס + שתייה)" : "שדרגו לי!"}
                       </button>
                       {/* Second level: noticeable, but less than the meal button. */}
                       <div className={`flex ${isKiosk ? "gap-4" : "gap-3"}`}>

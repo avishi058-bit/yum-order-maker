@@ -36,6 +36,7 @@ import { armMessageSound } from "@/lib/messageSound";
 import { noteReadySms } from "@/lib/readySmsNote";
 import { isPreviewSite } from "@/lib/siteOpenState";
 import { smsEnabled, isPhoneVerified, sendPhoneCode, verifyPhoneCode, optInReadySms } from "@/lib/sms";
+import { dishName } from "@/lib/dishName";
 import { zcreditSafeText } from "@/lib/zcreditText";
 
 export interface CheckoutSauce {
@@ -1177,7 +1178,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
                 return (
                   <div key={item.id} className="flex justify-between text-sm">
                     <span>
-                      {item.name} x{item.quantity}
+                      {isKiosk ? item.name : dishName(item)} x{item.quantity}
                       {toppingNames.length > 0 && (
                         <span className={`${th.textMuted}`}> ({toppingNames.join(", ")})</span>
                       )}

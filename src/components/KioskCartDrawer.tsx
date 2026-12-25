@@ -16,6 +16,7 @@ import {
 import CartDishPicture, { canDrawDish } from "@/components/CartDishPicture";
 import { menuImages } from "@/data/menuImages";
 import { drinkOptionImages, lineDrinkImage } from "@/data/drinkOptionImages";
+import { dishName } from "@/lib/dishName";
 import DishNameTag from "@/components/DishNameTag";
 import { drinkPicture, drinksWith, sidePicture } from "@/lib/besideBurger";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
@@ -389,7 +390,7 @@ const KioskCartDrawer = ({
                         {/* Details */}
                         <div className="relative flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2 mb-1">
-                            <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{[item.name, ...shared.map(drinkName)].join(" + ")}{!onNameItem && item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
+                            <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{[isKiosk ? item.name : dishName(item), ...shared.map(drinkName)].join(" + ")}{!onNameItem && item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
                             <span className={`${sz.itemPrice} font-black text-primary whitespace-nowrap`}>
                               ₪{[item, ...shared].reduce((sum, l) => sum + getItemTotal(l), 0)}
                             </span>
