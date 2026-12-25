@@ -82,7 +82,7 @@ import { useTrackGroupPresence } from "@/hooks/useGroupPresence";
 import { useTrackCustomerActivity } from "@/hooks/useCustomerActivity";
 import { dishNameMode } from "@/lib/dishOwners";
 import { besideOf, extraLines, type SideItem } from "@/lib/besideBurger";
-import { dropDish } from "@/lib/dropDish";
+import { dropDish, dropItem } from "@/lib/dropDish";
 
 const Index = () => {
   const { isAvailable } = useAvailability();
@@ -474,10 +474,10 @@ const Index = () => {
         name: `${item.name} - ${selectedDrink}`,
         _menuItemId: item.id,
       } as MenuItem & { _menuItemId?: string });
-      // Same fly-to-cart cue as the kiosk so the customer sees the can was added.
-      flyFromCenter();
+      if (isStation) flyFromCenter();
+      else dropItem(item.id, selectedDrink, () => cartButtonRef.current?.getBoundingClientRect() ?? null, flyFromCenter);
     },
-    [addToCartDirect, flyFromCenter]
+    [addToCartDirect, flyFromCenter, isStation]
   );
   drinkConfirmRef.current = handleDrinkConfirm;
 
@@ -1083,6 +1083,7 @@ const Index = () => {
         }}
         onAdd={(item) => { previewAddedRef.current = true; addToCartDirect(item); }}
         cartButtonRef={cartButtonRef}
+        onDrop={isStation ? undefined : (item) => dropItem(item.id, undefined, () => cartButtonRef.current?.getBoundingClientRect() ?? null, flyFromCenter)}
       />
 
       <Suspense fallback={null}>

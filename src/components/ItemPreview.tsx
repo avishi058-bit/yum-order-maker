@@ -9,9 +9,11 @@ interface ItemPreviewProps {
   onClose: () => void;
   onAdd: (item: MenuItem) => void;
   cartButtonRef?: React.RefObject<HTMLDivElement>;
+  /** The site: this closes, and the item falls into the basket like a burger. */
+  onDrop?: (item: MenuItem) => void;
 }
 
-const ItemPreview = ({ item, onClose, onAdd, cartButtonRef }: ItemPreviewProps) => {
+const ItemPreview = ({ item, onClose, onAdd, cartButtonRef, onDrop }: ItemPreviewProps) => {
   const [flyAnim, setFlyAnim] = useState(false);
   const [flyStyle, setFlyStyle] = useState({ x: 0, y: 0 });
   const imageRef = useRef<HTMLImageElement>(null);
@@ -21,6 +23,7 @@ const ItemPreview = ({ item, onClose, onAdd, cartButtonRef }: ItemPreviewProps) 
   const image = menuImages[item.id];
 
   const handleAdd = () => {
+    if (onDrop) { onAdd(item); onClose(); onDrop(item); return; }
     if (imageRef.current && cartButtonRef?.current) {
       const imgRect = imageRef.current.getBoundingClientRect();
       const cartRect = cartButtonRef.current.getBoundingClientRect();

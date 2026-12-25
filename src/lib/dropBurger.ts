@@ -6,21 +6,28 @@ import { burgerScale, fallFrom, fallStep, squashScale, squashStep } from "@/lib/
 
 const REST = 0.14, IN = 0.24; // seconds: whole on the basket, then into it
 
-/**
- * The burger that was just ordered falls together on the basket, exactly as it did when the dish
- * opened, and goes in. Decoration only: it never takes a tap, and the dish is already in the basket.
- * @param basket where the basket button is right now (it may appear only a moment after the first dish)
- */
-export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height: number, maxScale: number, meal?: { side?: string; drink?: string }) {
-  // the sheet is cut at the basket's edge, so the burger sinks behind it
+interface Piece { el: HTMLElement; x: number; to: number; y: number; v: number }
+
+/** The sheet is cut at the basket's edge, so what goes in sinks behind it. */
+const stage = () => {
   const sheet = document.createElement("div"), box = document.createElement("div");
   sheet.setAttribute("aria-hidden", "true");
   sheet.dir = "ltr";
   sheet.style.cssText = "position:fixed;left:0;top:0;width:100%;overflow:hidden;z-index:9000;pointer-events:none";
   box.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;will-change:transform";
   sheet.append(box);
+  return { sheet, box };
+};
+
+/**
+ * The burger that was just ordered falls together on the basket, exactly as it did when the dish
+ * opened, and goes in. Decoration only: it never takes a tap, and the dish is already in the basket.
+ * @param basket where the basket button is right now (it may appear only a moment after the first dish)
+ */
+export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height: number, maxScale: number, meal?: { side?: string; drink?: string }) {
+  const { sheet, box } = stage();
   let tall = 0;
-  const pieces = layers.map((l, i) => {
+  const pieces: Piece[] = layers.map((l, i) => {
     const [add, x, y, w, h] = LAYERS[l.picture], el = document.createElement("img");
     el.alt = ""; el.src = layerPicture(l.picture);
     el.onerror = () => el.remove();
@@ -30,7 +37,7 @@ export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height
     tall += add;
     return { el, x: 0, to, y: to - fallFrom(i), v: 0 };
   });
-  const k = burgerScale(height, tall, maxScale), spring = { squash: 0, squashV: 0 };
+  const k = burgerScale(height, tall, maxScale);
   // what comes with it stands where it stood beside the burger
   const beside = (src: string | undefined, spot: { x: number; w: number; h: number }, i: number, { scale, sink }: { scale: number; sink: number }, behind = false) => {
     if (!src) return;
@@ -44,6 +51,23 @@ export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height
   const big = sideSize(meal?.side), shift = big.shift * (height / 150);
   if (meal?.side) beside(sidePicture(meal.side), MEAL_SPOTS.side, 2, big, true);
   if (meal?.drink) beside(drinkPicture(meal.drink), MEAL_SPOTS.drink, 4, drinkSize(meal.drink));
+  fall(sheet, box, pieces, basket, tall, k, shift);
+}
+
+/** One picture that isn't a burger (fries, a can, a beer): it falls on the basket and goes in, the same way. `sink` is the empty part under it in the picture. */
+export function dropPicture({ src, w, h, sink = 0, tile }: { src: string; w: number; h: number; sink?: number; tile?: boolean }, basket: () => DOMRect | null) {
+  const { sheet, box } = stage(), el = document.createElement("img");
+  el.alt = ""; el.src = src;
+  el.onerror = () => sheet.remove();
+  el.style.cssText = `position:absolute;left:${-w / 2}px;top:${-h * (1 - sink)}px;width:${w}px;height:${h}px;object-fit:contain;object-position:bottom;max-width:none;will-change:transform${tile ? ";background:#fff;border-radius:18px;padding:8px" : ""}`;
+  box.append(el);
+  const go = () => fall(sheet, box, [{ el, x: 0, to: 0, y: -fallFrom(0), v: 0 }], basket, h, 1, 0);
+  // the menu shows other pictures, so this one may still be on its way
+  if (el.complete) go(); else el.onload = go;
+}
+
+function fall(sheet: HTMLElement, box: HTMLElement, pieces: Piece[], basket: () => DOMRect | null, tall: number, k: number, shift: number) {
+  const spring = { squash: 0, squashV: 0 };
   let last = 0, landed = 0, age = 0, goal: DOMRect | null = null;
   document.body.append(sheet);
 
