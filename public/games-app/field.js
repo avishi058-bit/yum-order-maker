@@ -346,8 +346,14 @@ window.FieldGame = A => {
     const z = 44, show = Math.min(count + load, 26); let i = 0;
     for (let r = 0; i < show; r++) { const m = Math.max(2, 5 - (r >> 1)); for (let c = 0; c < m && i < show; c++, i++) A.food('burger', X + 60 + (c - (m - 1) / 2) * 25, Y - 72 - r * 23, z, ((i * 7) % 5 - 2) * .12); }
     g.fillStyle = '#8a4b1a'; g.beginPath(); g.roundRect(X, Y - 70, 122, 42, 5); g.fill(); g.fillStyle = '#b8692a'; for (const q of [0, 1, 2]) g.fillRect(X + 4, Y - 66 + q * 13, 114, 10);
-    g.fillStyle = '#16100b'; g.beginPath(); g.arc(X + 30, Y - 20, 20, 0, PI2); g.arc(X + 92, Y - 20, 20, 0, PI2); g.fill();
-    g.strokeStyle = '#fff'; g.lineWidth = 4; for (const q of [30, 92]) { g.save(); g.translate(X + q, Y - 20); g.rotate(dist / 20); g.beginPath(); g.moveTo(-12, 0); g.lineTo(12, 0); g.moveTo(0, -12); g.lineTo(0, 12); g.stroke(); g.restore(); }
+    for (const q of [30, 92]) {                             // real wheels: tread, rim and round holes. A cross looked like a close button
+      g.save(); g.translate(X + q, Y - 21); g.rotate(dist / 21);
+      g.fillStyle = '#16100b'; g.beginPath(); g.arc(0, 0, 19, 0, PI2); g.fill();
+      g.strokeStyle = '#16100b'; g.lineWidth = 4.5; g.lineCap = 'butt'; g.beginPath(); for (let i = 0; i < 14; i++) { const a = i * PI2 / 14; g.moveTo(Math.cos(a) * 17, Math.sin(a) * 17); g.lineTo(Math.cos(a + .1) * 22, Math.sin(a + .1) * 22); } g.stroke();
+      g.fillStyle = '#f0ac35'; g.beginPath(); g.arc(0, 0, 12, 0, PI2); g.fill(); g.strokeStyle = '#8d5a10'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#4a2f08'; for (let i = 0; i < 5; i++) { const a = i * PI2 / 5; g.beginPath(); g.arc(Math.cos(a) * 7.4, Math.sin(a) * 7.4, 2.1, 0, PI2); g.fill(); }
+      g.beginPath(); g.arc(0, 0, 2.6, 0, PI2); g.fill(); g.restore();
+    }
     g.strokeStyle = '#e9dcc3'; g.lineWidth = 5; g.beginPath(); g.moveTo(X + 122, Y - 44); g.quadraticCurveTo((X + 122 + TX + 10) / 2, (Y + wy) / 2 - 26, TX + 12, wy - 44); g.stroke();   // the rope of the logo
   }
   function scene() {
