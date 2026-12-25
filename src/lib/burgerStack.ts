@@ -1,3 +1,5 @@
+import { ingredients, smashBurgerIds } from "@/data/menu";
+
 /**
  * What the burger drawn on the toppings screen is made of, from the bottom up.
  * Pure display: prices, the basket and the receipt never read it.
@@ -60,6 +62,17 @@ const TOPPINGS: [string, LayerPicture[]][] = [
 ];
 
 export const canDrawBurger = (burgerId: string) => burgerId in RECIPES;
+
+/** The same burger, from what the basket keeps: only what was taken off or added is written there. */
+export function layersOfCartItem(burgerId: string, toppings: string[], removals: string[], inStock: (id: string) => boolean): Layer[] {
+  const smash = smashBurgerIds.includes(burgerId);
+  return burgerLayers(burgerId, (id) => {
+    const ing = ingredients.find((x) => x.id === id);
+    if (!ing || !inStock(id) || removals.includes(ing.removalId)) return false;
+    if (burgerId === "crispy-chicken" && id === "tomato") return false;
+    return (smash ? ing.defaultSmash : ing.defaultRegular) || (!!ing.addId && removals.includes(ing.addId));
+  }, toppings);
+}
 
 /** @param hasIngredient the vegetables that are in the dish right now */
 export function burgerLayers(burgerId: string, hasIngredient: (id: string) => boolean, toppings: string[]): Layer[] {

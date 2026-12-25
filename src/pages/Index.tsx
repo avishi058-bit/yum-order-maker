@@ -78,6 +78,8 @@ import { useTrackGroupPresence } from "@/hooks/useGroupPresence";
 
 import { useTrackCustomerActivity } from "@/hooks/useCustomerActivity";
 import { dishNameMode } from "@/lib/dishOwners";
+import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
+import { canDrawBurger, layersOfCartItem } from "@/lib/burgerStack";
 
 const Index = () => {
   const { isAvailable } = useAvailability();
@@ -373,9 +375,17 @@ const Index = () => {
       setCustomizerInitial(undefined);
       // Stay on the menu after add. Fly the item toward the cart icon for
       // a clear "added!" cue. Skip on EDIT (no fly - user is just updating).
-      if (!editingCartId) flyFromCenter();
+      if (!editingCartId) {
+        const burgerId = item.baseBurgerId || item.id;
+        if (RUNTIME_FLAGS.BURGER_BUILD && !isStation && canDrawBurger(burgerId) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const layers = layersOfCartItem(burgerId, selectedToppings, selectedRemovals, isAvailable);
+          import("@/lib/dropBurger")
+            .then(({ dropBurger }) => dropBurger(layers, () => cartButtonRef.current?.getBoundingClientRect() ?? null))
+            .catch(flyFromCenter);
+        } else flyFromCenter();
+      }
     },
-    [editingCartId, flyFromCenter]
+    [editingCartId, flyFromCenter, isStation, isAvailable]
   );
 
   /**

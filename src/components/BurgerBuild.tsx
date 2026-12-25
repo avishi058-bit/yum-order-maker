@@ -1,8 +1,6 @@
 import { useEffect, useRef } from "react";
-import { LAYERS, type Layer, type LayerPicture } from "@/lib/burgerStack";
-
-const files = import.meta.glob("../assets/burger/*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
-const src = (p: LayerPicture) => files[`../assets/burger/${p}.webp`];
+import { LAYERS, type Layer } from "@/lib/burgerStack";
+import { allLayerPictures, layerPicture } from "@/lib/burgerPictures";
 
 interface Piece { id: string; add: number; el: HTMLImageElement; x: number; y: number; to: number; v: number; out: number; turn: number }
 
@@ -39,7 +37,7 @@ const BurgerBuild = ({ layers, height, onBroken }: Props) => {
       el.alt = ""; el.draggable = false; el.decoding = "async";
       el.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;max-width:none;will-change:transform`;
       el.onerror = () => { if (/^(bot|top|gbot|gtop|in-)/.test(l.id)) broken.current(); else el.style.visibility = "hidden"; };
-      el.src = src(l.picture);
+      el.src = layerPicture(l.picture);
       return { id: l.id, add, el, x: 0, y: NaN, to: 0, v: 0, out: 0, turn: i };
     });
     let y = 0;
@@ -93,7 +91,7 @@ const BurgerBuild = ({ layers, height, onBroken }: Props) => {
     const e = engine.current, box = root.current;
     // The other pictures wait until the phone is free, so the first tap on a topping already has its picture.
     const slow = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    const t = slow ? 0 : window.setTimeout(() => Object.values(files).forEach((f) => { new Image().src = f; }), 900);
+    const t = slow ? 0 : window.setTimeout(() => allLayerPictures().forEach((f) => { new Image().src = f; }), 900);
     return () => { clearTimeout(t); cancelAnimationFrame(e.raf); e.raf = 0; e.pieces = []; e.gone = []; e.k = 0; box?.replaceChildren(); };
   }, []);
 

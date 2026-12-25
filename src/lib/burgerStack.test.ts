@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { burgerLayers, canDrawBurger, LAYERS } from "./burgerStack";
+import { burgerLayers, canDrawBurger, LAYERS, layersOfCartItem } from "./burgerStack";
 import { menuItems } from "@/data/menu";
 
 const pictures = (id: string, has: (i: string) => boolean = () => true, toppings: string[] = []) => burgerLayers(id, has, toppings).map((l) => l.picture);
@@ -21,6 +21,12 @@ describe("the burger drawn on the toppings screen", () => {
   });
   it("changes the bun, and leaves out a topping that has no picture", () => {
     expect(pictures("classic", () => false, ["gluten-free-bun", "lotus-spread"])).toEqual(["gbot", "patty", "gtop"]);
+  });
+  it("is drawn again from what the basket keeps", () => {
+    const of = (id: string, toppings: string[], removals: string[], stock = (_: string) => true) => layersOfCartItem(id, toppings, removals, stock).map((l) => l.picture);
+    expect(of("classic", ["egg"], ["no-tomato", "doneness-mw"])).toEqual(["bot", "aioli", "leaf", "onion", "pickle", "patty", "egg", "top"]);
+    expect(of("smash-moshavnikim", [], ["add-onion"], (id) => id !== "pickles")).toEqual(["bot", "aioli", "leaf", "onion", "smash", "smash", "top"]);
+    expect(of("crispy-chicken", [], [])).not.toContain("tomato");
   });
   it("has a picture for every layer", () => {
     const files = Object.keys(import.meta.glob("../assets/burger/*.webp")).map((f) => f.replace(/^.*\/|\.webp$/g, "")).sort();
