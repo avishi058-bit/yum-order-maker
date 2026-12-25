@@ -355,7 +355,8 @@ const KioskCartDrawer = ({
                       >
                         {/* The dish as it was ordered; other items keep their menu photo */}
                         {canDrawDish(item) ? (
-                          <CartDishPicture item={item} basket={items} size={isKiosk ? 112 : 80} isAvailable={isAvailable} />
+                          // on the site fries or a drink that have their own line are not drawn beside the burger too (owner's choice)
+                          <CartDishPicture item={item} basket={isKiosk ? items : undefined} size={isKiosk ? 112 : 80} isAvailable={isAvailable} />
                         ) : img ? (
                           <img
                             src={img}
