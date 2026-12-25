@@ -871,6 +871,30 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     handleFinish(true, mergeOffer.sideId, mergeOffer.drinkId, false, next);
   };
 
+  /** The site's "רק צ׳יפס": one side is picked, and picking another replaces it (owner's request). A tap on the picked one takes it off. */
+  const oneSideRow = (m: (typeof extraSideItems)[number]) => {
+    const on = (sideItemCounts[m.id] || 0) > 0;
+    return (
+      <button
+        key={m.id} type="button" data-pick={m.id} aria-pressed={on}
+        onClick={tapGuard(() => setSideItemCounts((s) => {
+          const rest = Object.fromEntries(Object.entries(s).filter(([k]) => !extraSideItems.some((x) => x.id === k)));
+          return on ? rest : { ...rest, [m.id]: 1 };
+        }))}
+        className={`mb-2 flex w-full items-center gap-3 rounded-2xl border-2 p-2.5 transition-colors ${on ? "border-primary bg-primary/5" : "border-gray-100 active:bg-gray-50"}`}
+      >
+        {extraSideImage[m.id] && <img src={extraSideImage[m.id]} alt="" width={80} height={80} loading="lazy" className="h-14 w-14 flex-shrink-0 object-contain" />}
+        <span className="min-w-0 flex-1 text-right">
+          <span className="block text-lg font-bold leading-tight">{m.name}</span>
+          <span className="block text-lg font-black text-primary">₪{m.price}</span>
+        </span>
+        <span aria-hidden="true" className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-primary bg-primary text-primary-foreground" : "border-gray-300"}`}>
+          {on && <Check size={16} strokeWidth={4} />}
+        </span>
+      </button>
+    );
+  };
+
   const StepperRow = ({ rowKey, name, price, image }: { rowKey: string; name: string; price: number; image?: string }) => {
     const count = sideItemCounts[rowKey] || 0;
     // The last one picked goes to the end: that is the one shown beside the burger.
@@ -1596,9 +1620,9 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     {extrasMode === "fries" && extraSideItems.length > 0 && (
                       <>
                         <div className="mb-6">
-                          {extraSideItems.map((m) => (
-                            <StepperRow key={m.id} rowKey={m.id} name={m.name} price={m.price} image={extraSideImage[m.id]} />
-                          ))}
+                          {extraSideItems.map((m) => isKiosk
+                            ? <StepperRow key={m.id} rowKey={m.id} name={m.name} price={m.price} image={extraSideImage[m.id]} />
+                            : oneSideRow(m))}
                         </div>
                       </>
                     )}
