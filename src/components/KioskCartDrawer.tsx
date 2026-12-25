@@ -21,6 +21,7 @@ import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { CartItem, DealBurgerConfig } from "@/components/CartDrawer";
 import { computeCartItemTotal } from "@/lib/cartPricing";
 import { dishName } from "@/lib/dishName";
+import DishNameTag from "@/components/DishNameTag";
 import { sidePicture } from "@/lib/besideBurger";
 import { findTopping } from "@/lib/toppingsLookup";
 
@@ -39,6 +40,8 @@ interface KioskCartDrawerProps {
   isAvailable: (id: string) => boolean;
   /** Reopens the customizer with this cart item's selections prefilled. */
   onEditItem?: (id: string) => void;
+  /** Take-away on the site: a name can be put on a dish here too. */
+  onNameItem?: (id: string, name: string) => void;
   /** Kiosk uses larger sizes; website uses compact sizes. */
   isKiosk?: boolean;
   /** When true, ordering is not possible right now; the drawer saves a future order. */
@@ -92,6 +95,7 @@ const KioskCartDrawer = ({
   onBackToMenu,
   isAvailable,
   onEditItem,
+  onNameItem,
   isKiosk = false,
   isClosed = false,
   soldierDonation = 0,
@@ -379,7 +383,7 @@ const KioskCartDrawer = ({
                         {/* Details */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2 mb-1">
-                            <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{dishName(item)}{item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
+                            <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{dishName(item)}{!onNameItem && item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
                             <span className={`${sz.itemPrice} font-black text-primary whitespace-nowrap`}>
                               ₪{getItemTotal(item)}
                             </span>
@@ -428,6 +432,8 @@ const KioskCartDrawer = ({
                             )}
                             {item.dealBurgers && <DealBurgerLines burgers={item.dealBurgers} className={sz.modText} changes={getRemovalNames} toppings={getToppingNames} />}
                           </div>
+
+                          {onNameItem && !item.dealBurgers && canDrawDish(item) && <DishNameTag name={item.ownerName?.trim() || undefined} onChange={(name) => onNameItem(item.id, name)} />}
 
                           {/* Quantity controls + edit */}
                           <div className="flex items-center gap-3">
