@@ -1959,7 +1959,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                 תוספות המכילות גלוטן (טבעות בצל בטמפורה / שבבי בצל קריספי) יוסרו אוטומטית ולא ניתן להוסיף אותן.
               </p>
               <p className={`text-muted-foreground text-right leading-relaxed mb-5 ${isKiosk ? "text-base" : "text-sm"}`}>
-                הוספת לחמנייה ללא גלוטן בעלות של ₪4.
+                הוספת לחמנייה ללא גלוטן בעלות של ₪5.
               </p>
 
               <div className="flex gap-3">
