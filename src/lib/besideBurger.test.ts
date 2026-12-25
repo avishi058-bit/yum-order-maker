@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drinkSubOptions, menuItems } from "@/data/menu";
+import { dealDrinkOptions, drinkSubOptions, menuItems } from "@/data/menu";
 import { besideInBasket, besideOf, drinkPicture, drinkSize, extraLines, sidePicture } from "./besideBurger";
 import type { CartItem } from "@/components/CartDrawer";
 
@@ -30,5 +30,10 @@ describe("fries or a drink alone beside the burger", () => {
       expect(tall(id), id).toBeCloseTo(1.15, 1);
       expect(drinkSize("drink-weiss").scale, id).toBeGreaterThan(drinkSize(id).scale);
     }
+  });
+  it("has a picture for every deal drink that is sold", () => {
+    const noPicture = ["deal-flavored-water", "deal-guinness"]; // no longer offered: replaced by apple/grape water, and no Guinness
+    expect(dealDrinkOptions.filter((d) => !drinkPicture(d.id)).map((d) => d.id).sort()).toEqual(noPicture);
+    expect(drinkPicture("deal-oranges")).not.toBe(drinkPicture("deal-grapes"));
   });
 });
