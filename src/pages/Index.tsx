@@ -1027,6 +1027,7 @@ const Index = () => {
             }}
             isAvailable={isAvailable}
             onEditItem={handleEditCartItem}
+            onNameItem={!isStation && dineIn === false ? (id, name) => setCart((prev) => prev.map((c) => (c.id === id ? { ...c, ownerName: name || undefined } : c))) : undefined}
             isKiosk={isStation}
             isClosed={isClosed}
             soldierDonation={pendingDonation?.amount ?? 0}

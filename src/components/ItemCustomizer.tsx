@@ -712,12 +712,14 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   const namePopupMode = nameFieldEnabled && nameMode === "open" && !initialState;
   // On the phone the name is a circle in the bottom bar, so the choices get the room (owner's choice).
   const nameCircle = !isKiosk && step === "customize" && nameFieldEnabled && !namePopupMode;
-  const openName = () => { setNameStepOpen(true); setTimeout(() => ownerInputRef.current?.focus(), 50); };
+  // The iPhone opens the keyboard only for a focus inside the tap itself, so there is no waiting here
+  const openName = () => { flushSync(() => setNameStepOpen(true)); ownerInputRef.current?.focus(); };
 
   const handleFinish = (withMeal: boolean, sideId?: string, drinkId?: string, skipNameStep = false, countsOverride?: Record<string, number>) => {
     if (namePopupMode && !skipNameStep) {
       setPendingFinish({ withMeal, sideId, drinkId });
-      setNamePopupOpen(true);
+      flushSync(() => setNamePopupOpen(true));
+      ownerInputRef.current?.focus();
       return;
     }
     const trimmedOwner = nameFieldEnabled ? ownerName.trim() : "";

@@ -16,7 +16,8 @@ import {
 import CartDishPicture, { canDrawDish } from "@/components/CartDishPicture";
 import { menuImages } from "@/data/menuImages";
 import { drinkOptionImages, lineDrinkImage } from "@/data/drinkOptionImages";
-import { drinkPicture, sidePicture } from "@/lib/besideBurger";
+import DishNameTag from "@/components/DishNameTag";
+import { drinkPicture, drinksWith, sidePicture } from "@/lib/besideBurger";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { CartItem, DealBurgerConfig } from "@/components/CartDrawer";
 import { computeCartItemTotal } from "@/lib/cartPricing";
@@ -37,6 +38,8 @@ interface KioskCartDrawerProps {
   isAvailable: (id: string) => boolean;
   /** Reopens the customizer with this cart item's selections prefilled. */
   onEditItem?: (id: string) => void;
+  /** Take-away on the site: a name can be put on a dish here too. */
+  onNameItem?: (id: string, name: string) => void;
   /** Kiosk uses larger sizes; website uses compact sizes. */
   isKiosk?: boolean;
   /** When true, ordering is not possible right now; the drawer saves a future order. */
@@ -54,6 +57,9 @@ interface KioskCartDrawerProps {
  * - Sticky bottom bar with totals + checkout CTA
  * - Drinks with variants (can / beer) open the drink selector instead of quick-add.
  */
+/** "פחית - פאנטה" is just "פאנטה" beside a burger. */
+const drinkName = (l: CartItem) => l.name.split(" - ").slice(1).join(" - ") || l.name;
+
 /** What is different in each burger of a deal; nothing different in any of them is said once. */
 const DealBurgerLines = ({ burgers, className, changes, toppings }: {
   burgers: DealBurgerConfig[]; className: string; changes: (ids: string[]) => string[]; toppings: (ids: string[]) => string[];
@@ -90,6 +96,7 @@ const KioskCartDrawer = ({
   onBackToMenu,
   isAvailable,
   onEditItem,
+  onNameItem,
   isKiosk = false,
   isClosed = false,
   soldierDonation = 0,
@@ -101,6 +108,9 @@ const KioskCartDrawer = ({
 
   const total = items.reduce((sum, item) => sum + getItemTotal(item), 0) + soldierDonation;
   const totalCount = items.reduce((sum, item) => sum + item.quantity, 0);
+
+  // Site: a drink bought with a burger is said on the burger's line
+  const sharedLines = new Set(isKiosk ? [] : items.flatMap((b) => drinksWith(b, items).map((l) => l.id)));
 
   const getToppingNames = (ids: string[]) => {
     // Group duplicates so e.g. 3x "פרוסת צ׳דר טבעוני" shows as "פרוסת צ׳דר טבעוני × 3"
@@ -346,8 +356,13 @@ const KioskCartDrawer = ({
                   <p className={`text-center ${th.textMuted} ${sz.emptyText}`}>העגלה ריקה</p>
                 ) : (
                   items.map((item) => {
+                    if (sharedLines.has(item.id)) return null; // said on its burger's line
+                    const shared = isKiosk ? [] : drinksWith(item, items);
+                    const change = (delta: number) => [item, ...shared].forEach((l) => onUpdateQuantity(l.id, delta));
                     const drink = lineDrinkImage(item.menuItemId, item.name);
-                    const img = drink ?? menuImages[item.menuItemId];
+                    // "התמונות אנימציה שלנו" for fries, waffle fries, rings and the mix (owner's choice)
+                    const tray = isKiosk ? undefined : sidePicture(item.menuItemId);
+                    const img = drink ?? tray ?? menuImages[item.menuItemId];
                     return (
                       <div
                         key={item.id}
@@ -355,13 +370,13 @@ const KioskCartDrawer = ({
                       >
                         {/* The dish as it was ordered; other items keep their menu photo */}
                         {canDrawDish(item) ? (
-                          // on the site a drink added alone stands beside the burger; fries added alone show only on their own line (owner's choice)
-                          <CartDishPicture item={item} basket={isKiosk ? items : items.filter((l) => !sidePicture(l.besideId))} size={isKiosk ? 112 : 80} isAvailable={isAvailable} />
+                          // on the site a drink of its own line stands beside the burger; fries show only on their own (owner's choice)
+                          <CartDishPicture item={item} basket={isKiosk ? items : shared} size={isKiosk ? 112 : 80} isAvailable={isAvailable} />
                         ) : img ? (
                           <img
                             src={img}
                             alt={item.name}
-                            className={`${sz.img} ${drink ? "bg-white object-contain p-1.5" : "object-cover"} flex-none`}
+                            className={`${sz.img} ${drink || tray ? "bg-white object-contain p-1.5" : "object-cover"} flex-none`}
                             loading="lazy"
                           />
                         ) : (
@@ -373,9 +388,9 @@ const KioskCartDrawer = ({
                         {/* Details */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2 mb-1">
-                            <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{item.name}{item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
+                            <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{[item.name, ...shared.map(drinkName)].join(" + ")}{!onNameItem && item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
                             <span className={`${sz.itemPrice} font-black text-primary whitespace-nowrap`}>
-                              ₪{getItemTotal(item)}
+                              ₪{[item, ...shared].reduce((sum, l) => sum + getItemTotal(l), 0)}
                             </span>
                           </div>
 
@@ -405,6 +420,12 @@ const KioskCartDrawer = ({
                                 + {getToppingNames(item.toppings).join(", ")}
                               </p>
                             )}
+                            {shared.map((l) => (
+                              <p key={l.id} className={`${sz.modText} ${th.textMuted}`}>
+                                {drinkName(l)} · ₪{getItemTotal(l)} ·{" "}
+                                <button type="button" onClick={() => onUpdateQuantity(l.id, -l.quantity)} className="py-1 font-bold underline underline-offset-2" aria-label={`הסרת ${drinkName(l)}`}>להסיר</button>
+                              </p>
+                            ))}
                             {item.withMeal && (
                               <p className={`${sz.modText} ${th.textMain}`}>
                                 🍟🥤 ארוחה עסקית
@@ -423,6 +444,8 @@ const KioskCartDrawer = ({
                             {item.dealBurgers && <DealBurgerLines burgers={item.dealBurgers} className={sz.modText} changes={getRemovalNames} toppings={getToppingNames} />}
                           </div>
 
+                          {onNameItem && !item.dealBurgers && canDrawDish(item) && <DishNameTag name={item.ownerName?.trim() || undefined} onChange={(name) => onNameItem(item.id, name)} />}
+
                           {/* Quantity controls + edit */}
                           <div className="flex items-center gap-3">
                             {onEditItem && !item.dealBurgers && (
@@ -436,7 +459,7 @@ const KioskCartDrawer = ({
                               </button>
                             )}
                             <button
-                              onClick={() => onUpdateQuantity(item.id, -1)}
+                              onClick={() => change(-1)}
                               className={`${sz.qtyBtn} rounded-full ${th.qtySecondary} ${th.secondaryHover} transition-colors flex items-center justify-center active:scale-95 ${th.textMain}`}
                               aria-label="הפחת"
                             >
@@ -446,14 +469,14 @@ const KioskCartDrawer = ({
                               {item.quantity}
                             </span>
                             <button
-                              onClick={() => onUpdateQuantity(item.id, 1)}
+                              onClick={() => change(1)}
                               className={`${sz.qtyBtn} rounded-full bg-primary text-primary-foreground hover:opacity-90 transition-opacity flex items-center justify-center active:scale-95`}
                               aria-label="הוסף"
                             >
                               <Plus size={sz.qtyIcon} />
                             </button>
                             <button
-                              onClick={() => onUpdateQuantity(item.id, -item.quantity)}
+                              onClick={() => change(-item.quantity)}
                               className={`${sz.qtyBtn} me-auto rounded-full ${th.destructiveBg} ${th.destructiveText} ${th.destructiveHover} transition-colors flex items-center justify-center active:scale-95`}
                               aria-label="מחק מנה"
                               title="מחק מנה"

@@ -88,3 +88,10 @@ export const besideInBasket = (item: CartItem, basket: CartItem[]) =>
   item.withMeal
     ? { side: item.mealSideId, drink: item.mealDrinkId }
     : besideOf(basket.filter((l) => l.besideLine === item.id && l.besideId).map((l) => ({ itemId: l.besideId!, qty: l.quantity })));
+
+/**
+ * The drinks that share a line with their burger on the site ("קלאסי + פאנטה", owner's choice): bought with it, one for each burger.
+ * Any other number of them stays on a line of its own. Display only: in the order they are always lines of their own.
+ */
+export const drinksWith = (burger: CartItem, basket: CartItem[]) =>
+  burger.withMeal || burger.dealBurgers ? [] : basket.filter((l) => l.besideLine === burger.id && !sidePicture(l.besideId) && !!drinkPicture(l.besideId) && l.quantity === burger.quantity);
