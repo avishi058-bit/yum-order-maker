@@ -415,5 +415,5 @@ window.FieldGame = A => {
     }
     g.restore();
   }
-  return { begin, tick, draw, down, up, move() {}, score: () => count, setFlags: l => { flags = l.map(f => ({ ...f, x: W + 400, gone: false })); }, setRivals: l => { rivals = l || []; }, hint: 'נוגעים כדי לקפוץ, מחזיקים כדי לקפוץ גבוה', shape: { WHITE, SHAPE }, info: () => ({ count, lives, t, y, things, speed, level }) };
+  return { begin, tick, draw, down, up, move() {}, score: () => count, setFlags: l => { flags = l.map(f => ({ ...f, x: W + 400, gone: false })); }, setRivals: l => { rivals = l || []; }, hint: 'נוגעים כדי לקפוץ, מחזיקים כדי לקפוץ גבוה', shape: { WHITE, SHAPE }, art: { mix, skies: LEVELS, sign: sign_, draw: { box, hay, shesh, crate, tyre, tractor: (X, Y) => tractor(X, Y, 0) } }, info: () => ({ count, lives, t, y, things, speed, level }) };
 };

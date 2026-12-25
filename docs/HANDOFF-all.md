@@ -65,3 +65,5 @@ Owner decisions (25.11): no number confirmation on the "ready" SMS opt-in and ke
 - Demo page with more animations he liked: artifact 3796309c-fba0-4566-9366-e2c04c479087. On the site: burger build, tractor. Not on the site: vegetables flung, wrong code flung, doneness, upgrade, swipe out of the basket, waiting screen, order ready, sleeping cow when closed.
 - (25.12, live) A small red chili beside a burger with hot pepper jam, and in the corner of its basket picture (`ChiliMark`, `isHot`).
 - (25.12, on the branch, NOT approved for live yet) Meal offer: two hands from the sides of the screen hold the fries and the drink (`OfferHands`); what was not chosen is taken back before the next step.
+- (25.12, on the branch, NOT approved for live yet) New game "הפרה המשוגעת" (`public/games-app/cow.js`): just another game, its score has nothing to do with the tractor contest (his decision). It borrows drawings from the tractor game (`art`). The games load only when someone opens /games - keep it so.
+- The "פופולארי" tag stays where it is (his decision, 25.12). A farm-management game (grow vegetables, cows, chickens, serve customers) is an idea for later.
