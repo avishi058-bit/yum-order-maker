@@ -49,7 +49,7 @@ Owner decisions (25.11): no number confirmation on the "ready" SMS opt-in and ke
 - Scheduled task: ETA accuracy report on Thursday 26.11 at 12:30.
 
 ## Branch `a11y-place` (25.12, waiting for the owner's OK - not live)
-- The accessibility button no longer floats: it sits in a header spot (`AccessibilitySlot`) on the home/menu bar, dish, meal window, sauces, drinks, basket, checkout, deals, kiosk; on pages without a header it takes the top-left corner and hides while scrolling down. Groups and story pages: moved into their own header.
+- The accessibility button no longer floats: it sits in a header spot (`AccessibilitySlot`) on the home/menu bar, dish, sauces, drinks, basket, checkout, deals, kiosk; on pages without a header it takes the top-left corner and hides while scrolling down. Not in the meal-upgrade window (owner). Groups and story pages: moved into their own header.
 - Basket rows show the dish as ordered (`CartDishPicture`): the burger layers, side and drink.
 - Closed window redesigned (`ClosedOrderCard`), and an SMS animation after "עדכנו אותי" (`ReopenSmsScene`). On a preview, `?closed` shows it at any hour.
 - Open question: `reopen_sms_send_all` only texts people who asked on the same Israel date, so a request on Friday for a Saturday night opening gets no SMS although the window promises one.

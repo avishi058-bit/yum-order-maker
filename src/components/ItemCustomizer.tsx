@@ -1791,13 +1791,12 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.92 }}
                   transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                  className={`relative bg-white text-black w-full rounded-3xl shadow-2xl pointer-events-auto ${
+                  className={`bg-white text-black w-full rounded-3xl shadow-2xl pointer-events-auto ${
                     isKiosk ? "max-w-2xl p-12" : "max-w-md p-8"
                   }`}
                   dir="rtl"
                   style={{ willChange: "transform, opacity" }}
                 >
-                  <AccessibilitySlot className={`absolute ${isKiosk ? "left-6 top-6 h-16 w-16" : "left-4 top-4 h-10 w-10"}`} />
                   <div className="flex flex-col items-center text-center">
                     <div className={`rounded-full bg-primary/10 flex items-center justify-center ${
                       isKiosk ? "w-32 h-32 mb-8" : "w-20 h-20 mb-6"
