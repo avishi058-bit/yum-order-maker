@@ -64,3 +64,4 @@ Owner decisions (25.11): no number confirmation on the "ready" SMS opt-in and ke
 - Basket animation options he has to pick from (video only): two thin flaps / sliding doors / deep 3D box.
 - Demo page with more animations he liked: artifact 3796309c-fba0-4566-9366-e2c04c479087. On the site: burger build, tractor. Not on the site: vegetables flung, wrong code flung, doneness, upgrade, swipe out of the basket, waiting screen, order ready, sleeping cow when closed.
 - (25.12, on the branch) A small red chili beside a burger with hot pepper jam, and in the corner of its basket picture (`ChiliMark`, `isHot`).
+- (25.12, on the branch, NOT approved for live yet) Meal offer: two hands from the sides of the screen hold the fries and the drink (`OfferHands`); what was not chosen is taken back before the next step.

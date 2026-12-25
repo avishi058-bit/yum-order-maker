@@ -638,6 +638,13 @@ html.pwa-installed .pwa-safe-absolute-bottom {
 .meal-set-down { transform-origin: 50% 100%; animation: meal-set-down 220ms ease-out; }
 @keyframes meal-set-down { 0% { transform: scale(1.06, 0.9); } 55% { transform: scale(0.98, 1.03); } 100% { transform: none; } }
 
+/* The hands that hold out the fries and the drink: they are alive, but calm. */
+.offer-hand { animation: offer-hand 3.2s ease-in-out infinite; }
+.offer-hand-late { animation-delay: -1.3s; }
+@keyframes offer-hand { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+.accessibility-stop-animations .offer-hand { animation: none; }
+@media (prefers-reduced-motion: reduce) { .offer-hand { animation: none; } }
+
 /* "Text me when you open": a small hop, as if the message buzzed, and a light over its green strip. */
 .sms-call { animation: sms-call 6s ease-in-out 1.2s infinite; }
 @keyframes sms-call { 0%, 11%, 100% { transform: none; } 2% { transform: translateY(-5px) rotate(-0.8deg); } 4% { transform: rotate(0.8deg); } 6% { transform: translateY(-3px) rotate(-0.5deg); } 8% { transform: rotate(0.3deg); } }

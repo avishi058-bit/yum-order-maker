@@ -7,14 +7,14 @@ export const trayPicture = (id: string) => files[`../assets/meal/${id}.webp`];
  * The hand, in two pictures so that it really holds: the whole of it goes behind the thing, the palm
  * and thumb in front. In the picture's pixels: its size, the edge of what it holds, and where the front starts.
  */
-const HAND = { back: files["../assets/meal/hand.webp"], front: files["../assets/meal/hand-front.webp"], w: 2072, h: 255, x: 1868, y: 140, frontX: 1700, frontW: 372 };
+export const HAND = { back: files["../assets/meal/hand.webp"], front: files["../assets/meal/hand-front.webp"], w: 2072, h: 255, x: 1868, y: 140, frontX: 1700, frontW: 372 };
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 const part = (t: number, from: number, long: number) => Math.min(1, Math.max(0, (t - from) / long));
 
 /** How much of the picture's width and height the thing itself takes (bottles are narrow in a square picture). */
 const shapes = new Map<string, { l: number; r: number }>();
-function shape(img: HTMLImageElement) {
+export function shape(img: HTMLImageElement) {
   const known = shapes.get(img.src);
   if (known) return known;
   const c = document.createElement("canvas"), n = 60;
