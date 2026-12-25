@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { MenuItem } from "@/data/menu";
 import { sidePicture } from "@/lib/besideBurger";
+import { readySalt } from "@/lib/saltHand";
 
 /** The fried sides that open in their own place in the menu. Arayes has its own window. */
 export const opensInPlace = (item: MenuItem) => item.category === "side" && !item.id.startsWith("arayes") && !!sidePicture(item.id);
@@ -20,6 +21,7 @@ const OpenSide = ({ item, name, desc, from, onAdd, onClose }: { item: MenuItem; 
     const top = card.current?.getBoundingClientRect().top;
     if (top !== undefined && Math.abs(top - from) > 1) window.scrollBy({ top: top - from, behavior: "instant" as ScrollBehavior });
   }, [from]);
+  useEffect(readySalt, []);
   // The whole of it in sight, between the category bar and the finish button
   useEffect(() => {
     const r = card.current?.getBoundingClientRect();

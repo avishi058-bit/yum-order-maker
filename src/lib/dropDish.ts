@@ -38,7 +38,7 @@ const WHITE = new Set(["beer-malti", "fuze-tea"]);
 export const fallingPicture = (itemId: string, kind?: string) => {
   const id = (kind && drinkSubOptions[itemId]?.find((s) => s.name === kind)?.id) || itemId;
   const side = sidePicture(id);
-  if (side) return id === "friends-mix" ? { src: side, w: 290, h: 184 } : { src: side, w: 214, h: 136 };
+  if (side) return id === "friends-mix" ? { src: side, w: 290, h: 184, salt: true } : { src: side, w: 214, h: 136, salt: true };
   const drink = drinkPicture(id) ?? drinkOptionImages[id];
   if (!drink) return null;
   if (WHITE.has(id)) return { src: drink, w: 140, h: 140, tile: true };

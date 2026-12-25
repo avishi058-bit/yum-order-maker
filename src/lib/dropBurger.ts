@@ -2,6 +2,7 @@ import { LAYERS, type Layer } from "@/lib/burgerStack";
 import { layerPicture } from "@/lib/burgerPictures";
 import { drinkPicture, drinkSize, sidePicture, sideSize } from "@/lib/besideBurger";
 import { MEAL_SPOTS } from "@/lib/dropDish";
+import { SALTING, saltOver } from "@/lib/saltHand";
 import { burgerScale, fallFrom, fallStep, squashScale, squashStep } from "@/lib/burgerFall";
 
 const REST = 0.14, IN = 0.24; // seconds: whole on the basket, then into it
@@ -55,18 +56,19 @@ export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height
 }
 
 /** One picture that isn't a burger (fries, a can, a beer): it falls on the basket and goes in, the same way. `sink` is the empty part under it in the picture. */
-export function dropPicture({ src, w, h, sink = 0, tile }: { src: string; w: number; h: number; sink?: number; tile?: boolean }, basket: () => DOMRect | null) {
+export function dropPicture({ src, w, h, sink = 0, tile, salt }: { src: string; w: number; h: number; sink?: number; tile?: boolean; /** a hand salts it on the way */ salt?: boolean }, basket: () => DOMRect | null) {
   const { sheet, box } = stage(), el = document.createElement("img");
   el.alt = ""; el.src = src;
   el.onerror = () => sheet.remove();
   el.style.cssText = `position:absolute;left:${-w / 2}px;top:${-h * (1 - sink)}px;width:${w}px;height:${h}px;object-fit:contain;object-position:bottom;max-width:none;will-change:transform${tile ? ";background:#fff;border-radius:18px;padding:8px" : ""}`;
   box.append(el);
-  const go = () => fall(sheet, box, [{ el, x: 0, to: 0, y: -fallFrom(0), v: 0 }], basket, h, 1, 0);
+  const go = () => fall(sheet, box, [{ el, x: 0, to: 0, y: -fallFrom(0), v: 0 }], basket, h, 1, 0, over);
+  const over = salt ? saltOver(sheet, w, h) : null;
   // the menu shows other pictures, so this one may still be on its way
   if (el.complete) go(); else el.onload = go;
 }
 
-function fall(sheet: HTMLElement, box: HTMLElement, pieces: Piece[], basket: () => DOMRect | null, tall: number, k: number, shift: number) {
+function fall(sheet: HTMLElement, box: HTMLElement, pieces: Piece[], basket: () => DOMRect | null, tall: number, k: number, shift: number, over: ReturnType<typeof saltOver> = null) {
   const spring = { squash: 0, squashV: 0 };
   let last = 0, landed = 0, age = 0, goal: DOMRect | null = null;
   document.body.append(sheet);
@@ -82,12 +84,13 @@ function fall(sheet: HTMLElement, box: HTMLElement, pieces: Piece[], basket: () 
     }
     squashStep(spring, dt);
     if (!falling) landed += dt;
-    const into = Math.min(1, Math.max(0, (landed - REST) / IN));
+    const into = Math.min(1, Math.max(0, (landed - (over ? SALTING : REST)) / IN));
     for (const p of pieces) p.el.style.transform = `translate3d(${p.x * (1 - into)}px,${p.y}px,0)`;
     const small = k * (1 - 0.35 * into);
     sheet.style.height = `${edge}px`;
     sheet.style.opacity = String(Math.min(1, age / 0.08));
     box.style.transform = `translate3d(${x + shift * (1 - into)}px,${edge + (tall + 40) * small * into * into}px,0) ${squashScale(small, spring.squash)}`;
+    if (landed > 0) over?.(landed, dt, x, edge, small, (tall + 40) * small * into * into);
     if (into < 1) requestAnimationFrame(frame); else sheet.remove();
   };
   requestAnimationFrame(frame);
