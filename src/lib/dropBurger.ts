@@ -42,7 +42,7 @@ export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height
     pieces.push({ el, x: spot.x * u, to: 0, y: -fallFrom(i), v: 0 });
   };
   const big = sideSize(meal?.side), shift = big.shift * (height / 150);
-  if (meal?.side) beside(sidePicture(meal.side), MEAL_SPOTS.side, 2, big, big.scale > 1);
+  if (meal?.side) beside(sidePicture(meal.side), MEAL_SPOTS.side, 2, big, true);
   if (meal?.drink) beside(drinkPicture(meal.drink), MEAL_SPOTS.drink, 4, drinkSize(meal.drink));
   let last = 0, landed = 0, age = 0, goal: DOMRect | null = null;
   document.body.append(sheet);

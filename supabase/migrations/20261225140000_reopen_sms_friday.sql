@@ -1,4 +1,4 @@
--- NOT APPLIED YET - waiting for the owner's OK (25.12).
+-- Applied to production 25.12.2026, with the owner's OK.
 -- "עדכנו אותי כשנפתח": a request is still good for its own day only, with one exception:
 -- a request made on Friday (closed) is also answered at the Saturday night opening.
 create or replace function public.reopen_sms_day_ok(p_requested timestamptz, p_day date)

@@ -16,7 +16,7 @@ interface Props {
 /** One place beside the burger. What is picked is carried to it from its row (the picture under data-pick). */
 const Spot = ({ thing, place, unit }: { thing: Thing; place: keyof typeof MEAL_SPOTS; unit: number }) => {
   const { scale, sink } = place === "drink" ? drinkSize(thing.id) : sideSize(thing.id);
-  const behind = place === "side" && scale > 1;
+  const behind = place === "side"; // the burger stands in front of its side
   const { x } = MEAL_SPOTS[place], width = MEAL_SPOTS[place].w * scale, height = MEAL_SPOTS[place].h * scale;
   const box = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<Thing | null>(null);

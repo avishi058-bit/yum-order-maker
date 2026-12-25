@@ -797,8 +797,8 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     return { itemId, subId, qty };
   }));
 
-  // a big side needs more room on its side of the burger
-  const mealShift = extrasScene ? sideSize(pickedAlone?.side).shift * (buildFit / 150) : 0;
+  // the side needs more room on its side of the burger
+  const mealShift = mealStep ? sideSize(extrasScene ? pickedAlone?.side : selectedSide).shift * (buildFit / 150) : 0;
 
   const extrasTotal = Object.entries(sideItemCounts).reduce((sum, [key, qty]) => {
     if (!qty) return sum;
@@ -1469,7 +1469,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                       {mealSideOptions.map((side) => {
                         const unavailable = isSideUnavailable(side.id);
                         // Hide tempura onion rings entirely when out of stock; other sides still show "אזל"
-                        if (unavailable && side.id === "tempura-onion") return null;
+                        if (unavailable && side.id === "side-tempura") return null;
                         const active = selectedSide === side.id && !unavailable;
                         // Allergen marking (shown once a GF bun was chosen)
                         const sideGlutenLabel = !isGlutenFree
