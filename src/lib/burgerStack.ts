@@ -68,7 +68,7 @@ export function layersOfCartItem(burgerId: string, toppings: string[], removals:
   const smash = smashBurgerIds.includes(burgerId);
   return burgerLayers(burgerId, (id) => {
     const ing = ingredients.find((x) => x.id === id);
-    if (!ing || !inStock(id) || removals.includes(ing.removalId)) return false;
+    if (!ing || !inStock(id) || removals.includes("dry") || removals.includes(ing.removalId)) return false;
     if (burgerId === "crispy-chicken" && id === "tomato") return false;
     return (smash ? ing.defaultSmash : ing.defaultRegular) || (!!ing.addId && removals.includes(ing.addId));
   }, toppings);
