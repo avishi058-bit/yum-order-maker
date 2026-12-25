@@ -16,6 +16,7 @@ import {
 } from "@/data/menu";
 import CartDishPicture, { canDrawDish } from "@/components/CartDishPicture";
 import { menuImages } from "@/data/menuImages";
+import { lineDrinkImage } from "@/data/drinkOptionImages";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { CartItem } from "@/components/CartDrawer";
 import { computeCartItemTotal } from "@/lib/cartPricing";
@@ -323,7 +324,8 @@ const KioskCartDrawer = ({
                   <p className={`text-center ${th.textMuted} ${sz.emptyText}`}>העגלה ריקה</p>
                 ) : (
                   items.map((item) => {
-                    const img = menuImages[item.menuItemId];
+                    const drink = lineDrinkImage(item.menuItemId, item.name);
+                    const img = drink ?? menuImages[item.menuItemId];
                     return (
                       <div
                         key={item.id}
@@ -336,7 +338,7 @@ const KioskCartDrawer = ({
                           <img
                             src={img}
                             alt={item.name}
-                            className={`${sz.img} object-cover flex-none`}
+                            className={`${sz.img} ${drink ? "bg-white object-contain p-1.5" : "object-cover"} flex-none`}
                             loading="lazy"
                           />
                         ) : (

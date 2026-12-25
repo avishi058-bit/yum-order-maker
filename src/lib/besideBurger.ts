@@ -23,7 +23,8 @@ export const sidePicture = (id?: string): string | undefined => {
 export const drinkPicture = (id?: string): string | undefined => {
   if (!id) return undefined;
   const avail = drinkToAvailabilityId[id] || id;
-  return mealDrinkImages[avail] || mealDrinkImages[avail.replace(/^drink-(watermelon|mojito)$/, "drink-blu-$1")] || mealDrinkImages[`drink-${id}`];
+  const deal = id.replace(/^(deal|fam)-/, "drink-");
+  return (deal !== id && mealDrinkImages[deal]) || mealDrinkImages[avail] || mealDrinkImages[avail.replace(/^drink-(watermelon|mojito)$/, "drink-blu-$1")] || mealDrinkImages[`drink-${id}`];
 };
 
 /**

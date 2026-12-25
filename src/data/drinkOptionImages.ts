@@ -1,3 +1,4 @@
+import { drinkSubOptions } from "@/data/menu";
 // One picture per drink variant (can flavour, bottle, beer), for the website's
 // drink and beer cards. Same files as the drink picker (DrinkSelector).
 import drinkColaImg from "@/assets/drink-cola.webp";
@@ -58,4 +59,11 @@ export const drinkOptionImages: Record<string, string> = {
   "beer-paulaner": drinkPaulanerImg,
   "beer-weiss": drinkWeissImg,
   "beer-laffe": beerLeffeImg,
+};
+
+/** The picture of the very drink on a basket line ("פחית - קולה"); undefined when the line isn't one of several kinds. */
+export const lineDrinkImage = (menuItemId: string, name: string): string | undefined => {
+  const kind = name.slice(name.indexOf(" - ") + 3).replace("קלסטברג", "קרלסברג");
+  const sub = name.includes(" - ") ? drinkSubOptions[menuItemId]?.find((s) => s.name === kind) : undefined;
+  return sub && drinkOptionImages[sub.id];
 };

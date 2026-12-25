@@ -11,8 +11,10 @@ const baseOf = (id: string) => menuItems.find((m) => m.id === id)?.baseBurgerId 
 export const canDrawDish = (item: CartItem) =>
   RUNTIME_FLAGS.BURGER_BUILD && (!!item.dealBurgers?.length || canDrawBurger(baseOf(item.menuItemId)));
 
-/** Where the burgers of a deal stand, in a 100 wide picture: [middle, bottom, widest]. */
-const DEAL_SPOTS: [number, number, number][] = [[50, 5, 48], [25, 9, 44], [75, 9, 44]];
+/** Where the burgers of a deal stand, in a 100 wide picture, the ones at the back first: [middle, bottom, widest, highest]. */
+type DealSpot = [number, number, number, number];
+const DEAL_OF_3: DealSpot[] = [[25, 26, 46, 48], [75, 26, 46, 48], [50, 5, 54, 58]];
+const DEAL_OF_5: DealSpot[] = [[18, 38, 35, 38], [50, 38, 35, 38], [82, 38, 35, 38], [28, 6, 47, 48], [72, 6, 47, 48]];
 
 /** One burger, whole and still, standing with its bottom at the given place. */
 const Burger = ({ layers, x, bottom, wide, high }: { layers: Layer[]; x: number; bottom: number; wide: number; high: number }) => {
@@ -38,8 +40,10 @@ const Burger = ({ layers, x, bottom, wide, high }: { layers: Layer[]; x: number;
 /** The basket picture of a dish: the burger exactly as it was put together, with the side and the drink that were picked. */
 const CartDishPicture = ({ item, basket = [], size, isAvailable }: { item: CartItem; basket?: CartItem[]; size: number; isAvailable: (id: string) => boolean }) => {
   const deal = item.dealBurgers?.length ? item.dealBurgers : null;
-  const company = deal ? { side: "side-fries", drink: item.dealDrinks?.[0]?.id } : besideInBasket(item, basket);
-  const side = sidePicture(company?.side), drink = drinkPicture(company?.drink);
+  const company = deal ? { side: "side-fries", drink: undefined } : besideInBasket(item, basket);
+  const side = sidePicture(company?.side), drink = deal ? undefined : drinkPicture(company?.drink);
+  const spots = deal && deal.length > 3 ? DEAL_OF_5 : DEAL_OF_3;
+  const cans = (deal ? item.dealDrinks ?? [] : []).map((d) => ({ src: drinkPicture(d.id), ...drinkSize(d.id) })).filter((d) => d.src).slice(0, 3);
   // one of them alone stands next to the burger, on the same table; two stand behind it
   // the friends mix is wide: it always stands behind the burger, across the picture
   const wideSide = !!side && sideSize(company?.side).wide;
@@ -49,8 +53,9 @@ const CartDishPicture = ({ item, basket = [], size, isAvailable }: { item: CartI
   // the drink's box: [middle, table, size]; behind the burger a big bottle stands lower, so its top stays in the picture
   const big = drinkSize(company?.drink), drinkBox = (alone ? 78 : 68) * big.scale, up = drinkBox * big.sink;
   const drinkAt = { left: (alone ? 84 : 78) - drinkBox / 2, bottom: (alone ? 6 : Math.min(50, 122 - drinkBox)) - up, width: drinkBox, height: drinkBox };
+  const dealFries = cans.length ? { left: 1, bottom: 60, width: 62, height: 44 } : { left: 12, bottom: 62, width: 76, height: 50 };
   const sideImg = side && (
-    <img src={side} alt="" draggable={false} className="absolute object-contain object-bottom" style={alone ? { left: 1, bottom: 4, width: 57, height: 40 } : wideSide ? { left: 2, bottom: drink ? 58 : 56, width: drink ? 76 : 96, height: 50 } : { left: 2, bottom: 54, width: 66, height: 50 }} />
+    <img src={side} alt="" draggable={false} className="absolute object-contain object-bottom" style={deal ? dealFries : alone ? { left: 1, bottom: 4, width: 57, height: 40 } : wideSide ? { left: 2, bottom: drink ? 58 : 56, width: drink ? 76 : 96, height: 50 } : { left: 2, bottom: 54, width: 66, height: 50 }} />
   );
   return (
     <div role="img" aria-label={item.name} dir="ltr"
@@ -58,11 +63,15 @@ const CartDishPicture = ({ item, basket = [], size, isAvailable }: { item: CartI
       style={{ width: size, height: (size * height) / 100 }}>
       <div className="absolute left-0 bottom-0" style={{ width: 100, height, transform: `scale(${size / 100})`, transformOrigin: "0 100%" }}>
         {!alone && sideImg}
+        {cans.map((c, i) => {
+          const box = 56 * c.scale;
+          return <img key={i} src={c.src} alt="" draggable={false} className="absolute object-contain object-bottom" style={{ left: 88 - (cans.length - 1 - i) * 13 - box / 2, bottom: Math.min(62 - i * 2, 122 - box) - box * c.sink, width: box, height: box }} />;
+        })}
         {drink && <img src={drink} alt="" draggable={false} className="absolute object-contain object-bottom" style={drinkAt} />}
         <div className="absolute left-1/2 h-1.5 w-[70px] -translate-x-1/2 rounded-[50%] bg-black/20 blur-[3px]" style={{ bottom: 4 }} />
         {deal
-          ? deal.slice(0, 3).map((b, i) => [b, i] as const).reverse().map(([b, i]) => (
-              <Burger key={i} layers={layersOfCartItem("classic", b.toppings ?? [], b.removals, isAvailable)} x={DEAL_SPOTS[i][0]} bottom={DEAL_SPOTS[i][1]} wide={DEAL_SPOTS[i][2]} high={48} />
+          ? deal.slice(0, spots.length).map((b, i) => (
+              <Burger key={i} layers={layersOfCartItem("classic", b.toppings ?? [], b.removals, isAvailable)} x={spots[i][0]} bottom={spots[i][1]} wide={spots[i][2]} high={spots[i][3]} />
             ))
           : <Burger layers={layersOfCartItem(baseOf(item.menuItemId), item.toppings, item.removals, isAvailable)} x={alone ? (side ? 65 : 35) : 50} bottom={7} wide={alone ? 70 : beside ? 82 : 90} high={beside ? 66 : 86} />}
         {alone && sideImg}
