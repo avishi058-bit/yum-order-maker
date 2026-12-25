@@ -35,7 +35,7 @@ const BurgerBuild = ({ layers, height, onBroken }: Props) => {
       const [add, x, y, w, h] = LAYERS[l.picture];
       const el = document.createElement("img");
       el.alt = ""; el.draggable = false; el.decoding = "async";
-      el.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;max-width:none;will-change:transform`;
+      el.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;max-width:none`;
       el.onerror = () => { if (/^(bot|top|gbot|gtop|in-)/.test(l.id)) broken.current(); else el.style.visibility = "hidden"; };
       el.src = layerPicture(l.picture);
       return { id: l.id, add, el, x: 0, y: NaN, to: 0, v: 0, out: 0, turn: i };
@@ -79,6 +79,8 @@ const BurgerBuild = ({ layers, height, onBroken }: Props) => {
       if (Math.abs(e.squash) + Math.abs(e.squashV) * 0.05 > 0.002) busy = true; else e.squash = e.squashV = 0;
       const s = Math.max(-0.16, Math.min(0.24, e.squash));
       box.style.transform = `scale(${e.k * (1 + s * 0.4)},${e.k * (1 - s)})`;
+      // At rest the browser draws the pieces again at full sharpness; a moving layer is a scaled copy.
+      for (const p of e.pieces) p.el.style.willChange = busy ? "transform" : "auto";
       e.raf = busy ? requestAnimationFrame(frame) : 0;
     };
     e.last = performance.now();

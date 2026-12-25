@@ -252,7 +252,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     if (showBuild) {
       const h = buildHeight - (buildHeight - buildStrip) * t;
       hero.style.height = `${h}px`;
-      if (buildRef.current) buildRef.current.style.transform = `scale(${h / buildHeight})`;
+      if (buildRef.current && buildStrip !== buildHeight) buildRef.current.style.transform = `scale(${h / buildHeight})`;
       return;
     }
     if (!img) return;
@@ -988,7 +988,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     )}
                     {showBuild && (
                       <div className="absolute inset-0 bg-gradient-to-b from-white to-[#f6efe6] border-b border-gray-200">
-                        <div ref={buildRef} className="absolute inset-x-0 bottom-0 origin-bottom" style={{ height: buildHeight, willChange: "transform" }}>
+                        <div ref={buildRef} className="absolute inset-x-0 bottom-0 origin-bottom" style={{ height: buildHeight }}>
                         <BurgerBuild
                           height={buildHeight}
                           onBroken={() => setBuildBroken(true)}
