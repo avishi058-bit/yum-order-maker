@@ -15,7 +15,7 @@ interface Props {
 }
 
 /**
- * The burger being ordered, piece by piece. It only watches the choices: it never takes a tap,
+ * The burger being ordered, piece by piece. It drops into place when the dish opens. It only watches the choices: it never takes a tap,
  * never holds one back, and draws nothing once everything has settled.
  */
 const BurgerBuild = ({ layers, height, onBroken }: Props) => {
@@ -46,7 +46,7 @@ const BurgerBuild = ({ layers, height, onBroken }: Props) => {
     for (const p of e.pieces) { p.to = y; y -= p.add; }
     const firstNew = e.pieces.findIndex((p) => Number.isNaN(p.y));
     e.pieces.forEach((p, i) => {
-      if (Number.isNaN(p.y)) { p.y = first || still ? p.to : p.to - (i === e.pieces.length - 1 ? 120 : 40); p.x = first || still || i === e.pieces.length - 1 ? 0 : 210; }
+      if (Number.isNaN(p.y)) { p.y = still ? p.to : first ? p.to - 110 - i * 62 : p.to - (i === e.pieces.length - 1 ? 120 : 40); p.x = first || still || i === e.pieces.length - 1 ? 0 : 210; }
       else if (firstNew >= 0 && i > firstNew && !still) p.v = -640; // what is above jumps to let it in
       box.append(p.el);
     });
@@ -58,7 +58,7 @@ const BurgerBuild = ({ layers, height, onBroken }: Props) => {
     const frame = (now: number) => {
       const dt = Math.min(0.03, Math.max(0.001, (now - e.last) / 1000)); e.last = now;
       let busy = false;
-      const want = Math.min(0.82, (height - 22) / (4 - e.pieces.reduce((a, p) => a - p.add, 0)));
+      const want = Math.min(1.6, (window.innerWidth - 20) / 226, (height - 22) / (4 - e.pieces.reduce((a, p) => a - p.add, 0)));
       if (!e.k || still) e.k = want;
       e.k += (want - e.k) * Math.min(1, 8 * dt);
       if (Math.abs(want - e.k) > 0.002) busy = true; else e.k = want;

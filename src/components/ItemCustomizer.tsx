@@ -220,10 +220,13 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   const showHero = !!heroImage && step === "customize";
   const showCollapsingHero = showHero && !isKiosk;
   const showStaticScrollHero = showHero && isKiosk;
-  // Website only: when the photo folds away, the burger being built stays in its place.
+  // Website only: the burger builds itself as the dish opens, instead of the photo,
+  // and shrinks to a strip that stays on top while scrolling.
   const [buildBroken, setBuildBroken] = useState(false);
   const showBuild = RUNTIME_FLAGS.BURGER_BUILD && showCollapsingHero && !buildBroken && !!item && canDrawBurger(item.baseBurgerId || item.id);
-  const buildHeight = showBuild ? (typeof window !== "undefined" && window.innerHeight < 640 ? 92 : 148) : 0;
+  const smallScreen = typeof window !== "undefined" && window.innerHeight < 640;
+  const buildHeight = smallScreen ? 200 : 300;
+  const buildStrip = smallScreen ? 104 : 184;
   const buildRef = useRef<HTMLDivElement>(null);
 
   // Apply hero transform from scrollTop - direct DOM, no setState.
@@ -234,18 +237,20 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     if (isKiosk) return;
     const hero = heroRef.current;
     const img = heroImgRef.current;
-    if (!hero || !img) return;
-    const baseHeight = isKiosk ? readKioskHeroHeight() : HERO_HEIGHT;
+    if (!hero) return;
     const clamped = Math.max(0, Math.min(scrollTop, HERO_FADE_DISTANCE));
     const t = clamped / HERO_FADE_DISTANCE;       // 0 → 1
-    const newHeight = baseHeight - (baseHeight - buildHeight) * t;
-    hero.style.height = `${newHeight}px`;
-    const translateY = -clamped * 0.35;
-    const opacity = buildHeight ? Math.max(0, 1 - t * 1.7) : 1 - t;
-    if (buildRef.current) buildRef.current.style.opacity = String(Math.max(0, Math.min(1, (t - 0.45) * 2.5)));
-    img.style.transform = `translate3d(0, ${translateY}px, 0)`;
-    img.style.opacity = String(opacity);
-  }, [isKiosk, buildHeight]);
+    if (showBuild) {
+      const h = buildHeight - (buildHeight - buildStrip) * t;
+      hero.style.height = `${h}px`;
+      if (buildRef.current) buildRef.current.style.transform = `scale(${h / buildHeight})`;
+      return;
+    }
+    if (!img) return;
+    hero.style.height = `${HERO_HEIGHT * (1 - t)}px`;
+    img.style.transform = `translate3d(0, ${-clamped * 0.35}px, 0)`;
+    img.style.opacity = String(1 - t);
+  }, [isKiosk, showBuild, buildHeight, buildStrip]);
 
 
   // Scroll handler - passive, RAF-throttled, no setState
@@ -951,7 +956,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     data-kiosk-hero={isKiosk ? "true" : undefined}
                     className="relative w-full overflow-hidden"
                     style={{
-                      height: heroHeight,
+                      height: showBuild ? buildHeight : heroHeight,
                       // Contain layout/paint inside the hero so per-frame height
                       // changes during scroll don't trigger a reflow of the
                       // surrounding modal - kills the scroll-jitter on kiosk.
@@ -959,19 +964,22 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                       willChange: "height",
                     }}
                   >
-                    <img
-                      ref={heroImgRef}
-                      src={heroImage as string}
-                      alt={item.name}
-                      className="w-full h-full object-cover"
-                      style={{
-                        willChange: "transform, opacity",
-                        transformOrigin: "center center",
-                      }}
-                      draggable={false}
-                    />
+                    {!showBuild && (
+                      <img
+                        ref={heroImgRef}
+                        src={heroImage as string}
+                        alt={item.name}
+                        className="w-full h-full object-cover"
+                        style={{
+                          willChange: "transform, opacity",
+                          transformOrigin: "center center",
+                        }}
+                        draggable={false}
+                      />
+                    )}
                     {showBuild && (
-                      <div ref={buildRef} className="absolute inset-0 bg-gradient-to-b from-white to-[#f6efe6] border-b border-gray-200" style={{ opacity: 0 }}>
+                      <div className="absolute inset-0 bg-gradient-to-b from-white to-[#f6efe6] border-b border-gray-200">
+                        <div ref={buildRef} className="absolute inset-x-0 bottom-0 origin-bottom" style={{ height: buildHeight, willChange: "transform" }}>
                         <BurgerBuild
                           height={buildHeight}
                           onBroken={() => setBuildBroken(true)}
@@ -986,6 +994,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                             selectedToppings,
                           )}
                         />
+                        </div>
                       </div>
                     )}
                   </div>
