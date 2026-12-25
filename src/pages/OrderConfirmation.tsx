@@ -9,6 +9,8 @@ import { sendGameMark } from "@/lib/gameOrderMark";
 import { giftPaid } from "@/lib/gameFriends";
 import OrderClock from "@/components/OrderClock";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
+import TowedCard, { TOW_MS } from "@/components/TowedCard";
+import { stillMotion } from "@/lib/dropDish";
 import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 import { EVENT_DEPOSIT_KEY } from "@/lib/eventDeposit";
 
@@ -114,13 +116,13 @@ const OrderConfirmation = () => {
   // customer back to the main page, where the live order tracker takes over.
   useEffect(() => {
     if (state !== "paid") return;
-    const t = setTimeout(goHomeTracking, 5000);
+    const t = setTimeout(goHomeTracking, 5000 + (stillMotion() ? 0 : TOW_MS));
     return () => clearTimeout(t);
   }, [state, orderNumber]);
 
 
   return (
-    <div dir="rtl" className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div dir="rtl" className="min-h-screen overflow-x-clip bg-background flex items-center justify-center p-4">
       {state === "checking" && (
         <div className="text-center space-y-3">
           <Loader2 className="mx-auto h-10 w-10 animate-spin text-primary" />
@@ -144,9 +146,8 @@ const OrderConfirmation = () => {
       )}
 
       {state === "paid" && (
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
+        <TowedCard
+          ready={!orderNumber || !lastPhone() || !!order}
           className="w-full max-w-md rounded-3xl border-2 border-green-500 bg-card p-8 text-center shadow-2xl"
         >
           <motion.div
@@ -169,7 +170,7 @@ const OrderConfirmation = () => {
             למעקב אחרי ההזמנה לחץ כאן
           </button>
           <PlayWhileWaiting className="mt-3" onClick={startTracking} />
-        </motion.div>
+        </TowedCard>
       )}
     </div>
   );

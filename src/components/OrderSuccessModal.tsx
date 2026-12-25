@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { CheckCircle2 } from "lucide-react";
 import OrderClock from "@/components/OrderClock";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
+import TowedCard from "@/components/TowedCard";
 import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 
 interface OrderSuccessModalProps {
@@ -24,12 +25,11 @@ interface OrderSuccessModalProps {
 const OrderSuccessModal = ({ note, orderNumber, phone, onClose, offerGames = false }: OrderSuccessModalProps) => {
   const order = useOrderPoll(orderNumber, phone);
   return (
-    <div className="fixed inset-0 z-[10040] flex items-center justify-center p-4" dir="rtl">
+    <div className="fixed inset-0 z-[10040] overflow-x-clip flex items-center justify-center p-4" dir="rtl">
       <div className="absolute inset-0 bg-black/80" onClick={onClose} />
-      <motion.div
-        initial={{ scale: 0.85, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        className="relative w-full max-w-md rounded-3xl border-2 border-green-500 bg-card p-8 text-center shadow-2xl"
+      <TowedCard
+        ready={!orderNumber || !phone || !!order}
+        className="w-full max-w-md rounded-3xl border-2 border-green-500 bg-card p-8 text-center shadow-2xl"
       >
         <motion.div
           initial={{ scale: 0 }}
@@ -53,7 +53,7 @@ const OrderSuccessModal = ({ note, orderNumber, phone, onClose, offerGames = fal
           הבנתי, תודה!
         </button>
         {offerGames && <PlayWhileWaiting className="mt-3" />}
-      </motion.div>
+      </TowedCard>
     </div>
   );
 };
