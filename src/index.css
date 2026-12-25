@@ -648,3 +648,9 @@ html.pwa-installed .pwa-safe-absolute-bottom {
 /* A message that has just come in buzzes once. */
 .sms-buzz { animation: sms-buzz 420ms ease-in-out 420ms both; }
 @keyframes sms-buzz { 0%, 100% { transform: none; } 15% { transform: translateX(-4px) rotate(-0.7deg); } 35% { transform: translateX(4px) rotate(0.7deg); } 55% { transform: translateX(-3px); } 75% { transform: translateX(2px); } }
+
+/* The chili beside a hot burger (ChiliMark) */
+.chili-pop { transform-origin: 20% 90%; animation: chili-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.25s backwards; }
+@keyframes chili-pop { from { transform: scale(0) rotate(-50deg); } }
+.accessibility-stop-animations .chili-pop { animation: none; }
+@media (prefers-reduced-motion: reduce) { .chili-pop { animation: none; } }

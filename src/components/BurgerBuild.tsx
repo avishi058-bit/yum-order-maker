@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { LAYERS, type Layer } from "@/lib/burgerStack";
+import ChiliMark from "@/components/ChiliMark";
+import { isHot, LAYERS, type Layer } from "@/lib/burgerStack";
 import { burgerScale, fallFrom, fallStep, squashScale, squashStep } from "@/lib/burgerFall";
 import { allLayerPictures, layerPicture } from "@/lib/burgerPictures";
 
@@ -26,6 +27,7 @@ const BurgerBuild = ({ layers, height, fit = height, maxScale, onBroken }: Props
   const engine = useRef({ pieces: [] as Piece[], gone: [] as Piece[], k: 0, squash: 0, squashV: 0, side: 1, raf: 0, last: 0 });
   const broken = useRef(onBroken);
   broken.current = onBroken;
+  const tall = layers.reduce((a, l) => a + LAYERS[l.picture][0], 0), size = burgerScale(fit, tall, maxScale);
   const key = layers.map((l) => `${l.id}:${l.picture}`).join();
 
   useEffect(() => {
@@ -103,6 +105,9 @@ const BurgerBuild = ({ layers, height, fit = height, maxScale, onBroken }: Props
     <div aria-hidden="true" dir="ltr" className="absolute inset-x-0 bottom-0 overflow-hidden pointer-events-none" style={{ height }}>
       <div className="absolute left-1/2 bottom-1 h-3 -translate-x-1/2 rounded-[50%] bg-black/20 blur-[5px]" style={{ width: 176 * Math.min(maxScale, height / 184) }} />
       <div ref={root} className="absolute left-1/2 bottom-[9px] h-0 w-0" />
+      {isHot(layers) && (
+        <ChiliMark className="chili-pop absolute" style={{ width: 34 * maxScale, left: `calc(50% + ${74 * size}px)`, bottom: 9 + (tall - 26) * size }} />
+      )}
     </div>
   );
 };
