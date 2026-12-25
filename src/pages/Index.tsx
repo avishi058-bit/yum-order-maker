@@ -7,6 +7,7 @@ import { ShoppingBag, Phone, LogIn, Smartphone, Check } from "lucide-react";
 import HeroSection from "@/components/HeroSection";
 import MenuSection from "@/components/MenuSection";
 import PressSection from "@/components/PressSection";
+import { look } from "@/lib/look";
 import StoryLink from "@/components/StoryLink";
 import { CartItem, DealBurgerConfig, DealDrinkChoice } from "@/components/CartDrawer";
 import type { ItemCustomizerInitialState } from "@/components/ItemCustomizer";
@@ -721,10 +722,11 @@ const Index = () => {
         <div className="flex items-center justify-between px-3 py-2 bg-card border-b border-border" dir="rtl">
           <SideMenu
             onLoginClick={() => setAuthModalOpen(true)}
+            onInstall={look && !isInstalled ? handleInstallClick : undefined}
             onUpdateFavorite={() => { setFavoriteStartInSetup(true); setFavoriteModalOpen(true); }}
           />
           <div className="flex items-center gap-2">
-            <a
+            {!look && <a
               href="https://waze.com/ul?q=דרך%20ערבי%20נחל%2021%20תושיה"
               target="_blank"
               rel="noopener noreferrer"
@@ -732,8 +734,8 @@ const Index = () => {
               className="w-9 h-9 hover:scale-105 active:scale-95 transition-transform overflow-hidden shrink-0"
             >
               <img src="/waze-icon.png" alt="Waze" className="w-full h-full object-cover" />
-            </a>
-            {!isInstalled && (
+            </a>}
+            {!isInstalled && !look && (
               <button
                 onClick={handleInstallClick}
                 className="animate-wiggle-dance flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-green-600 hover:bg-green-700 text-white transition-colors text-[11px] font-bold shadow-md shadow-green-600/30"
@@ -1129,6 +1131,12 @@ const Index = () => {
         </AnimatePresence>
       </Suspense>
 
+      {look && !isStation && (
+        <a href="/groups" dir="rtl" className="mx-4 mt-8 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4">
+          <span><span className="block font-black">מגיעים בקבוצה או בסיור?</span><span className="text-sm text-muted-foreground">שולחן שוק מוכן, מ-20 איש, בתיאום מראש</span></span>
+          <span aria-hidden="true" className="text-xl text-primary">←</span>
+        </a>
+      )}
       {!isStation && <StoryLink />}
       {!isStation && <Reveal><PressSection /></Reveal>}
 

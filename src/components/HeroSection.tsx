@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { Phone, Users, Bus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { look } from "@/lib/look";
 import SoldierFundHowItWorks from "@/components/SoldierFundHowItWorks";
 
 const FUND_TERMS_KEY = "soldier-fund-terms-approved-v1";
@@ -72,7 +73,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
         type="button"
         onClick={() => setShowKosher(true)}
         aria-label="כשר - רבנות שדות נגב. לצפייה בתעודת הכשרות"
-        className="absolute top-4 right-4 z-20 flex flex-col items-center rounded-2xl bg-primary px-3 py-1.5 leading-none text-primary-foreground shadow-[0_4px_14px_hsl(32_95%_52%/0.4)] transition-[filter,transform] hover:brightness-110 active:scale-[0.97]"
+        className={`absolute top-4 right-4 z-20 flex flex-col items-center rounded-2xl px-3 py-1.5 leading-none transition-[filter,transform] hover:brightness-110 active:scale-[0.97] ${look ? "border border-foreground/40 bg-background/50 text-foreground backdrop-blur-sm" : "bg-primary text-primary-foreground shadow-[0_4px_14px_hsl(32_95%_52%/0.4)]"}`}
       >
         <span className="text-sm font-black">כשר</span>
         <span className="mt-0.5 text-[10px] font-bold opacity-80">לצפייה בתעודה</span>
@@ -127,6 +128,19 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
         <h1 className="sr-only">המבורגר הבקתה - המבורגר של מושבניקים, כשר בהשגחת רבנות שדות נגב</h1>
 
         {onDineInChoice ? (
+          look ? (
+          <motion.div {...heroAnimations.cta} className="mx-auto flex w-[min(340px,86vw)] flex-col gap-3">
+            <div className="flex gap-3">
+              {([[true, "לשבת"], [false, "לקחת"]] as const).map(([v, t]) => (
+                <button key={t} type="button" onClick={() => onDineInChoice(v)}
+                  className={`h-[68px] flex-1 rounded-2xl text-2xl font-black shadow-xl transition active:scale-[0.98] ${dineIn === null || dineIn === v ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>{t}</button>
+              ))}
+            </div>
+            {showDelivery && onDeliveryChoice && (
+              <button type="button" onClick={onDeliveryChoice} className="h-14 w-full rounded-2xl border border-foreground/30 bg-background/50 text-xl font-black backdrop-blur-sm">משלוח</button>
+            )}
+          </motion.div>
+          ) : (
           <motion.div
             {...heroAnimations.cta}
             className="flex flex-col items-center gap-4"
@@ -184,6 +198,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
             </div>
 
           </motion.div>
+          )
         ) : onBuildOrderAhead ? (
           <motion.div
             initial={{ opacity: 0 }}
@@ -211,7 +226,13 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
           </motion.div>
         )}
 
-        {showGroupsLink && (
+        {look && (
+          <div dir="rtl" className="mt-6 flex items-center justify-center gap-5 text-[15px] font-bold text-foreground/85">
+            {showGroupsLink && <Link to="/group" className="py-2 underline decoration-primary/70 underline-offset-[6px]">הזמנה עם חברים</Link>}
+            {soldierFundEnabled && <button type="button" onClick={() => setFundOpen(true)} className="py-2 underline decoration-primary/70 underline-offset-[6px]">הזמן חייל/ת</button>}
+          </div>
+        )}
+        {showGroupsLink && !look && (
           <div dir="rtl" className="mt-4 w-full max-w-md mx-auto grid grid-cols-2 gap-3">
             <HeroTileLink
               to="/groups"
@@ -228,7 +249,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
           </div>
         )}
         {/* "הזמן חייל/ת" - prominent entry buttons (hidden when switched off in the kitchen) */}
-        {soldierFundEnabled && <motion.div
+        {soldierFundEnabled && !look && <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.5, delay: 0.6 }}
