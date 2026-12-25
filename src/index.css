@@ -637,3 +637,11 @@ html.pwa-installed .pwa-safe-absolute-bottom {
 /* The side dish or drink touches the table beside the burger. */
 .meal-set-down { transform-origin: 50% 100%; animation: meal-set-down 220ms ease-out; }
 @keyframes meal-set-down { 0% { transform: scale(1.06, 0.9); } 55% { transform: scale(0.98, 1.03); } 100% { transform: none; } }
+
+/* "Text me when you open": a small hop, as if the message buzzed, and a light over its green strip. */
+.sms-call { animation: sms-call 6s ease-in-out 1.2s infinite; }
+@keyframes sms-call { 0%, 11%, 100% { transform: none; } 2% { transform: translateY(-5px) rotate(-0.8deg); } 4% { transform: rotate(0.8deg); } 6% { transform: translateY(-3px) rotate(-0.5deg); } 8% { transform: rotate(0.3deg); } }
+.sms-call .sms-call-strip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%); transform: translateX(-100%); animation: sms-call-light 6s ease-in-out 1.2s infinite; }
+@keyframes sms-call-light { 0%, 10% { transform: translateX(-100%); } 26%, 100% { transform: translateX(100%); } }
+.sms-call:active, .accessibility-stop-animations .sms-call, .accessibility-stop-animations .sms-call-strip::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sms-call, .sms-call .sms-call-strip::after { animation: none; } }

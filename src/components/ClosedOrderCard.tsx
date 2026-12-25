@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Bell, Check, ChevronLeft } from "lucide-react";
+import NotifyMeButton from "@/components/NotifyMeButton";
 import type { SiteOpenState } from "@/lib/siteOpenState";
 import { DAY_NAMES_HE } from "@/hooks/useBusinessHours";
 
@@ -118,33 +118,17 @@ const ClosedOrderCard = ({
           <p className="mt-3 text-2xl font-black text-primary">נפתחים ממש עכשיו! 🎉</p>
         ))}
 
+        {onNotifyMe && <div className="mt-6"><NotifyMeButton onClick={onNotifyMe} notified={notified} /></div>}
+
         <button
           type="button"
           onClick={onBuildOrder}
-          className="mt-6 h-[52px] w-full rounded-full bg-primary text-[17px] font-black text-primary-foreground transition-transform active:scale-[0.98]"
+          className="mt-4 h-[52px] w-full rounded-full bg-primary text-[17px] font-black text-primary-foreground transition-transform active:scale-[0.98]"
         >
           הרכיבו ושמרו הזמנה
         </button>
         <p className="mt-2.5 text-[13px] leading-snug text-muted-foreground">כשנפתחים, חוזרים לאתר ושולחים אותה בלחיצה</p>
       </div>
-
-      {onNotifyMe && (
-        <button
-          type="button"
-          onClick={onNotifyMe}
-          disabled={notified}
-          className="flex min-h-[64px] w-full items-center gap-3 border-t border-border px-6 py-3 text-right transition-colors enabled:hover:bg-secondary/60 enabled:active:bg-secondary"
-        >
-          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${notified ? "bg-green-600 text-white" : "bg-green-600/15 text-green-500"}`}>
-            {notified ? <Check size={20} strokeWidth={3} aria-hidden /> : <Bell size={19} aria-hidden />}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-bold leading-tight text-foreground">{notified ? "נעדכן אותך ב-SMS כשנפתח" : "עדכנו אותי ב-SMS כשנפתח"}</span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">הודעה אחת בלבד, ברגע שפותחים</span>
-          </span>
-          {!notified && <ChevronLeft size={18} aria-hidden className="shrink-0 text-muted-foreground" />}
-        </button>
-      )}
     </section>
   );
 };

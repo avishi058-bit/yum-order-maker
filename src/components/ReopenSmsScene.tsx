@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Check } from "lucide-react";
+import SmsIcon from "@/components/SmsIcon";
 import { stillMotion } from "@/lib/dropDish";
 
 interface Props {
@@ -66,9 +67,7 @@ const ReopenSmsScene = ({ name, daysAhead, opensAt }: Props) => {
           {arrived && (
             <motion.div dir="rtl" className="absolute inset-x-1.5 top-[112px] flex items-center gap-2 rounded-[18px] bg-[#f4f4f6]/90 p-2 text-right text-black shadow-[0_6px_18px_rgba(0,0,0,0.3)] backdrop-blur-md"
               initial={still ? false : { y: -60, scale: 0.85, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} transition={{ type: "spring", damping: 17, stiffness: 260 }}>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] bg-gradient-to-b from-[#67e86f] to-[#0bbd2c]">
-                <svg viewBox="0 0 24 24" className="h-[25px] w-[25px]" fill="#fff"><path d="M12 3.4c-5.3 0-9.5 3.5-9.5 7.8 0 2.7 1.7 5.1 4.3 6.5-.2 1.1-.8 2.1-1.7 2.9 1.7-.1 3.3-.8 4.5-1.8.8.1 1.6.2 2.4.2 5.3 0 9.5-3.5 9.5-7.8S17.3 3.4 12 3.4z" /></svg>
-              </span>
+              <SmsIcon />
               <span className="min-w-0 flex-1 text-[11px] leading-[1.25]">
                 <span className="flex items-baseline justify-between gap-1">
                   <b className="font-semibold">HaBikta</b>
