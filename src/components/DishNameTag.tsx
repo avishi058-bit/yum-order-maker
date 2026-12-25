@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { Pencil } from "lucide-react";
 import { containsSixtySeven, useSkibidiGuard } from "@/components/SkibidiGuard";
 
-/** Whose dish it is, on its basket line. A tap adds the name, changes it, or (left empty) takes it off. */
+/** Whose dish it is, on its basket line, under the price (owner's choice; the line around it is `relative`). A tap adds the name, changes it, or (left empty) takes it off. */
 const DishNameTag = ({ name, onChange }: { name?: string; onChange: (name: string) => void }) => {
   const [draft, setDraft] = useState<string | null>(null);
   const { trigger } = useSkibidiGuard();
@@ -33,7 +33,7 @@ const DishNameTag = ({ name, onChange }: { name?: string; onChange: (name: strin
   }
   return (
     <button type="button" onClick={edit} aria-label={name ? `השם על המנה: ${name}. לשינוי` : "הוספת שם על המנה"}
-      className={`mb-3 inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-bold text-primary active:scale-95 ${name ? "border-2 border-primary" : "border-2 border-dashed border-primary/60"}`}>
+      className={`absolute left-0 top-7 inline-flex max-w-[6.5rem] items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold text-primary active:scale-95 ${name ? "border-2 border-primary" : "border-2 border-dashed border-primary/60"}`}>
       {name ? <><span className="truncate">{name}</span><Pencil size={11} className="flex-none opacity-70" aria-hidden="true" /></> : "+ שם על המנה"}
     </button>
   );

@@ -359,6 +359,7 @@ const KioskCartDrawer = ({
                     if (sharedLines.has(item.id)) return null; // said on its burger's line
                     const shared = isKiosk ? [] : drinksWith(item, items);
                     const change = (delta: number) => [item, ...shared].forEach((l) => onUpdateQuantity(l.id, delta));
+                    const named = !!onNameItem && !item.dealBurgers && canDrawDish(item);
                     const drink = lineDrinkImage(item.menuItemId, item.name);
                     // "התמונות אנימציה שלנו" for fries, waffle fries, rings and the mix (owner's choice)
                     const tray = isKiosk ? undefined : sidePicture(item.menuItemId);
@@ -386,7 +387,7 @@ const KioskCartDrawer = ({
                         )}
 
                         {/* Details */}
-                        <div className="flex-1 min-w-0">
+                        <div className="relative flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2 mb-1">
                             <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{[item.name, ...shared.map(drinkName)].join(" + ")}{!onNameItem && item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
                             <span className={`${sz.itemPrice} font-black text-primary whitespace-nowrap`}>
@@ -395,7 +396,7 @@ const KioskCartDrawer = ({
                           </div>
 
                           {/* Modifiers - compact list */}
-                          <div className="space-y-1 mb-3">
+                          <div className={`space-y-1 mb-3 ${named ? "min-h-8 pl-[6.9rem]" : ""}`}>
                             {!item.dealBurgers && (() => {
                               const names = getRemovalNames(item.removals);
                               const noChanges = names.length === 1 && names[0] === "ללא שינויים";
@@ -444,7 +445,7 @@ const KioskCartDrawer = ({
                             {item.dealBurgers && <DealBurgerLines burgers={item.dealBurgers} className={sz.modText} changes={getRemovalNames} toppings={getToppingNames} />}
                           </div>
 
-                          {onNameItem && !item.dealBurgers && canDrawDish(item) && <DishNameTag name={item.ownerName?.trim() || undefined} onChange={(name) => onNameItem(item.id, name)} />}
+                          {named && <DishNameTag name={item.ownerName?.trim() || undefined} onChange={(name) => onNameItem?.(item.id, name)} />}
 
                           {/* Quantity controls + edit */}
                           <div className="flex items-center gap-3">
