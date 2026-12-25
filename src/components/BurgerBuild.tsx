@@ -56,7 +56,7 @@ const BurgerBuild = ({ layers, height, onBroken }: Props) => {
     const frame = (now: number) => {
       const dt = Math.min(0.03, Math.max(0.001, (now - e.last) / 1000)); e.last = now;
       let busy = false;
-      const want = Math.min(1, (window.innerWidth - 20) / 226, (height - 14) / (4 - e.pieces.reduce((a, p) => a - p.add, 0)));
+      const want = Math.min(1, (window.innerWidth - 20) / 226, (height - 14) / (14 - e.pieces.reduce((a, p) => a - p.add, 0)));
       if (!e.k || still) e.k = want;
       e.k += (want - e.k) * Math.min(1, 8 * dt);
       if (Math.abs(want - e.k) > 0.002) busy = true; else e.k = want;
