@@ -282,6 +282,12 @@ const AccessibilityWidget = () => {
           dragStartPos.current = { x: x.get(), y: y.get() };
         }}
         onDragEnd={() => {
+          // Fixed in place over an open dish: nothing to remember.
+          if (document.documentElement.hasAttribute("data-dish-open")) {
+            x.set(buttonPos.x);
+            y.set(buttonPos.y);
+            return;
+          }
           const next = clampButtonPosition({ x: x.get(), y: y.get() });
           x.set(next.x);
           y.set(next.y);
@@ -305,7 +311,7 @@ const AccessibilityWidget = () => {
           setOpen(true);
         }}
         aria-label="פתח תפריט נגישות"
-        className={`${uiPositions.accessibility.button} ${uiPositions.accessibility.shape} bg-blue-600 text-white flex items-center justify-center shadow-lg cursor-grab active:cursor-grabbing`}
+        className={`a11y-tab ${uiPositions.accessibility.button} ${uiPositions.accessibility.shape} bg-blue-600 text-white flex items-center justify-center shadow-lg cursor-grab active:cursor-grabbing`}
       >
         <Accessibility size={20} />
       </motion.button>

@@ -633,3 +633,13 @@ html.pwa-installed .pwa-safe-absolute-bottom {
   min-height: 100dvh;
   background-color: hsl(var(--background));
 }
+
+/* An open dish: the accessibility button moves to the empty left corner of the sheet's header. */
+[data-dish-open] .a11y-tab {
+  top: calc(26px + env(safe-area-inset-top, 0px));
+  left: 20px;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  transform: none !important;
+}

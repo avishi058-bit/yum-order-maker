@@ -221,13 +221,22 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   const showCollapsingHero = showHero && !isKiosk;
   const showStaticScrollHero = showHero && isKiosk;
   // Website only: the burger builds itself as the dish opens, instead of the photo,
-  // and shrinks to a strip that stays on top while scrolling.
+  // and stays on top while scrolling.
   const [buildBroken, setBuildBroken] = useState(false);
   const showBuild = RUNTIME_FLAGS.BURGER_BUILD && showCollapsingHero && !buildBroken && !!item && canDrawBurger(item.baseBurgerId || item.id);
   const smallScreen = typeof window !== "undefined" && window.innerHeight < 640;
-  const buildHeight = smallScreen ? 200 : 300;
-  const buildStrip = smallScreen ? 104 : 184;
+  const buildHeight = smallScreen ? 120 : 184;
+  const buildStrip = buildHeight; // opens at the size it stays while scrolling (owner's choice)
   const buildRef = useRef<HTMLDivElement>(null);
+
+  // While the dish sheet is up, the accessibility button sits in its empty header corner
+  // (index.css), so it doesn't cover the toppings.
+  const sheetUp = !isKiosk && !!item && step === "customize";
+  useEffect(() => {
+    if (!sheetUp) return;
+    document.documentElement.setAttribute("data-dish-open", "");
+    return () => document.documentElement.removeAttribute("data-dish-open");
+  }, [sheetUp]);
 
   // Apply hero transform from scrollTop - direct DOM, no setState.
   // Wolt-style: hero shrinks in real height (so content fills the gap and the
