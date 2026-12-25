@@ -61,6 +61,9 @@ const TOPPINGS: [string, LayerPicture[]][] = [
   ["crispy-onion-chips", ["chips"]], ["onion-rings-topping", ["rings"]], ["egg", ["egg"]],
 ];
 
+/** Hot pepper jam, added or part of the recipe: the burger gets a small chili beside its bun. */
+export const isHot = (layers: Layer[]) => layers.some((l) => l.picture === "pepper");
+
 export const canDrawBurger = (burgerId: string) => burgerId in RECIPES;
 
 /** The same burger, from what the basket keeps: only what was taken off or added is written there. */

@@ -670,3 +670,9 @@ html.pwa-installed .pwa-safe-absolute-bottom {
 .look-field { --background: 96 18% 8%; --foreground: 44 44% 91%; --card: 94 16% 12%; --card-foreground: 44 44% 91%; --popover: 94 16% 12%; --popover-foreground: 44 44% 91%; --primary: 43 70% 57%; --primary-foreground: 96 30% 9%; --secondary: 92 14% 18%; --secondary-foreground: 44 44% 91%; --muted: 92 13% 16%; --muted-foreground: 52 16% 70%; --border: 88 14% 22%; --input: 88 14% 22%; --ring: 43 70% 57%; }
 .look-wood :is(h2, h3), .look-field :is(h2, h3) { font-family: "Suez One", Heebo, serif; font-weight: 400; letter-spacing: 0; }
 .look-wood .press-clipping h3, .look-field .press-clipping h3 { line-height: 1.25; }
+
+/* The chili beside a hot burger (ChiliMark) */
+.chili-pop { transform-origin: 20% 90%; animation: chili-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.25s backwards; }
+@keyframes chili-pop { from { transform: scale(0) rotate(-50deg); } }
+.accessibility-stop-animations .chili-pop { animation: none; }
+@media (prefers-reduced-motion: reduce) { .chili-pop { animation: none; } }

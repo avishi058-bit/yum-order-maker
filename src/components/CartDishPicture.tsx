@@ -1,6 +1,7 @@
 import type { CartItem } from "@/components/CartDrawer";
 import { menuItems } from "@/data/menu";
-import { canDrawBurger, layersOfCartItem, LAYERS, type Layer } from "@/lib/burgerStack";
+import ChiliMark from "@/components/ChiliMark";
+import { canDrawBurger, isHot, layersOfCartItem, LAYERS, type Layer } from "@/lib/burgerStack";
 import { layerPicture } from "@/lib/burgerPictures";
 import { besideInBasket, drinkPicture, drinkSize, sidePicture, sideSize } from "@/lib/besideBurger";
 import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
@@ -17,7 +18,7 @@ const DEAL_OF_3: DealSpot[] = [[25, 26, 46, 48], [75, 26, 46, 48], [50, 5, 54, 5
 const DEAL_OF_5: DealSpot[] = [[18, 38, 35, 38], [50, 38, 35, 38], [82, 38, 35, 38], [28, 6, 47, 48], [72, 6, 47, 48]];
 
 /** One burger, whole and still, standing with its bottom at the given place. */
-const Burger = ({ layers, x, bottom, wide, high }: { layers: Layer[]; x: number; bottom: number; wide: number; high: number }) => {
+const Burger = ({ layers, x, bottom, wide, high, chili }: { layers: Layer[]; x: number; bottom: number; wide: number; high: number; chili?: boolean }) => {
   const tall = layers.reduce((a, l) => a + LAYERS[l.picture][0], 0) + 16;
   const k = Math.min(wide / 214, high / tall);
   let up = 0;
@@ -33,6 +34,7 @@ const Burger = ({ layers, x, bottom, wide, high }: { layers: Layer[]; x: number;
             style={{ position: "absolute", left, top: y, width, height, maxWidth: "none" }} />
         );
       })}
+      {chili && isHot(layers) && <ChiliMark className="absolute" style={{ width: 16 / k, maxWidth: "none", left: 62, top: -tall - 6 / k }} />}
     </div>
   );
 };
@@ -57,6 +59,7 @@ const CartDishPicture = ({ item, basket = [], size, isAvailable }: { item: CartI
   const sideImg = side && (
     <img src={side} alt="" draggable={false} className="absolute object-contain object-bottom" style={deal ? dealFries : alone ? { left: 1, bottom: 4, width: 57, height: 40 } : wideSide ? { left: 2, bottom: drink ? 58 : 56, width: drink ? 76 : 96, height: 50 } : { left: 2, bottom: 54, width: 66, height: 50 }} />
   );
+  const single = deal ? [] : layersOfCartItem(baseOf(item.menuItemId), item.toppings, item.removals, isAvailable);
   return (
     <div role="img" aria-label={item.name} dir="ltr"
       className="relative flex-none self-start overflow-hidden rounded-xl bg-gradient-to-b from-white to-[#f6efe6]"
@@ -71,10 +74,12 @@ const CartDishPicture = ({ item, basket = [], size, isAvailable }: { item: CartI
         <div className="absolute left-1/2 h-1.5 w-[70px] -translate-x-1/2 rounded-[50%] bg-black/20 blur-[3px]" style={{ bottom: 4 }} />
         {deal
           ? deal.slice(0, spots.length).map((b, i) => (
-              <Burger key={i} layers={layersOfCartItem("classic", b.toppings ?? [], b.removals, isAvailable)} x={spots[i][0]} bottom={spots[i][1]} wide={spots[i][2]} high={spots[i][3]} />
+              <Burger key={i} chili layers={layersOfCartItem("classic", b.toppings ?? [], b.removals, isAvailable)} x={spots[i][0]} bottom={spots[i][1]} wide={spots[i][2]} high={spots[i][3]} />
             ))
-          : <Burger layers={layersOfCartItem(baseOf(item.menuItemId), item.toppings, item.removals, isAvailable)} x={alone ? (side ? 65 : 35) : 50} bottom={7} wide={alone ? 70 : beside ? 82 : 90} high={beside ? 66 : 86} />}
+          : <Burger layers={single} x={alone ? (side ? 65 : 35) : 50} bottom={7} wide={alone ? 70 : beside ? 82 : 90} high={beside ? 66 : 86} />}
         {alone && sideImg}
+        {/* in the corner, where no red can hides it; in a deal, beside the burger it belongs to */}
+        {isHot(single) && <ChiliMark className="absolute" style={{ left: 5, top: 5, width: 21 }} />}
       </div>
     </div>
   );

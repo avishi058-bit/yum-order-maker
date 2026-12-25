@@ -63,3 +63,4 @@ Owner decisions (25.11): no number confirmation on the "ready" SMS opt-in and ke
 - (25.12, preview only) Suggested looks: `?look=clean`, `?look=wood`, `?look=field`, `?look=now` (`lib/look.ts`): tidier home, groups link moved to the bottom and the side menu because people press it by mistake. When he picks one, make it permanent and delete `look.ts`.
 - Basket animation options he has to pick from (video only): two thin flaps / sliding doors / deep 3D box.
 - Demo page with more animations he liked: artifact 3796309c-fba0-4566-9366-e2c04c479087. On the site: burger build, tractor. Not on the site: vegetables flung, wrong code flung, doneness, upgrade, swipe out of the basket, waiting screen, order ready, sleeping cow when closed.
+- (25.12, on the branch) A small red chili beside a burger with hot pepper jam, and in the corner of its basket picture (`ChiliMark`, `isHot`).
