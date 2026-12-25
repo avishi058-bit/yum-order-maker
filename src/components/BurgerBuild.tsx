@@ -9,6 +9,8 @@ interface Props {
   layers: Layer[];
   /** Height of the strip, in px. */
   height: number;
+  /** Height the burger itself fits in, when the strip is higher than that. */
+  fit?: number;
   /** The burger is never drawn bigger than this. */
   maxScale: number;
   /** A picture of the burger itself did not load: the screen goes back to how it was. */
@@ -19,7 +21,7 @@ interface Props {
  * The burger being ordered, piece by piece. It drops into place when the dish opens. It only watches the choices: it never takes a tap,
  * never holds one back, and draws nothing once everything has settled.
  */
-const BurgerBuild = ({ layers, height, maxScale, onBroken }: Props) => {
+const BurgerBuild = ({ layers, height, fit = height, maxScale, onBroken }: Props) => {
   const root = useRef<HTMLDivElement>(null);
   const engine = useRef({ pieces: [] as Piece[], gone: [] as Piece[], k: 0, squash: 0, squashV: 0, side: 1, raf: 0, last: 0 });
   const broken = useRef(onBroken);
@@ -59,7 +61,7 @@ const BurgerBuild = ({ layers, height, maxScale, onBroken }: Props) => {
     const frame = (now: number) => {
       const dt = Math.min(0.03, Math.max(0.001, (now - e.last) / 1000)); e.last = now;
       let busy = false;
-      const want = burgerScale(height, e.pieces.reduce((a, p) => a + p.add, 0), maxScale);
+      const want = burgerScale(fit, e.pieces.reduce((a, p) => a + p.add, 0), maxScale);
       if (!e.k || still) e.k = want;
       e.k += (want - e.k) * Math.min(1, 8 * dt);
       if (Math.abs(want - e.k) > 0.002) busy = true; else e.k = want;
@@ -87,7 +89,7 @@ const BurgerBuild = ({ layers, height, maxScale, onBroken }: Props) => {
     cancelAnimationFrame(e.raf);
     frame(e.last);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, height, maxScale]);
+  }, [key, fit, maxScale]);
 
   useEffect(() => {
     const e = engine.current, box = root.current;

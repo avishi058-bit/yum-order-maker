@@ -231,7 +231,9 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   const showStaticScrollHero = showHero && !showCollapsingHero;
   // opens at the size it stays while scrolling (owner's choice)
   const { height: fullHeight, maxScale: buildMax } = buildSize(isKiosk);
-  const buildHeight = mealStep ? Math.round(fullHeight * 0.82) : fullHeight;
+  // in the meal steps the burger makes room at its sides, and the can beside it is a little taller
+  const buildFit = mealStep ? Math.round(fullHeight * 0.82) : fullHeight;
+  const buildHeight = mealStep ? Math.round(fullHeight * 0.93) : fullHeight;
 
   // While the dish sheet is up, the accessibility button sits in its empty header corner
   // (index.css), so it doesn't cover the toppings.
@@ -993,6 +995,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                       <div className="absolute inset-0 bg-gradient-to-b from-white to-[#f6efe6] border-b border-gray-200">
                         <BurgerBuild
                           height={buildHeight}
+                          fit={buildFit}
                           maxScale={buildMax}
                           onBroken={() => setBuildBroken(true)}
                           layers={burgerLayers(
@@ -1008,7 +1011,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                         />
                         {mealStep && (
                           <MealScene
-                            height={buildHeight}
+                            height={buildFit}
                             side={{ id: selectedSide, src: trayPicture(selectedSide) || mealSideImages[selectedSide] }}
                             drink={step === "drink-select" ? { id: selectedDrink, src: mealDrinkImages[selectedDrink] } : undefined}
                           />

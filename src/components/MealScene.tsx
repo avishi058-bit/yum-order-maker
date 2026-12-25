@@ -7,7 +7,7 @@ interface Props {
   side: Thing;
   /** Only once the drink is being picked. */
   drink?: Thing;
-  /** Height of the strip, in px. */
+  /** Height the burger fits in, in px. */
   height: number;
 }
 

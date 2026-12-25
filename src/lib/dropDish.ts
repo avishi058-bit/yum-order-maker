@@ -12,8 +12,9 @@ export const buildSize = (isKiosk: boolean) => {
 export const stillMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches || !!document.querySelector(".accessibility-stop-animations");
 
-/** Where the side dish and the drink stand, from the middle of the burger, on a strip 150 px high. */
-export const MEAL_SPOTS = { side: { x: -122, w: 118, h: 66 }, drink: { x: 110, w: 100, h: 106 } };
+/** Where the side dish and the drink stand, from the middle of a burger 150 px high.
+ * The can is a little taller than the burger (owner's choice). */
+export const MEAL_SPOTS = { side: { x: -122, w: 118, h: 66 }, drink: { x: 117, w: 143, h: 143 } };
 
 /** Drops the burger that was just added into the basket. Anything that isn't a burger we can draw gets the old effect. */
 export function dropDish(
