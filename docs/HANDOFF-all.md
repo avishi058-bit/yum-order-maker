@@ -48,9 +48,9 @@ Owner decisions (25.11): no number confirmation on the "ready" SMS opt-in and ke
 - Diners / Amex note at payment; deal-oranges mapping; kiosk Assigned Access; 2FA.
 - Scheduled task: ETA accuracy report on Thursday 26.11 at 12:30.
 
-## Branch `a11y-place` (25.12, waiting for the owner's OK - not live)
+## Live since 25.12 (branch `a11y-place`, the owner approved)
 - The accessibility button no longer floats: it sits in a header spot (`AccessibilitySlot`) on the home/menu bar, dish, sauces, drinks, basket, checkout, deals, kiosk; on pages without a header it takes the top-left corner and hides while scrolling down. Not in the meal-upgrade window (owner). Groups and story pages: moved into their own header.
 - Basket rows show the dish as ordered (`CartDishPicture`): the burger layers, side and drink.
 - Closed window redesigned (`ClosedOrderCard`): the SMS button drops in like a phone message (`NotifyMeButton`, owner chose option 2), and an SMS animation after "עדכנו אותי" (`ReopenSmsScene`). On a preview, `?closed` shows it at any hour and registers nobody.
-- After an order (`ReadySmsBanner`): when the tractor has left, a message drops from the top: "נעדכן אותך ב-SMS כשיהיה מוכן. תהיה זמין אה ;)". Only for orders that really get the ready SMS (`readySmsNote.ts`). On a preview: `?received`.
-- Open question: `reopen_sms_send_all` only texts people who asked on the same Israel date, so a request on Friday for a Saturday night opening gets no SMS although the window promises one.
+- After an order (`ReadySmsBanner`): when the tractor has left, a message drops from the top: "נעדכן אותך ב-SMS כשיהיה מוכן. תהיה זמין אה ;)". Only for orders that really get the ready SMS (`readySmsNote.ts`). On a preview: `?received`, then a tap. A short sound comes with both SMS animations (`messageSound.ts`); phones allow it only after a tap on the same page, so after paying on the hosted card page it is usually silent.
+- Not applied: `docs/sql/reopen_sms_friday.sql` - today a request made on Friday gets no SMS on Saturday night, although the window promises one. Needs his OK for production.

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import SmsIcon from "@/components/SmsIcon";
 import { TOW_MS } from "@/components/TowedCard";
+import { playMessageSound } from "@/lib/messageSound";
 import { stillMotion } from "@/lib/dropDish";
 
 const STAY_MS = 8000;
@@ -13,7 +14,7 @@ const ReadySmsBanner = () => {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const wait = still ? 300 : TOW_MS + 200;
-    const on = window.setTimeout(() => setShown(true), wait);
+    const on = window.setTimeout(() => { setShown(true); playMessageSound(); }, wait);
     const off = window.setTimeout(() => setShown(false), wait + STAY_MS);
     return () => { clearTimeout(on); clearTimeout(off); };
   }, [still]);

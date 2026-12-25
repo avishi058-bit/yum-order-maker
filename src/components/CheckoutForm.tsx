@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import SmsReadyOptIn from "@/components/SmsReadyOptIn";
 import { SignInSheet, SheetTitle, SheetSub, SheetFine, CodeBoxes, ResendLine } from "@/components/auth/SignInSheet";
 import { getActiveGroup, attachToGroup } from "@/lib/groupSession";
+import { armMessageSound } from "@/lib/messageSound";
 import { noteReadySms } from "@/lib/readySmsNote";
 import { isPreviewSite } from "@/lib/siteOpenState";
 import { smsEnabled, isPhoneVerified, sendPhoneCode, verifyPhoneCode, optInReadySms } from "@/lib/sms";
@@ -437,6 +438,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
   };
 
   const handlePaymentSelect = async (method: "cash" | "credit" | "counter" | "paybox") => {
+    armMessageSound(); // inside the tap, for the message after the order
     // Guard against double-clicks while a previous submission is in flight
     if (submitting) return;
     if (!checkName()) {

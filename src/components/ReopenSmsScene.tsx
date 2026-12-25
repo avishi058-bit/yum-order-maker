@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 import SmsIcon from "@/components/SmsIcon";
+import { playMessageSound } from "@/lib/messageSound";
 import { stillMotion } from "@/lib/dropDish";
 
 interface Props {
@@ -36,7 +37,7 @@ const ReopenSmsScene = ({ name, daysAhead, opensAt }: Props) => {
       const t = Math.min(1, Math.max(0, (now - from) / run));
       const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
       setMinute(Math.round(start + (end - start) * eased));
-      if (t < 1) raf = requestAnimationFrame(step); else setArrived(true);
+      if (t < 1) raf = requestAnimationFrame(step); else { setArrived(true); playMessageSound(); }
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);

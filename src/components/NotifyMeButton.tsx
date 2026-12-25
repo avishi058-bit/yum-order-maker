@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 import SmsIcon from "@/components/SmsIcon";
+import { armMessageSound } from "@/lib/messageSound";
 import { stillMotion } from "@/lib/dropDish";
 
 /**
@@ -22,7 +23,7 @@ const NotifyMeButton = ({ onClick, notified }: { onClick: () => void; notified: 
     >
       <button
         type="button"
-        onClick={onClick}
+        onClick={() => { armMessageSound(); onClick(); }}
         disabled={notified}
         className={`block w-full rounded-[22px] bg-[#f4f4f6] p-3 text-right text-black shadow-[0_10px_26px_rgba(0,0,0,0.35)] transition-transform enabled:active:scale-[0.97] ${calling ? "sms-call" : ""}`}
       >

@@ -68,6 +68,7 @@ import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { useSavedCart } from "@/hooks/useSavedCart";
 import { useAlcoholConsent } from "@/hooks/useAlcoholConsent";
+import { armMessageSound } from "@/lib/messageSound";
 import { getsReadySms } from "@/lib/readySmsNote";
 import { isPreviewClosed, isPreviewSite, siteOpenState } from "@/lib/siteOpenState";
 import { useBusinessHours } from "@/hooks/useBusinessHours";
@@ -204,10 +205,15 @@ const Index = () => {
     } catch { /* the bar at the top still shows the order */ }
   }, []);
   // Big confirmation shown right after an order is created (prevents double orders).
-  const [successOrder, setSuccessOrder] = useState<{ orderNumber: number; note?: string; readySms?: boolean } | null>(
-    // On a preview, ?received shows the screen of a received order (nothing is sent from there).
-    () => (isPreviewSite() && /[?&]received\b/.test(window.location.search) ? { orderNumber: 0, readySms: true } : null),
-  );
+  const [successOrder, setSuccessOrder] = useState<{ orderNumber: number; note?: string; readySms?: boolean } | null>(null);
+  // On a preview, ?received: a tap shows the screen of a received order (a tap, so that its sound is heard).
+  const [previewReceived] = useState(() => isPreviewSite() && /[?&]received\b/.test(window.location.search));
+  useEffect(() => {
+    if (!previewReceived) return;
+    const show = () => { armMessageSound(); setSuccessOrder({ orderNumber: 0, readySms: true }); };
+    document.addEventListener("click", show, { once: true, capture: true });
+    return () => document.removeEventListener("click", show, { capture: true });
+  }, [previewReceived]);
 
   // Auto-open the live tracker/timer when the customer returns to the site
   // and still has an active order saved in localStorage. Skip in kiosk/station mode.
@@ -717,7 +723,7 @@ const Index = () => {
 
       {isPreviewSite() && !isStation && (
         <div className="bg-amber-400 px-3 py-1.5 text-center text-xs font-black text-black" dir="rtl">
-          גרסת בדיקה - ההזמנות פתוחות לניסיון, שום הזמנה לא נשלחת למטבח
+          {previewReceived ? "גרסת בדיקה - לחצו בכל מקום כדי לראות הזמנה שהתקבלה" : "גרסת בדיקה - ההזמנות פתוחות לניסיון, שום הזמנה לא נשלחת למטבח"}
         </div>
       )}
 
