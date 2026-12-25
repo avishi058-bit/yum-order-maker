@@ -13,7 +13,8 @@ import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useGroupPresence, type GroupPresence } from "@/hooks/useGroupPresence";
 import { isPhoneVerified, sendPhoneCode, verifyPhoneCode } from "@/lib/sms";
 import { validateIsraeliPhone } from "@/lib/utils";
-import { SignInSheet, SheetTitle, SheetSub, CodeBoxes, ResendLine, SheetFine } from "@/components/auth/SignInSheet";
+import { SignInSheet, SheetTitle, SheetSub, ResendLine, SheetFine } from "@/components/auth/SignInSheet";
+import { CodeFloor, seenOk } from "@/components/auth/CodeFloor";
 import heroBurger from "@/assets/hero-burger.webp";
 import logo from "@/assets/logo.webp";
 import {
@@ -127,6 +128,7 @@ const CreateGroup = () => {
   const [codeSentAt, setCodeSentAt] = useState<number | null>(null);
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
+  const [codeResult, setCodeResult] = useState<"ok" | "wrong" | null>(null);
   const [dineIn, setDineIn] = useState<boolean | null>(null);
   const { status: shop, resolved } = useRestaurantStatus();
   const closed = resolved && !shop.website_open;
@@ -148,7 +150,7 @@ const CreateGroup = () => {
     setBusy(true);
     setCodeError("");
     const r = await sendPhoneCode(phone);
-    if (r.result === "sent") { setCode(""); setCodeSentAt(Date.now()); return; }
+    if (r.result === "sent") { setCode(""); setCodeResult(null); setCodeSentAt(Date.now()); return; }
     setBusy(false);
     setCodeSentAt(null);
     setError(r.result === "error" ? (r.error || "מספר הטלפון לא תקין") : "לא הצלחנו לשלוח קוד כרגע, נסו שוב בעוד דקה");
@@ -156,7 +158,9 @@ const CreateGroup = () => {
 
   const checkCode = async (v: string) => {
     const r = await verifyPhoneCode(phone, v);
-    if (!r.ok) { setCodeError(r.error || "קוד שגוי"); setCode(""); return; }
+    if (!r.ok) { setCodeError(r.error || "קוד שגוי"); setCodeResult("wrong"); return; }
+    setCodeResult("ok");
+    await seenOk();
     setCodeSentAt(null);
     await open();
   };
@@ -203,7 +207,7 @@ const CreateGroup = () => {
         <SignInSheet labelledBy="group-code-title" onClose={() => { setCodeSentAt(null); setBusy(false); }}>
           <SheetTitle id="group-code-title">קוד אימות</SheetTitle>
           <SheetSub>שלחנו קוד ב-SMS ל-{phone}</SheetSub>
-          <CodeBoxes value={code} onChange={(v) => { setCode(v); setCodeError(""); }} onComplete={(v) => void checkCode(v)} />
+          <CodeFloor value={code} onChange={(v) => { setCode(v); setCodeError(""); }} onComplete={(v) => void checkCode(v)} result={codeResult} onFell={() => { setCode(""); setCodeResult(null); }} />
           {codeError && <p className="mt-3 text-center text-sm font-bold text-red-600">{codeError}</p>}
           <ResendLine sentAt={codeSentAt} onResend={() => void sendCode()} />
           <SheetFine>הטלפון ישמש רק כדי לשלוח לך SMS כשההזמנה מוכנה. <a href="/privacy" className="underline">מדיניות הפרטיות</a></SheetFine>

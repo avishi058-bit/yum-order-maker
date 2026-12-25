@@ -5,7 +5,8 @@ import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { toast } from "@/hooks/use-toast";
 import { validateIsraeliPhone } from "@/lib/utils";
 import { sendPhoneCode, verifyPhoneCode } from "@/lib/sms";
-import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine, CodeBoxes, ResendLine } from "@/components/auth/SignInSheet";
+import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine, ResendLine } from "@/components/auth/SignInSheet";
+import { CodeFloor, seenOk } from "@/components/auth/CodeFloor";
 
 interface CustomerAuthModalProps {
   open: boolean;
@@ -21,13 +22,14 @@ const CustomerAuthModal = ({ open, onClose, onSuccess }: CustomerAuthModalProps)
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const [codeResult, setCodeResult] = useState<"ok" | "wrong" | null>(null);
   const [sentAt, setSentAt] = useState(0);
   const [verified, setVerified] = useState(false);
   const [returning, setReturning] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (open) { setStep("phone"); setPhone(""); setName(""); setCode(""); setVerified(false); setReturning(false); setLoading(false); }
+    if (open) { setStep("phone"); setPhone(""); setName(""); setCode(""); setCodeResult(null); setVerified(false); setReturning(false); setLoading(false); }
   }, [open]);
 
   if (!open) return null;
@@ -47,7 +49,7 @@ const CustomerAuthModal = ({ open, onClose, onSuccess }: CustomerAuthModalProps)
     try {
       const r = await sendPhoneCode(phone);
       if (r.result === "error") toast({ title: r.error, variant: "destructive" });
-      else if (r.result === "sent") { if (!r.cooldown || !sentAt) setSentAt(Date.now()); setCode(""); setStep("code"); }
+      else if (r.result === "sent") { if (!r.cooldown || !sentAt) setSentAt(Date.now()); setCode(""); setCodeResult(null); setStep("code"); }
       else setStep("name"); // SMS unavailable right now: sign in on this device without the check
     } finally { setLoading(false); }
   };
@@ -57,7 +59,9 @@ const CustomerAuthModal = ({ open, onClose, onSuccess }: CustomerAuthModalProps)
     setLoading(true);
     try {
       const r = await verifyPhoneCode(phone, value);
-      if (!r.ok) { toast({ title: r.error, variant: "destructive" }); setCode(""); return; }
+      if (!r.ok) { toast({ title: r.error, variant: "destructive" }); setCodeResult("wrong"); return; }
+      setCodeResult("ok");
+      await seenOk();
       setVerified(true);
       const known = (r.name ?? "").trim();
       if (known) { signInVerified(phone, known); setName(known); setReturning(true); setStep("done"); }
@@ -92,8 +96,8 @@ const CustomerAuthModal = ({ open, onClose, onSuccess }: CustomerAuthModalProps)
         <>
           <SheetTitle id="signin-title">הזן את הקוד</SheetTitle>
           <SheetSub>שלחנו 6 ספרות ל-<b dir="ltr" className="text-[#1c1917]">{phone}</b></SheetSub>
-          <CodeBoxes value={code} onChange={setCode} onComplete={verify} disabled={loading} />
-          {loading && <p className="text-[14px] text-[#a8a29e] text-center mt-4">מאמתים...</p>}
+          <CodeFloor value={code} onChange={setCode} onComplete={verify} disabled={loading} result={codeResult} onFell={() => { setCode(""); setCodeResult(null); }} />
+          {loading && !codeResult && <p className="text-[14px] text-[#a8a29e] text-center mt-4">מאמתים...</p>}
           <button type="button" onClick={() => setStep("phone")} className="block mx-auto text-[15px] font-semibold text-[#b45309] mt-5">שינוי מספר</button>
           <ResendLine sentAt={sentAt} onResend={() => { setSentAt(Date.now()); void send(); }} busy={loading} />
           <SheetFine>בהזנת הקוד את/ה מאשר/ת שנשמור את השם והטלפון שלך כדי לזכור אותך ולשלוח לך SMS כשההזמנה מוכנה. אפשר להתנתק בכל רגע ולבקש מחיקה.</SheetFine>

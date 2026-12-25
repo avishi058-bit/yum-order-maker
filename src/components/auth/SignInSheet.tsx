@@ -1,7 +1,7 @@
 // Apple-style pieces for the phone sign-in: a light bottom sheet (centered card
-// on wide screens) and a 6-box code field. Used by the checkout code step and
+// on wide screens) (the code field is in CodeFloor.tsx). Used by the checkout code step and
 // the header sign-in (CustomerAuthModal).
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
@@ -39,46 +39,6 @@ export const SheetButton = ({ children, disabled, onClick }: { children: ReactNo
 export const SheetFine = ({ children }: { children: ReactNode }) => (
   <p className="text-[11.5px] text-[#a8a29e] text-center leading-normal mt-4">{children}</p>
 );
-
-/**
- * Six boxes over one real input, so the phone's "code from Messages" suggestion
- * (autocomplete one-time-code) and paste both work.
- */
-export const CodeBoxes = ({ value, onChange, onComplete, disabled }: {
-  value: string; onChange: (v: string) => void; onComplete: (v: string) => void; disabled?: boolean;
-}) => {
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => { ref.current?.focus(); }, []);
-  return (
-    <div className="relative mt-7" dir="ltr" onClick={() => ref.current?.focus()}>
-      <input
-        ref={ref}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => {
-          const v = e.target.value.replace(/\D/g, "").slice(0, 6);
-          onChange(v);
-          if (v.length === 6) onComplete(v);
-        }}
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        aria-label="קוד אימות בן 6 ספרות"
-        className="absolute inset-0 w-full h-full opacity-0 caret-transparent"
-        maxLength={6}
-      />
-      <div className="flex justify-center gap-2 pointer-events-none" aria-hidden>
-        {Array.from({ length: 6 }, (_, i) => {
-          const active = i === Math.min(value.length, 5) && !disabled;
-          return (
-            <div key={i} className={`w-11 h-14 rounded-[13px] bg-white flex items-center justify-center text-[26px] font-bold border-[1.5px] transition-colors ${i === 3 ? "ml-1.5" : ""} ${active ? "border-[#f59e0b] shadow-[0_0_0_4px_rgba(245,158,11,0.15)]" : "border-[#e7e2dc]"}`}>
-              {value[i] ?? (active ? <span className="w-[2px] h-6 bg-[#f59e0b] animate-pulse" /> : "")}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
 
 /** "שליחה חוזרת בעוד 0:42", then a link. */
 export const ResendLine = ({ sentAt, onResend, busy }: { sentAt: number; onResend: () => void; busy?: boolean }) => {

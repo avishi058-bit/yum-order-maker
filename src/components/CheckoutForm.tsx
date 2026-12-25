@@ -30,7 +30,8 @@ import { nameValidationAnimation } from "@/config/uiConfig";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import SmsReadyOptIn from "@/components/SmsReadyOptIn";
-import { SignInSheet, SheetTitle, SheetSub, SheetFine, CodeBoxes, ResendLine } from "@/components/auth/SignInSheet";
+import { SignInSheet, SheetTitle, SheetSub, SheetFine, ResendLine } from "@/components/auth/SignInSheet";
+import { CodeFloor, seenOk } from "@/components/auth/CodeFloor";
 import { getActiveGroup, attachToGroup } from "@/lib/groupSession";
 import { armMessageSound } from "@/lib/messageSound";
 import { noteReadySms } from "@/lib/readySmsNote";
@@ -195,6 +196,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
   };
   const [step, setStep] = useState<"phone" | "otp" | "details" | "payment">(computeInitialStep);
   const [otpCode, setOtpCode] = useState("");
+  const [otpResult, setOtpResult] = useState<"ok" | "wrong" | null>(null);
   // Customer SMS (phone code + "SMS me when ready"), see src/lib/sms.ts.
   const [smsOn] = useState(smsEnabled);
   const [smsReady, setSmsReady] = useState(false);
@@ -324,6 +326,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
     // A code went to this number less than a minute ago: show the code box again, send nothing.
     const last = lastCodeSent.current;
     if (last && last.phone === form.phone && Date.now() - last.at < 60_000) {
+      setOtpResult(null);
       setStep("otp");
       if (step === "otp") toast({ title: "הקוד נשלח לפני רגע, אפשר לבקש חדש בעוד דקה" });
       return true;
@@ -332,7 +335,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
     const wasOtp = step === "otp";
     const back = step;
     setSendingOtp(true);
-    if (!wasOtp) { setOtpCode(""); setStep("otp"); }
+    if (!wasOtp) { setOtpCode(""); setOtpResult(null); setStep("otp"); }
     try {
       const r = await sendPhoneCode(form.phone);
       if (r.result === "sent") lastCodeSent.current = { phone: form.phone, at: Date.now() };
@@ -363,8 +366,11 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
       const r = await verifyPhoneCode(form.phone, code);
       if (!r.ok) {
         toast({ title: r.error, variant: "destructive" });
+        setOtpResult("wrong");
         return;
       }
+      setOtpResult("ok");
+      await seenOk();
       // Signed in from now on (until logout); a returning customer gets his name back.
       const name = form.name.trim() || (r.name ?? "").trim();
       if (!form.name.trim() && r.name) setForm((prev) => ({ ...prev, name: r.name ?? prev.name }));
@@ -1140,8 +1146,8 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
               {customerName ? `${customerName.split(" ")[0]}, ` : ""}שלחנו 6 ספרות ב-SMS ל-<b dir="ltr" className="text-[#1c1917]">{form.phone}</b>
               <br />פעם אחת בלבד: מאז נשאיר אותך מחובר/ת.
             </SheetSub>
-            <CodeBoxes value={otpCode} onChange={setOtpCode} onComplete={(v) => handleVerifyOtp(v)} disabled={verifying} />
-            {verifying && <p className="text-[14px] text-[#a8a29e] text-center mt-4">מאמתים...</p>}
+            <CodeFloor value={otpCode} onChange={setOtpCode} onComplete={(v) => handleVerifyOtp(v)} disabled={verifying} result={otpResult} onFell={() => { setOtpCode(""); setOtpResult(null); }} />
+            {verifying && !otpResult && <p className="text-[14px] text-[#a8a29e] text-center mt-4">מאמתים...</p>}
             <button type="button" className="block mx-auto text-[15px] font-semibold text-[#b45309] mt-5"
               onClick={() => { setStep(smsPendingMethod ? "payment" : "details"); setSmsPendingMethod(null); setOtpCode(""); }}>
               שינוי מספר
