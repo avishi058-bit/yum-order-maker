@@ -67,14 +67,14 @@ window.CowGame = (A, art) => {
   }
   /** What she ran into: wood, tin or rubber. */
   function crash(o, soft) {
-    const a = live(); if (!a) return; const at = a.currentTime, v = soft ? .5 : 1; noise(at, .22, .5 * v, 700, 'lowpass'); play(150, at, .2, .5 * v, 'sine', 48);
+    const a = live(); if (!a) return; const at = a.currentTime, v = soft ? .5 : 1; noise(at, .22, .34 * v, 700, 'lowpass'); play(150, at, .2, .34 * v, 'sine', 48);
     if (o.kind === 'fence' || o.kind === 'gate' || o.look === 'shesh') for (const [d, f] of [[0, 330], [.05, 245], [.11, 410]]) play(f, at + d, .07, .22 * v, 'square', f * .6);
     else if (o.kind === 'tractor' || o.look === 'box' || o.look === 'crate') for (const [d, f] of [[0, 940], [.03, 1310], [.09, 720], [.16, 1130]]) play(f, at + d, .3, .1 * v, 'triangle', f * .97);
     else play(110, at, .35, .3 * v, 'sine', 240);           // boing
   }
   /* She breaks the gate, and the game begins. */
   function escape(o) {
-    out = true; o.broken = true; bump = .8; card = 2.1; nextAt = dist + 4; crash(o); mooing(.4); say('ברחה!', 1.1);
+    out = true; o.broken = true; bump = .8; card = 2.1; nextAt = dist + 4; crash(o); mooing(.3); say('ברחה!', 1.1);
     for (let i = 0; i < (calm ? 6 : 13); i++) fx.push({ plank: 1, x: W / 2 + (Math.random() - .5) * 460, y: base - 40 - Math.random() * 130, vx: (Math.random() - .5) * 1300, vy: -500 - Math.random() * 900, a: Math.random() * 3, w: (Math.random() - .5) * 16, l: 1.4, m: 1.4, s: 70 + Math.random() * 90 });
   }
 
@@ -93,10 +93,10 @@ window.CowGame = (A, art) => {
     if (chili && lt > 6) { chili = false; food.push({ k: 'chili', x: LANES[open], z: FAR + n * 3 }); }
     nextAt = dist + Math.max(17, speed * (1.02 - Math.min(.3, level * .04)) + Math.random() * 7);
   }
-  function crazy() { mad = 5.5; bar = 0; mooing(.34); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => S.bell(f, .16), i * 70)); say('השתגעה!', 1.3); }
+  function crazy() { mad = 5.5; bar = 0; mooing(.27); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => S.bell(f, .16), i * 70)); say('השתגעה!', 1.3); }
   const say = (s, l = 1) => fx.push({ say: s, x: W / 2, y: base - 330, l, m: l });
   function hit(o) {
-    lives--; safe = 1.6; bump = 1; o.gone = 1; toss(o); crash(o); mooing(.42, true);
+    lives--; safe = 1.6; bump = 1; o.gone = 1; toss(o); crash(o); mooing(.3, true);
     if (lives <= 0) { over = .001; S.boom(); }
   }
   const toss = o => { const p = near(Math.max(0, o.z)); fx.push({ o, x: sx(o.x, p), y: sy(p), vx: (o.x < x ? -1 : 1) * (380 + Math.random() * 260), vy: -900 - Math.random() * 300, a: 0, w: (Math.random() - .5) * 14, l: 1.2, m: 1.2 }); };
