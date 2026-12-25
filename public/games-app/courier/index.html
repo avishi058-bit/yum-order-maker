@@ -56,6 +56,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
   <p>גוררים אצבע ימינה ושמאלה, עוקפים את כל המושב, ועוברים בתוך האור ליד הבית כדי למסור לפני שההמבורגר מתקרר.</p>
   <button id="start">יוצאים למשלוח</button>
 </div>
+<script>
+// a device that can't draw 3D gets a sentence, not a dead button
+(function () { var ok = false; try { ok = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {} if (!ok) { document.querySelector('#card p').textContent = 'המכשיר הזה לא מצליח להציג את המשחק. נסו מטלפון אחר או מדפדפן אחר.'; document.getElementById('start').hidden = true; } })();
+</script>
 <script type="module" src="courier.js"></script>
 </body>
 </html>
