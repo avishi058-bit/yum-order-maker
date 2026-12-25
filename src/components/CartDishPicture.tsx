@@ -2,7 +2,7 @@ import type { CartItem } from "@/components/CartDrawer";
 import { menuItems } from "@/data/menu";
 import { canDrawBurger, layersOfCartItem, LAYERS, type Layer } from "@/lib/burgerStack";
 import { layerPicture } from "@/lib/burgerPictures";
-import { besideInBasket, drinkPicture, sidePicture } from "@/lib/besideBurger";
+import { besideInBasket, drinkPicture, drinkSize, sidePicture } from "@/lib/besideBurger";
 import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
 
 const baseOf = (id: string) => menuItems.find((m) => m.id === id)?.baseBurgerId || id;
@@ -44,6 +44,9 @@ const CartDishPicture = ({ item, basket = [], size, isAvailable }: { item: CartI
   const alone = !deal && !!(side || drink) && !(side && drink);
   const beside = !!(side || drink) && !alone;
   const height = beside ? 124 : 100;
+  // the drink's box: [middle, table, size]; behind the burger a big bottle stands lower, so its top stays in the picture
+  const big = drinkSize(company?.drink), drinkBox = (alone ? 78 : 68) * big.scale, up = drinkBox * big.sink;
+  const drinkAt = { left: (alone ? 84 : 78) - drinkBox / 2, bottom: (alone ? 6 : Math.min(50, 122 - drinkBox)) - up, width: drinkBox, height: drinkBox };
   const sideImg = side && (
     <img src={side} alt="" draggable={false} className="absolute object-contain object-bottom" style={alone ? { left: 1, bottom: 4, width: 50, height: 40 } : { left: 2, bottom: 56, width: 58, height: 50 }} />
   );
@@ -53,7 +56,7 @@ const CartDishPicture = ({ item, basket = [], size, isAvailable }: { item: CartI
       style={{ width: size, height: (size * height) / 100 }}>
       <div className="absolute left-0 bottom-0" style={{ width: 100, height, transform: `scale(${size / 100})`, transformOrigin: "0 100%" }}>
         {!alone && sideImg}
-        {drink && <img src={drink} alt="" draggable={false} className="absolute object-contain object-bottom" style={alone ? { left: 45, bottom: 6, width: 78, height: 78 } : { left: 44, bottom: 50, width: 68, height: 68 }} />}
+        {drink && <img src={drink} alt="" draggable={false} className="absolute object-contain object-bottom" style={drinkAt} />}
         <div className="absolute left-1/2 h-1.5 w-[70px] -translate-x-1/2 rounded-[50%] bg-black/20 blur-[3px]" style={{ bottom: 4 }} />
         {deal
           ? deal.slice(0, 3).map((b, i) => [b, i] as const).reverse().map(([b, i]) => (

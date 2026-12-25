@@ -236,9 +236,9 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   const showStaticScrollHero = showHero && !showCollapsingHero;
   // opens at the size it stays while scrolling (owner's choice)
   const { height: fullHeight, maxScale: buildMax } = buildSize(isKiosk);
-  // in the meal steps the burger makes room at its sides, and the can beside it is a little taller
+  // in the meal steps the burger makes room at its sides, and the tallest bottle beside it fits
   const buildFit = mealStep ? Math.round(fullHeight * 0.82) : fullHeight;
-  const buildHeight = mealStep ? Math.round(fullHeight * 0.93) : fullHeight;
+  const buildHeight = mealStep ? Math.round(fullHeight * 1.01) + 10 : fullHeight;
 
   // Apply hero transform from scrollTop - direct DOM, no setState.
   // Wolt-style: hero shrinks in real height (so content fills the gap and the

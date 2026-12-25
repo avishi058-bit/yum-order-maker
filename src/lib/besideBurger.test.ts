@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { drinkSubOptions, menuItems } from "@/data/menu";
-import { besideInBasket, besideOf, drinkPicture, extraLines, sidePicture } from "./besideBurger";
+import { besideInBasket, besideOf, drinkPicture, drinkSize, extraLines, sidePicture } from "./besideBurger";
 import type { CartItem } from "@/components/CartDrawer";
 
 const burger: CartItem = { id: "b1", menuItemId: "classic", name: "קלאסי", price: 52, quantity: 1, toppings: [], removals: [], withMeal: false };
@@ -22,5 +22,13 @@ describe("fries or a drink alone beside the burger", () => {
     expect(besideInBasket(burger, [burger, line])).toMatchObject({ side: "fries" });
     expect(besideInBasket(burger, [burger])).toBeUndefined();
     expect(besideInBasket({ ...burger, id: "b2" }, [burger, line])).toBeUndefined();
+  });
+  it("makes beer bottles bigger than the can, and Weihenstephan the biggest", () => {
+    const tall = (id: string) => drinkSize(id).scale * (1 - 2 * drinkSize(id).sink);
+    expect(tall("drink-cola")).toBe(1);
+    for (const id of ["drink-goldstar", "drink-corona", "drink-maccabi", "drink-hoegaarden", "drink-shapira"]) {
+      expect(tall(id), id).toBeCloseTo(1.15, 1);
+      expect(drinkSize("drink-weiss").scale, id).toBeGreaterThan(drinkSize(id).scale);
+    }
   });
 });

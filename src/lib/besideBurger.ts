@@ -1,5 +1,5 @@
 import type { CartItem } from "@/components/CartDrawer";
-import { drinkToAvailabilityId, menuItems } from "@/data/menu";
+import { drinkToAvailabilityId, mealDrinkOptions, menuItems } from "@/data/menu";
 import { trayPicture } from "@/lib/carry";
 import { friendsMixTrioImg, mealDrinkImages, mealSideImages } from "@/lib/customizerImages";
 
@@ -24,6 +24,24 @@ export const drinkPicture = (id?: string): string | undefined => {
   if (!id) return undefined;
   const avail = drinkToAvailabilityId[id] || id;
   return mealDrinkImages[avail] || mealDrinkImages[avail.replace(/^drink-(watermelon|mojito)$/, "drink-blu-$1")] || mealDrinkImages[`drink-${id}`];
+};
+
+/**
+ * How a drink's picture is sized beside the burger, next to a can. Beer bottles are narrow, so they are taller
+ * to look as big as the can, and the half-liter Weihenstephan is the biggest (owner's choice). Some pictures have an empty margin around the bottle:
+ * [how much of the picture's height the bottle takes, the empty part under it].
+ */
+const MARGINS: Record<string, [number, number]> = {
+  "drink-hoegaarden": [0.925, 0.0375], "drink-unfiltered": [0.928, 0.0373], "drink-maccabi": [0.927, 0.0317],
+  "drink-shapira": [0.935, 0.0335], "drink-fuze-tea": [0.944, 0.029],
+};
+const BEER = 1.15, HALF_LITER = 1.29;
+const beers = new Set(mealDrinkOptions.filter((d) => d.category === "beer").map((d) => d.id));
+/** `scale` makes the picture's box bigger; `sink` is how far below the table it goes, as a part of that box. */
+export const drinkSize = (id?: string) => {
+  const avail = (id && drinkToAvailabilityId[id]) || id || "";
+  const [takes, under] = MARGINS[avail] || MARGINS[`drink-${avail}`] || [1, 0];
+  return { scale: (avail === "drink-weiss" ? HALF_LITER : beers.has(avail) ? BEER : 1) / takes, sink: under };
 };
 
 /** The side and the drink to show beside the burger: the last one picked of each. */

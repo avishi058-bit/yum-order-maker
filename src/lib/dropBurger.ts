@@ -1,6 +1,6 @@
 import { LAYERS, type Layer } from "@/lib/burgerStack";
 import { layerPicture } from "@/lib/burgerPictures";
-import { drinkPicture, sidePicture } from "@/lib/besideBurger";
+import { drinkPicture, drinkSize, sidePicture } from "@/lib/besideBurger";
 import { MEAL_SPOTS } from "@/lib/dropDish";
 import { burgerScale, fallFrom, fallStep, squashScale, squashStep } from "@/lib/burgerFall";
 
@@ -32,17 +32,17 @@ export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height
   });
   const k = burgerScale(height, tall, maxScale), spring = { squash: 0, squashV: 0 };
   // what comes with it stands where it stood beside the burger
-  const beside = (src: string | undefined, spot: { x: number; w: number; h: number }, i: number) => {
+  const beside = (src: string | undefined, spot: { x: number; w: number; h: number }, i: number, { scale, sink } = { scale: 1, sink: 0 }) => {
     if (!src) return;
-    const el = document.createElement("img"), u = height / 150 / k, w = spot.w * u, h = spot.h * u;
+    const el = document.createElement("img"), u = height / 150 / k, w = spot.w * u * scale, h = spot.h * u * scale;
     el.alt = ""; el.src = src;
     el.onerror = () => el.remove();
-    el.style.cssText = `position:absolute;left:${-w / 2}px;top:${-h}px;width:${w}px;height:${h}px;object-fit:contain;object-position:bottom;max-width:none;will-change:transform`;
+    el.style.cssText = `position:absolute;left:${-w / 2}px;top:${-h * (1 - sink)}px;width:${w}px;height:${h}px;object-fit:contain;object-position:bottom;max-width:none;will-change:transform`;
     box.append(el);
     pieces.push({ el, x: spot.x * u, to: 0, y: -fallFrom(i), v: 0 });
   };
   if (meal?.side) beside(sidePicture(meal.side), MEAL_SPOTS.side, 2);
-  if (meal?.drink) beside(drinkPicture(meal.drink), MEAL_SPOTS.drink, 4);
+  if (meal?.drink) beside(drinkPicture(meal.drink), MEAL_SPOTS.drink, 4, drinkSize(meal.drink));
   let last = 0, landed = 0, age = 0, goal: DOMRect | null = null;
   document.body.append(sheet);
 
