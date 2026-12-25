@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>השליח של הבקתה</title>
+<link rel="icon" href="../logo.webp">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--ink:#fff6ea;--dim:#d9c4a5;--honey:#e9a13b}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#2a1a10;color:var(--ink);font:700 16px/1.4 Heebo,Arial,sans-serif;overflow:hidden;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#sky{position:fixed;inset:0}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:max(12px,env(safe-area-inset-top)) 14px auto;display:flex;align-items:flex-start;gap:10px;text-shadow:0 1px 4px #000a;pointer-events:none}
+#score{font-size:38px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#score small{display:block;font-size:14px;font-weight:700;color:var(--dim);margin-top:4px}
+#lives{margin-inline-start:auto;display:flex;gap:4px;font-size:22px;direction:ltr}
+#lives i{font-style:normal;transition:opacity .3s,transform .3s}
+#lives i.off{opacity:.2;transform:scale(.8)}
+#mute{pointer-events:auto;width:48px;border-radius:50%;background:#0006;font-size:19px;padding:0}
+#go{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 66px);left:50%;transform:translateX(-50%);background:#16100ce0;border:2px solid var(--honey);border-radius:14px;padding:7px 16px 9px;text-align:center;min-width:190px;pointer-events:none}
+#go b{display:block;font-size:18px}
+#go span{font-size:14px;color:var(--dim)}
+#heat{height:7px;border-radius:9px;background:#fff3;margin-top:7px;overflow:hidden}
+#heat i{display:block;height:100%;width:100%;transform-origin:100% 50%;background:linear-gradient(90deg,#ff5a36,#ffc24b)}
+#kmh{position:fixed;left:16px;bottom:max(16px,env(safe-area-inset-bottom));font-size:44px;font-weight:900;line-height:.9;text-shadow:0 2px 6px #000a;pointer-events:none;font-variant-numeric:tabular-nums}
+#kmh small{display:block;font-size:14px;color:var(--dim)}
+#say{position:fixed;inset-inline:0;top:34%;text-align:center;font-size:34px;font-weight:900;text-shadow:0 2px 10px #000c;pointer-events:none;opacity:0}
+#say.on{animation:say 1s ease-out}
+@keyframes say{0%{opacity:0;transform:translateY(16px) scale(.8)}15%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+#card{position:fixed;inset:auto 0 0;background:linear-gradient(#0000,#1b110bf2 26%);padding:90px 22px max(26px,env(safe-area-inset-bottom));text-align:center}
+#card h1{font-size:34px;font-weight:900;line-height:1.1;margin:0 0 8px}
+#card p{margin:0 auto 18px;max-width:330px;font-weight:400;font-size:17px;color:#f3e4cd}
+#start{background:var(--honey);color:#1c1209;font-size:20px;font-weight:900;border:3px solid #935f16;border-radius:99px;padding:13px 34px;width:min(100%,340px)}
+@media (prefers-reduced-motion:reduce){#say.on{animation-duration:1s}}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<canvas id="c" role="img" aria-label="שליח על קטנוע נוסע ברחוב של המושב"></canvas>
+<div id="hud" hidden>
+  <div id="score">0<small>משלוחים: 0</small></div>
+  <div id="lives" aria-label="חיים"><i>🍔</i><i>🍔</i><i>🍔</i></div>
+  <button id="mute" aria-label="השתקת הצליל" aria-pressed="false">🔊</button>
+</div>
+<div id="go" hidden><b></b><span></span><div id="heat"><i></i></div></div>
+<div id="kmh" hidden>0<small>קמ״ש</small></div>
+<div id="say" role="status"></div>
+<div id="card">
+  <h1>השליח של הבקתה</h1>
+  <p>גוררים אצבע ימינה ושמאלה, עוקפים את כל המושב, ועוברים בתוך האור ליד הבית כדי למסור לפני שההמבורגר מתקרר.</p>
+  <button id="start">יוצאים למשלוח</button>
+</div>
+<script type="module" src="courier.js"></script>
+</body>
+</html>
