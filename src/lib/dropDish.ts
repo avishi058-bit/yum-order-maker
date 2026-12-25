@@ -14,7 +14,7 @@ export const stillMotion = () =>
 
 /** Where the side dish and the drink stand, from the middle of a burger 150 px high.
  * The can is a little taller than the burger (owner's choice). */
-export const MEAL_SPOTS = { side: { x: -122, w: 118, h: 66 }, drink: { x: 117, w: 143, h: 143 } };
+export const MEAL_SPOTS = { side: { x: -122, w: 118, h: 75 }, drink: { x: 117, w: 143, h: 143 } };
 
 /** Drops the burger that was just added into the basket. Anything that isn't a burger we can draw gets the old effect. */
 export function dropDish(
