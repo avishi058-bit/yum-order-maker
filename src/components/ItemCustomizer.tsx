@@ -143,7 +143,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
       setSelectedSide(initialState.mealSideId || "side-fries");
       setSelectedDrink(initialState.mealDrinkId || "drink-cola");
       setOwnerName(initialState.ownerName || "");
-      setNameStepOpen(!!initialState.ownerName?.trim());
+      setNameStepOpen(false);
       setNamePopupOpen(false);
       setStep("customize");
     } else {
@@ -680,7 +680,16 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     setStep("side-select");
   };
 
+  // Changing a dish that already is a meal: its fries and drink are chosen, so nothing is asked again.
+  const editingMeal = !!initialState && (isMeal || initialState.withMeal);
+
   const handleNext = () => {
+    if (editingMeal && step === "customize") {
+      if (isSideUnavailable(selectedSide)) goToSideSelect();
+      else if (isDrinkUnavailable(selectedDrink)) setStep("drink-select");
+      else handleFinish(true, selectedSide, selectedDrink);
+      return;
+    }
     // If burger and user hasn't scrolled to see toppings, scroll there first
     if (isBurger && step === "customize" && !toppingsSeen && toppingsRef.current && scrollRef.current) {
       toppingsRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -701,6 +710,9 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
    *  the "של מי המנה?" popup at the end, as before, until the customer skips it. */
   const nameFieldEnabled = isBurger && dineIn === false;
   const namePopupMode = nameFieldEnabled && nameMode === "open" && !initialState;
+  // On the phone the name is a small circle beside the burger, so the choices get the room (owner's choice).
+  const nameCircle = !isKiosk && showBuild && step === "customize" && nameFieldEnabled && !namePopupMode;
+  const openName = () => { setNameStepOpen(true); setTimeout(() => ownerInputRef.current?.focus(), 50); };
 
   const handleFinish = (withMeal: boolean, sideId?: string, drinkId?: string, skipNameStep = false, countsOverride?: Record<string, number>) => {
     if (namePopupMode && !skipNameStep) {
@@ -1042,6 +1054,17 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                           />
                         )}
                         </div>
+                        {nameCircle && (
+                          <button
+                            type="button"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={openName}
+                            aria-label={ownerName.trim() ? `השם על המנה: ${ownerName.trim()}. לשינוי` : "להוסיף שם על המנה"}
+                            className={`absolute left-3 top-1/2 -translate-y-1/2 flex h-[58px] w-[58px] flex-col items-center justify-center overflow-hidden rounded-full border-2 px-1 text-[13px] font-black leading-tight text-primary active:scale-95 transition-transform ${ownerName.trim() ? "border-primary bg-white" : "border-dashed border-primary/70 bg-primary/10"}`}
+                          >
+                            {ownerName.trim() ? <span className="line-clamp-2 max-w-full break-words text-center">{ownerName.trim()}</span> : <><Plus size={17} strokeWidth={3} aria-hidden /><span>שם</span></>}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1066,6 +1089,13 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     onPointerCancel={onPointerCancel}
                     style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y", overflowAnchor: "none" }}
                   >
+                    {editingMeal && (
+                      <div dir="rtl" className={`flex items-center gap-3 border-b border-gray-200 bg-primary/5 ${isKiosk ? "px-8 py-5 text-[22px]" : "px-5 py-3 text-[15px]"}`}>
+                        <p className="flex-1 min-w-0"><b>העסקית שלך:</b> {mealSideOptions.find((s) => s.id === selectedSide)?.name} + {mealDrinkOptions.find((d) => d.id === selectedDrink)?.name}</p>
+                        <button type="button" onClick={goToSideSelect} className={`rounded-full border-2 border-primary font-bold text-primary ${isKiosk ? "px-6 py-3" : "px-4 py-2"}`}>לשנות</button>
+                        {!isMeal && <button type="button" onClick={() => handleFinish(false)} className={`font-bold text-gray-500 underline ${isKiosk ? "py-3" : "py-2"}`}>בלי עסקית</button>}
+                      </div>
+                    )}
                     {showStaticScrollHero && (
                       <div
                         data-kiosk-hero="true"
@@ -1717,7 +1747,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                       }}
                       className={`w-full bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform ${isKiosk ? "py-5 text-[22px]" : "py-4 text-lg"}`}
                     >
-                      {`הוספה להזמנה · ₪${mealTotalPrice}`}
+                      {`${editingMeal ? "שמירה" : "הוספה להזמנה"} · ₪${mealTotalPrice}`}
                     </button>
                     </div>
                   </motion.div>
@@ -1728,7 +1758,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
 
               {/* Optional name on the dish - part of the sheet, never its own step */}
-              {step === "customize" && nameFieldEnabled && !namePopupMode && (
+              {step === "customize" && nameFieldEnabled && !namePopupMode && (!nameCircle || nameStepOpen) && (
                 <div className={`border-t border-gray-200 bg-white ${isKiosk ? "px-8 pt-4" : "px-5 pt-3"}`} dir="rtl">
                   {nameStepOpen ? (
                     <label className="block">
@@ -1749,6 +1779,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                           setOwnerName(raw);
                         }}
                         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                        onBlur={() => setNameStepOpen(false)}
                         placeholder="שם (למשל: יוסי)"
                         maxLength={30}
                         inputMode="text"
@@ -1769,10 +1800,10 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     // above the "המשך" bar.
                     <button
                       type="button"
-                      onClick={() => { setNameStepOpen(true); setTimeout(() => ownerInputRef.current?.focus(), 50); }}
+                      onClick={openName}
                       className={`w-full rounded-xl border-2 border-dashed border-primary/60 bg-primary/10 font-bold text-primary active:scale-[0.99] transition-transform ${isKiosk ? "text-[22px] py-3 mb-1" : "text-base py-2.5"}`}
                     >
-                      + רוצה להוסיף שם על המנה?
+                      {ownerName.trim() ? `השם על המנה: ${ownerName.trim()}` : "+ רוצה להוסיף שם על המנה?"}
                     </button>
                   )}
                 </div>
@@ -1780,14 +1811,14 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
               {/* Bottom bar - only on customize step */}
               {step === "customize" && (
-                <div className={`border-t border-gray-200 flex items-center gap-3 bg-white pwa-safe-bottom ${isKiosk ? "px-8 py-6" : "px-5 py-4"}`}>
+                <div className={`border-t border-gray-200 flex items-center gap-3 bg-white pwa-safe-bottom ${isKiosk ? "px-8 py-6" : "px-5 py-2.5"}`}>
                   <button
                     onClick={handleNext}
-                    className={`flex-1 bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform ${isKiosk ? "py-5 text-[22px]" : "py-4 text-lg"}`}
+                    className={`flex-1 bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform ${isKiosk ? "py-5 text-[22px]" : "py-3 text-lg"}`}
                   >
-                    {isBurger ? `המשך · ₪${totalPrice}` : `הוספה להזמנה · ₪${totalPrice}`}
+                    {editingMeal ? `שמירה · ₪${mealTotalPrice}` : isBurger ? `המשך · ₪${totalPrice}` : `הוספה להזמנה · ₪${totalPrice}`}
                   </button>
-                  <div className={`flex items-center gap-3 bg-gray-100 rounded-xl ${isKiosk ? "px-5 py-4" : "px-4 py-3"}`}>
+                  <div className={`flex items-center gap-3 bg-gray-100 rounded-xl ${isKiosk ? "px-5 py-4" : "px-3 py-1"}`}>
                     <button
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       className={`rounded-lg flex items-center justify-center hover:bg-gray-200 transition-colors ${isKiosk ? "w-12 h-12" : "w-10 h-10"}`}

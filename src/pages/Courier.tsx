@@ -38,6 +38,10 @@ type DeliveryReq = {
   courier_on_way_at: string | null;
   /** Linked order status from courier_my_deliveries(); null = customer has not paid yet */
   order_status?: string | null;
+  /** Still to be paid for the food; 0 = paid on the site, null = not known */
+  food_to_collect?: number | null;
+  /** The number the kitchen calls the order by */
+  order_number?: number | null;
   created_at: string;
 };
 
@@ -144,8 +148,8 @@ const CourierApp = () => {
     ]);
     setOpenReqs((openRes.data as DeliveryReq[]) ?? []);
     const { data: orderInfo } = await supabase.rpc("courier_my_deliveries");
-    const statusById = new Map((orderInfo ?? []).map((o) => [o.id, o.order_status]));
-    const mine = ((mineRes.data as DeliveryReq[]) ?? []).map((d) => ({ ...d, order_status: statusById.get(d.id) ?? null }));
+    const infoById = new Map(((orderInfo ?? []) as { id: string; order_status: string | null; order_number?: number | null; food_to_collect?: number | null }[]).map((o) => [o.id, o]));
+    const mine = ((mineRes.data as DeliveryReq[]) ?? []).map((d) => ({ ...d, order_status: infoById.get(d.id)?.order_status ?? null, order_number: infoById.get(d.id)?.order_number ?? null, food_to_collect: infoById.get(d.id)?.food_to_collect ?? null }));
     // In-app news on my deliveries: the customer finished ordering, or the delivery was cancelled.
     const before = prevMine.current;
     if (before) {
@@ -275,6 +279,26 @@ const CourierApp = () => {
     loadDeliveries();
   };
 
+  const dismiss = (id: string) => {
+    if (!courier) return;
+    const next = { ...readDismissed(courier.id), [id]: Date.now() };
+    localStorage.setItem(dismissKey(courier.id), JSON.stringify(next));
+    setDismissed(next);
+  };
+
+  // Something came up: the delivery goes back to all the couriers.
+  const release = async (id: string) => {
+    if (!window.confirm("לוותר על המשלוח? הוא יחזור לכל השליחים.")) return;
+    const { error } = await supabase.rpc("courier_release_delivery" as never, { p_request_id: id } as never);
+    if (error) {
+      toast({ title: error.message.includes("already_out") ? "ההזמנה כבר יצאה. צריך להתקשר לבקתה" : "לא הצלחנו, נסה שוב או תתקשר לבקתה", variant: "destructive" });
+      return;
+    }
+    dismiss(id);
+    toast({ title: "המשלוח חזר לשאר השליחים" });
+    loadDeliveries();
+  };
+
   const onMyWay = async (id: string) => {
     const { error } = await supabase.rpc("courier_on_my_way", { p_request_id: id });
     if (error) {
@@ -288,13 +312,6 @@ const CourierApp = () => {
   useEffect(() => {
     if (courier?.id) setDismissed(readDismissed(courier.id));
   }, [courier?.id]);
-
-  const dismiss = (id: string) => {
-    if (!courier) return;
-    const next = { ...readDismissed(courier.id), [id]: Date.now() };
-    localStorage.setItem(dismissKey(courier.id), JSON.stringify(next));
-    setDismissed(next);
-  };
 
   const signOut = async () => { await supabase.auth.signOut(); };
 
@@ -353,12 +370,13 @@ const CourierApp = () => {
   // Approved
   const now = new Date();
   const monthDeliveries = myReqs.filter(r =>
-    r.status === "completed" &&
-    r.claimed_at &&
-    new Date(r.claimed_at).getMonth() === now.getMonth() &&
-    new Date(r.claimed_at).getFullYear() === now.getFullYear()
+    r.delivered_at &&
+    new Date(r.delivered_at).getMonth() === now.getMonth() &&
+    new Date(r.delivered_at).getFullYear() === now.getFullYear()
   );
-  const isOnWay = (r: DeliveryReq) => (r.status === "approved" || r.status === "completed") && !r.delivered_at;
+  // A delivery nobody ordered through and that was taken more than a day ago is not on its way anywhere.
+  const stale = (r: DeliveryReq) => !r.order_id && !!r.claimed_at && Date.now() - new Date(r.claimed_at).getTime() > DISMISS_TTL_MS;
+  const isOnWay = (r: DeliveryReq) => (r.status === "approved" || r.status === "completed") && !r.delivered_at && !stale(r);
   const onWay = myReqs.filter(isOnWay);
   const history = myReqs.filter(r => !isOnWay(r));
   const visibleOpen = openReqs.filter(r => !dismissed[r.id]);
@@ -454,7 +472,7 @@ const CourierApp = () => {
               <p className="text-[#9a8478] text-sm mt-1">משלוח שתיקח יופיע כאן</p>
             </section>
           ) : (
-            onWay.map((r) => <OnWayCard key={r.id} r={r} onDelivered={() => markDelivered(r.id)} onMyWay={() => onMyWay(r.id)} />)
+            onWay.map((r) => <OnWayCard key={r.id} r={r} onDelivered={() => markDelivered(r.id)} onMyWay={() => onMyWay(r.id)} onRelease={() => release(r.id)} />)
           )
         )}
 
@@ -503,7 +521,7 @@ const CourierStage = ({ r }: { r: DeliveryReq }) => {
   return <p className="text-sm text-muted-foreground">ממתין לתשלום הלקוח</p>;
 };
 
-const OnWayCard = ({ r, onDelivered, onMyWay }: { r: DeliveryReq; onDelivered: () => void; onMyWay: () => void }) => {
+const OnWayCard = ({ r, onDelivered, onMyWay, onRelease }: { r: DeliveryReq; onDelivered: () => void; onMyWay: () => void; onRelease: () => void }) => {
   const waze = r.lat && r.lng
     ? `https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`
     : `https://waze.com/ul?q=${encodeURIComponent(r.address)}&navigate=yes`;
@@ -512,12 +530,15 @@ const OnWayCard = ({ r, onDelivered, onMyWay }: { r: DeliveryReq; onDelivered: (
     <section className="rounded-[28px] p-5 bg-[#fff7f0] border border-[#ffe0cc] space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-[#b0705a]">{r.customer_name}</p>
+          <p className="text-sm font-semibold text-[#b0705a]">{r.order_number ? <b className="font-black text-[#2b1a12]">הזמנה {r.order_number} · </b> : null}{r.customer_name}</p>
           <p className="text-xl font-black mt-0.5 leading-snug">{r.address}</p>
         </div>
         <p className="text-3xl font-black text-[#e8502f]">₪{Number(r.payout ?? r.price)}</p>
       </div>
       <div className="rounded-2xl bg-white px-3 py-2"><CourierStage r={r} /></div>
+      <p className="rounded-2xl bg-white px-3 py-2 text-sm">{r.food_to_collect
+        ? <>לגבות מהלקוח: <b>₪{Number(r.food_to_collect) + Number(r.price)}</b>. ₪{Number(r.food_to_collect)} על האוכל, לבקתה, ו-₪{Number(r.price)} על המשלוח, לך.</>
+        : <>לגבות מהלקוח על המשלוח: <b>₪{Number(r.price)}</b> בביט או במזומן.{r.food_to_collect === 0 && " האוכל כבר שולם."}</>}</p>
       {r.order_status && !isOut(r.order_status) && (
         r.courier_on_way_at ? (
           <p className="text-sm text-center font-bold text-[#2f9e5a]">עדכנת שאתה בדרך לבקתה ✓</p>
@@ -541,6 +562,9 @@ const OnWayCard = ({ r, onDelivered, onMyWay }: { r: DeliveryReq; onDelivered: (
         className="w-full h-14 rounded-full bg-[#2f9e5a] text-white text-lg font-black flex items-center justify-center gap-1.5">
         <Check size={20} /> המשלוח נמסר
       </button>
+      {!isOut(r.order_status) && (
+        <button type="button" onClick={onRelease} className="w-full h-10 text-sm font-bold text-[#9a8478] underline">לא יכול להגיע</button>
+      )}
     </section>
   );
 };
