@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ShoppingBag, ArrowRight } from "lucide-react";
 import KioskWelcome from "@/components/KioskWelcome";
 import type { CartItem, DealBurgerConfig, DealDrinkChoice } from "@/components/CartDrawer";
+import { dropDish } from "@/lib/dropDish";
 import type { ItemCustomizerInitialState } from "@/components/ItemCustomizer";
 
 // Everything below the welcome screen is loaded after first paint. This keeps
@@ -274,9 +275,9 @@ const Kiosk = () => {
       setEditingCartId(null);
       setCustomizerInitial(undefined);
       // Stay on menu after add - no auto-open. Fly to cart for clear feedback.
-      if (!editingCartId) flyFromCenter();
+      if (!editingCartId) dropDish(item.baseBurgerId || item.id, selectedToppings, selectedRemovals, isAvailable, () => cartButtonRef.current?.getBoundingClientRect() ?? null, true, flyFromCenter);
     },
-    [editingCartId, flyFromCenter]
+    [editingCartId, flyFromCenter, isAvailable]
   );
 
   const handleEditCartItem = useCallback((cartId: string) => {

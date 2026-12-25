@@ -14,6 +14,7 @@ import { containsSixtySeven, useSkibidiGuard } from "@/components/SkibidiGuard";
 import BurgerBuild from "@/components/BurgerBuild";
 import { burgerLayers, canDrawBurger } from "@/lib/burgerStack";
 import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
+import { buildSize } from "@/lib/dropDish";
 import { mealSideImages, mealDrinkImages, donenessImages, ingredientImages, friendsMixTrioImg } from "@/lib/customizerImages";
 
 export interface ItemCustomizerInitialState {
@@ -218,16 +219,14 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   const heroHeight = isKiosk ? readKioskHeroHeight() : HERO_HEIGHT;
   const heroImage = item ? menuImages[item.id] || menuImages[item.baseBurgerId || ""] : null;
   const showHero = !!heroImage && step === "customize";
-  const showCollapsingHero = showHero && !isKiosk;
-  const showStaticScrollHero = showHero && isKiosk;
-  // Website only: the burger builds itself as the dish opens, instead of the photo,
+  // The burger builds itself as the dish opens, instead of the photo,
   // and stays on top while scrolling.
   const [buildBroken, setBuildBroken] = useState(false);
-  const showBuild = RUNTIME_FLAGS.BURGER_BUILD && showCollapsingHero && !buildBroken && !!item && canDrawBurger(item.baseBurgerId || item.id);
-  const smallScreen = typeof window !== "undefined" && window.innerHeight < 640;
-  const buildHeight = smallScreen ? 120 : 184;
-  const buildStrip = buildHeight; // opens at the size it stays while scrolling (owner's choice)
-  const buildRef = useRef<HTMLDivElement>(null);
+  const showBuild = RUNTIME_FLAGS.BURGER_BUILD && showHero && !buildBroken && !!item && canDrawBurger(item.baseBurgerId || item.id);
+  const showCollapsingHero = showHero && (!isKiosk || showBuild);
+  const showStaticScrollHero = showHero && !showCollapsingHero;
+  // opens at the size it stays while scrolling (owner's choice)
+  const { height: buildHeight, maxScale: buildMax } = buildSize(isKiosk);
 
   // While the dish sheet is up, the accessibility button sits in its empty header corner
   // (index.css), so it doesn't cover the toppings.
@@ -250,16 +249,14 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     const clamped = Math.max(0, Math.min(scrollTop, HERO_FADE_DISTANCE));
     const t = clamped / HERO_FADE_DISTANCE;       // 0 → 1
     if (showBuild) {
-      const h = buildHeight - (buildHeight - buildStrip) * t;
-      hero.style.height = `${h}px`;
-      if (buildRef.current && buildStrip !== buildHeight) buildRef.current.style.transform = `scale(${h / buildHeight})`;
+      hero.style.height = `${buildHeight}px`;
       return;
     }
     if (!img) return;
     hero.style.height = `${HERO_HEIGHT * (1 - t)}px`;
     img.style.transform = `translate3d(0, ${-clamped * 0.35}px, 0)`;
     img.style.opacity = String(1 - t);
-  }, [isKiosk, showBuild, buildHeight, buildStrip]);
+  }, [isKiosk, showBuild, buildHeight]);
 
 
   // Scroll handler - passive, RAF-throttled, no setState
@@ -962,7 +959,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                 {showCollapsingHero && (
                   <div
                     ref={heroRef}
-                    data-kiosk-hero={isKiosk ? "true" : undefined}
+                    data-kiosk-hero={isKiosk && !showBuild ? "true" : undefined}
                     className="relative w-full overflow-hidden"
                     style={{
                       height: showBuild ? buildHeight : heroHeight,
@@ -988,9 +985,9 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     )}
                     {showBuild && (
                       <div className="absolute inset-0 bg-gradient-to-b from-white to-[#f6efe6] border-b border-gray-200">
-                        <div ref={buildRef} className="absolute inset-x-0 bottom-0 origin-bottom" style={{ height: buildHeight }}>
                         <BurgerBuild
                           height={buildHeight}
+                          maxScale={buildMax}
                           onBroken={() => setBuildBroken(true)}
                           layers={burgerLayers(
                             item.baseBurgerId || item.id,
@@ -1003,7 +1000,6 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                             selectedToppings,
                           )}
                         />
-                        </div>
                       </div>
                     )}
                   </div>
