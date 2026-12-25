@@ -150,8 +150,19 @@ window.CowGame = (A, art) => {
     if (mad > 0) { g.strokeStyle = '#d8261c'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 26; i++) { const a = i * .55 + t * 10 * d, q = i / 26 * (r - 3); g.lineTo(X + Math.cos(a) * q, Y + Math.sin(a) * q); } g.stroke(); }
     else { const a = calm ? 1 : t * 3 * d; oval(X + Math.cos(a) * r * .38, Y + Math.sin(a) * r * .38, r * .36, r * .36, O); }
   }
-  /** The cow from behind, looking back at us. `z` is her size, `m` where in the gallop she is. */
+  /* The owner's cow: four steps of the gallop in one picture, all with the head at the same place. */
+  const herd = new Image(), FW = 371, FH = 497, EYES = [[99, 94, 20, 21], [148, 109, 27, 26]]; herd.onload = () => A.redraw?.(); herd.src = 'cow.webp';
   function cow(X, Y, z, m, turn) {
+    if (!herd.complete || !herd.naturalWidth) return drawn(X, Y, z, m, turn);
+    const u = m * .72 / (Math.PI / 2), i = Math.floor(u) % 4, e = z * .5, air = i % 2 ? 1 : 0;
+    g.save(); g.translate(X, Y); oval(6 * z, 3, (air ? 58 : 74) * z, 14 * z, '#00000050'); g.rotate(turn); g.translate(-212 * e, (-484 - air * 14) * e); g.scale(e, e);
+    g.drawImage(herd, i * FW, 0, FW, FH, 0, 0, FW, FH);
+    if (mad > 0) for (const [a, b, rx, ry] of EYES) { g.save(); g.translate(a, b); g.scale(rx / 20, ry / 20); oval(0, 0, 20, 20, '#fff', 0, O, 3); g.strokeStyle = '#d8261c'; g.lineWidth = 4; g.beginPath(); for (let j = 0; j < 30; j++) { const w = j * .55 + (calm ? 0 : t * 11), q = j / 30 * 17; g.lineTo(Math.cos(w) * q, Math.sin(w) * q); } g.stroke(); g.restore(); }
+    if (mad > 0 && !calm) for (let j = 0; j < 4; j++) { const v = (t * 1.7 + j / 4) % 1; oval(52 - v * 70 - (j % 2) * 14, 122 - v * 46, 7 + v * 20, 7 + v * 16, `rgba(255,255,255,${.75 * (1 - v)})`); }   // steam from her nose
+    g.restore();
+  }
+  /** Drawn by hand, until the picture is here. From behind, looking back at us; `z` is her size, `m` where in the gallop she is. */
+  function drawn(X, Y, z, m, turn) {
     const s = Math.sin(m), hop = Math.abs(s) * 13, w = '#fff';
     g.save(); g.translate(X, Y); oval(0, 2, 72 * z, 15 * z, '#00000050'); g.scale(z, z); g.rotate(turn); g.translate(0, -hop); g.lineCap = g.lineJoin = 'round';
     const leg = (q, u, thin) => { const Y_ = -6 + hop - Math.max(0, u) * 26; for (const [a, c] of [[thin + 7, O], [thin, w]]) { g.strokeStyle = c; g.lineWidth = a; g.beginPath(); g.moveTo(q * .86, -56); g.lineTo(q * 1.08, Y_ - 6); g.stroke(); } g.fillStyle = O; g.beginPath(); g.roundRect(q * 1.08 - 13, Y_ - 9, 26, 16, 5); g.fill(); };
@@ -241,7 +252,7 @@ window.CowGame = (A, art) => {
       if (mad > 0) { const w = g.createRadialGradient(X, base - 90, 30, X, base - 90, 210); w.addColorStop(0, '#ffb020cc'); w.addColorStop(1, '#ff3b2200'); g.fillStyle = w; g.fillRect(X - 210, base - 300, 420, 420);
         if (!calm) for (let i = 0; i < 9; i++) { const u = (t * 2.4 + i / 9) % 1, a = Math.sin(i * 5) * 62; oval(X + a, base - 8 + u * 70, 17 * (1 - u), 24 * (1 - u), i % 2 ? '#ff5a1f' : '#ffc928'); } }
       else if (!calm && mode === 'play') for (let i = 0; i < 4; i++) { const u = (t * 2 + i / 4) % 1; oval(X + (i % 2 ? 44 : -44) + (i - 1.5) * 8, base + u * 34, 9 + u * 18, 6 + u * 10, `rgba(226,190,140,${.45 * (1 - u)})`); }
-      if (safe <= 0 || over || mad > 0 || (safe * 12 | 0) % 2) cow(X, base, 1.12, mode === 'play' ? m : (calm ? 0 : t * 9), over ? Math.min(1.4, over * 2) : lean + (slip > 0 ? Math.sin(t * 14) * .3 : 0));
+      if (safe <= 0 || over || mad > 0 || (safe * 12 | 0) % 2) cow(X, base, 1.34, mode === 'play' ? m : (calm ? 0 : t * 9), over ? Math.min(1.4, over * 2) : lean + (slip > 0 ? Math.sin(t * 14) * .3 : 0));
     };
     for (const o of list) {
       if (!done && o.z < 0) me();
@@ -263,7 +274,7 @@ window.CowGame = (A, art) => {
     g.restore();
   }
   /** Her picture for the menu. */
-  const portrait = (X, Y, z) => { const a = [t, mad]; t = .35; mad = 1; cow(X, Y, z, 1.1, -.12); [t, mad] = a; };
+  const portrait = (X, Y, z) => { const a = [t, mad]; t = .35; mad = 1; cow(X, Y, z, .5, -.06); [t, mad] = a; };
   t = mad = 0;
   return { begin, tick, draw, down, up, move, nudge, portrait, pepper, score: () => count, hint: 'מזיזים את הפרה באצבע ואוכלים הכול', info: () => ({ count, lives, t, x, things, food, speed, level, mad, bar, slip }) };
 };

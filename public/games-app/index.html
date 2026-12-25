@@ -808,7 +808,7 @@ addEventListener('keydown',e=>{if(mode==='play'&&NEW[scene]){if((e.code==='Space
 addEventListener('keyup',()=>{PLAY.up();hold=false;NEW[scene]?.up()});
 addEventListener('resize',size);
 const start=d=>{order=clamp(+d.order||3,1,12);if(Array.isArray(d.picked))picked=d.picked.filter(i=>ITEMS[i]).slice(0,4);if(TRACKS[d.track])track=d.track;size();reset();ui();requestAnimationFrame(t=>{prev=t;loop(t)})};
-menuPics();badge.onload=menuPics;document.fonts?.ready.then(menuPics);
+menuPics();badge.onload=API.redraw=menuPics;document.fonts?.ready.then(menuPics);
 start({});
 tell('habikta-game-loaded');
 /* test hook, on a developer's machine only */
