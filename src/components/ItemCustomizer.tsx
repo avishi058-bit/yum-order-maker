@@ -682,6 +682,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
   // Changing a dish that already is a meal: its fries and drink are chosen, so nothing is asked again.
   const editingMeal = !!initialState && (isMeal || initialState.withMeal);
+  const editingAlone = !!initialState && isBurger && !editingMeal;
 
   const handleNext = () => {
     if (editingMeal && step === "customize") {
@@ -690,6 +691,8 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
       else handleFinish(true, selectedSide, selectedDrink);
       return;
     }
+    // Changing a burger never brings the meal offer back: the line on top has a button for it.
+    if (editingAlone && step === "customize") { handleFinish(false); return; }
     // If burger and user hasn't scrolled to see toppings, scroll there first
     if (isBurger && step === "customize" && !toppingsSeen && toppingsRef.current && scrollRef.current) {
       toppingsRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -871,13 +874,42 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     handleFinish(true, mergeOffer.sideId, mergeOffer.drinkId, false, next);
   };
 
+  // The last one picked goes to the end: that is the one shown beside the burger.
+  const setExtraCount = (key: string, n: number) => setSideItemCounts((s) => {
+    const { [key]: was = 0, ...rest } = s;
+    return n > was ? { ...rest, [key]: n } : { ...s, [key]: Math.max(0, n) };
+  });
+
+  /** A drink on its own: the same tile as in the meal's drinks (owner's choice). A tap adds one; then it has - and +. */
+  const drinkTile = (d: (typeof extraDrinkRows)[number]) => {
+    const count = sideItemCounts[d.key] || 0;
+    const btn = `rounded-full flex items-center justify-center active:scale-95 transition ${isKiosk ? "w-12 h-12" : "w-8 h-8"}`;
+    return (
+      <div key={d.key} data-pick={d.key.split("::").pop()} className={`relative flex flex-col items-center rounded-xl border-2 transition-colors ${isKiosk ? "p-3 pb-4" : "p-1.5 pb-2"} ${count > 0 ? "border-primary bg-primary/5" : "border-gray-200 bg-white"}`}>
+        <button type="button" onClick={tapGuard(() => setExtraCount(d.key, count + 1))} aria-label={`הוספת ${d.name}, ₪${d.price}`} className="flex w-full flex-col items-center">
+          <span className="relative block aspect-square w-full overflow-hidden">
+            {d.image && <img src={d.image} alt="" width={80} height={80} loading="lazy" className="absolute inset-0 h-full w-full object-contain p-1" />}
+          </span>
+          <span className={`mt-1 flex h-[2.2em] items-center justify-center text-center font-bold leading-[1.1] line-clamp-2 ${isKiosk ? "text-[20px]" : "text-[13px]"}`}>{d.name}</span>
+        </button>
+        <span className={`flex items-center justify-center ${isKiosk ? "h-12 gap-3" : "h-8 gap-1.5"}`}>
+          {count > 0 ? (
+            <>
+              <button type="button" onClick={() => setExtraCount(d.key, count + 1)} aria-label={`עוד ${d.name}`} className={`${btn} bg-primary text-primary-foreground`}><Plus size={isKiosk ? 24 : 16} strokeWidth={3} /></button>
+              <span className={`text-center font-black ${isKiosk ? "w-7 text-[24px]" : "w-4 text-base"}`}>{count}</span>
+              <button type="button" onClick={() => setExtraCount(d.key, count - 1)} aria-label={`פחות ${d.name}`} className={`${btn} bg-gray-200 text-gray-700`}><Minus size={isKiosk ? 24 : 16} strokeWidth={3} /></button>
+            </>
+          ) : (
+            <span className={`font-black text-primary ${isKiosk ? "text-[20px]" : "text-sm"}`}>₪{d.price}</span>
+          )}
+        </span>
+      </div>
+    );
+  };
+
   const StepperRow = ({ rowKey, name, price, image }: { rowKey: string; name: string; price: number; image?: string }) => {
     const count = sideItemCounts[rowKey] || 0;
-    // The last one picked goes to the end: that is the one shown beside the burger.
-    const setCount = (n: number) => setSideItemCounts((s) => {
-      const { [rowKey]: was = 0, ...rest } = s;
-      return n > was ? { ...rest, [rowKey]: n } : { ...s, [rowKey]: Math.max(0, n) };
-    });
+    const setCount = (n: number) => setExtraCount(rowKey, n);
     // The product (picture, name, price) reads first; the add control sits at
     // the end of the row. Tapping anywhere on an unselected row adds one.
     const btn = isKiosk ? "w-14 h-14" : "w-11 h-11";
@@ -1083,6 +1115,12 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                         <p className="flex-1 min-w-0"><b>העסקית שלך:</b> {mealSideOptions.find((s) => s.id === selectedSide)?.name} + {mealDrinkOptions.find((d) => d.id === selectedDrink)?.name}</p>
                         <button type="button" onClick={goToSideSelect} className={`rounded-full border-2 border-primary font-bold text-primary ${isKiosk ? "px-6 py-3" : "px-4 py-2"}`}>לשנות</button>
                         {!isMeal && <button type="button" onClick={() => handleFinish(false)} className={`font-bold text-gray-500 underline ${isKiosk ? "py-3" : "py-2"}`}>בלי עסקית</button>}
+                      </div>
+                    )}
+                    {editingAlone && (
+                      <div dir="rtl" className={`flex items-center gap-3 border-b border-gray-200 bg-primary/5 ${isKiosk ? "px-8 py-5 text-[22px]" : "px-5 py-3 text-[15px]"}`}>
+                        <p className="flex-1 min-w-0"><b>רוצה עסקית?</b> + צ׳יפס + שתייה ב-₪{mealUpgrade.price}</p>
+                        <button type="button" onClick={goToSideSelect} className={`rounded-full border-2 border-primary font-bold text-primary ${isKiosk ? "px-6 py-3" : "px-4 py-2"}`}>לשדרג</button>
                       </div>
                     )}
                     {showStaticScrollHero && (
@@ -1605,10 +1643,8 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
                     {extrasMode === "drinks" && extraDrinkRows.length > 0 && (
                       <>
-                        <div>
-                          {extraDrinkRows.map((d) => (
-                            <StepperRow key={d.key} rowKey={d.key} name={d.name} price={d.price} image={d.image} />
-                          ))}
+                        <div className={`grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
+                          {extraDrinkRows.map((d) => drinkTile(d))}
                         </div>
                       </>
                     )}
@@ -1736,7 +1772,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                       }}
                       className={`w-full bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform ${isKiosk ? "py-5 text-[22px]" : "py-4 text-lg"}`}
                     >
-                      {`${editingMeal ? "שמירה" : "הוספה להזמנה"} · ₪${mealTotalPrice}`}
+                      {`${initialState ? "שמירה" : "הוספה להזמנה"} · ₪${mealTotalPrice}`}
                     </button>
                     </div>
                   </motion.div>
@@ -1805,7 +1841,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     onClick={handleNext}
                     className={`flex-1 bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform ${isKiosk ? "py-5 text-[22px]" : "py-3 text-lg"}`}
                   >
-                    {editingMeal ? `שמירה · ₪${mealTotalPrice}` : isBurger ? `המשך · ₪${totalPrice}` : `הוספה להזמנה · ₪${totalPrice}`}
+                    {editingMeal ? `שמירה · ₪${mealTotalPrice}` : editingAlone ? `שמירה · ₪${totalPrice}` : isBurger ? `המשך · ₪${totalPrice}` : `הוספה להזמנה · ₪${totalPrice}`}
                   </button>
                   <div className={`flex items-center ${isKiosk ? "gap-3" : "gap-0"} bg-gray-100 rounded-xl ${isKiosk ? "px-5 py-4" : "px-1.5 py-1.5"}`}>
                     <button
@@ -1867,7 +1903,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     </div>
                     <h3 className={`font-black mb-4 ${isKiosk ? "text-[40px]" : "text-xl mb-3"}`}>לשדרג לארוחה עסקית?</h3>
                     <p className={`text-primary font-black mb-2 ${isKiosk ? "text-[36px]" : "text-lg mb-1"}`}>+₪{mealUpgrade.price}</p>
-                    <p className={`text-gray-500 ${isKiosk ? "text-[24px] mb-10" : "text-sm mb-8"}`}>המבורגר + צ׳יפס + שתייה</p>
+                    <p className={`font-black text-black ${isKiosk ? "text-[30px] mb-10" : "text-lg mb-7"}`}>+ צ׳יפס + שתייה</p>
 
                     <div className={`w-full ${isKiosk ? "space-y-4" : "space-y-3"}`}>
                       <button
@@ -1876,7 +1912,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                           isKiosk ? "py-7 text-[32px]" : "py-4 text-lg"
                         }`}
                       >
-                        שדרגו לי! 🍟🥤 (צ׳יפס + שתייה)
+                        שדרגו לי!
                       </button>
                       {/* Second level: noticeable, but less than the meal button. */}
                       <div className={`flex ${isKiosk ? "gap-4" : "gap-3"}`}>

@@ -83,7 +83,7 @@ import { useTrackGroupPresence } from "@/hooks/useGroupPresence";
 import { useTrackCustomerActivity } from "@/hooks/useCustomerActivity";
 import { dishNameMode } from "@/lib/dishOwners";
 import { besideOf, extraLines, type SideItem } from "@/lib/besideBurger";
-import { dropDish } from "@/lib/dropDish";
+import { dropDeal, dropDish, dropItem, stillMotion } from "@/lib/dropDish";
 
 const Index = () => {
   const { isAvailable } = useAvailability();
@@ -438,9 +438,9 @@ const Index = () => {
         },
       ]);
       setDealOpen(false);
-      flyFromCenter();
+      dropDeal(burgers, isAvailable, () => cartButtonRef.current, flyFromCenter);
     },
-    [flyFromCenter]
+    [flyFromCenter, isAvailable]
   );
 
   const handleFamilyDealConfirm = useCallback(
@@ -465,9 +465,9 @@ const Index = () => {
         },
       ]);
       setFamilyDealOpen(false);
-      flyFromCenter();
+      dropDeal(burgers, isAvailable, () => cartButtonRef.current, flyFromCenter);
     },
-    [flyFromCenter]
+    [flyFromCenter, isAvailable]
   );
 
   const handleDrinkConfirm = useCallback(
@@ -480,8 +480,7 @@ const Index = () => {
         name: `${item.name} - ${selectedDrink}`,
         _menuItemId: item.id,
       } as MenuItem & { _menuItemId?: string });
-      // Same fly-to-cart cue as the kiosk so the customer sees the can was added.
-      flyFromCenter();
+      dropItem(item.id, selectedDrink, () => cartButtonRef.current, flyFromCenter);
     },
     [addToCartDirect, flyFromCenter]
   );
@@ -975,7 +974,7 @@ const Index = () => {
                 },
               ]);
               setArayesItem(null);
-              flyFromCenter();
+              dropItem(it.id, undefined, () => cartButtonRef.current, flyFromCenter);
             }}
           />
         )}
@@ -1087,6 +1086,7 @@ const Index = () => {
           setPreviewItem(null);
         }}
         onAdd={(item) => { previewAddedRef.current = true; addToCartDirect(item); }}
+        onDrop={isStation || stillMotion() ? undefined : (item) => dropItem(item.id, undefined, () => cartButtonRef.current, flyFromCenter)}
         cartButtonRef={cartButtonRef}
       />
 

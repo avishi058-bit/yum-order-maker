@@ -1,3 +1,4 @@
+import { dishName } from "@/lib/dishName";
 import AccessibilitySlot from "@/components/AccessibilitySlot";
 import SoldierDonation from "@/components/SoldierDonation";
 import { maxSplitCards } from "../../supabase/functions/_shared/menu-pricing";
@@ -1177,7 +1178,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
                 return (
                   <div key={item.id} className="flex justify-between text-sm">
                     <span>
-                      {item.name} x{item.quantity}
+                      {dishName(item)} x{item.quantity}
                       {toppingNames.length > 0 && (
                         <span className={`${th.textMuted}`}> ({toppingNames.join(", ")})</span>
                       )}

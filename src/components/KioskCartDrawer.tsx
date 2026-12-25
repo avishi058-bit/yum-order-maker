@@ -20,6 +20,7 @@ import { lineDrinkImage } from "@/data/drinkOptionImages";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { CartItem, DealBurgerConfig } from "@/components/CartDrawer";
 import { computeCartItemTotal } from "@/lib/cartPricing";
+import { dishName } from "@/lib/dishName";
 import { findTopping } from "@/lib/toppingsLookup";
 
 interface KioskCartDrawerProps {
@@ -375,7 +376,7 @@ const KioskCartDrawer = ({
                         {/* Details */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2 mb-1">
-                            <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{item.name}{item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
+                            <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{dishName(item)}{item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
                             <span className={`${sz.itemPrice} font-black text-primary whitespace-nowrap`}>
                               ₪{getItemTotal(item)}
                             </span>
