@@ -378,7 +378,7 @@ const Index = () => {
       setCustomizerInitial(undefined);
       // Stay on the menu after add. Fly the item toward the cart icon for
       // a clear "added!" cue. Skip on EDIT (no fly - user is just updating).
-      if (!editingCartId) dropDish(item.baseBurgerId || item.id, selectedToppings, selectedRemovals, isAvailable, () => cartButtonRef.current?.getBoundingClientRect() ?? null, false, flyFromCenter, withMeal ? { side: mealSideId, drink: mealDrinkId } : besideOf(sideItems));
+      if (!editingCartId) dropDish(item.baseBurgerId || item.id, selectedToppings, selectedRemovals, isAvailable, () => cartButtonRef.current, false, flyFromCenter, withMeal ? { side: mealSideId, drink: mealDrinkId } : besideOf(sideItems));
     },
     [editingCartId, flyFromCenter, isAvailable]
   );

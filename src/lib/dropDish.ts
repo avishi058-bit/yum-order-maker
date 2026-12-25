@@ -19,11 +19,11 @@ export const MEAL_SPOTS = { side: { x: -122, w: 118, h: 75 }, drink: { x: 117, w
 /** Drops the burger that was just added into the basket. Anything that isn't a burger we can draw gets the old effect. */
 export function dropDish(
   burgerId: string, toppings: string[], removals: string[], inStock: (id: string) => boolean,
-  basket: () => DOMRect | null, isKiosk: boolean, otherwise: () => void, meal?: { side?: string; drink?: string },
+  basket: () => HTMLElement | null, isKiosk: boolean, otherwise: () => void, meal?: { side?: string; drink?: string },
 ) {
   if (!RUNTIME_FLAGS.BURGER_BUILD || stillMotion() || !canDrawBurger(burgerId)) { otherwise(); return; }
   const { height, maxScale } = buildSize(isKiosk);
   import("@/lib/dropBurger")
-    .then(({ dropBurger }) => dropBurger(layersOfCartItem(burgerId, toppings, removals, inStock), basket, meal ? height * 0.82 : height, maxScale, meal))
+    .then(({ dropBurger }) => dropBurger(layersOfCartItem(burgerId, toppings, removals, inStock), basket, meal ? height * 0.82 : height, maxScale, meal, !isKiosk))
     .catch(otherwise);
 }
