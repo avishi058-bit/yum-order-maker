@@ -1,4 +1,5 @@
 import { PlayCircle, ExternalLink } from "lucide-react";
+import PressClippings from "@/components/PressClippings";
 
 type IconProps = { className?: string };
 
@@ -16,24 +17,13 @@ const YoutubeIcon = ({ className }: IconProps) => (
   </svg>
 );
 
-type PressItem = {
+export type PressItem = {
   outlet: string;
   title: string;
   description: string;
   url: string;
   cta?: string;
 };
-
-const OUTLETS = [
-  "ערוץ 13",
-  "mako",
-  "מקור ראשון",
-  "ynet",
-  "ישראל היום",
-  "וואלה",
-  "סרוגים",
-  "Wolt",
-];
 
 const VIDEO_ID = "YDUMyeS4xrQ";
 const VIDEO_URL = `https://www.youtube.com/watch?v=${VIDEO_ID}`;
@@ -156,7 +146,7 @@ const jsonLd = {
 
 const PressSection = () => {
   return (
-    <section id="press" aria-labelledby="press-heading" className="py-14 px-4 border-t border-border">
+    <section id="press" aria-labelledby="press-heading" className="overflow-x-clip py-14 px-4 border-t border-border">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="max-w-6xl mx-auto">
         <header className="text-center max-w-3xl mx-auto mb-8">
@@ -167,38 +157,9 @@ const PressSection = () => {
           </p>
         </header>
 
-        {/* Media wall - mobile: smooth snap carousel with edge fades; desktop: centered wrap */}
-        <div className="relative mb-10">
-          <div
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 z-10 md:hidden bg-gradient-to-l from-background to-transparent"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute inset-y-0 left-0 w-10 z-10 md:hidden bg-gradient-to-r from-background to-transparent"
-            aria-hidden="true"
-          />
-          <ul
-            className="flex md:flex-wrap gap-3 md:gap-6 justify-start md:justify-center overflow-x-auto md:overflow-visible snap-x snap-mandatory scroll-smooth overscroll-x-contain pb-3 -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            aria-label="כלי תקשורת שסיקרו את הבקתה"
-          >
-            {OUTLETS.map((name) => (
-              <li
-                key={name}
-                className="shrink-0 snap-center rounded-2xl border border-border bg-card/60 px-5 py-3 text-sm md:text-base font-black tracking-wide text-muted-foreground whitespace-nowrap"
-              >
-                {name}
-              </li>
-            ))}
-          </ul>
-          <p className="md:hidden text-center text-[11px] text-muted-foreground/70 -mt-1">
-            החליקו הצידה לעוד ←
-          </p>
-        </div>
-
-
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="mx-auto grid max-w-5xl items-center gap-10 md:grid-cols-2">
           {/* Featured video card */}
-          <article className="md:col-span-2 group rounded-3xl overflow-hidden border border-border bg-card shadow-sm hover:shadow-lg transition-shadow">
+          <article className="group rounded-3xl overflow-hidden border border-border bg-card shadow-sm hover:shadow-lg transition-shadow">
             <a
               href={VIDEO_URL}
               target="_blank"
@@ -230,34 +191,7 @@ const PressSection = () => {
             </a>
           </article>
 
-          {ITEMS.map((item) => (
-            <article
-              key={item.url}
-              className="rounded-3xl border border-border bg-card p-5 flex flex-col gap-2 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all"
-            >
-              <p className="text-xs font-black text-primary">{item.outlet}</p>
-              <h3 className="text-lg font-black leading-snug">
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${item.title} - ${item.outlet} (נפתח בחלון חדש)`}
-                  className="hover:underline"
-                >
-                  {item.title}
-                </a>
-              </h3>
-              <p className="text-sm text-muted-foreground leading-relaxed flex-1">{item.description}</p>
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline"
-              >
-                {item.cta || "לכתבה המלאה"} <ExternalLink className="w-4 h-4" aria-hidden="true" />
-              </a>
-            </article>
-          ))}
+          <PressClippings items={ITEMS} />
         </div>
 
         <div className="mt-12 text-center">
