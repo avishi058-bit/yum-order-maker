@@ -35,7 +35,7 @@ const MARGINS: Record<string, [number, number]> = {
   "drink-hoegaarden": [0.925, 0.0375], "drink-unfiltered": [0.928, 0.0373], "drink-maccabi": [0.927, 0.0317],
   "drink-shapira": [0.935, 0.0335], "drink-fuze-tea": [0.944, 0.029],
 };
-const BEER = 1.15, HALF_LITER = 1.29;
+const BEER = 1.15, HALF_LITER = 1.45;
 const beers = new Set(mealDrinkOptions.filter((d) => d.category === "beer").map((d) => d.id));
 /** `scale` makes the picture's box bigger; `sink` is how far below the table it goes, as a part of that box. */
 export const drinkSize = (id?: string) => {
