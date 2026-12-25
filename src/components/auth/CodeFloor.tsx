@@ -8,6 +8,23 @@ const N = 6, H = 46, STEP = 15, PAD = 20, R = 4.2;
 const INK = { idle: "rgba(255,255,255,.28)", typing: "#f87171", wrong: "#ef3b3b", ok: "#22d07a", ball: "#fff6ea" };
 const DROP = 0.165; // how low the broken floor hangs, of its length
 
+let held: HTMLInputElement | null = null;
+/**
+ * An iPhone opens the keyboard - and shows the code from the SMS above it - only for a field focused inside a tap.
+ * The code field appears after the tap, so a field that nobody sees takes the keyboard meanwhile and hands it over.
+ */
+export const holdKeyboard = () => {
+  dropKeyboard();
+  held = document.createElement("input");
+  held.inputMode = "numeric"; held.tabIndex = -1;
+  held.setAttribute("aria-hidden", "true");
+  held.style.cssText = "position:fixed;left:0;top:40%;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0";
+  document.body.append(held);
+  held.focus({ preventScroll: true });
+};
+/** No code field came. */
+export const dropKeyboard = () => { held?.remove(); held = null; };
+
 interface Ball { x: number; y: number; vx: number; vy: number; a: number; off: boolean; born: number; r: number; quiet: boolean }
 
 /**
@@ -24,7 +41,20 @@ export const CodeFloor = ({ value, onChange, onComplete, busy, result, error, on
   const now = useRef({ value, result, show, focus, onBroke });
   now.current = { value, result, show, focus, onBroke };
   const wake = useRef<() => void>(() => {});
-  useEffect(() => { input.current?.focus(); }, []);
+  useEffect(() => { input.current?.focus({ preventScroll: true }); dropKeyboard(); }, []);
+
+  // Android reads the code by itself from the SMS (its last line: "@habikta-burger.com #code"; works only on that domain).
+  const fill = useRef<(v: string) => void>(() => {});
+  fill.current = (v) => { onChange(v); onComplete(v); };
+  useEffect(() => {
+    if (!("OTPCredential" in window)) return;
+    const stop = new AbortController();
+    (navigator.credentials as unknown as { get: (o: object) => Promise<{ code?: string } | null> })
+      .get({ otp: { transport: ["sms"] }, signal: stop.signal })
+      .then((sms) => { const v = (sms?.code ?? "").replace(/\D/g, "").slice(0, N); if (v.length === N) fill.current(v); })
+      .catch(() => { /* not now: the code is typed */ });
+    return () => stop.abort();
+  }, []);
 
   useEffect(() => {
     const still = stillMotion(), g = canvas.current?.getContext("2d");
@@ -46,7 +76,7 @@ export const CodeFloor = ({ value, onChange, onComplete, busy, result, error, on
       const seenBottom = (window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : vh) - box.top - R - 2;
 
       if (value.length > had.length) {
-        for (let i = had.length; i < value.length; i++) seen[i] = t;
+        for (let i = had.length; i < value.length; i++) seen[i] = t + (i - had.length) * 70; // a whole code from the SMS comes in one after another
         digitSound(value.length);
         if (!still) v += 95 * (value.length - had.length > 1 ? 2 : 1);
         if (t - broke > 250) broke = Math.min(broke, t - 1100); // typing again: the floor comes back
@@ -106,6 +136,7 @@ export const CodeFloor = ({ value, onChange, onComplete, busy, result, error, on
       const run = okAt ? Math.min(1, Math.max(0, (t - okAt - 260) / 300)) : 0, mid = W / 2, close = still ? (okAt ? 1 : 0) : run * run * (3 - 2 * run);
       g.fillStyle = INK.ball; g.textAlign = "center"; g.textBaseline = "middle";
       if (close < 1) value.split("").forEach((d, i) => {
+        if (t < seen[i]) return;
         const x = spot(i) + (mid - spot(i)) * close, y = H / 2 + bend(x);
         const last = i === value.length - 1, age = t - seen[i], word = !okAt && (show || (last && age < 700)), small = word ? 0 : Math.min(1, last ? (age - 700) / 120 : (t - (seen[i + 1] ?? 0)) / 120);
         if (word) { g.font = "600 21px Heebo, sans-serif"; g.fillText(d, x, y + 1); }
@@ -152,6 +183,11 @@ export const CodeFloor = ({ value, onChange, onComplete, busy, result, error, on
             onChange(v);
             if (v.length === N) onComplete(v);
           }}
+          type="text"
+          name="one-time-code"
+          id="one-time-code"
+          maxLength={N}
+          pattern="[0-9]*"
           inputMode="numeric"
           autoComplete="one-time-code"
           aria-label="קוד אימות בן 6 ספרות"

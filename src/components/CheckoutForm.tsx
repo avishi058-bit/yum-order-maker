@@ -31,7 +31,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import SmsReadyOptIn from "@/components/SmsReadyOptIn";
 import { SignInSheet, SheetTitle, SheetSub, SheetFine, ResendLine } from "@/components/auth/SignInSheet";
-import { CodeFloor, seenOk } from "@/components/auth/CodeFloor";
+import { CodeFloor, dropKeyboard, holdKeyboard, seenOk } from "@/components/auth/CodeFloor";
 import { readySound } from "@/lib/codeSound";
 import { getActiveGroup, attachToGroup } from "@/lib/groupSession";
 import { armMessageSound } from "@/lib/messageSound";
@@ -339,6 +339,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
     const wasOtp = step === "otp";
     const back = step;
     setSendingOtp(true);
+    holdKeyboard();
     if (!wasOtp) { setOtpCode(""); setOtpResult(null); setOtpError(""); setStep("otp"); }
     try {
       const r = await sendPhoneCode(form.phone);
@@ -355,6 +356,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
       if (r.cooldown && wasOtp) toast({ title: "הקוד נשלח לפני רגע, אפשר לבקש חדש בעוד דקה" });
       return true;
     } finally {
+      dropKeyboard();
       setSendingOtp(false);
     }
   };
@@ -391,23 +393,6 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
       setVerifying(false);
     }
   };
-
-  // Android Chrome reads the code straight from the SMS (the "@habikta-burger.com #code" line).
-  useEffect(() => {
-    if (step !== "otp" || !("OTPCredential" in window)) return;
-    const ac = new AbortController();
-    (navigator.credentials as unknown as { get: (o: object) => Promise<{ code?: string } | null> })
-      .get({ otp: { transport: ["sms"] }, signal: ac.signal })
-      .then((cred) => {
-        if (cred?.code) {
-          setOtpCode(cred.code);
-          handleVerifyOtp(cred.code);
-        }
-      })
-      .catch(() => {});
-    return () => ac.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
 
   const handleDetailsSubmit = (e?: React.FormEvent | React.MouseEvent) => {
     if (e && "preventDefault" in e) e.preventDefault();

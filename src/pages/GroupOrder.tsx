@@ -14,7 +14,7 @@ import { useGroupPresence, type GroupPresence } from "@/hooks/useGroupPresence";
 import { isPhoneVerified, sendPhoneCode, verifyPhoneCode } from "@/lib/sms";
 import { validateIsraeliPhone } from "@/lib/utils";
 import { SignInSheet, SheetTitle, SheetSub, ResendLine, SheetFine } from "@/components/auth/SignInSheet";
-import { CodeFloor, seenOk } from "@/components/auth/CodeFloor";
+import { CodeFloor, dropKeyboard, holdKeyboard, seenOk } from "@/components/auth/CodeFloor";
 import { readySound } from "@/lib/codeSound";
 import heroBurger from "@/assets/hero-burger.webp";
 import logo from "@/assets/logo.webp";
@@ -152,6 +152,7 @@ const CreateGroup = () => {
     setCodeError("");
     const r = await sendPhoneCode(phone);
     if (r.result === "sent") { setCode(""); setCodeResult(null); setCodeSentAt(Date.now()); return; }
+    dropKeyboard();
     setBusy(false);
     setCodeSentAt(null);
     setError(r.result === "error" ? (r.error || "מספר הטלפון לא תקין") : "לא הצלחנו לשלוח קוד כרגע, נסו שוב בעוד דקה");
@@ -174,7 +175,7 @@ const CreateGroup = () => {
     setBusy(true);
     setError("");
     if (isPhoneVerified(phone)) await open();
-    else await sendCode();
+    else { holdKeyboard(); await sendCode(); }
   };
 
   return (

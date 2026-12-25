@@ -6,7 +6,7 @@ import { toast } from "@/hooks/use-toast";
 import { validateIsraeliPhone } from "@/lib/utils";
 import { sendPhoneCode, verifyPhoneCode } from "@/lib/sms";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine, ResendLine } from "@/components/auth/SignInSheet";
-import { CodeFloor, seenOk } from "@/components/auth/CodeFloor";
+import { CodeFloor, dropKeyboard, holdKeyboard, seenOk } from "@/components/auth/CodeFloor";
 import { readySound } from "@/lib/codeSound";
 
 interface CustomerAuthModalProps {
@@ -48,9 +48,11 @@ const CustomerAuthModal = ({ open, onClose, onSuccess }: CustomerAuthModalProps)
     readySound();
     const check = validateIsraeliPhone(phone);
     if (!check.valid) { toast({ title: check.error, variant: "destructive" }); return; }
+    holdKeyboard();
     setLoading(true);
     try {
       const r = await sendPhoneCode(phone);
+      if (r.result !== "sent") dropKeyboard();
       if (r.result === "error") toast({ title: r.error, variant: "destructive" });
       else if (r.result === "sent") { if (!r.cooldown || !sentAt) setSentAt(Date.now()); setCode(""); setCodeResult(null); setCodeError(""); setStep("code"); }
       else setStep("name"); // SMS unavailable right now: sign in on this device without the check
