@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { carry, readyHand } from "@/lib/carry";
-import { drinkSize } from "@/lib/besideBurger";
+import { drinkSize, sideSize } from "@/lib/besideBurger";
 import { MEAL_SPOTS, stillMotion } from "@/lib/dropDish";
 
 interface Thing { id: string; src?: string }
@@ -15,7 +15,8 @@ interface Props {
 
 /** One place beside the burger. What is picked is carried to it from its row (the picture under data-pick). */
 const Spot = ({ thing, place, unit }: { thing: Thing; place: keyof typeof MEAL_SPOTS; unit: number }) => {
-  const { scale, sink } = place === "drink" ? drinkSize(thing.id) : { scale: 1, sink: 0 };
+  const { scale, sink } = place === "drink" ? drinkSize(thing.id) : sideSize(thing.id);
+  const behind = place === "side" && scale > 1;
   const { x } = MEAL_SPOTS[place], width = MEAL_SPOTS[place].w * scale, height = MEAL_SPOTS[place].h * scale;
   const box = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<Thing | null>(null);
@@ -37,7 +38,7 @@ const Spot = ({ thing, place, unit }: { thing: Thing; place: keyof typeof MEAL_S
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thing.id]);
   return (
-    <div ref={box} className="absolute" style={{ left: `calc(50% + ${(x - width / 2) * unit}px)`, width: width * unit, height: height * unit, bottom: 8 - height * unit * sink, mixBlendMode: "multiply" }}>
+    <div ref={box} className="absolute" style={{ left: `calc(50% + ${(x - width / 2) * unit}px)`, width: width * unit, height: height * unit, bottom: 8 - height * unit * sink, ...(behind ? { zIndex: -1 } : { mixBlendMode: "multiply" }) }}>
       {shown?.src && <img key={shown.id} src={shown.src} alt="" draggable={false} className="meal-set-down w-full h-full object-contain object-bottom" />}
     </div>
   );

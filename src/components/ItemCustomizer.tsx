@@ -17,7 +17,7 @@ import { burgerLayers, canDrawBurger } from "@/lib/burgerStack";
 import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
 import { buildSize } from "@/lib/dropDish";
 import { trayPicture } from "@/lib/carry";
-import { besideOf, drinkPicture, sidePicture, type SideItem } from "@/lib/besideBurger";
+import { besideOf, drinkPicture, sidePicture, type SideItem, sideSize } from "@/lib/besideBurger";
 import MealScene from "@/components/MealScene";
 import { mealSideImages, mealDrinkImages, donenessImages, ingredientImages, friendsMixTrioImg } from "@/lib/customizerImages";
 
@@ -797,6 +797,9 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     return { itemId, subId, qty };
   }));
 
+  // a big side needs more room on its side of the burger
+  const mealShift = extrasScene ? sideSize(pickedAlone?.side).shift * (buildFit / 150) : 0;
+
   const extrasTotal = Object.entries(sideItemCounts).reduce((sum, [key, qty]) => {
     if (!qty) return sum;
     const [itemId] = key.split("::");
@@ -999,6 +1002,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     )}
                     {showBuild && (
                       <div className="absolute inset-0 bg-gradient-to-b from-white to-[#f6efe6] border-b border-gray-200">
+                        <div className="absolute inset-0" style={{ transform: mealShift ? `translateX(${mealShift}px)` : undefined, transition: "transform 260ms ease" }}>
                         <BurgerBuild
                           height={buildHeight}
                           fit={buildFit}
@@ -1022,6 +1026,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                             drink={extrasScene ? { id: pickedAlone?.drink ?? "", src: drinkPicture(pickedAlone?.drink) } : step === "drink-select" ? { id: selectedDrink, src: drinkPicture(selectedDrink) } : undefined}
                           />
                         )}
+                        </div>
                       </div>
                     )}
                   </div>

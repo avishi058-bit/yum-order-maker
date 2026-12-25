@@ -44,6 +44,12 @@ export const drinkSize = (id?: string) => {
   return { scale: (avail === "drink-weiss" ? HALF_LITER : beers.has(avail) ? BEER : 1) / takes, sink: under };
 };
 
+/**
+ * "מיקס חברים" is about three portions, so beside the burger it is half as big again as the fries (owner's choice).
+ * It stands behind the burger, and everything moves `shift` to the right so that it stays on the screen.
+ */
+export const sideSize = (id?: string) => (id === "friends-mix" ? { scale: 1.5, sink: 0, shift: 36 } : { scale: 1, sink: 0, shift: 0 });
+
 /** The side and the drink to show beside the burger: the last one picked of each. */
 export const besideOf = (items?: SideItem[]) => {
   let side: string | undefined, drink: string | undefined;

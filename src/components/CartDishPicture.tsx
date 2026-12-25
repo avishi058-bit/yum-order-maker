@@ -2,7 +2,7 @@ import type { CartItem } from "@/components/CartDrawer";
 import { menuItems } from "@/data/menu";
 import { canDrawBurger, layersOfCartItem, LAYERS, type Layer } from "@/lib/burgerStack";
 import { layerPicture } from "@/lib/burgerPictures";
-import { besideInBasket, drinkPicture, drinkSize, sidePicture } from "@/lib/besideBurger";
+import { besideInBasket, drinkPicture, drinkSize, sidePicture, sideSize } from "@/lib/besideBurger";
 import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
 
 const baseOf = (id: string) => menuItems.find((m) => m.id === id)?.baseBurgerId || id;
@@ -41,14 +41,16 @@ const CartDishPicture = ({ item, basket = [], size, isAvailable }: { item: CartI
   const company = deal ? { side: "side-fries", drink: item.dealDrinks?.[0]?.id } : besideInBasket(item, basket);
   const side = sidePicture(company?.side), drink = drinkPicture(company?.drink);
   // one of them alone stands next to the burger, on the same table; two stand behind it
-  const alone = !deal && !!(side || drink) && !(side && drink);
+  // the friends mix is wide: it always stands behind the burger, across the picture
+  const wideSide = !!side && sideSize(company?.side).scale > 1;
+  const alone = !deal && !wideSide && !!(side || drink) && !(side && drink);
   const beside = !!(side || drink) && !alone;
   const height = beside ? 124 : 100;
   // the drink's box: [middle, table, size]; behind the burger a big bottle stands lower, so its top stays in the picture
   const big = drinkSize(company?.drink), drinkBox = (alone ? 78 : 68) * big.scale, up = drinkBox * big.sink;
   const drinkAt = { left: (alone ? 84 : 78) - drinkBox / 2, bottom: (alone ? 6 : Math.min(50, 122 - drinkBox)) - up, width: drinkBox, height: drinkBox };
   const sideImg = side && (
-    <img src={side} alt="" draggable={false} className="absolute object-contain object-bottom" style={alone ? { left: 1, bottom: 4, width: 50, height: 40 } : { left: 2, bottom: 56, width: 58, height: 50 }} />
+    <img src={side} alt="" draggable={false} className="absolute object-contain object-bottom" style={alone ? { left: 1, bottom: 4, width: 50, height: 40 } : wideSide ? { left: 2, bottom: drink ? 58 : 56, width: drink ? 76 : 96, height: 50 } : { left: 2, bottom: 56, width: 58, height: 50 }} />
   );
   return (
     <div role="img" aria-label={item.name} dir="ltr"
