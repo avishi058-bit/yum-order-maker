@@ -117,6 +117,11 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 #rec li i{font-style:normal;font-size:14px;font-weight:700;background:#ffd23c;color:#1a0d02;border-radius:8px;padding:1px 9px}
 #rec li.me{background:#ff8a1f33}
 #rec small{display:block;margin-top:8px;font-size:15px}
+#rec h4{margin:7px 0 1px;padding-top:5px;border-top:1px solid #ffffff2e;font-size:13px;font-weight:700;color:#ffffffb3}
+#rec.vs .all li{padding:0 6px;font-size:13px}#rec.vs .all li b{font-size:15px;min-width:14px}#rec.vs .all li i{font-size:11px;padding:0 7px}
+#rec.vs small:not(.bad){display:none}
+@media (max-height:820px){#rec.vs p.near{display:none}}
+@media (max-height:690px){.done #rec.vs .all li.me{display:flex}.done #rec.vs .pals li:nth-child(n+3):not(.me){display:none}}
 #mine{background:#ffd23c;color:#1a0d02;font-weight:700;border-radius:16px;padding:0 22px;width:min(100%,360px);min-height:50px}
 #hint{font-size:16px;text-align:center;margin:0;padding:6px 14px;border-radius:14px;background:#0b0908a6}
 #pick{bottom:92px}
@@ -591,7 +596,7 @@ const PLAY={
 };
 document.addEventListener('visibilitychange',()=>{if(play_&&document.hidden)play_.hid++});
 /* the tractor: this phone's own record, and the contest (kept by the site) */
-let contest=null,result='',own=0;
+let contest=null,result='',own=0,pals=null;      // pals: the player's own table of friends
 try{own=+localStorage.getItem('habikta-tractor-own')||0}catch{}
 function fieldDone(v){
   const best=v>own&&v>0;if(best){own=v;try{localStorage.setItem('habikta-tractor-own',v)}catch{}}
@@ -663,20 +668,24 @@ function records(){
   $('mine').hidden=!(on&&c&&!c.over&&!c.me);$('mine').textContent=mode==='done'&&own?'להיכנס לתחרות עם התוצאה':'להיכנס לתחרות';
   if(!on)return;
   const add=(t,x,cls)=>{const e=document.createElement(t);e.textContent=x;if(cls)e.className=cls;return e};
-  R.textContent='';
+  R.textContent='';const vs=mode==='done'&&c&&!c.over&&pals;R.classList.toggle('vs',!!vs);
   if(c){
     const w=c.top[0];
     const gift=[c.prize,c.prize2,c.prize3].filter(Boolean),won=c.over&&c.me&&gift[c.me.rank-1];
     const near=mode==='done'&&!c.over&&!['late','offline','refused','fake'].includes(result)&&hope(last,c);
     R.append(near?add('p',near,'near'):add('p',!c.over?`מי שיחזיק בשיאים עד ${c.until} זוכה`:won?`${['ניצחת!','מקום שני!','מקום שלישי!'][c.me.rank-1]} מראים את המסך הזה בהבקתה ומקבלים ${won}`:w?'התחרות נגמרה. אלה הזוכים':'התחרות נגמרה'));
-    const l=add('ol',''),row=(k,n,v,me)=>{const li=add('li','',me?'me':'');li.append(add('b',k),add('span',n));if(gift[k-1])li.append(add('i',gift[k-1]));li.append(add('b',v));l.append(li)};
-    (c.over?c.top.slice(0,gift.length):c.top).forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
-    if(c.me&&c.me.rank>(c.over?gift.length:c.top.length))row(c.me.rank,c.me.name,c.me.score,true);
+    const l=add('ol','','all'),row=(k,n,v,me,to=l)=>{const li=add('li','',me?'me':'');li.append(add('b',k),add('span',n));if(to===l&&gift[k-1])li.append(add('i',gift[k-1]));li.append(add('b',v));to.append(li)};
+    if(vs){                                // after a game: first the friends, then the general table, small
+      const f=add('ol','','pals');vs.forEach((q,i)=>{if(i<4||q.me)row(i+1,q.name,q.score,q.me,f)});
+      R.append(add('h3','מול החברים'),f,add('h4','הטבלה הכללית'));
+    }
+    (c.over||vs?c.top.slice(0,gift.length):c.top).forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
+    if(c.me&&c.me.rank>(c.over||vs?gift.length:c.top.length))row(c.me.rank,c.me.name,c.me.score,true);
     if(!c.over&&mode!=='done')R.append(add('h3',w?`השיא הכללי: ${w.score}`:'השיא הכללי: עוד פנוי'));
     R.append(l);
   }
   const bad=mode==='done'&&{late:'נגמר הזמן, התוצאה הזאת לא נספרה',offline:'אין חיבור, התוצאה הזאת לא נרשמה',refused:'התוצאה הזאת לא נרשמה',fake:'התוצאה לא נכנסה לתחרות - אסור להשתמש ב-AI'}[result];
-  R.append(add('small',bad||(c&&!c.over&&!c.me&&own?mode==='done'?`התוצאה הכי טובה שלך: ${own}`:`התוצאה שלך: ${own}. נכנסים לתחרות כדי שתיספר`:`השיא האישי שלך: ${own}`)));
+  R.append(add('small',bad||(c&&!c.over&&!c.me&&own?mode==='done'?`התוצאה הכי טובה שלך: ${own}`:`התוצאה שלך: ${own}. נכנסים לתחרות כדי שתיספר`:`השיא האישי שלך: ${own}`),bad?'bad':''));
 }
 const NEW={field:FieldGame(API),catch:CatchGame(API)};
 
@@ -757,6 +766,7 @@ addEventListener('message',e=>{
   if(e.data?.type==='habikta-open-tractor'&&scene==='menu')return show('field');
   if(e.data?.type!=='habikta-contest')return;
   if(e.data.contest!==undefined)contest=e.data.contest;
+  if(e.data.friends!==undefined)pals=e.data.friends;
   if(contest?.leaders)contest.top=contest.leaders;   // the first five; prizes and flags are for the first three
   // the personal record is the player's own score in the contest: one number, not two
   if(contest&&(result!=='wait'||e.data.result)){own=contest.own||0;try{localStorage.setItem('habikta-tractor-own',own)}catch{}}

@@ -48,12 +48,14 @@ const Games = () => {
   const saving = useRef<Promise<unknown>>(Promise.resolve());
   const played = useRef<{ id: string; score: number } | null>(null); // saved, the contest not read again yet
   const refresh = useCallback(async (result?: string) => {
-    const c = await getContest();
+    const code = groupCode();
+    const [c, g] = await Promise.all([getContest(), code ? getGroup(code) : null]);
     if (c === undefined && !result) return;
     if (c !== undefined) setContest(c);
     if (c && played.current) { if (!c.me) keepBestRun(c, played.current.id, played.current.score); played.current = null; }
     frame.current?.contentWindow?.postMessage(
-      { type: "habikta-contest", contest: c ? { ...c, until: closing(c.ends), own: ownScore(c) } : c, result },
+      { type: "habikta-contest", contest: c ? { ...c, until: closing(c.ends), own: ownScore(c) } : c, result,
+        friends: g === undefined ? undefined : g?.in && g.players.length > 1 ? g.players : null },
       window.location.origin,
     );
   }, []);
