@@ -55,7 +55,7 @@ const OrderLiveTracker = lazy(() => import("@/components/OrderLiveTracker"));
 const FavoriteOrderModal = lazy(() => import("@/components/FavoriteOrderModal"));
 const DeliveryFlow = lazy(() => import("@/components/DeliveryFlow"));
 import type { DeliveryApprovedData } from "@/components/DeliveryFlow";
-import { loadDeliverySearch, saveDeliverySearch, fetchDeliveryStatus, type DeliverySearch, loadApprovedDelivery, saveApprovedDelivery, fetchApprovedStatus, reportCartStarted, endDeliverySearch, DELIVERY_MINIMUM, SEARCH_LIMIT_MS } from "@/lib/deliverySearch";
+import { loadDeliverySearch, saveDeliverySearch, fetchDeliveryStatus, type DeliverySearch, loadApprovedDelivery, saveApprovedDelivery, fetchApprovedStatus, reportCartStarted } from "@/lib/deliverySearch";
 
 import IosInstallModal from "@/components/IosInstallModal";
 import { isStandalonePwa, isIos } from "@/lib/push";
@@ -614,11 +614,7 @@ const Index = () => {
     const check = async () => {
       if (stopped) return;
       const status = await fetchDeliveryStatus(deliverySearch);
-      if (stopped || status === null) return;
-      if (status === "pending") {
-        if (Date.now() - deliverySearch.startedAt > SEARCH_LIMIT_MS) void endDeliverySearch(deliverySearch);
-        return;
-      }
+      if (stopped || status === null || status === "pending") return;
       setDeliverySearch(null);
       if (status === "approved") {
         const { startedAt: _s, ...data } = deliverySearch;
@@ -661,15 +657,7 @@ const Index = () => {
   // Notice a delivery that was cancelled while the customer was choosing.
   useEffect(() => {
     if (!deliveryInfo) return;
-    const check = () => {
-      fetchApprovedStatus(deliveryInfo).then((status) => {
-        if (status !== "pending") return dropEndedDelivery(status);
-        // the courier can't make it: back to looking for one, the basket stays
-        setDeliveryInfo(null);
-        setDeliverySearch({ ...deliveryInfo, startedAt: Date.now() });
-        toast("השליח לא יכול להגיע, מחפשים לך שליח אחר", { description: "ההזמנה שבנית נשמרת" });
-      });
-    };
+    const check = () => { fetchApprovedStatus(deliveryInfo).then(dropEndedDelivery); };
     check();
     const t = setInterval(check, 20000);
     return () => clearInterval(t);
@@ -986,9 +974,9 @@ const Index = () => {
                 setOrderSavedForLater(true);
                 return;
               }
-              if (deliveryInfo && getTotal() < DELIVERY_MINIMUM) {
-                toast.error(`מינימום הזמנה למשלוח ${DELIVERY_MINIMUM}₪`, {
-                  description: `הסכום הנוכחי: ${getTotal()}₪. יש להוסיף עוד ${Math.max(0, DELIVERY_MINIMUM - getTotal())}₪`,
+              if (deliveryInfo && getTotal() < 300) {
+                toast.error("מינימום הזמנה למשלוח 300₪", {
+                  description: `הסכום הנוכחי: ${getTotal()}₪. יש להוסיף עוד ${Math.max(0, 300 - getTotal())}₪`,
                 });
                 return;
               }

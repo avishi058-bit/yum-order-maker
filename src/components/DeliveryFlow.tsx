@@ -6,7 +6,7 @@ import { toast } from "@/hooks/use-toast";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import LocationPickerModal, { isExcludedText } from "./LocationPickerModal";
 import { computeDeliveryRoute } from "@/lib/deliveryRoute";
-import { DELIVERY_MINIMUM, type DeliverySearch } from "@/lib/deliverySearch";
+import type { DeliverySearch } from "@/lib/deliverySearch";
 
 export interface DeliveryApprovedData {
   requestId: string;
@@ -342,7 +342,6 @@ const DeliveryFlow = ({ open, onClose, activeSearch, onSearchStarted, onSearchEn
               <div className="rounded-xl bg-primary/10 border-2 border-primary/40 p-4 text-center">
                 <p className="text-sm text-muted-foreground mb-1">אזור: {matchedZone.name}</p>
                 <p className="text-3xl font-black text-primary">עלות המשלוח: {matchedZone.price}₪</p>
-                <p className="text-base font-bold text-foreground mt-2">מינימום הזמנה למשלוח: {DELIVERY_MINIMUM}₪</p>
               </div>
               <div className="rounded-lg bg-yellow-500/10 border border-yellow-500/40 p-3 text-sm text-foreground leading-relaxed">
                 התשלום על המשלוח <b>אינו מתבצע באתר</b>.
@@ -403,7 +402,7 @@ const DeliveryFlow = ({ open, onClose, activeSearch, onSearchStarted, onSearchEn
               <p className="text-xl font-black text-foreground">🔍 מחפשים לך שליח</p>
               <div className="rounded-xl bg-green-500/10 border border-green-500/40 p-3 text-sm text-foreground leading-relaxed flex items-start gap-2 text-right">
                 <MessageSquare size={18} className="text-green-600 shrink-0 mt-0.5" />
-                <span>נשלח לך SMS{phone ? <> ל-<b dir="ltr">{phone}</b></> : null} ברגע שיימצא שליח. מחפשים עד 10 דקות.</span>
+                <span>נשלח לך SMS{phone ? <> ל-<b dir="ltr">{phone}</b></> : null} ברגע שיימצא שליח.</span>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 אפשר לסגור את החלון ולהמשיך לבחור מנות - החיפוש ממשיך ברקע, בפס שלמעלה.

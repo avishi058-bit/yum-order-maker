@@ -7,10 +7,6 @@ export interface DeliverySearch extends DeliveryApprovedData {
   startedAt: number;
 }
 
-/** The smallest order that is delivered, in ₪. Said before a courier is looked for. */
-export const DELIVERY_MINIMUM = 300;
-/** Nobody took it: the customer is told and can choose to pick up. */
-export const SEARCH_LIMIT_MS = 10 * 60 * 1000;
 const KEY = "habikta_delivery_search";
 const MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
@@ -44,11 +40,6 @@ export const fetchDeliveryStatus = async (s: DeliverySearch): Promise<string | n
   } as never);
   if (error) return null;
   return (data as unknown as string | null) ?? "gone";
-};
-
-/** Ends a search nobody took. A courier who took it a moment before wins: only a waiting request is closed. */
-export const endDeliverySearch = async (s: DeliverySearch) => {
-  try { await supabase.functions.invoke("cancel-delivery-request", { body: { id: s.requestId, clientToken: s.clientToken } }); } catch { /* the next check tries again */ }
 };
 
 // A delivery a courier already took, kept across a reload while the customer orders.
