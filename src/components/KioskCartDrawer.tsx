@@ -21,6 +21,7 @@ import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { CartItem, DealBurgerConfig } from "@/components/CartDrawer";
 import { computeCartItemTotal } from "@/lib/cartPricing";
 import { dishName } from "@/lib/dishName";
+import { sidePicture } from "@/lib/besideBurger";
 import { findTopping } from "@/lib/toppingsLookup";
 
 interface KioskCartDrawerProps {
@@ -351,7 +352,9 @@ const KioskCartDrawer = ({
                 ) : (
                   items.map((item) => {
                     const drink = lineDrinkImage(item.menuItemId, item.name);
-                    const img = drink ?? menuImages[item.menuItemId];
+                    // fries, waffle fries, rings and the mix: the same picture as in the animations (owner's choice)
+                    const tray = sidePicture(item.menuItemId);
+                    const img = drink ?? tray ?? menuImages[item.menuItemId];
                     return (
                       <div
                         key={item.id}
@@ -364,7 +367,7 @@ const KioskCartDrawer = ({
                           <img
                             src={img}
                             alt={item.name}
-                            className={`${sz.img} ${drink ? "bg-white object-contain p-1.5" : "object-cover"} flex-none`}
+                            className={`${sz.img} ${drink ? "bg-white object-contain p-1.5" : tray ? "bg-gradient-to-b from-white to-[#f6efe6] object-contain p-1.5" : "object-cover"} flex-none`}
                             loading="lazy"
                           />
                         ) : (
@@ -535,7 +538,7 @@ const KioskCartDrawer = ({
                   <div className={`overflow-x-auto pb-4 ${isKiosk ? "px-6" : "px-4"}`}>
                     <div className={`flex ${isKiosk ? "gap-4" : "gap-3"} min-w-min`}>
                       {recommendations.map((rec) => {
-                        const img = menuImages[rec.id];
+                        const tray = sidePicture(rec.id), img = tray ?? menuImages[rec.id];
                         const hasVariants = rec.category === "drink" && !!drinkSubOptions[rec.id];
                         return (
                           <div
@@ -548,7 +551,7 @@ const KioskCartDrawer = ({
                                 <img
                                   src={img}
                                   alt={rec.name}
-                                  className="w-full h-full object-cover"
+                                  className={`w-full h-full ${tray ? "bg-gradient-to-b from-white to-[#f6efe6] object-contain p-3" : "object-cover"}`}
                                   loading="lazy"
                                 />
                               ) : (
