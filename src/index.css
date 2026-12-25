@@ -645,3 +645,6 @@ html.pwa-installed .pwa-safe-absolute-bottom {
 @keyframes sms-call-light { 0%, 10% { transform: translateX(-100%); } 26%, 100% { transform: translateX(100%); } }
 .sms-call:active, .accessibility-stop-animations .sms-call, .accessibility-stop-animations .sms-call-strip::after { animation: none; }
 @media (prefers-reduced-motion: reduce) { .sms-call, .sms-call .sms-call-strip::after { animation: none; } }
+/* A message that has just come in buzzes once. */
+.sms-buzz { animation: sms-buzz 420ms ease-in-out 420ms both; }
+@keyframes sms-buzz { 0%, 100% { transform: none; } 15% { transform: translateX(-4px) rotate(-0.7deg); } 35% { transform: translateX(4px) rotate(0.7deg); } 55% { transform: translateX(-3px); } 75% { transform: translateX(2px); } }

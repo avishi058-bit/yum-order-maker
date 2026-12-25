@@ -68,6 +68,7 @@ import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { useSavedCart } from "@/hooks/useSavedCart";
 import { useAlcoholConsent } from "@/hooks/useAlcoholConsent";
+import { getsReadySms } from "@/lib/readySmsNote";
 import { isPreviewClosed, isPreviewSite, siteOpenState } from "@/lib/siteOpenState";
 import { useBusinessHours } from "@/hooks/useBusinessHours";
 import { uiPositions } from "@/config/uiConfig";
@@ -203,7 +204,10 @@ const Index = () => {
     } catch { /* the bar at the top still shows the order */ }
   }, []);
   // Big confirmation shown right after an order is created (prevents double orders).
-  const [successOrder, setSuccessOrder] = useState<{ orderNumber: number; note?: string } | null>(null);
+  const [successOrder, setSuccessOrder] = useState<{ orderNumber: number; note?: string; readySms?: boolean } | null>(
+    // On a preview, ?received shows the screen of a received order (nothing is sent from there).
+    () => (isPreviewSite() && /[?&]received\b/.test(window.location.search) ? { orderNumber: 0, readySms: true } : null),
+  );
 
   // Auto-open the live tracker/timer when the customer returns to the site
   // and still has an active order saved in localStorage. Skip in kiosk/station mode.
@@ -1090,7 +1094,7 @@ const Index = () => {
                 setCheckoutOpen(false); setCheckoutSkipDetails(false);
                 if (donationOnlyCheckout) { setDonationOnlyCheckout(false); clearPendingDonation(); }
               }}
-              onSuccess={(orderNumber, phone) => {
+              onSuccess={(orderNumber, phone, _method, orderId) => {
                 clearPendingDonation();
                 if (donationOnlyCheckout) {
                   setDonationOnlyCheckout(false);
@@ -1117,7 +1121,7 @@ const Index = () => {
                   setTrackedOrder(trackedOrder);
                   setLiveTrackerOrder({ orderNumber, phone: phone ?? "" });
                   window.dispatchEvent(new CustomEvent("track-order", { detail: trackedOrder }));
-                  setSuccessOrder({ orderNumber });
+                  setSuccessOrder({ orderNumber, readySms: getsReadySms(orderId) });
                   // Offer push notifications to users who haven't decided yet
                   if (typeof Notification !== "undefined" && Notification.permission === "default") {
                     setTimeout(() => {
@@ -1290,6 +1294,7 @@ const Index = () => {
         {successOrder && (
           <OrderSuccessModal
             note={successOrder.note}
+            readySms={successOrder.readySms}
             orderNumber={successOrder.orderNumber}
             phone={getTrackedOrder()?.phone}
             offerGames={!isStation}

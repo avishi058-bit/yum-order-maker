@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import SmsReadyOptIn from "@/components/SmsReadyOptIn";
 import { SignInSheet, SheetTitle, SheetSub, SheetFine, CodeBoxes, ResendLine } from "@/components/auth/SignInSheet";
 import { getActiveGroup, attachToGroup } from "@/lib/groupSession";
+import { noteReadySms } from "@/lib/readySmsNote";
 import { isPreviewSite } from "@/lib/siteOpenState";
 import { smsEnabled, isPhoneVerified, sendPhoneCode, verifyPhoneCode, optInReadySms } from "@/lib/sms";
 import { zcreditSafeText } from "@/lib/zcreditText";
@@ -665,6 +666,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
       try { sessionStorage.setItem("habikta_group_return", JSON.stringify({ orderId: data.orderId, code: group.code })); } catch { /* ignore */ }
     }
     if (showSmsOptIn && smsReady && validateIsraeliPhone(smsTargetPhone).valid) void optInReadySms(data.orderId, smsTargetPhone);
+    noteReadySms(data.orderId, smsOn && !isKioskPath && !isStation && !donationOnly && !group && validateIsraeliPhone(form.phone).valid && (dineIn !== true || (showSmsOptIn && smsReady)));
     clearPendingMarketingConsent();
     // Device-only order history (never on shared kiosk/station screens).
     if (gift) { void giftDone(gift.code, giftBy, data.orderId); if (paymentMethod === "credit") giftWaitsFor(data.orderId); else forgetGift(); }

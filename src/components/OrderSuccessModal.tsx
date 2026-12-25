@@ -3,6 +3,7 @@ import { CheckCircle2 } from "lucide-react";
 import OrderClock from "@/components/OrderClock";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
 import TowedCard from "@/components/TowedCard";
+import ReadySmsBanner from "@/components/ReadySmsBanner";
 import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 
 interface OrderSuccessModalProps {
@@ -11,6 +12,8 @@ interface OrderSuccessModalProps {
   orderNumber?: number;
   phone?: string;
   onClose: () => void;
+  /** This order gets our SMS when it is ready: say so. */
+  readySms?: boolean;
   /** Offer the waiting games. Off on the restaurant's own stations. */
   offerGames?: boolean;
 }
@@ -22,11 +25,12 @@ interface OrderSuccessModalProps {
  * went through - the main cause of accidental double orders was a confirmation
  * that was too subtle (toast only).
  */
-const OrderSuccessModal = ({ note, orderNumber, phone, onClose, offerGames = false }: OrderSuccessModalProps) => {
+const OrderSuccessModal = ({ note, orderNumber, phone, onClose, readySms = false, offerGames = false }: OrderSuccessModalProps) => {
   const order = useOrderPoll(orderNumber, phone);
   return (
     <div className="fixed inset-0 z-[10040] overflow-x-clip flex items-center justify-center p-4" dir="rtl">
       <div className="absolute inset-0 bg-black/80" onClick={onClose} />
+      {readySms && <ReadySmsBanner />}
       <TowedCard
         ready={!orderNumber || !phone || !!order}
         className="w-full max-w-md rounded-3xl border-2 border-green-500 bg-card p-8 text-center shadow-2xl"

@@ -11,6 +11,8 @@ import OrderClock from "@/components/OrderClock";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
 import TowedCard, { TOW_MS } from "@/components/TowedCard";
 import { stillMotion } from "@/lib/dropDish";
+import ReadySmsBanner from "@/components/ReadySmsBanner";
+import { getsReadySms } from "@/lib/readySmsNote";
 import PlayWhileWaiting from "@/components/PlayWhileWaiting";
 import { EVENT_DEPOSIT_KEY } from "@/lib/eventDeposit";
 
@@ -145,6 +147,7 @@ const OrderConfirmation = () => {
         </div>
       )}
 
+      {state === "paid" && getsReadySms(orderId) && <ReadySmsBanner />}
       {state === "paid" && (
         <TowedCard
           ready={!orderNumber || !lastPhone() || !!order}
