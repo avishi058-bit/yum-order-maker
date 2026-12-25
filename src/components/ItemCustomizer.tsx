@@ -3,7 +3,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { flushSync } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Minus, Plus, Utensils, Check } from "lucide-react";
+import { X, Minus, Plus, Check } from "lucide-react";
 import { MenuItem, menuItems, toppings as staticToppings, Topping, smashBurgerIds, ingredients, mealUpgrade, mealSideOptions, mealDrinkOptions, drinkSubOptions, drinkToAvailabilityId, donenessOptions, DEFAULT_DONENESS, excludedToppingsByItem } from "@/data/menu";
 import { useCustomToppings } from "@/lib/customToppingsStore";
 import { findTopping } from "@/lib/toppingsLookup";
@@ -19,6 +19,7 @@ import { buildSize } from "@/lib/dropDish";
 import { trayPicture } from "@/lib/carry";
 import { besideOf, drinkPicture, sidePicture, type SideItem, sideSize } from "@/lib/besideBurger";
 import MealScene from "@/components/MealScene";
+import OfferHands, { type Leaving } from "@/components/OfferHands";
 import { mealSideImages, mealDrinkImages, donenessImages, ingredientImages, friendsMixTrioImg } from "@/lib/customizerImages";
 
 export interface ItemCustomizerInitialState {
@@ -98,6 +99,16 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   const [sideItemCounts, setSideItemCounts] = useState<Record<string, number>>({});
   /** Which list the "extras" step shows: "להוסיף רק צ׳יפס" or "להוסיף רק שתייה". */
   const [extrasMode, setExtrasMode] = useState<"fries" | "drinks">("fries");
+  // The meal offer: the hand whose thing wasn't chosen takes it away first, then this happens.
+  const [offerLeaving, setOfferLeaving] = useState<Leaving>(null);
+  const afterOffer = useRef<(() => void) | null>(null);
+  const offerPicked = (leaving: Leaving, then: () => void) => {
+    if (afterOffer.current) return; // already on its way
+    afterOffer.current = then;
+    setOfferLeaving(leaving);
+  };
+  const offerLeft = () => { const then = afterOffer.current; afterOffer.current = null; then?.(); };
+  useEffect(() => { if (step !== "meal-upgrade") { afterOffer.current = null; setOfferLeaving(null); } }, [step]);
   const customToppings = useCustomToppings();
   const toppings = [...staticToppings, ...customToppings];
 
@@ -656,6 +667,10 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   const mealSideCost = mealSideOptions.find((s) => s.id === selectedSide)?.price || 0;
   const mealDrinkCost = mealDrinkOptions.find((d) => d.id === selectedDrink)?.price || 0;
   const mealTotalPrice = (unitPrice + mealUpgradeCost + mealSideCost + mealDrinkCost) * quantity;
+
+  // What the two hands hold out in the meal offer: what the meal starts with, or the first that is in stock.
+  const offerSide = sidePicture((isSideUnavailable(selectedSide) ? mealSideOptions.find((s) => !isSideUnavailable(s.id)) : { id: selectedSide })?.id);
+  const offerDrink = drinkPicture((isDrinkUnavailable(selectedDrink) ? mealDrinkOptions.find((d) => !isDrinkUnavailable(d.id)) : { id: selectedDrink })?.id);
 
   const goToSideSelect = () => {
     if (isSideUnavailable(selectedSide)) {
@@ -1834,11 +1849,11 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                 className="fixed inset-0 bg-black z-50"
                 style={{ willChange: "opacity" }}
               />
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+              <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-4 pointer-events-none">
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.92 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.92 }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
                   transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
                   className={`bg-white text-black w-full rounded-3xl shadow-2xl pointer-events-auto ${
                     isKiosk ? "max-w-2xl p-12" : "max-w-md p-8"
@@ -1847,10 +1862,8 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                   style={{ willChange: "transform, opacity" }}
                 >
                   <div className="flex flex-col items-center text-center">
-                    <div className={`rounded-full bg-primary/10 flex items-center justify-center ${
-                      isKiosk ? "w-32 h-32 mb-8" : "w-20 h-20 mb-6"
-                    }`}>
-                      <Utensils size={isKiosk ? 64 : 36} className="text-primary" />
+                    <div className={`w-full ${isKiosk ? "mb-8" : "mb-5 -mt-2"}`}>
+                      <OfferHands side={offerSide} drink={offerDrink} unit={isKiosk ? 1.7 : 1} leaving={offerLeaving} onLeft={offerLeft} />
                     </div>
                     <h3 className={`font-black mb-4 ${isKiosk ? "text-[40px]" : "text-xl mb-3"}`}>לשדרג לארוחה עסקית?</h3>
                     <p className={`text-primary font-black mb-2 ${isKiosk ? "text-[36px]" : "text-lg mb-1"}`}>+₪{mealUpgrade.price}</p>
@@ -1870,7 +1883,11 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                         {([["fries", "להוסיף רק צ׳יפס"], ["drinks", "להוסיף רק שתייה"]] as const).map(([mode, label]) => (
                           <button
                             key={mode}
-                            onClick={() => { setExtrasMode(mode); setStep("extras"); }}
+                            onClick={() => {
+                              const open = () => { setExtrasMode(mode); setStep("extras"); };
+                              const goes = mode === "fries" ? "drink" : "side";
+                              if (goes === "drink" ? offerDrink : offerSide) offerPicked(goes, open); else open();
+                            }}
                             className={`flex-1 border-2 border-primary bg-primary/5 text-primary font-black rounded-xl active:scale-[0.98] transition-transform ${
                               isKiosk ? "py-6 text-[24px]" : "py-3.5 text-base"
                             }`}

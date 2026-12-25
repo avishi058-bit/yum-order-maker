@@ -18,7 +18,7 @@ import CartDishPicture, { canDrawDish } from "@/components/CartDishPicture";
 import { menuImages } from "@/data/menuImages";
 import { lineDrinkImage } from "@/data/drinkOptionImages";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
-import type { CartItem } from "@/components/CartDrawer";
+import type { CartItem, DealBurgerConfig } from "@/components/CartDrawer";
 import { computeCartItemTotal } from "@/lib/cartPricing";
 import { findTopping } from "@/lib/toppingsLookup";
 
@@ -54,6 +54,31 @@ interface KioskCartDrawerProps {
  * - Sticky bottom bar with totals + checkout CTA
  * - Drinks with variants (can / beer) open the drink selector instead of quick-add.
  */
+/** What is different in each burger of a deal; nothing different in any of them is said once. */
+const DealBurgerLines = ({ burgers, className, changes, toppings }: {
+  burgers: DealBurgerConfig[]; className: string; changes: (ids: string[]) => string[]; toppings: (ids: string[]) => string[];
+}) => {
+  const lines = burgers.map((b, i) => {
+    const names = changes(b.removals).filter((n) => n !== "ללא שינויים");
+    return { i, name: b.name?.trim(), less: names.filter((n) => !n.startsWith("להוסיף")), more: names.filter((n) => n.startsWith("להוסיף")), paid: toppings(b.toppings ?? []) };
+  });
+  const changed = (l: (typeof lines)[number]) => l.less.length + l.more.length + l.paid.length > 0;
+  if (!lines.some(changed) && !lines.some((l) => l.name)) return <p className={`${className} text-green-600`}>✅ ללא שינויים</p>;
+  return (
+    <>
+      {lines.filter((l) => changed(l) || l.name).map((l) => (
+        <p key={l.i} className={className}>
+          <b>המבורגר {l.i + 1}{l.name && ` (${l.name})`}:</b>{" "}
+          {!changed(l) && <span className="text-green-600">ללא שינויים</span>}
+          {l.less.length > 0 && <span className="text-red-600">{l.less.join(", ")} </span>}
+          {l.more.length > 0 && <span className="text-green-600">{l.more.join(", ")} </span>}
+          {l.paid.length > 0 && <span className="text-primary">+ {l.paid.join(", ")}</span>}
+        </p>
+      ))}
+    </>
+  );
+};
+
 const KioskCartDrawer = ({
   open,
   onClose,
@@ -358,7 +383,7 @@ const KioskCartDrawer = ({
 
                           {/* Modifiers - compact list */}
                           <div className="space-y-1 mb-3">
-                            {(() => {
+                            {!item.dealBurgers && (() => {
                               const names = getRemovalNames(item.removals);
                               const noChanges = names.length === 1 && names[0] === "ללא שינויים";
                               if (noChanges) return (
@@ -394,9 +419,10 @@ const KioskCartDrawer = ({
                             {item.dealBurgers && (
                               <p className={`${sz.modText} ${th.textMuted}`}>
                                 {item.dealBurgers.length} המבורגרים
-                                {item.dealDrinks && ` · ${item.dealDrinks.length} משקאות`}
+                                {!!item.dealDrinks?.length && ` · ${item.dealDrinks.length} משקאות`}
                               </p>
                             )}
+                            {item.dealBurgers && <DealBurgerLines burgers={item.dealBurgers} className={sz.modText} changes={getRemovalNames} toppings={getToppingNames} />}
                           </div>
 
                           {/* Quantity controls + edit */}
