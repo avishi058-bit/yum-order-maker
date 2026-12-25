@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { loadInvoiceFromDb, describeInvoiceCallError } from "@/lib/invoiceData";
 import { BlockNameButton } from "@/components/kitchen/BlockNameButton";
-import { Clock, ChefHat, CheckCircle, XCircle, Printer, Bell, BellOff, History, Package, Store, Globe, Monitor, Banknote, CreditCard, BarChart3, Music, Wifi, WifiOff, Settings, AlertTriangle, Plus, Minus, Eye, X, ClipboardList, ListChecks, Bluetooth, BluetoothConnected, QrCode, Refrigerator, ReceiptText, Smartphone } from "lucide-react";
+import { Clock, ChefHat, CheckCircle, XCircle, Printer, Bell, BellOff, History, Package, Store, Globe, Monitor, Banknote, CreditCard, BarChart3, Music, Wifi, WifiOff, Settings, PartyPopper, AlertTriangle, Plus, Minus, Eye, X, ClipboardList, ListChecks, Bluetooth, BluetoothConnected, QrCode, Refrigerator, ReceiptText, Smartphone } from "lucide-react";
 
 import QRCode from "qrcode";
 // DashboardView is lazy-loaded - pulls in recharts, admin-only, keep out of main bundle
@@ -75,6 +75,7 @@ import { subscribeKitchenToPush, isKitchenSubscribed, unsubscribeKitchenFromPush
 import { useActiveCustomerCount } from "@/hooks/useCustomerActivity";
 import { ingredients } from "@/data/menu";
 import { getRemovalShortcut, shortcutConsumedIds, removalShortcutLabel } from "@/lib/ingredientShortcuts";
+import StockPanel from "@/components/kitchen/StockPanel";
 import EventsKitchenPanel from "@/components/EventsKitchenPanel";
 import EventDrinksCounter from "@/components/EventDrinksCounter";
 
@@ -145,45 +146,6 @@ interface AvailabilityItem {
   manually_disabled?: boolean;
   archived?: boolean;
 }
-
-const availabilityCategoryLabels: Record<string, string> = {
-  burger: "🍔 המבורגרים",
-  meal: "🍽️ ארוחות עסקיות",
-  side: "🍟 צ׳יפס ותוספות",
-  drink: "🍺 שתייה",
-  deal: "🤝 דילים",
-  topping: "🧀 תוספות על ההמבורגר",
-  sauce: "🥫 רטבים",
-  ingredient: "🥬 ירקות ורטבים",
-  doneness: "🔥 מידת עשייה",
-};
-
-// הארוחות העסקיות מאוחדות עם ההמבורגרים - אין קטגוריית "meal" נפרדת במסך
-const availabilityCategoryOrder = ["burger", "side", "drink", "deal", "topping", "sauce", "ingredient", "doneness"];
-
-// Fixed order of items within each category to match the menu
-const itemOrder: Record<string, string[]> = {
-  burger: ["smash-patty", "classic", "smash-moshavnikim", "avishai", "double", "crazy-smash", "smash-double-cheese", "special-hadegel", "haf-mifsha", "crispy-chicken"],
-  meal: ["meal-classic", "meal-smash-moshavnikim", "meal-avishai", "meal-double", "meal-crazy-smash", "meal-smash-double-cheese", "meal-special-hadegel", "meal-haf-mifsha", "meal-crispy-chicken"],
-  side: ["fries", "sweet-potato-fries", "onion-rings", "tempura-onion", "friends-mix"],
-  drink: [
-    "drink-cola", "drink-zero", "drink-fanta", "drink-fanta-grape", "drink-fanta-exotic",
-    "drink-sprite", "drink-sprite-zero", "drink-blu", "drink-blu-mojito", "drink-blu-day",
-    "drink-watermelon",
-    "drink-grapes", "drink-apples", "drink-flavored-water",
-    "drink-flavored-water-apple", "drink-flavored-water-grape",
-    "water", "soda",
-    "drink-carlsberg", "drink-goldstar", "drink-heineken", "drink-corona",
-    "drink-hoegaarden", "drink-laffe", "drink-unfiltered", "drink-guinness", "drink-weiss",
-    "drink-stella", "drink-paulaner", "drink-shapira", "drink-maccabi", "drink-malti",
-  ],
-
-  deal: ["family-deal", "friends-deal"],
-  topping: ["onion-jam", "peanut-butter", "fried-onion", "sauteed-mushrooms", "crispy-onion-chips", "garlic-confit", "egg", "vegan-cheddar", "roastbeef", "extra-patty", "extra-vegan-patty", "extra-smash-patty", "hot-pepper-jam", "onion-rings-topping", "maple"],
-  sauce: ["ketchup", "mayo", "chili", "plum", "maple-syrup-sauce"],
-  ingredient: ["lettuce", "tomato", "pickles", "aioli", "onion"],
-  doneness: ["doneness-category", "doneness-m", "doneness-mw", "doneness-wd"],
-};
 
 // Burger to meal mapping
 const burgerToMeal: Record<string, string> = {
@@ -449,6 +411,7 @@ const Kitchen = () => {
 
   // Realtime / fallback state
   const [realtimeConnected, setRealtimeConnected] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showEventsPanel, setShowEventsPanel] = useState(false);
   const [previewOrder, setPreviewOrder] = useState<Order | null>(null);
@@ -1226,19 +1189,6 @@ const Kitchen = () => {
     await openAll();
     setShowDayChecklist(true);
   };
-
-  const availabilityGrouped = availabilityCategoryOrder
-    .map((cat) => {
-      const order = itemOrder[cat] || [];
-      const catItems = availabilityItems.filter((i) => i.category === cat && !i.archived);
-      catItems.sort((a, b) => {
-        const ai = order.indexOf(a.item_id);
-        const bi = order.indexOf(b.item_id);
-        return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
-      });
-      return { category: cat, label: availabilityCategoryLabels[cat] || cat, items: catItems };
-    })
-    .filter((g) => g.items.length > 0);
 
   const completeAllReady = async () => {
     const paidReadyCards = orders.filter((o) => o.status === "ready" && o.queue_number != null).map((o) => o.id);
@@ -2019,7 +1969,7 @@ const Kitchen = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden" dir="rtl">
+    <div className={`min-h-screen bg-background ${viewMode === "availability" ? "overflow-x-clip" : "overflow-x-hidden"}`} dir="rtl">
       {/* Phone push ("עדכן אותי") is toggled only from the "התראות וצלצולים" menu; no banner */}
       {/* Audio activation prompt. Floating (fixed), not in the page flow: it
           disappears on the first touch anywhere, and as a strip at the top it
@@ -2039,17 +1989,17 @@ const Kitchen = () => {
           🔊 לחץ כאן כדי להפעיל צלצולים להזמנות חדשות
         </div>
       )}
-      {/* Header */}
-      <div className="bg-card border-b border-border px-4 py-3 flex flex-col gap-3 sticky top-0 z-10 overflow-x-hidden max-w-full">
-        <div className="flex items-center gap-4 flex-wrap">
-          <h1 className="text-2xl font-black text-foreground">🍔 מטבח הבקתה</h1>
+      {/* Header, three lines: what is going on now, which screen, and what can be printed for the round */}
+      <div className={`bg-card border-b border-border px-4 py-3 flex flex-col gap-3 max-w-full ${viewMode === "availability" ? "" : "sticky top-0 z-10"}`}>
+        <div className="flex items-center gap-2 flex-wrap">
+          <h1 className="hidden lg:block text-xl font-black text-foreground ml-2">מטבח הבקתה</h1>
           {/* Busy mode: one tap to switch. Red while customers see the busy note, green when calm.
               It also switches on by itself from 10 burgers in prep and off again at 7. */}
           <button
             type="button"
             onClick={() => toggleHighLoad(!restaurantStatus.high_load)}
             aria-pressed={restaurantStatus.high_load}
-            className={`px-4 py-2 rounded-full font-black text-base flex items-center gap-2 border-2 transition-colors ${
+            className={`h-11 px-4 rounded-xl font-black text-base flex items-center gap-2 border-2 transition-colors ${
               restaurantStatus.high_load
                 ? "bg-red-600 text-white border-red-700"
                 : "bg-green-600 text-white border-green-700"
@@ -2058,208 +2008,11 @@ const Kitchen = () => {
           >
             {restaurantStatus.high_load ? "🔥 עמוס" : "🟢 רגוע"}
           </button>
-          {activeCustomers > 0 && (
-            <div
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-sm font-bold animate-pulse"
-              title="לקוחות שכרגע בונים הזמנה באתר או בקיוסק"
-            >
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75 animate-ping" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-              </span>
-              <span>
-                {activeCustomers === 1
-                  ? `לקוח בונה הזמנה כרגע${customerPlace}`
-                  : `${activeCustomers} לקוחות בונים הזמנה כרגע${customerPlace}`}
-              </span>
-            </div>
-          )}
-          <div className="flex gap-2 flex-wrap">
-            <button
-              onClick={() => setViewMode("active")}
-              className={`px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
-                viewMode === "active"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-secondary"
-              }`}
-            >
-              <Clock size={14} className="inline ml-1" />
-              פעילות ({activeOrders.length})
-            </button>
-            <button
-              onClick={() => setViewMode("ready")}
-              className={`px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
-                viewMode === "ready"
-                  ? "bg-green-600 text-white"
-                  : "bg-muted text-muted-foreground hover:bg-secondary"
-              }`}
-            >
-              ✅ מוכנות ({readyOrders.length})
-            </button>
-            <button
-              onClick={() => setViewMode("history")}
-              className={`px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
-                viewMode === "history"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-secondary"
-              }`}
-            >
-              <History size={14} className="inline ml-1" />
-              היסטוריה
-            </button>
-            <button
-              onClick={() => setViewMode("availability")}
-              className={`px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
-                viewMode === "availability"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-secondary"
-              }`}
-            >
-              <Package size={14} className="inline ml-1" />
-              מלאי
-            </button>
-            <button
-              onClick={() => setViewMode("dashboard")}
-              className={`px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
-                viewMode === "dashboard"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-secondary"
-              }`}
-            >
-              <BarChart3 size={14} className="inline ml-1" />
-              דשבורד
-            </button>
-            <button
-              onClick={completeAllReady}
-              disabled={!orders.some((o) => o.status === "ready" && o.queue_number != null)}
-              className={`px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
-                orders.some((o) => o.status === "ready" && o.queue_number != null)
-                  ? "bg-green-600 text-white hover:bg-green-700"
-                  : "bg-muted/40 text-muted-foreground/50 cursor-not-allowed"
-              }`}
-              title="העבר את כל ההזמנות המוכנות ששולמו לסטטוס הושלמה"
-            >
-              <CheckCircle size={14} className="inline ml-1" />
-              השלם הכל ({orders.filter((o) => o.status === "ready" && o.queue_number != null).length})
-            </button>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Realtime status indicator */}
-          <div
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold ${
-              realtimeConnected ? "bg-green-500/20 text-green-400" : "bg-yellow-500/20 text-yellow-400"
-            }`}
-            title={realtimeConnected ? "Realtime פעיל" : "Realtime מנותק - משתמש ב-polling"}
-          >
-            {realtimeConnected ? <Wifi size={14} /> : <WifiOff size={14} />}
-            <span>{realtimeConnected ? "Live" : "Polling"}</span>
-          </div>
-
-          {/* Settings */}
-          <button
-            onClick={() => setShowSettings(!showSettings)}
-            className={`p-2 rounded-lg transition-colors ${
-              showSettings ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground hover:bg-secondary"
-            }`}
-            title="הגדרות הסלמה"
-          >
-            <Settings size={20} />
-          </button>
-
-          {/* 🥤 Drinks counter - only on a day with an event */}
-          <EventDrinksCounter />
-
-          {/* 🎉 Events */}
-          <button
-            onClick={() => setShowEventsPanel((v) => !v)}
-            className={`px-3 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 ${
-              showEventsPanel ? "bg-pink-500/40 text-pink-100" : "bg-pink-500/20 text-pink-300 hover:bg-pink-500/30"
-            }`}
-            title="הזמנות אירועים - הכנות מטבח"
-          >
-            <span>🎉</span>
-            <span>אירועים</span>
-          </button>
-
-          {/* 🔔 Notifications group */}
-          <div className="relative">
-            <button
-              onClick={() => { setShowNotifMenu(!showNotifMenu); setShowPrintMenu(false); }}
-              className={`px-3 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 ${
-                pushEnabled && soundEnabled
-                  ? "bg-green-500/20 text-green-300"
-                  : "bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
-              }`}
-              title="התראות וצלצולים"
-            >
-              <Bell size={16} />
-              <span>התראות</span>
-            </button>
-            {showNotifMenu && createPortal(<>
-              <div role="button" tabIndex={0} aria-label="סגור תפריט התראות" onClick={() => setShowNotifMenu(false)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); setShowNotifMenu(false); } }} className="fixed inset-0 bg-black/50 z-40" />
-              <div className="fixed top-16 inset-x-2 mx-auto max-w-sm bg-card border border-border rounded-xl shadow-2xl z-50 p-3 space-y-2">
-                <div className="text-xs font-bold text-muted-foreground px-1 pb-1 border-b border-border">
-                  התראות וצלצולים
-                </div>
-                <button
-                  onClick={handleToggleKitchenPush}
-                  className={`w-full px-3 py-2 rounded-lg text-sm font-bold flex items-center justify-between gap-2 ${
-                    pushEnabled ? "bg-green-500/20 text-green-300 hover:bg-green-500/30" : "bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
-                  }`}
-                >
-                  <span className="flex items-center gap-2"><Bell size={14} /> עדכן אותי (התראה לטלפון)</span>
-                  <span>{pushEnabled ? "✓ פעיל - לחץ לכיבוי" : "כבוי - לחץ להפעלה"}</span>
-                </button>
-                <button
-                  onClick={() => setSoundEnabled(!soundEnabled)}
-                  className={`w-full px-3 py-2 rounded-lg text-sm font-bold flex items-center justify-between gap-2 ${
-                    soundEnabled ? "bg-green-500/20 text-green-400" : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  <span className="flex items-center gap-2">{soundEnabled ? <Bell size={14} /> : <BellOff size={14} />} צלצול בתוך האפליקציה</span>
-                  <span>{soundEnabled ? "מופעל" : "כבוי"}</span>
-                </button>
-                <div className="pt-1 border-t border-border">
-                  <div className="text-xs font-bold text-muted-foreground px-1 py-1">בחר צלצול</div>
-                  {RINGTONES.map((r) => (
-                    <button
-                      key={r.id}
-                      onClick={() => {
-                        setSelectedRingtone(r.id);
-                        playRingtone(r.id);
-                      }}
-                      className={`w-full text-right px-3 py-1.5 rounded-lg text-sm flex items-center justify-between ${
-                        selectedRingtone === r.id ? "bg-primary/20 text-primary font-bold" : "hover:bg-muted text-foreground"
-                      }`}
-                    >
-                      <span>{r.label}</span>
-                      {selectedRingtone === r.id && <span>✓</span>}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  onClick={() => setShowNotifMenu(false)}
-                  className="w-full mt-1 px-3 py-2 rounded-lg text-xs bg-muted hover:bg-secondary text-foreground"
-                >
-                  סגור
-                </button>
-              </div>
-            </>, document.body)}
-          </div>
-
-          {/* Customers waiting for the "we're open" SMS (site closed only) */}
-          {!restaurantStatus.website_open && reopenSmsWaiting !== null && (
-            <span className="px-3 py-2 rounded-lg text-xs font-bold bg-primary/15 text-primary whitespace-nowrap" title="לקוחות שביקשו SMS כשנפתח היום">
-              ממתינים ל-SMS: {reopenSmsWaiting}
-            </span>
-          )}
-
           {/* 🟢 Availability group */}
           <div className="relative">
             <button
               onClick={() => { setShowAvailMenu(!showAvailMenu); setShowNotifMenu(false); setShowPrintMenu(false); }}
-              className={`px-3 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 ${
+              className={`h-11 px-3 rounded-xl text-sm font-bold transition-colors flex items-center gap-1.5 ${
                 restaurantStatus.website_open || restaurantStatus.station_open
                   ? "bg-green-500/20 text-green-300"
                   : "bg-destructive/20 text-destructive hover:bg-destructive/30"
@@ -2267,7 +2020,7 @@ const Kitchen = () => {
               title="זמינות הזמנות ותשלום"
             >
               <Globe size={16} />
-              <span>זמינות</span>
+              <span>{restaurantStatus.website_open && restaurantStatus.station_open ? "פתוח" : restaurantStatus.website_open ? "רק האתר פתוח" : restaurantStatus.station_open ? "רק העמדה פתוחה" : "סגור"}</span>
             </button>
             {showAvailMenu && createPortal(<>
               <div role="button" tabIndex={0} aria-label="סגור תפריט זמינות" onClick={() => setShowAvailMenu(false)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); setShowAvailMenu(false); } }} className="fixed inset-0 bg-black/50 z-40" />
@@ -2512,16 +2265,10 @@ const Kitchen = () => {
               </div>
             </>, document.body)}
           </div>
-
-
-
-
-          <KitchenStaffClock busy={orders.some((o) => o.status === "new" || o.status === "preparing")} customers={activeCustomers} />
-
           {/* ⚡ Quick connect to printer (Bluetooth) */}
           <button
             onClick={handleQuickConnect}
-            className={`px-3 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 ${
+            className={`h-11 px-3 rounded-xl text-sm font-bold transition-colors flex items-center gap-1.5 ${
               btConnected
                 ? "bg-emerald-500/20 text-emerald-300"
                 : "bg-red-500/20 text-red-300 hover:bg-red-500/30"
@@ -2531,11 +2278,118 @@ const Kitchen = () => {
             {btConnected ? <BluetoothConnected size={16} /> : <Bluetooth size={16} />}
             <span>{btConnected ? "מדפסת מחוברת" : "חבר מדפסת"}</span>
           </button>
-
-          {/* 🖨️ Print & Diagnostics group */}
-          <div className="relative">
-            {/* Print settings live inside the ⚙️ settings panel - the old
-                toolbar button was removed as it cluttered the header. */}
+          {/* Customers waiting for the "we're open" SMS (site closed only) */}
+          {!restaurantStatus.website_open && reopenSmsWaiting !== null && (
+            <span className="h-11 inline-flex items-center px-3 rounded-xl text-sm font-bold bg-primary/15 text-primary whitespace-nowrap" title="לקוחות שביקשו SMS כשנפתח היום">
+              ממתינים ל-SMS: {reopenSmsWaiting}
+            </span>
+          )}
+          {activeCustomers > 0 && (
+            <div
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-sm font-bold animate-pulse"
+              title="לקוחות שכרגע בונים הזמנה באתר או בקיוסק"
+            >
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75 animate-ping" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+              </span>
+              <span>
+                {activeCustomers === 1
+                  ? `לקוח בונה הזמנה כרגע${customerPlace}`
+                  : `${activeCustomers} לקוחות בונים הזמנה כרגע${customerPlace}`}
+              </span>
+            </div>
+          )}
+          <KitchenStaffClock busy={orders.some((o) => o.status === "new" || o.status === "preparing")} customers={activeCustomers} />
+          <EventDrinksCounter />
+          <div className="mr-auto flex items-center gap-2">
+            {!realtimeConnected && (
+              <span className="h-11 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm font-bold bg-yellow-500/20 text-yellow-400" title="אין עדכון מיידי, המסך מתרענן כל כמה שניות">
+                <WifiOff size={16} /> מתרענן לאט
+              </span>
+            )}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => { setShowMoreMenu(true); setShowNotifMenu(false); setShowAvailMenu(false); setShowPrintMenu(false); }}
+                className="relative h-11 px-4 rounded-xl text-sm font-bold bg-muted text-foreground hover:bg-secondary flex items-center gap-1.5"
+              >
+                <Settings size={16} /> עוד
+                {!(pushEnabled && soundEnabled) && <span className="absolute -top-1 -left-1 h-3 w-3 rounded-full bg-amber-400" title="חלק מההתראות כבויות" />}
+              </button>
+              {showMoreMenu && createPortal(<>
+                <div role="button" tabIndex={0} aria-label="סגור תפריט" onClick={() => setShowMoreMenu(false)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); setShowMoreMenu(false); } }} className="fixed inset-0 bg-black/50 z-40" />
+                <div dir="rtl" className="fixed top-16 inset-x-2 mx-auto max-w-sm bg-card border border-border rounded-xl shadow-2xl z-50 p-3 space-y-2">
+                  {([
+                    [<Bell size={18} />, "התראות וצלצולים", pushEnabled && soundEnabled ? "פעיל" : "חלק כבוי", () => setShowNotifMenu(true)],
+                    [<PartyPopper size={18} />, "אירועים", "", () => setShowEventsPanel(true)],
+                    [<Refrigerator size={18} />, "הדפסת בון מילוי מקרר", "", () => void printFridgeRefillBon()],
+                    [<Printer size={18} />, "הגדרות הדפסה", "", () => setShowPrintMenu(true)],
+                    [<Settings size={18} />, "קבלה אוטומטית והתראות על עיכוב", "", () => setShowSettings(true)],
+                  ] as [React.ReactNode, string, string, () => void][]).map(([icon, label, state, act]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => { setShowMoreMenu(false); act(); window.scrollTo({ top: 0 }); }}
+                      className="w-full h-12 px-3 rounded-lg bg-muted hover:bg-secondary text-foreground text-[15px] font-bold flex items-center gap-3"
+                    >
+                      {icon}<span>{label}</span>
+                      {state && <span className="mr-auto text-xs text-muted-foreground">{state}</span>}
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => setShowMoreMenu(false)} className="w-full h-11 rounded-lg text-sm bg-transparent text-muted-foreground">סגור</button>
+                </div>
+              </>, document.body)}
+            {showNotifMenu && createPortal(<>
+              <div role="button" tabIndex={0} aria-label="סגור תפריט התראות" onClick={() => setShowNotifMenu(false)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); setShowNotifMenu(false); } }} className="fixed inset-0 bg-black/50 z-40" />
+              <div className="fixed top-16 inset-x-2 mx-auto max-w-sm bg-card border border-border rounded-xl shadow-2xl z-50 p-3 space-y-2">
+                <div className="text-xs font-bold text-muted-foreground px-1 pb-1 border-b border-border">
+                  התראות וצלצולים
+                </div>
+                <button
+                  onClick={handleToggleKitchenPush}
+                  className={`w-full px-3 py-2 rounded-lg text-sm font-bold flex items-center justify-between gap-2 ${
+                    pushEnabled ? "bg-green-500/20 text-green-300 hover:bg-green-500/30" : "bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
+                  }`}
+                >
+                  <span className="flex items-center gap-2"><Bell size={14} /> עדכן אותי (התראה לטלפון)</span>
+                  <span>{pushEnabled ? "✓ פעיל - לחץ לכיבוי" : "כבוי - לחץ להפעלה"}</span>
+                </button>
+                <button
+                  onClick={() => setSoundEnabled(!soundEnabled)}
+                  className={`w-full px-3 py-2 rounded-lg text-sm font-bold flex items-center justify-between gap-2 ${
+                    soundEnabled ? "bg-green-500/20 text-green-400" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <span className="flex items-center gap-2">{soundEnabled ? <Bell size={14} /> : <BellOff size={14} />} צלצול בתוך האפליקציה</span>
+                  <span>{soundEnabled ? "מופעל" : "כבוי"}</span>
+                </button>
+                <div className="pt-1 border-t border-border">
+                  <div className="text-xs font-bold text-muted-foreground px-1 py-1">בחר צלצול</div>
+                  {RINGTONES.map((r) => (
+                    <button
+                      key={r.id}
+                      onClick={() => {
+                        setSelectedRingtone(r.id);
+                        playRingtone(r.id);
+                      }}
+                      className={`w-full text-right px-3 py-1.5 rounded-lg text-sm flex items-center justify-between ${
+                        selectedRingtone === r.id ? "bg-primary/20 text-primary font-bold" : "hover:bg-muted text-foreground"
+                      }`}
+                    >
+                      <span>{r.label}</span>
+                      {selectedRingtone === r.id && <span>✓</span>}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  onClick={() => setShowNotifMenu(false)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg text-xs bg-muted hover:bg-secondary text-foreground"
+                >
+                  סגור
+                </button>
+              </div>
+            </>, document.body)}
             {showPrintMenu && createPortal(<>
               <div role="button" tabIndex={0} aria-label="סגור תפריט הדפסה" onClick={() => setShowPrintMenu(false)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); setShowPrintMenu(false); } }} className="fixed inset-0 bg-black/50 z-40" />
               <div className="fixed top-16 inset-x-2 mx-auto max-w-sm bg-card border border-border rounded-xl shadow-2xl z-50 p-3 space-y-2 max-h-[80vh] overflow-y-auto">
@@ -2670,73 +2524,81 @@ const Kitchen = () => {
                 </button>
               </div>
             </>, document.body)}
+            </div>
           </div>
+        </div>
 
-          {/* Round bon (per-order detail) - preview + print */}
+        <div className="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-muted/60">
           <button
-            onClick={() => setShowRoundSummary(true)}
-            disabled={activeRoundOrders.length === 0}
-            className={`p-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-              activeRoundOrders.length === 0
-                ? "bg-muted/40 text-muted-foreground/50 cursor-not-allowed"
-                : "bg-purple-500/20 text-purple-300 hover:bg-purple-500/30"
-            }`}
-            title={`הצג בון הזמנות פעילות (${activeRoundOrders.length})`}
+            type="button"
+            onClick={() => setViewMode("active")}
+            aria-pressed={viewMode === "active"}
+            className={`h-12 px-1 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${viewMode === "active" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"}`}
           >
-            <ClipboardList size={20} />
-            <span className="text-xs font-bold">{activeRoundOrders.length}</span>
+            <Clock size={16} className="hidden sm:block" />פעילות ({activeOrders.length})
           </button>
           <button
-            onClick={printRoundBon}
-            disabled={activeRoundOrders.length === 0}
-            className={`p-2 rounded-lg transition-colors ${
-              activeRoundOrders.length === 0
-                ? "bg-muted/40 text-muted-foreground/50 cursor-not-allowed"
-                : "bg-purple-500/20 text-purple-300 hover:bg-purple-500/30"
-            }`}
-            title="הדפס בון הזמנות פעילות"
+            type="button"
+            onClick={() => setViewMode("ready")}
+            aria-pressed={viewMode === "ready"}
+            className={`h-12 px-1 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${viewMode === "ready" ? "bg-green-600 text-white" : "text-muted-foreground hover:bg-secondary"}`}
           >
-            <Printer size={20} />
-          </button>
-          {/* Round CHEF summary */}
-          <button
-            onClick={() => setShowRoundChefSummary(true)}
-            disabled={activeRoundOrders.length === 0}
-            className={`p-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-              activeRoundOrders.length === 0
-                ? "bg-muted/40 text-muted-foreground/50 cursor-not-allowed"
-                : "bg-orange-500/20 text-orange-300 hover:bg-orange-500/30"
-            }`}
-            title={`הצג סיכום סבב לטבח (${activeRoundOrders.length})`}
-          >
-            <ListChecks size={20} />
+            <CheckCircle size={16} className="hidden sm:block" />מוכנות ({readyOrders.length})
           </button>
           <button
-            onClick={printChefBon}
-            disabled={activeRoundOrders.length === 0}
-            className={`p-3 rounded-xl transition-all duration-150 flex items-center gap-1.5 ${
-              activeRoundOrders.length === 0
-                ? "bg-green/20 text-green-foreground/40 cursor-not-allowed"
-                : "bg-green text-green-foreground shadow-[0_0_20px_hsl(var(--green-glow)/0.6)] hover:shadow-[0_0_30px_hsl(var(--green-glow)/0.85)] hover:scale-105 active:scale-95 active:brightness-110"
-            }`}
-            title="הדפס סיכום סבב לטבח"
+            type="button"
+            onClick={() => setViewMode("history")}
+            aria-pressed={viewMode === "history"}
+            className={`h-12 px-1 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${viewMode === "history" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"}`}
           >
-            <Printer size={28} />
+            <History size={16} className="hidden sm:block" />היסטוריה
           </button>
-
-          <div className="text-sm text-muted-foreground ml-auto">
-            {new Date().toLocaleDateString("he-IL")}
-          </div>
-
           <button
-            onClick={printFridgeRefillBon}
-            className="p-2 rounded-lg transition-colors bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 flex items-center gap-1"
-            title="הדפס בון מילוי מקרר"
+            type="button"
+            onClick={() => setViewMode("availability")}
+            aria-pressed={viewMode === "availability"}
+            className={`h-12 px-1 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${viewMode === "availability" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"}`}
           >
-            <Refrigerator size={20} />
-            <Printer size={14} />
+            <Package size={16} className="hidden sm:block" />מלאי
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("dashboard")}
+            aria-pressed={viewMode === "dashboard"}
+            className={`h-12 px-1 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${viewMode === "dashboard" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"}`}
+          >
+            <BarChart3 size={16} className="hidden sm:block" />דשבורד
           </button>
         </div>
+
+        {viewMode === "active" && activeRoundOrders.length > 0 && (
+          <div className="flex gap-2">
+            {([
+              ["בון סבב", () => setShowRoundSummary(true), () => void printRoundBon(), <ClipboardList size={18} />],
+              ["סיכום לטבח", () => setShowRoundChefSummary(true), () => void printChefBon(), <ListChecks size={18} />],
+            ] as [string, () => void, () => void, React.ReactNode][]).map(([label, open, print, icon], i) => (
+              <div key={label} className="flex-1 flex rounded-xl overflow-hidden border border-border">
+                <button type="button" onClick={open} className="flex-1 h-12 px-3 bg-muted hover:bg-secondary text-foreground font-bold text-sm sm:text-base flex items-center justify-center gap-2 whitespace-nowrap">
+                  {icon}{label}
+                </button>
+                <button type="button" onClick={print} aria-label={`הדפסת ${label}`} className={`h-12 px-4 font-bold flex items-center gap-2 active:brightness-110 ${i === 1 ? "bg-green-600 text-white hover:bg-green-700" : "bg-secondary text-foreground"}`}>
+                  <Printer size={22} /><span className="hidden sm:inline">הדפס</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {viewMode === "ready" && orders.some((o) => o.status === "ready" && o.queue_number != null) && (
+          <button
+            type="button"
+            onClick={completeAllReady}
+            className="h-12 rounded-xl bg-green-600 text-white hover:bg-green-700 font-bold flex items-center justify-center gap-2"
+            title="מעביר את כל ההזמנות המוכנות ששולמו להושלמו"
+          >
+            <CheckCircle size={18} /> השלם את כל ששולמו ({orders.filter((o) => o.status === "ready" && o.queue_number != null).length})
+          </button>
+        )}
       </div>
 
 
@@ -2769,6 +2631,7 @@ const Kitchen = () => {
       {showSettings && (
         <div className="bg-card border-b border-border px-6 py-4">
           <div className="max-w-3xl mx-auto">
+            <button type="button" onClick={() => setShowSettings(false)} className="mb-3 h-11 px-4 rounded-lg bg-muted text-foreground text-sm font-bold">סגירת ההגדרות</button>
             <button
               onClick={() => { setShowSettings(false); setShowPrintMenu(true); setShowNotifMenu(false); }}
               className="w-full mb-3 px-3 py-2 rounded-lg text-sm font-bold bg-muted text-foreground hover:bg-secondary flex items-center justify-between"
@@ -2889,7 +2752,7 @@ const Kitchen = () => {
       )}
 
       {viewMode === "availability" ? (
-        <div className="max-w-2xl mx-auto px-4 py-6">
+        <>
           {missingPrompt && (
             <MissingIngredientsDialog
               dishName={missingPrompt.dishName}
@@ -2898,49 +2761,11 @@ const Kitchen = () => {
               onClose={() => setMissingPrompt(null)}
             />
           )}
-          {availabilityGrouped.map((group) => (
-            <div key={group.category} className="mb-8">
-              <h2 className="text-xl font-bold text-primary mb-3">{group.label}</h2>
-              <div className="bg-card rounded-xl border border-border overflow-hidden">
-                {group.items.map((item, i) => (
-                  <motion.div
-                    key={item.item_id}
-                    className={`flex items-center justify-between px-4 py-3.5 ${
-                      i < group.items.length - 1 ? "border-b border-border/50" : ""
-                    }`}
-                  >
-                    <button
-                      onClick={() => toggleAvailability(item.item_id, item.available)}
-                      className={`relative w-12 h-7 rounded-full transition-colors duration-200 ${
-                        item.available ? "bg-green-500" : "bg-muted"
-                      }`}
-                    >
-                      <motion.div
-                        className="absolute top-0.5 w-6 h-6 rounded-full bg-white shadow-md"
-                        animate={{ left: item.available ? "1.5rem" : "0.125rem" }}
-                        transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                      />
-                    </button>
-                    <div className="flex items-center gap-2">
-                      <span className={`font-medium ${!item.available ? "text-muted-foreground line-through" : "text-foreground"}`}>
-                        {item.item_name}
-                      </span>
-                      {!item.available && (
-                        <span className="text-[10px] font-bold bg-destructive text-destructive-foreground px-1.5 py-0.5 rounded-full">
-                          אזל
-                        </span>
-                      )}
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          ))}
-
+          <StockPanel items={availabilityItems} onToggle={toggleAvailability} activeOrders={activeOrders.length} onBack={() => { setViewMode("active"); window.scrollTo({ top: 0 }); }}>
           {/* Custom toppings management */}
-          <div className="mb-8">
-            <h2 className="text-xl font-bold text-primary mb-3">➕ ניהול תוספות מותאמות אישית</h2>
-            <div className="bg-card rounded-xl border border-border p-4">
+          <details className="mt-10 bg-card rounded-xl border border-border">
+            <summary className="cursor-pointer px-4 py-3.5 font-bold text-foreground">הוספה ומחיקה של תוספות</summary>
+            <div className="border-t border-border p-4">
               <div className="flex flex-col sm:flex-row gap-2 mb-4">
                 <input
                   type="text"
@@ -2984,8 +2809,9 @@ const Kitchen = () => {
                 </div>
               )}
             </div>
-          </div>
-        </div>
+          </details>
+          </StockPanel>
+        </>
       ) : viewMode === "dashboard" ? (
         <Suspense fallback={<div className="p-8 text-center text-muted-foreground">טוען לוח בקרה…</div>}>
           <DashboardView todayOnly />
@@ -3032,8 +2858,8 @@ const Kitchen = () => {
                 className={`bg-card border rounded-xl overflow-hidden ${cardClass}`}
               >
                 {/* Order header */}
-                <div className={`${config.color} px-4 py-3 flex items-center justify-between text-white`}>
-                  <div className="flex items-center gap-2">
+                <div className={`${config.color} px-4 py-3 flex items-center justify-between gap-2 ${order.status === "preparing" ? "text-black" : "text-white"}`}>
+                  <div className="flex items-center gap-2 flex-wrap">
                     {config.icon}
                     {order.queue_number != null ? (
                       <span className="bg-white text-black font-bold text-xs px-1.5 py-0.5 rounded">
@@ -3041,10 +2867,10 @@ const Kitchen = () => {
                       </span>
                     ) : null}
                     {order.bon_queue_number != null && (
-                      <span className="font-bold">בון {order.bon_queue_number}</span>
+                      <span className="font-bold whitespace-nowrap">בון {order.bon_queue_number}</span>
                     )}
                     {order.queue_number != null ? (
-                      <span className="text-[10px] font-black bg-green-500 text-white px-1.5 py-0.5 rounded-full">
+                      <span className="text-[10px] font-black bg-green-700 text-white px-1.5 py-0.5 rounded-full whitespace-nowrap">
                         {isCreditConfirmed(order) ? "שולם באשראי✅" : "שולם ✓"}
                       </span>
                     ) : null}
@@ -3071,52 +2897,31 @@ const Kitchen = () => {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold whitespace-nowrap">
+                    <Clock size={12} className="inline ml-0.5" />
+                    {timeSince(order.created_at)}
+                  </span>
+                </div>
+
+                <div className="flex border-b border-border divide-x divide-x-reverse divide-border bg-secondary/30">
+                  {([
+                    ["צפייה", <Eye size={18} />, () => setPreviewOrder(order), true],
+                    ["בון", <Printer size={18} />, () => void reprintOrder(order), true],
+                    ["לטבח", <ChefHat size={18} />, () => void printChefBonFor([order as unknown as RoundOrder]), true],
+                    ["חשבונית", <ReceiptText size={18} />, () => void printInvoiceBon(order), isCreditConfirmed(order)],
+                    ["QR טלפון", <QrCode size={18} />, () => void printCustomerQr(order), order.order_source !== "kiosk" && order.order_source !== "station"],
+                  ] as [string, React.ReactNode, () => void, boolean][]).filter((a) => a[3]).map(([label, icon, act]) => (
                     <button
-                      onClick={() => setPreviewOrder(order)}
-                      className="p-1.5 rounded-lg bg-white/20 hover:bg-white/30 transition-colors"
-                      title="צפייה בבון"
+                      key={label}
+                      type="button"
+                      onClick={act}
+                      disabled={label === "חשבונית" && invoiceBusyId === order.id}
+                      aria-label={label === "צפייה" ? "צפייה בבון" : `הדפסת ${label}`}
+                      className="flex-1 h-[52px] flex flex-col items-center justify-center gap-0.5 text-foreground text-[11px] font-bold whitespace-nowrap hover:bg-secondary active:bg-secondary disabled:opacity-50"
                     >
-                      <Eye size={16} />
+                      {icon}{label}
                     </button>
-                    <button
-                      onClick={() => reprintOrder(order)}
-                      className="p-1.5 rounded-lg bg-white/20 hover:bg-white/30 transition-colors"
-                      title="הדפס שוב"
-                    >
-                      <Printer size={16} />
-                    </button>
-                    <button
-                      onClick={() => printChefBonFor([order as unknown as RoundOrder])}
-                      className="p-1.5 rounded-lg bg-emerald-500/90 hover:bg-emerald-500 text-white transition-colors"
-                      title="הדפס כמויות לטבח (הזמנה זו)"
-                    >
-                      <ChefHat size={16} />
-                    </button>
-                    {isCreditConfirmed(order) && (
-                      <button
-                        onClick={() => printInvoiceBon(order)}
-                        disabled={invoiceBusyId === order.id}
-                        className="p-1.5 rounded-lg bg-white/20 hover:bg-white/30 transition-colors disabled:opacity-50"
-                        title="הדפס חשבונית מס קבלה ללקוח"
-                      >
-                        <ReceiptText size={16} />
-                      </button>
-                    )}
-                    {order.order_source !== "kiosk" && order.order_source !== "station" && (
-                      <button
-                        onClick={() => printCustomerQr(order)}
-                        className="p-1.5 rounded-lg bg-white/20 hover:bg-white/30 transition-colors"
-                        title="הדפס QR טלפון לקוח"
-                      >
-                        <QrCode size={16} />
-                      </button>
-                    )}
-                    <span className="text-xs opacity-80">
-                      <Clock size={12} className="inline ml-0.5" />
-                      {timeSince(order.created_at)}
-                    </span>
-                  </div>
+                  ))}
                 </div>
 
                 {/* Customer info */}
@@ -3395,9 +3200,8 @@ const Kitchen = () => {
                 {order.status === "preparing" && (
                   <div className="px-4 py-3 border-t border-border bg-secondary/30 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="text-sm font-bold text-foreground flex items-center gap-2">
-                        <Clock size={14} className="text-primary" />
-                        זמן הכנה:
+                      <div className="text-sm font-bold text-foreground whitespace-nowrap">
+                        <span className="block">זמן הכנה</span>
                         <span className="text-primary font-black text-base">
                           {etaCountdown(order.estimated_ready_at) || "-"}
                         </span>
