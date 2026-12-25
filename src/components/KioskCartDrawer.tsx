@@ -1,7 +1,6 @@
 import AccessibilitySlot from "@/components/AccessibilitySlot";
 import { motion, AnimatePresence } from "framer-motion";
 import { hesitatedItemIds } from "@/lib/hesitation";
-import { isFriesOrDrink, mealsCoverFriesAndDrinks } from "@/lib/cartSuggestions";
 import { X, Minus, Plus, ShoppingBag, ArrowRight, Sparkles, Pencil, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import {
@@ -16,7 +15,8 @@ import {
 } from "@/data/menu";
 import CartDishPicture, { canDrawDish } from "@/components/CartDishPicture";
 import { menuImages } from "@/data/menuImages";
-import { lineDrinkImage } from "@/data/drinkOptionImages";
+import { drinkOptionImages, lineDrinkImage } from "@/data/drinkOptionImages";
+import { drinkPicture, sidePicture } from "@/lib/besideBurger";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { CartItem, DealBurgerConfig } from "@/components/CartDrawer";
 import { computeCartItemTotal } from "@/lib/cartPricing";
@@ -126,10 +126,8 @@ const KioskCartDrawer = ({
   // "מיקס חברים" (friends-mix) is pinned first as the priority recommendation.
   const recommendations = useMemo(() => {
     const inCartMenuIds = new Set(items.map((i) => i.menuItemId));
-    const covered = mealsCoverFriesAndDrinks(items);
     const list = menuItems.filter((m) => {
       if (inCartMenuIds.has(m.id)) return false;
-      if (covered && isFriesOrDrink(m)) return false;
       if (m.category !== "side" && m.category !== "drink") return false;
       // Drinks with variants (cans, bottles, beers): the base id is not tracked
       // in inventory - show only if at least one variant is in stock.
@@ -152,7 +150,6 @@ const KioskCartDrawer = ({
     const hesitated = hesitatedItemIds()
       .map((id) => menuItems.find((m) => m.id === id))
       .filter((m): m is MenuItem => !!m && !inCartMenuIds.has(m.id) && (m.category === "side" || m.category === "drink"))
-      .filter((m) => !covered || !isFriesOrDrink(m))
       .filter((m) => {
         const subs = drinkSubOptions[m.id];
         if (subs && subs.length > 0) return subs.some((s) => isAvailable(drinkToAvailabilityId[s.id] || s.id));
@@ -534,7 +531,10 @@ const KioskCartDrawer = ({
                   <div className={`overflow-x-auto pb-4 ${isKiosk ? "px-6" : "px-4"}`}>
                     <div className={`flex ${isKiosk ? "gap-4" : "gap-3"} min-w-min`}>
                       {recommendations.map((rec) => {
-                        const img = menuImages[rec.id];
+                        // "התמונות אנימציה שלנו": the cut-out pictures of the animations; what has none keeps its photo
+                        const sub = drinkSubOptions[rec.id]?.find((o) => isAvailable(drinkToAvailabilityId[o.id] || o.id));
+                        const ours = sidePicture(rec.id) ?? (sub ? drinkOptionImages[sub.id] : drinkPicture(rec.id));
+                        const img = ours ?? menuImages[rec.id];
                         const hasVariants = rec.category === "drink" && !!drinkSubOptions[rec.id];
                         return (
                           <div
@@ -547,7 +547,7 @@ const KioskCartDrawer = ({
                                 <img
                                   src={img}
                                   alt={rec.name}
-                                  className="w-full h-full object-cover"
+                                  className={`w-full h-full ${ours ? "bg-white object-contain p-3" : "object-cover"}`}
                                   loading="lazy"
                                 />
                               ) : (

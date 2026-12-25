@@ -74,3 +74,4 @@ Owner decisions (25.11): no number confirmation on the "ready" SMS opt-in and ke
 - (25.12 evening) Everything from `basket3d` is live, his OK in chat. The version before it is on branch `backup-live-2512-c`: to go back, revert the commits on `main` after it, never force-push.
 - (25.12 20:05) He asked to take the last upload back: `main` has the code of `backup-live-2512-c` (1391a72, the honey version) again. Everything on `basket3d` is NOT live, whatever the lines above say. Put nothing of it back without asking about each thing.
 - (25.12 20:10, branch `one-fries`, NOT live, waits for his OK) "להוסיף רק צ׳יפס" on the site: one side is picked, no plus and minus. Built on `main` alone, without `basket3d`.
+- (same branch `one-fries`, NOT live) Basket recommendations: the full list again (fries and drinks also for whoever took a meal; `cartSuggestions` removed), with "התמונות אנימציה שלנו" - his name for the cut-out pictures of the sides and drinks. Arayes has none.
