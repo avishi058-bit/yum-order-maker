@@ -68,7 +68,7 @@ import { useRestaurantStatus } from "@/hooks/useRestaurantStatus";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
 import { useSavedCart } from "@/hooks/useSavedCart";
 import { useAlcoholConsent } from "@/hooks/useAlcoholConsent";
-import { isPreviewSite, siteOpenState } from "@/lib/siteOpenState";
+import { isPreviewClosed, isPreviewSite, siteOpenState } from "@/lib/siteOpenState";
 import { useBusinessHours } from "@/hooks/useBusinessHours";
 import { uiPositions } from "@/config/uiConfig";
 import { useFlyToCart } from "@/contexts/FlyToCartContext";
@@ -88,7 +88,7 @@ const Index = () => {
   const isStation = localStorage.getItem("habakta_station") === "true";
   const { status: businessStatus, now: businessNow } = useBusinessHours({ station: isStation, closedTonightDate: isStation ? null : restaurantStatus.closed_tonight_date });
   const { isLoggedIn, customer, loading: authLoading, favoriteItems } = useCustomerAuth();
-  const isClosed = isStation ? !restaurantStatus.station_open : !restaurantStatus.website_open && !isPreviewSite();
+  const isClosed = isStation ? !restaurantStatus.station_open : isPreviewClosed() || (!restaurantStatus.website_open && !isPreviewSite());
   // Manual closure = admin closed website while business hours say we should be open
   const [browseMenuOpen, setBrowseMenuOpen] = useState(false);
   // Closed hours: open the menu so the customer can build and save an order.

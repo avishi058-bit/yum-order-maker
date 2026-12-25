@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
+import { isPreviewSite } from "@/lib/siteOpenState";
 import ReopenSmsScene from "@/components/ReopenSmsScene";
 import CustomerAuthModal from "@/components/CustomerAuthModal";
 
@@ -70,6 +71,8 @@ const ReopenNotifyModal = ({ open, onClose, onRegistered, nextOpenDay, nextOpenA
   useEffect(() => {
     if (!open) return;
     waitingForSignIn.current = false;
+    // A preview only shows it: no code, no SMS, nobody is registered.
+    if (isPreviewSite()) { setView("done"); registered.current?.(); return; }
     if (isLoggedIn && customer?.phone) void register(customer.phone, customer.name);
     else { waitingForSignIn.current = true; setView("signin"); }
     // Only when the window opens.
