@@ -19,6 +19,8 @@ import { buildSize } from "@/lib/dropDish";
 import { trayPicture } from "@/lib/carry";
 import { besideOf, drinkPicture, sidePicture, type SideItem, sideSize } from "@/lib/besideBurger";
 import MealScene from "@/components/MealScene";
+import { dishName } from "@/lib/dishName";
+import { takeHands } from "@/lib/handOver";
 import OfferHands, { type Leaving } from "@/components/OfferHands";
 import { mealSideImages, mealDrinkImages, donenessImages, ingredientImages, friendsMixTrioImg } from "@/lib/customizerImages";
 
@@ -101,6 +103,8 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   const [extrasMode, setExtrasMode] = useState<"fries" | "drinks">("fries");
   // The meal offer: the hand whose thing wasn't chosen takes it away first, then this happens.
   const [offerLeaving, setOfferLeaving] = useState<Leaving>(null);
+  const [handsBrought, setHandsBrought] = useState(false);
+  useEffect(() => { if (step === "customize" || step === "extras") setHandsBrought(false); }, [step]);
   const afterOffer = useRef<(() => void) | null>(null);
   const offerPicked = (leaving: Leaving, then: () => void) => {
     if (afterOffer.current) return; // already on its way
@@ -680,6 +684,16 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     setStep("side-select");
   };
 
+  // The offer's hands put down both of them beside the burger, so the drink is there from the first step.
+  const upgradeFromOffer = () => {
+    if (isDrinkUnavailable(selectedDrink)) {
+      const other = mealDrinkOptions.find((d) => !isDrinkUnavailable(d.id));
+      if (other && !isAlcoholDrinkId(other.id)) setSelectedDrink(other.id);
+    }
+    setHandsBrought(canBuild && takeHands());
+    goToSideSelect();
+  };
+
   // Changing a dish that already is a meal: its fries and drink are chosen, so nothing is asked again.
   const editingMeal = !!initialState && (isMeal || initialState.withMeal);
   const editingAlone = !!initialState && isBurger && !editingMeal;
@@ -1026,7 +1040,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                   >
                     <X size={isKiosk ? 32 : 20} />
                   </button>
-                  <h2 className={`font-black flex-1 text-center ${isKiosk ? "text-[34px]" : "text-xl"}`}>{item.name}</h2>
+                  <h2 className={`font-black flex-1 text-center ${isKiosk ? "text-[34px]" : "text-xl"}`}>{dishName({ name: item.name, withMeal: isBurger && (editingMeal || step === "side-select" || step === "drink-select") })}</h2>
                   <AccessibilitySlot className={isKiosk ? "h-16 w-16" : "h-10 w-10"} />
                 </div>
 
@@ -1082,7 +1096,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                           <MealScene
                             height={buildFit}
                             side={extrasScene ? { id: pickedAlone?.side ?? "", src: sidePicture(pickedAlone?.side) } : { id: selectedSide, src: sidePicture(selectedSide) }}
-                            drink={extrasScene ? { id: pickedAlone?.drink ?? "", src: drinkPicture(pickedAlone?.drink) } : step === "drink-select" ? { id: selectedDrink, src: drinkPicture(selectedDrink) } : undefined}
+                            drink={extrasScene ? { id: pickedAlone?.drink ?? "", src: drinkPicture(pickedAlone?.drink) } : step === "drink-select" || handsBrought ? { id: selectedDrink, src: drinkPicture(selectedDrink) } : undefined}
                           />
                         )}
                         </div>
@@ -1907,7 +1921,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
                     <div className={`w-full ${isKiosk ? "space-y-4" : "space-y-3"}`}>
                       <button
-                        onClick={() => goToSideSelect()}
+                        onClick={upgradeFromOffer}
                         className={`w-full bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform ${
                           isKiosk ? "py-7 text-[32px]" : "py-4 text-lg"
                         }`}
