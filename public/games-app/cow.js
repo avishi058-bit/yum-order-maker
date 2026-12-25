@@ -1,11 +1,11 @@
-/* "The crazy cow". She runs away along the road between the fields, seen from behind; a finger steers her.
+/* "The crazy cow". She breaks out of the yard of הבקתה and runs away along the road between the fields, seen from behind; a finger steers her.
    Food makes her crazier and faster. Once the bar is full (or after a chili) nothing can stop her for a while.
    `art` is what she shares with the tractor game: the obstacles from הבקתה and the skies. */
 window.CowGame = (A, art) => {
   const { g, S, clamp, calm } = A, PI2 = Math.PI * 2, O = '#1c1410';
   const LEN = 20, FULL = 22, LANES = [-.68, 0, .68], ROAD = 330, DEPTH = 6, FAR = 64;
   const STAGES = [
-    { name: 'בורחת מהרפת', tip: 'אוכלים הכול, לא נתקעים בכלום' },
+    { name: 'בורחת מהבקתה', tip: 'אוכלים הכול, לא נתקעים בכלום' },
     { name: 'כל הלילה', tip: 'זהירות, טרקטורים חוצים' },
     { name: 'בוץ', tip: 'בשלולית היא מחליקה' },
     { name: 'על הבוקר', tip: 'גדר? מחפשים את הפתח' },
@@ -13,18 +13,70 @@ window.CowGame = (A, art) => {
     { name: 'השתגעה לגמרי', tip: 'עכשיו הכול ביחד' },
   ];
   let W = 800, H = 0, k = 1, side = 0, base = 0, hor = 0;
-  let t, dist, speed, x, want, count, lives, safe, mad, bar, slip, level, lt, card, extra, chili, things, food, fx, nextAt, over, bump, moo, lean;
+  let t, dist, speed, x, want, count, lives, safe, mad, bar, slip, level, lt, card, extra, chili, things, food, fx, nextAt, over, bump, moo, lean, out;
 
   function view() { const v = A.view(); k = Math.min(v.W / 800, v.H / 1150); side = (v.W / k - W) / 2; H = v.H / k; base = H - (H > 1250 ? 250 : 170); hor = base - Math.min(760, H * .5); }
   function begin() {
-    view(); t = dist = 0; speed = 15; x = want = 0; count = 0; lives = 3; safe = 0; mad = 0; bar = 0; slip = 0; level = 1; lt = 0; card = 1.9; extra = 0; chili = true;
-    things = []; food = []; fx = []; nextAt = 18; over = 0; bump = 0; moo = 5; lean = 0;
+    view(); t = dist = 0; speed = 15; x = want = 0; count = 0; lives = 3; safe = 0; mad = 0; bar = 0; slip = 0; level = 1; lt = 0; card = 0; extra = 0; chili = true;
+    things = [{ kind: 'gate', x: 0, z: 21, r: 0 }]; food = []; fx = []; nextAt = 1e9; out = false; music.beat = 0; music.at = 0; over = 0; bump = 0; moo = 5; lean = 0;
   }
   const near = z => DEPTH / (DEPTH + z), sy = p => hor + (base - hor) * p, sx = (X, p) => W / 2 + X * ROAD * p;
   const sky = l => art.skies[(l - 1) % art.skies.length], stage = () => STAGES[Math.min(level, STAGES.length) - 1];
   const move = X => { want = clamp((X / k - side - W / 2) / ROAD, -.92, .92); }, down = move, up = () => {};
   const nudge = d => { want = clamp(want + d * .34, -.92, .92); };
   const any = l => l[Math.random() * l.length | 0];
+
+  /* ---- sound: a runaway little oom-pah band, in time with her legs, and her own voice ---- */
+  const live = () => S.on && S.ac && S.ac.state === 'running' ? S.ac : null;
+  function play(f, at, len, vol, type, f2) {
+    const a = S.ac, o = a.createOscillator(), q = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, at + len);
+    q.gain.setValueAtTime(.0001, at); q.gain.exponentialRampToValueAtTime(vol, at + .008); q.gain.exponentialRampToValueAtTime(.0001, at + len); o.connect(q).connect(a.destination); o.start(at); o.stop(at + len + .02);
+  }
+  let hiss = null;
+  function noise(at, len, vol, freq, type = 'highpass') {
+    const a = S.ac; if (!hiss) { hiss = a.createBuffer(1, a.sampleRate * .6, a.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = a.createBufferSource(), b = a.createBiquadFilter(), q = a.createGain(); s.buffer = hiss; b.type = type; b.frequency.value = freq; q.gain.setValueAtTime(vol, at); q.gain.exponentialRampToValueAtTime(.0001, at + len); s.connect(b).connect(q).connect(a.destination); s.start(at); s.stop(at + len);
+  }
+  const music = {
+    beat: 0, at: 0,
+    // sixteen bars of eighths, 0 = rest; the numbers are notes (60 = C)
+    tune: [[67, 0, 64, 65, 67, 0, 72, 0], [71, 69, 67, 0, 65, 0, 62, 0], [65, 0, 62, 64, 65, 0, 71, 0], [69, 67, 66, 67, 64, 0, 0, 0],
+      [67, 0, 64, 65, 67, 0, 72, 0], [74, 72, 71, 72, 76, 0, 72, 0], [71, 74, 71, 67, 69, 71, 72, 74], [72, 0, 67, 0, 72, 0, 0, 0],
+      [76, 76, 75, 76, 79, 0, 76, 0], [74, 74, 73, 74, 77, 0, 74, 0], [71, 72, 74, 71, 67, 69, 71, 67], [72, 76, 79, 76, 72, 0, 0, 0],
+      [76, 76, 75, 76, 79, 0, 76, 0], [77, 76, 74, 72, 71, 0, 67, 0], [68, 69, 70, 71, 72, 73, 74, 75], [76, 0, 79, 0, 72, 0, 60, 0]],
+    chords: [48, 43, 43, 48, 48, 48, 43, 48, 48, 50, 43, 48, 48, 43, 43, 48],
+    step() {
+      const a = live(); if (!a) { this.at = 0; return; } if (this.at < a.currentTime - .05) this.at = a.currentTime + .03;
+      while (this.at < a.currentTime + .12) {
+        const i = this.beat % 128, bar = i >> 3, n = i & 7, len = 60 / (Math.min(262, 158 + (speed - 15) * 2.6) * (mad > 0 ? 1.12 : 1)) / 2, up_ = mad > 0 ? 2 + (this.beat >> 4 & 1) : 0, hz = q => 440 * 2 ** ((q + up_ - 69) / 12), at = this.at, q = this.tune[bar][n], c = this.chords[bar];
+        if (q) { play(hz(q), at, len * 1.25, .05, 'square', mad > 0 ? hz(q) * (n % 4 === 3 ? 1.12 : .97) : 0); if (mad > 0 || level > 2) play(hz(q + 12), at, len * .8, .018, 'sawtooth'); }
+        if (n % 4 === 0) play(hz(n ? c - 5 : c), at, len * 1.6, .16, 'triangle'); else if (n % 2 === 0) for (const z of c === 43 ? [55, 59, 65] : c === 50 ? [57, 62, 65] : [55, 60, 64]) play(hz(z), at, len * .55, .02, 'square');
+        noise(at, .03, n % 2 ? .02 : .035, 7000); if (n % 4 === 2) noise(at, .09, .07, 1800); if (mad > 0 && n % 2) play(845, at, .07, .05, 'square');   // and a cowbell when she is crazy
+        this.at += len; this.beat++;
+      }
+    },
+  };
+  /** "Mooo": a buzz through a mouth that opens and closes. `hurt` is short, high and shaky. */
+  function mooing(vol = .3, hurt = false) {
+    const a = live(); if (!a) return; const at = a.currentTime, len = hurt ? .75 : 1.15, o = a.createOscillator(), m = a.createBiquadFilter(), m2 = a.createBiquadFilter(), q = a.createGain(), w = a.createOscillator(), wg = a.createGain(), b = hurt ? 235 : 128 + Math.random() * 22;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(b * .86, at); o.frequency.linearRampToValueAtTime(b * 1.25, at + len * .3); o.frequency.linearRampToValueAtTime(b * (hurt ? .7 : .82), at + len);
+    w.frequency.value = hurt ? 13 : 6; wg.gain.value = hurt ? 16 : 4; w.connect(wg).connect(o.frequency);
+    m.type = 'lowpass'; m.Q.value = 5; m.frequency.setValueAtTime(230, at); m.frequency.linearRampToValueAtTime(230, at + len * .16); m.frequency.linearRampToValueAtTime(hurt ? 1100 : 760, at + len * .42); m.frequency.linearRampToValueAtTime(330, at + len);
+    m2.type = 'peaking'; m2.frequency.value = 520; m2.gain.value = 9; q.gain.setValueAtTime(.0001, at); q.gain.exponentialRampToValueAtTime(vol, at + .09); q.gain.setValueAtTime(vol, at + len * .65); q.gain.exponentialRampToValueAtTime(.0001, at + len);
+    o.connect(m).connect(m2).connect(q).connect(a.destination); for (const z of [o, w]) { z.start(at); z.stop(at + len + .05); }
+  }
+  /** What she ran into: wood, tin or rubber. */
+  function crash(o, soft) {
+    const a = live(); if (!a) return; const at = a.currentTime, v = soft ? .5 : 1; noise(at, .22, .5 * v, 700, 'lowpass'); play(150, at, .2, .5 * v, 'sine', 48);
+    if (o.kind === 'fence' || o.kind === 'gate' || o.look === 'shesh') for (const [d, f] of [[0, 330], [.05, 245], [.11, 410]]) play(f, at + d, .07, .22 * v, 'square', f * .6);
+    else if (o.kind === 'tractor' || o.look === 'box' || o.look === 'crate') for (const [d, f] of [[0, 940], [.03, 1310], [.09, 720], [.16, 1130]]) play(f, at + d, .3, .1 * v, 'triangle', f * .97);
+    else play(110, at, .35, .3 * v, 'sine', 240);           // boing
+  }
+  /* She breaks the gate, and the game begins. */
+  function escape(o) {
+    out = true; o.broken = true; bump = .8; card = 2.1; nextAt = dist + 4; crash(o); mooing(.4); say('ברחה!', 1.1);
+    for (let i = 0; i < (calm ? 6 : 13); i++) fx.push({ plank: 1, x: W / 2 + (Math.random() - .5) * 460, y: base - 40 - Math.random() * 130, vx: (Math.random() - .5) * 1300, vy: -500 - Math.random() * 900, a: Math.random() * 3, w: (Math.random() - .5) * 16, l: 1.4, m: 1.4, s: 70 + Math.random() * 90 });
+  }
 
   /* One row of the road. There is always an open lane, and the food shows where it is. */
   function plan() {
@@ -41,10 +93,10 @@ window.CowGame = (A, art) => {
     if (chili && lt > 6) { chili = false; food.push({ k: 'chili', x: LANES[open], z: FAR + n * 3 }); }
     nextAt = dist + Math.max(17, speed * (1.02 - Math.min(.3, level * .04)) + Math.random() * 7);
   }
-  function crazy() { mad = 5.5; bar = 0; S.tone(150, 420, .5, .22, 'sawtooth'); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => S.bell(f, .16), i * 70)); say('השתגעה!', 1.3); }
+  function crazy() { mad = 5.5; bar = 0; mooing(.34); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => S.bell(f, .16), i * 70)); say('השתגעה!', 1.3); }
   const say = (s, l = 1) => fx.push({ say: s, x: W / 2, y: base - 330, l, m: l });
   function hit(o) {
-    lives--; safe = 1.6; bump = 1; o.gone = 1; toss(o); S.tone(230, 120, .55, .3, 'sawtooth'); setTimeout(() => S.tone(120, 60, .3, .25, 'square'), 60);
+    lives--; safe = 1.6; bump = 1; o.gone = 1; toss(o); crash(o); mooing(.42, true);
     if (lives <= 0) { over = .001; S.boom(); }
   }
   const toss = o => { const p = near(Math.max(0, o.z)); fx.push({ o, x: sx(o.x, p), y: sy(p), vx: (o.x < x ? -1 : 1) * (380 + Math.random() * 260), vy: -900 - Math.random() * 300, a: 0, w: (Math.random() - .5) * 14, l: 1.2, m: 1.2 }); };
@@ -53,12 +105,12 @@ window.CowGame = (A, art) => {
     [392, 523, 659].forEach((f, i) => setTimeout(() => S.bell(f, .16), i * 90));
   }
   function tick(dt) {
-    t += dt; bump *= Math.exp(-5 * dt); safe -= dt; slip -= dt; card -= dt;
+    t += dt; if (!over) music.step(); bump *= Math.exp(-5 * dt); safe -= dt; slip -= dt; card -= dt;
     if (over) { over += dt; speed *= Math.exp(-4 * dt); if (over > 1.4) return A.finish(count); }
     else {
-      lt += dt; if (lt > LEN) next(); if (mad > 0 && (mad -= dt) <= 0) { mad = 0; safe = Math.max(safe, .9); }
+      if (out) lt += dt; if (lt > LEN) next(); if (mad > 0 && (mad -= dt) <= 0) { mad = 0; safe = Math.max(safe, .9); }
       const go = Math.min(44, 15 + (level - 1) * 3.4 + lt * .16) * (mad > 0 ? 1.35 : 1); speed += (go - speed) * Math.min(1, 3 * dt);
-      if ((moo -= dt) < 0) { moo = 7 + Math.random() * 6; S.tone(175, 120, .55, .1, 'sawtooth'); }
+      if ((moo -= dt) < 0) { moo = 6 + Math.random() * 6; mooing(.2); }
       if (dist > nextAt) plan();
     }
     const was = x; x += (want - x) * Math.min(1, (slip > 0 ? 2.2 : 15) * dt); if (slip > 0) x = clamp(x + Math.sin(t * 13) * .9 * dt, -.95, .95);
@@ -68,9 +120,10 @@ window.CowGame = (A, art) => {
     for (const f of food) { f.z -= go; if (mad > 0 && f.z < 16 && f.z > 0) f.x += (x - f.x) * Math.min(1, 7 * dt); }
     if (!over) {
       for (const o of things) {
+        if (o.kind === 'gate') { if (!o.broken && o.z < .9) escape(o); continue; }
         if (o.gone || o.z > .7 || o.z < -1.2 || Math.abs(o.x - x) > o.r + .13) continue;
-        if (o.kind === 'mud') { if (!o.done && mad <= 0) { o.done = 1; slip = 1.1; S.tone(300, 90, .35, .2, 'triangle'); say('מחליקה!', .8); splash(); } }
-        else if (mad > 0) { o.gone = 1; toss(o); count += 2; bump = Math.max(bump, .35); S.tone(140, 60, .16, .25, 'square'); fx.push({ say: '+2', x: sx(o.x, 1), y: base - 190, l: .8, m: .8 }); }
+        if (o.kind === 'mud') { if (!o.done && mad <= 0) { o.done = 1; slip = 1.1; S.tone(520, 130, .5, .2, 'sine'); if (live()) noise(S.ac.currentTime, .3, .25, 900, 'bandpass'); say('מחליקה!', .8); splash(); } }
+        else if (mad > 0) { o.gone = 1; toss(o); count += 2; bump = Math.max(bump, .35); crash(o, true); fx.push({ say: '+2', x: sx(o.x, 1), y: base - 190, l: .8, m: .8 }); }
         else if (safe <= 0) { hit(o); break; }
       }
       for (const f of food) if (!f.got && f.z < .9 && f.z > -1.2 && Math.abs(f.x - x) < .3) {
@@ -124,7 +177,23 @@ window.CowGame = (A, art) => {
     for (const q of [-84, 0, 84]) { g.fillStyle = '#6b3f1d'; g.strokeStyle = O; g.lineWidth = 4; g.beginPath(); g.moveTo(q - 11, 4); g.lineTo(q - 11, -96); g.lineTo(q, -112); g.lineTo(q + 11, -96); g.lineTo(q + 11, 4); g.closePath(); g.fill(); g.stroke(); }
     for (const q of [-78, -40]) { g.beginPath(); g.roundRect(-112, q, 224, 20, 4); g.fillStyle = '#c98d4e'; g.fill(); g.stroke(); }
   }
+  /** The way out of הבקתה: two posts with a sign and bulbs over the road, and a wooden gate that will not hold her. */
+  function gate(o, X, Y, p) {
+    g.save(); g.translate(X, Y); g.scale(p, p); g.lineJoin = g.lineCap = 'round';
+    const rail = (a, b, y) => { g.beginPath(); g.roundRect(a, y, b - a, 26, 5); g.fillStyle = '#c98d4e'; g.fill(); g.strokeStyle = O; g.lineWidth = 5; g.stroke(); };
+    for (const d of [-1, 1]) { rail(d < 0 ? -1500 : 372, d < 0 ? -372 : 1500, -150); rail(d < 0 ? -1500 : 372, d < 0 ? -372 : 1500, -84); for (let i = 0; i < 6; i++) { const q = d * (520 + i * 170); g.fillStyle = '#6b3f1d'; g.beginPath(); g.roundRect(q - 13, -190, 26, 194, 6); g.fill(); g.stroke(); } }
+    if (!o.broken) {
+      for (let i = 0; i < 11; i++) { const q = -340 + i * 62; g.beginPath(); g.moveTo(q, 0); g.lineTo(q, -176); g.lineTo(q + 29, -200); g.lineTo(q + 58, -176); g.lineTo(q + 58, 0); g.closePath(); g.fillStyle = i % 2 ? '#c98d4e' : '#b87a3c'; g.fill(); g.strokeStyle = O; g.lineWidth = 5; g.stroke(); }
+      rail(-345, 345, -158); rail(-345, 345, -52); g.strokeStyle = O; g.lineWidth = 34; g.beginPath(); g.moveTo(-325, -42); g.lineTo(325, -145); g.stroke(); g.strokeStyle = '#c98d4e'; g.lineWidth = 24; g.stroke();
+      g.fillStyle = '#fff7ec'; g.beginPath(); g.roundRect(-92, -132, 184, 66, 8); g.fill(); g.strokeStyle = O; g.lineWidth = 5; g.stroke(); g.fillStyle = '#d8261c'; g.font = '400 42px "Secular One",Heebo,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('לא לברוח!', 0, -97, 168);
+    }
+    for (const d of [-1, 1]) { g.fillStyle = '#6b3f1d'; g.strokeStyle = O; g.lineWidth = 6; g.beginPath(); g.roundRect(d * 372 - 24, -560, 48, 566, 9); g.fill(); g.stroke(); }
+    g.fillStyle = '#8a4b1a'; g.beginPath(); g.roundRect(-430, -600, 860, 62, 12); g.fill(); g.stroke();
+    for (let i = 0; i < 9; i++) { const u = (i + .5) / 9, q = -372 + 744 * u, y = -532 + 200 * u * (1 - u); g.fillStyle = '#ffd77a55'; g.beginPath(); g.arc(q, y + 18, 34, 0, PI2); g.fill(); g.fillStyle = O; g.fillRect(q - 5, y - 6, 10, 14); g.fillStyle = '#fff1bd'; g.beginPath(); g.ellipse(q, y + 20, 9, 13, 0, 0, PI2); g.fill(); }
+    A.logo(0, -640, 128); g.strokeStyle = '#ff8a1f'; g.lineWidth = 8; g.beginPath(); g.arc(0, -640, 128, 0, PI2); g.stroke(); g.restore();
+  }
   function thing(o, X, Y, p, a = 0) {
+    if (o.kind === 'gate') return gate(o, X, Y, p);
     g.save(); g.translate(X, Y); if (a) { g.translate(0, -60 * p); g.rotate(a); g.translate(0, 60 * p); }
     if (o.kind === 'mud') { g.scale(p, p); oval(0, 0, 112, 25, '#3a2010'); oval(-8, -2, 92, 18, '#5f3a1e'); oval(-30, -6, 30, 5, '#a87a4c'); oval(34, 3, 16, 3, '#a87a4c'); }
     else {
@@ -183,7 +252,7 @@ window.CowGame = (A, art) => {
     }
     if (!done) me();
     if (mad > 0 && !calm) { g.strokeStyle = '#ffffff70'; g.lineWidth = 5; g.lineCap = 'round'; for (let i = 0; i < 14; i++) { const a = i / 14 * PI2 + (t * 9 | 0), q = 430 + (i * 53 + t * 900) % 190; g.beginPath(); g.moveTo(W / 2 + Math.cos(a) * q * .8, hor + 160 + Math.sin(a) * q * 1.25); g.lineTo(W / 2 + Math.cos(a) * (q + 70) * .8, hor + 160 + Math.sin(a) * (q + 70) * 1.25); g.stroke(); } }
-    for (const f of fx) { const u = clamp(f.l / f.m); if (f.o) thing(f.o, f.x, f.y, 1, f.a || .001); else if (f.drop) oval(f.x, f.y, 9 * u + 2, 9 * u + 2, '#5f3a1e'); else if (f.eat) A.food(f.eat, f.x + (X - f.x) * (1 - u), f.y - (1 - u) * 90, 98 * u + 8, (1 - u) * 3); else { g.globalAlpha = clamp(f.l * 3); text(f.say, f.x, f.y - (1 - u) * 60, f.say[0] === '+' ? 60 : 84); g.globalAlpha = 1; } }
+    for (const f of fx) { const u = clamp(f.l / f.m); if (f.o) thing(f.o, f.x, f.y, 1, f.a || .001); else if (f.plank) { g.save(); g.translate(f.x, f.y); g.rotate(f.a); g.beginPath(); g.roundRect(-f.s / 2, -12, f.s, 24, 4); g.fillStyle = '#c98d4e'; g.fill(); g.strokeStyle = O; g.lineWidth = 4; g.stroke(); g.restore(); } else if (f.drop) oval(f.x, f.y, 9 * u + 2, 9 * u + 2, '#5f3a1e'); else if (f.eat) A.food(f.eat, f.x + (X - f.x) * (1 - u), f.y - (1 - u) * 90, 98 * u + 8, (1 - u) * 3); else { g.globalAlpha = clamp(f.l * 3); text(f.say, f.x, f.y - (1 - u) * 60, f.say[0] === '+' ? 60 : 84); g.globalAlpha = 1; } }
     if (mode === 'play') {
       A.hearts(lives, 58, 205); g.textBaseline = 'middle'; g.direction = 'rtl'; g.textAlign = 'center'; g.font = '700 28px Heebo,Arial,sans-serif'; g.fillStyle = '#fff'; g.fillText(`שלב ${level}`, W - 80, 205);
       const w = 300, part = mad > 0 ? mad / 5.5 : bar / FULL; g.fillStyle = '#0b0908a6'; g.beginPath(); g.roundRect(W / 2 - w / 2 - 6, 306, w + 12, 42, 21); g.fill();       // how crazy she is

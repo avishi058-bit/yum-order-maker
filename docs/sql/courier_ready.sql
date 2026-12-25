@@ -1,4 +1,4 @@
--- NOT APPLIED YET (25.12.2026) - waiting for the owner's OK. Run directly, no migration file.
+-- NOT APPLIED YET (25.12.2026): the owner said yes, but the database refused queries at that moment. Run directly, no migration file.
 -- 1. A search that no courier took ends after 10 minutes, also when the customer closed the page.
 create or replace function public.cancel_idle_delivery_requests()
  returns integer language plpgsql security definer set search_path to 'public'

@@ -86,12 +86,12 @@ export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")):
       }
 
       // Home: static canonical + early fetch of the hero photo and logo (LCP).
-      const assetsDir = path.join(dist, "assets");
+      const assetsDir = path.join(dist, "img");
       const assetFiles = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir) : [];
       const preloads = ["hero-burger-", "logo-"]
         .map((prefix) => assetFiles.find((f) => f.startsWith(prefix) && f.endsWith(".webp")))
         .filter(Boolean)
-        .map((f) => `<link rel="preload" as="image" href="/assets/${f}" fetchpriority="high" />`);
+        .map((f) => `<link rel="preload" as="image" href="/img/${f}" fetchpriority="high" />`);
       const homeHead = [`<link rel="canonical" href="${SITE_URL}/" />`, ...preloads].join("\n    ");
       fs.writeFileSync(tplPath, tpl.replace("</head>", `    ${homeHead}\n  </head>`));
 
@@ -102,6 +102,7 @@ export function seoPrerender(outputDirectory = path.resolve(__dirname, "dist")):
       const exclude = ["/"];
       for (const entry of fs.readdirSync(dist, { withFileTypes: true })) {
         if (entry.name.startsWith("_")) continue;
+        if (entry.name === "assets") continue; // checked by the function, see there
         if (entry.isDirectory()) exclude.push(`/${entry.name}`, `/${entry.name}/*`);
         else if (entry.name !== "index.html") exclude.push(`/${entry.name}`);
       }
@@ -133,6 +134,9 @@ export default defineConfig(({ mode }) => ({
     // Heavy libs (html2canvas, jspdf) stay dynamic-imported at their call sites.
     rollupOptions: {
       output: {
+        // Scripts and styles in /assets go through functions/[[path]].js (a missing one is a real 404 there);
+        // pictures and fonts are in /img, served directly.
+        assetFileNames: (a) => (a.names?.[0] ?? a.name ?? "").endsWith(".css") ? "assets/[name]-[hash][extname]" : "img/[name]-[hash][extname]",
         manualChunks: {
           "react-vendor": ["react", "react-dom", "react-router-dom"],
           "query-vendor": ["@tanstack/react-query"],

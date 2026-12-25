@@ -710,8 +710,8 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
    *  the "של מי המנה?" popup at the end, as before, until the customer skips it. */
   const nameFieldEnabled = isBurger && dineIn === false;
   const namePopupMode = nameFieldEnabled && nameMode === "open" && !initialState;
-  // On the phone the name is a small circle beside the burger, so the choices get the room (owner's choice).
-  const nameCircle = !isKiosk && showBuild && step === "customize" && nameFieldEnabled && !namePopupMode;
+  // On the phone the name is a circle in the bottom bar, so the choices get the room (owner's choice).
+  const nameCircle = !isKiosk && step === "customize" && nameFieldEnabled && !namePopupMode;
   const openName = () => { setNameStepOpen(true); setTimeout(() => ownerInputRef.current?.focus(), 50); };
 
   const handleFinish = (withMeal: boolean, sideId?: string, drinkId?: string, skipNameStep = false, countsOverride?: Record<string, number>) => {
@@ -1054,17 +1054,6 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                           />
                         )}
                         </div>
-                        {nameCircle && (
-                          <button
-                            type="button"
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onClick={openName}
-                            aria-label={ownerName.trim() ? `השם על המנה: ${ownerName.trim()}. לשינוי` : "להוסיף שם על המנה"}
-                            className={`absolute left-3 top-1/2 -translate-y-1/2 flex h-[58px] w-[58px] flex-col items-center justify-center overflow-hidden rounded-full border-2 px-1 text-[13px] font-black leading-tight text-primary active:scale-95 transition-transform ${ownerName.trim() ? "border-primary bg-white" : "border-dashed border-primary/70 bg-primary/10"}`}
-                          >
-                            {ownerName.trim() ? <span className="line-clamp-2 max-w-full break-words text-center">{ownerName.trim()}</span> : <><Plus size={17} strokeWidth={3} aria-hidden /><span>שם</span></>}
-                          </button>
-                        )}
                       </div>
                     )}
                   </div>
@@ -1818,21 +1807,31 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                   >
                     {editingMeal ? `שמירה · ₪${mealTotalPrice}` : isBurger ? `המשך · ₪${totalPrice}` : `הוספה להזמנה · ₪${totalPrice}`}
                   </button>
-                  <div className={`flex items-center gap-3 bg-gray-100 rounded-xl ${isKiosk ? "px-5 py-4" : "px-3 py-1"}`}>
+                  <div className={`flex items-center ${isKiosk ? "gap-3" : "gap-0"} bg-gray-100 rounded-xl ${isKiosk ? "px-5 py-4" : "px-1.5 py-1.5"}`}>
                     <button
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      className={`rounded-lg flex items-center justify-center hover:bg-gray-200 transition-colors ${isKiosk ? "w-12 h-12" : "w-10 h-10"}`}
+                      className={`rounded-lg flex items-center justify-center hover:bg-gray-200 transition-colors ${isKiosk ? "w-12 h-12" : "w-9 h-10"}`}
                     >
                       <Minus size={isKiosk ? 22 : 18} />
                     </button>
-                    <span className={`font-black text-center ${isKiosk ? "text-[22px] w-10" : "text-lg w-8"}`}>{quantity}</span>
+                    <span className={`font-black text-center ${isKiosk ? "text-[22px] w-10" : "text-lg w-6"}`}>{quantity}</span>
                     <button
                       onClick={() => setQuantity((q) => q + 1)}
-                      className={`rounded-lg flex items-center justify-center hover:bg-gray-200 transition-colors ${isKiosk ? "w-12 h-12" : "w-10 h-10"}`}
+                      className={`rounded-lg flex items-center justify-center hover:bg-gray-200 transition-colors ${isKiosk ? "w-12 h-12" : "w-9 h-10"}`}
                     >
                       <Plus size={isKiosk ? 22 : 18} />
                     </button>
                   </div>
+                  {nameCircle && (
+                    <button
+                      type="button"
+                      onClick={openName}
+                      aria-label={ownerName.trim() ? `השם על המנה: ${ownerName.trim()}. לשינוי` : "להוסיף שם על המנה"}
+                      className={`flex h-[62px] w-[62px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-full border-2 px-1 text-[15px] font-black leading-tight text-primary active:scale-95 transition-transform ${ownerName.trim() ? "border-primary bg-white" : "border-dashed border-primary/70 bg-primary/10"}`}
+                    >
+                      {ownerName.trim() ? <span className="line-clamp-2 max-w-full break-words text-center">{ownerName.trim()}</span> : <><Plus size={18} strokeWidth={3} aria-hidden /><span>שם</span></>}
+                    </button>
+                  )}
                 </div>
               )}
             </motion.div>
