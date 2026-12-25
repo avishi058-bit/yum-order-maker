@@ -8,7 +8,6 @@ import HeroSection from "@/components/HeroSection";
 import MenuSection from "@/components/MenuSection";
 import PressSection from "@/components/PressSection";
 import { look } from "@/lib/look";
-import { useStuckNudge } from "@/hooks/useStuckNudge";
 import StoryLink from "@/components/StoryLink";
 import { CartItem, DealBurgerConfig, DealDrinkChoice } from "@/components/CartDrawer";
 import type { ItemCustomizerInitialState } from "@/components/ItemCustomizer";
@@ -302,11 +301,6 @@ const Index = () => {
       sauceSelectorOpen ||
       !!previewItem);
   useTrackCustomerActivity(isBuildingOrder);
-  // Food in the basket, no window open, and nothing added for a while: they may not see where to pay.
-  const cartNudge = useStuckNudge(
-    cart.length > 0 && !isStation && !isClosed && !isBuildingOrder && !cartOpen && !checkoutOpen && !deliveryFlowOpen,
-    String(cart.reduce((n, i) => n + i.quantity, 0)),
-  );
   // Group page shows "X בונה הזמנה..." / "X בתשלום..." to everyone in the group.
   useTrackGroupPresence(activeGroup?.code ?? null, activeGroup?.name ?? "", checkoutOpen ? "paying" : "building");
 
@@ -825,7 +819,7 @@ const Index = () => {
         <div ref={cartButtonCallbackRef} className={uiPositions.cartButton.position}>
           <button
             onClick={() => setCartOpen(true)}
-            className={`finish-order bg-primary text-primary-foreground font-black px-5 py-3 rounded-full flex items-center gap-3 shadow-xl shadow-black/50 transition-[filter] hover:brightness-105 ${cartNudge ? "finish-dance" : ""}`}
+            className="finish-order bg-primary text-primary-foreground font-black px-5 py-3 rounded-full flex items-center gap-3 shadow-xl shadow-black/50 transition-[filter] hover:brightness-105"
             dir="rtl"
           >
             <span className="relative flex items-center justify-center w-9 h-9 rounded-full bg-primary-foreground/15">
