@@ -17,6 +17,7 @@ import { burgerLayers, canDrawBurger } from "@/lib/burgerStack";
 import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
 import { buildSize } from "@/lib/dropDish";
 import { trayPicture } from "@/lib/carry";
+import { besideOf, drinkPicture, sidePicture, type SideItem } from "@/lib/besideBurger";
 import MealScene from "@/components/MealScene";
 import { mealSideImages, mealDrinkImages, donenessImages, ingredientImages, friendsMixTrioImg } from "@/lib/customizerImages";
 
@@ -33,7 +34,7 @@ export interface ItemCustomizerInitialState {
 interface ItemCustomizerProps {
   item: MenuItem | null;
   onClose: () => void;
-  onConfirm: (item: MenuItem, quantity: number, selectedToppings: string[], selectedRemovals: string[], withMeal: boolean, mealSideId?: string, mealDrinkId?: string, ownerName?: string, sideItems?: Array<{ itemId: string; qty: number; label?: string }>) => void;
+  onConfirm: (item: MenuItem, quantity: number, selectedToppings: string[], selectedRemovals: string[], withMeal: boolean, mealSideId?: string, mealDrinkId?: string, ownerName?: string, sideItems?: SideItem[]) => void;
   isAvailable?: (id: string) => boolean;
   /** Take-away (false) shows the optional "name on the dish" field. */
   dineIn?: boolean | null;
@@ -222,12 +223,15 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   const heroHeight = isKiosk ? readKioskHeroHeight() : HERO_HEIGHT;
   const heroImage = item ? menuImages[item.id] || menuImages[item.baseBurgerId || ""] : null;
   // The meal steps keep the burger on top, and what is picked is set down beside it.
-  const mealStep = step === "side-select" || step === "drink-select";
+  // The same with fries or a drink alone, when the burger can be drawn.
+  const [buildBroken, setBuildBroken] = useState(false);
+  const canBuild = RUNTIME_FLAGS.BURGER_BUILD && !buildBroken && !!item && canDrawBurger(item.baseBurgerId || item.id);
+  const extrasScene = step === "extras" && canBuild;
+  const mealStep = step === "side-select" || step === "drink-select" || extrasScene;
   const showHero = !!heroImage && (step === "customize" || mealStep);
   // The burger builds itself as the dish opens, instead of the photo,
   // and stays on top while scrolling.
-  const [buildBroken, setBuildBroken] = useState(false);
-  const showBuild = RUNTIME_FLAGS.BURGER_BUILD && showHero && !buildBroken && !!item && canDrawBurger(item.baseBurgerId || item.id);
+  const showBuild = showHero && canBuild;
   const showCollapsingHero = showHero && (showBuild || (!isKiosk && !mealStep));
   const showStaticScrollHero = showHero && !showCollapsingHero;
   // opens at the size it stays while scrolling (owner's choice)
@@ -705,7 +709,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
         const label = subId
           ? (drinkSubOptions[itemId] || []).find((o) => o.id === subId)?.name
           : undefined;
-        return { itemId, qty, label };
+        return { itemId, subId, qty, label };
       });
     onConfirm(
       item,
@@ -788,6 +792,11 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     extraDrinkRows.push({ key: id, name: m.name, price: m.price, image: extraDrinkImage(id) });
   });
 
+  const pickedAlone = besideOf(Object.entries(sideItemCounts).filter(([, q]) => q > 0).map(([key, qty]) => {
+    const [itemId, subId] = key.split("::");
+    return { itemId, subId, qty };
+  }));
+
   const extrasTotal = Object.entries(sideItemCounts).reduce((sum, [key, qty]) => {
     if (!qty) return sum;
     const [itemId] = key.split("::");
@@ -834,12 +843,17 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
   const StepperRow = ({ rowKey, name, price, image }: { rowKey: string; name: string; price: number; image?: string }) => {
     const count = sideItemCounts[rowKey] || 0;
-    const setCount = (n: number) => setSideItemCounts((s) => ({ ...s, [rowKey]: Math.max(0, n) }));
+    // The last one picked goes to the end: that is the one shown beside the burger.
+    const setCount = (n: number) => setSideItemCounts((s) => {
+      const { [rowKey]: was = 0, ...rest } = s;
+      return n > was ? { ...rest, [rowKey]: n } : { ...s, [rowKey]: Math.max(0, n) };
+    });
     // The product (picture, name, price) reads first; the add control sits at
     // the end of the row. Tapping anywhere on an unselected row adds one.
     const btn = isKiosk ? "w-14 h-14" : "w-11 h-11";
     return (
       <div
+        data-pick={rowKey.split("::").pop()}
         role={count === 0 ? "button" : undefined}
         tabIndex={count === 0 ? 0 : undefined}
         onClick={count === 0 ? () => setCount(1) : undefined}
@@ -1004,8 +1018,8 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                         {mealStep && (
                           <MealScene
                             height={buildFit}
-                            side={{ id: selectedSide, src: trayPicture(selectedSide) || mealSideImages[selectedSide] }}
-                            drink={step === "drink-select" ? { id: selectedDrink, src: mealDrinkImages[selectedDrink] } : undefined}
+                            side={extrasScene ? { id: pickedAlone?.side ?? "", src: sidePicture(pickedAlone?.side) } : { id: selectedSide, src: sidePicture(selectedSide) }}
+                            drink={extrasScene ? { id: pickedAlone?.drink ?? "", src: drinkPicture(pickedAlone?.drink) } : step === "drink-select" ? { id: selectedDrink, src: drinkPicture(selectedDrink) } : undefined}
                           />
                         )}
                       </div>

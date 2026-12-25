@@ -80,6 +80,7 @@ import { useTrackGroupPresence } from "@/hooks/useGroupPresence";
 
 import { useTrackCustomerActivity } from "@/hooks/useCustomerActivity";
 import { dishNameMode } from "@/lib/dishOwners";
+import { besideOf, extraLines, type SideItem } from "@/lib/besideBurger";
 import { dropDish } from "@/lib/dropDish";
 
 const Index = () => {
@@ -335,7 +336,7 @@ const Index = () => {
   }, [alcoholConsent, openItemFlow]);
 
   const handleCustomizerConfirm = useCallback(
-    (item: MenuItem, quantity: number, selectedToppings: string[], selectedRemovals: string[], withMeal: boolean, mealSideId?: string, mealDrinkId?: string, ownerName?: string, sideItems?: Array<{ itemId: string; qty: number; label?: string }>) => {
+    (item: MenuItem, quantity: number, selectedToppings: string[], selectedRemovals: string[], withMeal: boolean, mealSideId?: string, mealDrinkId?: string, ownerName?: string, sideItems?: SideItem[]) => {
       // BRIDGE mode: a caller (e.g. favorite modal) is awaiting the result -
       // hand it back instead of touching the cart.
       if (customizerResolverRef.current) {
@@ -349,35 +350,20 @@ const Index = () => {
       setCart((prev) => {
         // EDIT mode: replace the existing cart entry in-place (preserve order + id).
         if (editingCartId) {
-          return prev.map((c) =>
+          return [...prev.map((c) =>
             c.id === editingCartId
               ? { ...c, name: item.name, price: item.price, quantity, toppings: selectedToppings, removals: selectedRemovals, withMeal, mealSideId, mealDrinkId, ownerName }
               : c
-          );
+          ), ...extraLines(sideItems, editingCartId)];
         }
         // ADD mode: append a new entry.
         const cartItemId = `${item.id}-${Date.now()}`;
-        const next = [
+        const next: CartItem[] = [
           ...prev,
           { id: cartItemId, menuItemId: item.id, name: item.name, price: item.price, quantity, toppings: selectedToppings, removals: selectedRemovals, withMeal, mealSideId, mealDrinkId, ownerName },
         ];
-        // Append optional side items (e.g. arayes 3/4 added from "תוספות צד")
-        if (sideItems && sideItems.length > 0) {
-          for (const s of sideItems) {
-            const m = menuItems.find((mi) => mi.id === s.itemId);
-            if (!m) continue;
-            next.push({
-              id: `${m.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-              menuItemId: m.id,
-              name: s.label ? `${m.name} - ${s.label}` : m.name,
-              price: m.price,
-              quantity: s.qty,
-              toppings: [],
-              removals: [],
-              withMeal: false,
-            });
-          }
-        }
+        // What was added on its own with it (fries, drinks, arayes)
+        next.push(...extraLines(sideItems, cartItemId));
         return next;
       });
       setCustomizerItem(null);
@@ -385,7 +371,7 @@ const Index = () => {
       setCustomizerInitial(undefined);
       // Stay on the menu after add. Fly the item toward the cart icon for
       // a clear "added!" cue. Skip on EDIT (no fly - user is just updating).
-      if (!editingCartId) dropDish(item.baseBurgerId || item.id, selectedToppings, selectedRemovals, isAvailable, () => cartButtonRef.current?.getBoundingClientRect() ?? null, false, flyFromCenter, withMeal ? { side: mealSideId, drink: mealDrinkId } : undefined);
+      if (!editingCartId) dropDish(item.baseBurgerId || item.id, selectedToppings, selectedRemovals, isAvailable, () => cartButtonRef.current?.getBoundingClientRect() ?? null, false, flyFromCenter, withMeal ? { side: mealSideId, drink: mealDrinkId } : besideOf(sideItems));
     },
     [editingCartId, flyFromCenter, isAvailable]
   );

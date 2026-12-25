@@ -4,7 +4,8 @@ import { MEAL_SPOTS, stillMotion } from "@/lib/dropDish";
 
 interface Thing { id: string; src?: string }
 interface Props {
-  side: Thing;
+  /** Picked on its own there may be only one of them, or none yet. */
+  side?: Thing;
   /** Only once the drink is being picked. */
   drink?: Thing;
   /** Height the burger fits in, in px. */
@@ -46,7 +47,7 @@ const MealScene = ({ side, drink, height }: Props) => {
   useEffect(readyHand, []);
   return (
     <div aria-hidden="true" dir="ltr" className="absolute inset-0 pointer-events-none">
-      <Spot thing={side} place="side" unit={unit} />
+      {side && <Spot thing={side} place="side" unit={unit} />}
       {drink && <Spot thing={drink} place="drink" unit={unit} />}
     </div>
   );

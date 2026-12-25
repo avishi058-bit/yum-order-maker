@@ -331,7 +331,7 @@ const KioskCartDrawer = ({
                       >
                         {/* The dish as it was ordered; other items keep their menu photo */}
                         {canDrawDish(item) ? (
-                          <CartDishPicture item={item} size={isKiosk ? 112 : 80} isAvailable={isAvailable} />
+                          <CartDishPicture item={item} basket={items} size={isKiosk ? 112 : 80} isAvailable={isAvailable} />
                         ) : img ? (
                           <img
                             src={img}

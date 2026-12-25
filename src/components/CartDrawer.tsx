@@ -46,6 +46,9 @@ export interface CartItem {
    *  Surfaced to the kitchen display (green "הקבוע" badge) but intentionally
    *  NOT printed on the kitchen receipt/bon. */
   isFavorite?: boolean;
+  /** Added together with a burger, on its own: the burger's line and what to draw beside it. Only for the picture. */
+  besideLine?: string;
+  besideId?: string;
 }
 
 interface CartDrawerProps {

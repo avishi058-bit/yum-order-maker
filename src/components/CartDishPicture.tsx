@@ -2,8 +2,7 @@ import type { CartItem } from "@/components/CartDrawer";
 import { menuItems } from "@/data/menu";
 import { canDrawBurger, layersOfCartItem, LAYERS, type Layer } from "@/lib/burgerStack";
 import { layerPicture } from "@/lib/burgerPictures";
-import { trayPicture } from "@/lib/carry";
-import { mealDrinkImages, mealSideImages } from "@/lib/customizerImages";
+import { besideInBasket, drinkPicture, sidePicture } from "@/lib/besideBurger";
 import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
 
 const baseOf = (id: string) => menuItems.find((m) => m.id === id)?.baseBurgerId || id;
@@ -37,27 +36,31 @@ const Burger = ({ layers, x, bottom, wide, high }: { layers: Layer[]; x: number;
 };
 
 /** The basket picture of a dish: the burger exactly as it was put together, with the side and the drink that were picked. */
-const CartDishPicture = ({ item, size, isAvailable }: { item: CartItem; size: number; isAvailable: (id: string) => boolean }) => {
+const CartDishPicture = ({ item, basket = [], size, isAvailable }: { item: CartItem; basket?: CartItem[]; size: number; isAvailable: (id: string) => boolean }) => {
   const deal = item.dealBurgers?.length ? item.dealBurgers : null;
-  const sideId = deal ? "side-fries" : item.withMeal ? item.mealSideId : undefined;
-  const drinkId = deal ? item.dealDrinks?.[0]?.id : item.withMeal ? item.mealDrinkId : undefined;
-  const side = sideId && (trayPicture(sideId) || mealSideImages[sideId]);
-  const drink = drinkId && mealDrinkImages[drinkId];
-  const beside = !!(side || drink);
+  const company = deal ? { side: "side-fries", drink: item.dealDrinks?.[0]?.id } : besideInBasket(item, basket);
+  const side = sidePicture(company?.side), drink = drinkPicture(company?.drink);
+  // one of them alone stands next to the burger, on the same table; two stand behind it
+  const alone = !deal && !!(side || drink) && !(side && drink);
+  const beside = !!(side || drink) && !alone;
   const height = beside ? 124 : 100;
+  const sideImg = side && (
+    <img src={side} alt="" draggable={false} className="absolute object-contain object-bottom" style={alone ? { left: 1, bottom: 4, width: 50, height: 40 } : { left: 2, bottom: 56, width: 58, height: 50 }} />
+  );
   return (
     <div role="img" aria-label={item.name} dir="ltr"
       className="relative flex-none self-start overflow-hidden rounded-xl bg-gradient-to-b from-white to-[#f6efe6]"
       style={{ width: size, height: (size * height) / 100 }}>
       <div className="absolute left-0 bottom-0" style={{ width: 100, height, transform: `scale(${size / 100})`, transformOrigin: "0 100%" }}>
-        {side && <img src={side} alt="" draggable={false} className="absolute object-contain object-bottom" style={{ left: 2, bottom: 56, width: 58, height: 50 }} />}
-        {drink && <img src={drink} alt="" draggable={false} className="absolute object-contain object-bottom" style={{ left: 44, bottom: 50, width: 68, height: 68 }} />}
+        {!alone && sideImg}
+        {drink && <img src={drink} alt="" draggable={false} className="absolute object-contain object-bottom" style={alone ? { left: 45, bottom: 6, width: 78, height: 78 } : { left: 44, bottom: 50, width: 68, height: 68 }} />}
         <div className="absolute left-1/2 h-1.5 w-[70px] -translate-x-1/2 rounded-[50%] bg-black/20 blur-[3px]" style={{ bottom: 4 }} />
         {deal
           ? deal.slice(0, 3).map((b, i) => [b, i] as const).reverse().map(([b, i]) => (
               <Burger key={i} layers={layersOfCartItem("classic", b.toppings ?? [], b.removals, isAvailable)} x={DEAL_SPOTS[i][0]} bottom={DEAL_SPOTS[i][1]} wide={DEAL_SPOTS[i][2]} high={48} />
             ))
-          : <Burger layers={layersOfCartItem(baseOf(item.menuItemId), item.toppings, item.removals, isAvailable)} x={50} bottom={7} wide={beside ? 82 : 90} high={beside ? 66 : 86} />}
+          : <Burger layers={layersOfCartItem(baseOf(item.menuItemId), item.toppings, item.removals, isAvailable)} x={alone ? (side ? 63 : 35) : 50} bottom={7} wide={alone ? 70 : beside ? 82 : 90} high={beside ? 66 : 86} />}
+        {alone && sideImg}
       </div>
     </div>
   );

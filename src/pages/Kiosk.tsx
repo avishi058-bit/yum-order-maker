@@ -10,6 +10,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ShoppingBag, ArrowRight } from "lucide-react";
 import KioskWelcome from "@/components/KioskWelcome";
 import type { CartItem, DealBurgerConfig, DealDrinkChoice } from "@/components/CartDrawer";
+import { besideOf, extraLines, type SideItem } from "@/lib/besideBurger";
 import { dropDish } from "@/lib/dropDish";
 import type { ItemCustomizerInitialState } from "@/components/ItemCustomizer";
 
@@ -239,44 +240,29 @@ const Kiosk = () => {
   }, []);
 
   const handleCustomizerConfirm = useCallback(
-    (item: MenuItem, quantity: number, selectedToppings: string[], selectedRemovals: string[], withMeal: boolean, mealSideId?: string, mealDrinkId?: string, ownerName?: string, sideItems?: Array<{ itemId: string; qty: number; label?: string }>) => {
+    (item: MenuItem, quantity: number, selectedToppings: string[], selectedRemovals: string[], withMeal: boolean, mealSideId?: string, mealDrinkId?: string, ownerName?: string, sideItems?: SideItem[]) => {
       setCart((prev) => {
         if (editingCartId) {
-          return prev.map((c) =>
+          return [...prev.map((c) =>
             c.id === editingCartId
               ? { ...c, name: item.name, price: item.price, quantity, toppings: selectedToppings, removals: selectedRemovals, withMeal, mealSideId, mealDrinkId, ownerName }
               : c
-          );
+          ), ...extraLines(sideItems, editingCartId)];
         }
         const cartItemId = `${item.id}-${Date.now()}`;
-        const next = [
+        const next: CartItem[] = [
           ...prev,
           { id: cartItemId, menuItemId: item.id, name: item.name, price: item.price, quantity, toppings: selectedToppings, removals: selectedRemovals, withMeal, mealSideId, mealDrinkId, ownerName },
         ];
-        // Append optional side items (e.g. arayes 3/4 added from "תוספות צד")
-        if (sideItems && sideItems.length > 0) {
-          for (const s of sideItems) {
-            const m = menuItems.find((mi) => mi.id === s.itemId);
-            if (!m) continue;
-            next.push({
-              id: `${m.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-              menuItemId: m.id,
-              name: s.label ? `${m.name} - ${s.label}` : m.name,
-              price: m.price,
-              quantity: s.qty,
-              toppings: [],
-              removals: [],
-              withMeal: false,
-            });
-          }
-        }
+        // What was added on its own with it (fries, drinks, arayes)
+        next.push(...extraLines(sideItems, cartItemId));
         return next;
       });
       setCustomizerItem(null);
       setEditingCartId(null);
       setCustomizerInitial(undefined);
       // Stay on menu after add - no auto-open. Fly to cart for clear feedback.
-      if (!editingCartId) dropDish(item.baseBurgerId || item.id, selectedToppings, selectedRemovals, isAvailable, () => cartButtonRef.current?.getBoundingClientRect() ?? null, true, flyFromCenter, withMeal ? { side: mealSideId, drink: mealDrinkId } : undefined);
+      if (!editingCartId) dropDish(item.baseBurgerId || item.id, selectedToppings, selectedRemovals, isAvailable, () => cartButtonRef.current?.getBoundingClientRect() ?? null, true, flyFromCenter, withMeal ? { side: mealSideId, drink: mealDrinkId } : besideOf(sideItems));
     },
     [editingCartId, flyFromCenter, isAvailable]
   );

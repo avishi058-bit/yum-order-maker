@@ -1,7 +1,6 @@
 import { LAYERS, type Layer } from "@/lib/burgerStack";
 import { layerPicture } from "@/lib/burgerPictures";
-import { trayPicture } from "@/lib/carry";
-import { mealDrinkImages, mealSideImages } from "@/lib/customizerImages";
+import { drinkPicture, sidePicture } from "@/lib/besideBurger";
 import { MEAL_SPOTS } from "@/lib/dropDish";
 import { burgerScale, fallFrom, fallStep, squashScale, squashStep } from "@/lib/burgerFall";
 
@@ -42,8 +41,8 @@ export function dropBurger(layers: Layer[], basket: () => DOMRect | null, height
     box.append(el);
     pieces.push({ el, x: spot.x * u, to: 0, y: -fallFrom(i), v: 0 });
   };
-  if (meal?.side) beside(trayPicture(meal.side) || mealSideImages[meal.side], MEAL_SPOTS.side, 2);
-  if (meal?.drink) beside(mealDrinkImages[meal.drink], MEAL_SPOTS.drink, 4);
+  if (meal?.side) beside(sidePicture(meal.side), MEAL_SPOTS.side, 2);
+  if (meal?.drink) beside(drinkPicture(meal.drink), MEAL_SPOTS.drink, 4);
   let last = 0, landed = 0, age = 0, goal: DOMRect | null = null;
   document.body.append(sheet);
 
