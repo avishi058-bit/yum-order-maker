@@ -639,6 +639,8 @@ html.pwa-installed .pwa-safe-absolute-bottom {
 @keyframes meal-set-down { 0% { transform: scale(1.06, 0.9); } 55% { transform: scale(0.98, 1.03); } 100% { transform: none; } }
 
 /* The hands that hold out the fries and the drink: they are alive, but calm. */
+/* on a wide screen the arms come out of the window's own sides: they are not long enough to reach the screen's */
+@media (min-width: 520px) { .offer-hands { clip-path: inset(-60px calc(-1 * var(--offer-pad))); } }
 .offer-hand { animation: offer-hand 3.2s ease-in-out infinite; }
 .offer-hand-late { animation-delay: -1.3s; }
 @keyframes offer-hand { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }

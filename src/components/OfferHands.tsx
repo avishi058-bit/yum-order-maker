@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { HAND, shape } from "@/lib/carry";
+import { shape } from "@/lib/carry";
+import canHand from "@/assets/meal/serve-can.webp";
+import trayHand from "@/assets/meal/serve-tray.webp";
 import { stillMotion } from "@/lib/dropDish";
 
 /** Which hand takes its thing away: the choice was the other one, or none of them. */
@@ -7,17 +9,21 @@ export type Leaving = "side" | "drink" | "both" | null;
 
 const IN = 520, OUT = 420; // ms
 
+/** The owner's two hands (both pictures 1195 x 398): an open one that serves from below, and one that holds a can from behind. */
+const PIC = { w: 1195, h: 398, size: 0.31 };
+/** The middle of what lies on the open hand, and how high its palm is. */
+const PALM = { x: 690, y: 163 };
+/** What holds the can: the fingertips end here, the palm begins there; the middle of the grip; where the picture is cut in two. */
+const GRIP = { fingers: 352, palm: 541, y: 201, cut: 430 };
+
 interface HeldProps { src: string; fromRight: boolean; w: number; h: number; x: number; y: number; unit: number; away: boolean; onAway: () => void }
 
-/** An arm from the edge of the screen, holding one thing. The palm and thumb are in front of it. */
+/** An arm from the edge of the screen, holding one thing out. */
 const Held = ({ src, fromRight, w, h, x, y, unit, away, onAway }: HeldProps) => {
   const move = useRef<HTMLDivElement>(null);
-  // once it is loaded: where the thing ends in its picture, and how high it really is
-  const [edge, setEdge] = useState<number | null>(null);
-  const [tall, setTall] = useState(h);
-  const px = 0.34 * unit, dir = fromRight ? 1 : -1;
+  const [ready, setReady] = useState(false); // its picture is loaded
+  const z = PIC.size * unit, dir = fromRight ? 1 : -1;
   const far = () => dir * (window.innerWidth / 2 + 160 * unit);
-  const ready = edge !== null;
 
   useEffect(() => {
     const el = move.current;
@@ -44,38 +50,25 @@ const Held = ({ src, fromRight, w, h, x, y, unit, away, onAway }: HeldProps) => 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [away]);
 
-  // The hand is drawn reaching to the right; from the right side of the screen all of it is mirrored, but not what it holds.
-  // The tray (left) is served on an open hand from below: the same hand turned over, fingers under the tray and the
-  // thumb on its rim. The can (right) is held by its middle from behind, so its logo stays in full view.
-  const tray = !fromRight;
-  const grip = w / 2 - (edge ?? 0) * w; // from the thing's middle to the side that is held
-  const arm = (kind: "back" | "front") => {
-    const from = kind === "back" ? HAND.x : HAND.x - HAND.frontX;
-    const css = { left: -grip - from * px + (tray ? 16 : 0) * unit, top: (tray ? tall * 0.1 - h / 2 : 0) - HAND.y * px, height: HAND.h * px, maxWidth: "none" } as const;
-    return (
-      <div className="absolute" style={{ transform: fromRight ? "scaleX(-1)" : "scaleY(-1)" }}>
-        {kind === "back" && (
-          // on a wide screen one arm is too short to reach the edge: more sleeve behind it
-          <div className="absolute overflow-hidden" style={{ ...css, left: css.left - 1500 * px + 1, width: 1500 * px }}>
-            <img src={HAND.back} alt="" draggable={false} className="absolute left-0 top-0" style={{ width: HAND.w * px, height: HAND.h * px, maxWidth: "none" }} />
-          </div>
-        )}
-        <img src={kind === "back" ? HAND.back : HAND.front} alt="" draggable={false} className="absolute" style={{ ...css, width: (kind === "back" ? HAND.w : HAND.frontW) * px }} />
-      </div>
-    );
-  };
+  const [ends, setEnds] = useState({ l: 0, r: 1 }); // the sides of the can in its picture
+  const hand = (pic: string, left: number, top: number, from: number, to: number) => (
+    <div className="absolute overflow-hidden" style={{ left: left + from * z, top, width: (to - from) * z, height: PIC.h * z }}>
+      <img src={pic} alt="" draggable={false} className="absolute top-0" style={{ left: -from * z, width: PIC.w * z, height: PIC.h * z, maxWidth: "none" }} />
+    </div>
+  );
   return (
     <div className="absolute" style={{ left: `calc(50% + ${x * unit}px)`, top: y }}>
       <div ref={move} style={{ visibility: ready ? "visible" : "hidden", willChange: "transform" }}>
         <div className={`offer-hand ${fromRight ? "offer-hand-late" : ""}`}>
-          {arm("back")}
+          {!fromRight && hand(trayHand, -PALM.x * z, h / 2 - PALM.y * z, 0, PIC.w)}
           <img
             src={src} alt="" draggable={false} className="absolute object-contain object-bottom"
             style={{ left: -w / 2, top: -h / 2, width: w, height: h, maxWidth: "none" }}
-            onLoad={(e) => { const i = e.currentTarget; setTall(Math.min(h, (w * i.naturalHeight) / i.naturalWidth)); const s = shape(e.currentTarget); setEdge(fromRight ? 1 - s.r : s.l); }}
-            onError={() => setEdge(0)}
+            onLoad={(e) => { setEnds(shape(e.currentTarget)); setReady(true); }}
+            onError={() => setReady(true)}
           />
-          {tray && arm("front")}
+          {fromRight && hand(canHand, (ends.l - 0.5) * w - GRIP.fingers * z, -GRIP.y * z, 0, GRIP.cut)}
+          {fromRight && hand(canHand, (ends.r - 0.5) * w - GRIP.palm * z, -GRIP.y * z, GRIP.cut, PIC.w)}
         </div>
       </div>
     </div>
@@ -89,7 +82,7 @@ const Held = ({ src, fromRight, w, h, x, y, unit, away, onAway }: HeldProps) => 
 const OfferHands = ({ side, drink, unit, leaving, onLeft }: { side?: string; drink?: string; unit: number; leaving: Leaving; onLeft: () => void }) => {
   const height = 142 * unit;
   return (
-    <div aria-hidden="true" dir="ltr" className="relative w-full pointer-events-none" style={{ height }}>
+    <div aria-hidden="true" dir="ltr" className="offer-hands relative w-full pointer-events-none" style={{ height, "--offer-pad": unit > 1 ? "48px" : "32px" } as React.CSSProperties}>
       {side && <Held src={side} fromRight={false} w={116 * unit} h={86 * unit} x={-58} y={height * 0.56} unit={unit} away={leaving === "side" || leaving === "both"} onAway={onLeft} />}
       {drink && <Held src={drink} fromRight w={132 * unit} h={132 * unit} x={56} y={height / 2} unit={unit} away={leaving === "drink" || leaving === "both"} onAway={leaving === "both" && side ? () => {} : onLeft} />}
     </div>
