@@ -1,3 +1,4 @@
+import AccessibilitySlot from "@/components/AccessibilitySlot";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Check } from "lucide-react";
@@ -160,6 +161,7 @@ const DrinkSelector = ({ item, onClose, onConfirm, isAvailable, isKiosk = false 
               >
                 <X size={18} />
               </button>
+              <AccessibilitySlot className="absolute left-[68px] top-4 h-11 w-11" />
 
               <h3 className={`font-bold mb-1 ${isKiosk ? "text-4xl" : "text-xl"}`}>{item.name}</h3>
               <p className={`text-muted-foreground ${isKiosk ? "text-xl mb-8" : "text-sm mb-4"}`}>

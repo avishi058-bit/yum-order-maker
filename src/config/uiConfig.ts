@@ -15,10 +15,8 @@ export const uiPositions = {
   },
   /** Accessibility widget floating button */
   accessibility: {
-    // Slim tab glued to the left edge at mid-height, so it no longer sits on
-    // the menu photos at the bottom corner. Still draggable.
-    button: "fixed left-0 top-[55%] z-[60]",
-    shape: "w-9 h-12 rounded-r-xl rounded-l-none",
+    // Only for pages without a header spot (AccessibilitySlot): round, top-left corner.
+    button: "fixed left-3 top-[calc(8px+env(safe-area-inset-top,0px))] h-9 w-9 z-[60]",
     panelSide: "right" as "right" | "left", // which side the panel slides from
   },
 

@@ -1,3 +1,4 @@
+import AccessibilitySlot from "@/components/AccessibilitySlot";
 import { siteOpenState } from "@/lib/siteOpenState";
 import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
@@ -33,7 +34,17 @@ const BusinessStatusBar = () => {
     return () => { ro.disconnect(); root.style.setProperty("--status-bar-h", "0px"); };
   }, [loading]);
 
-  if (loading) return null;
+  // Until the hours arrive: the same bar, empty, so the page doesn't jump and the
+  // accessibility button is in its place from the first moment.
+  if (loading) {
+    return (
+      <div dir="rtl" className="sticky top-0 z-40 w-full border-b border-border bg-card/95 backdrop-blur-md">
+        <div className="mx-auto flex min-h-[53px] max-w-screen-lg items-center justify-end px-3 py-1.5">
+          <AccessibilitySlot page className="h-9 w-9" />
+        </div>
+      </div>
+    );
+  }
 
   const todayLabel = status.todayHours.open
     ? `היום ${status.todayHours.from}-${status.todayHours.to}`
@@ -69,6 +80,7 @@ const BusinessStatusBar = () => {
           </div>
         </div>
 
+        <div className="flex shrink-0 items-center gap-2">
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button
@@ -108,6 +120,8 @@ const BusinessStatusBar = () => {
             </ul>
           </DialogContent>
         </Dialog>
+        <AccessibilitySlot page className="h-9 w-9" />
+        </div>
       </div>
       </div>
     </div>

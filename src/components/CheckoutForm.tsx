@@ -1,3 +1,4 @@
+import AccessibilitySlot from "@/components/AccessibilitySlot";
 import SoldierDonation from "@/components/SoldierDonation";
 import { maxSplitCards } from "../../supabase/functions/_shared/menu-pricing";
 import { SOLDIER_PENDING_KEY } from "@/components/SoldierFundHowItWorks";
@@ -1069,6 +1070,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
         dir="rtl"
         onClick={(e) => e.stopPropagation()}
       >
+        <AccessibilitySlot className="absolute left-5 top-5 h-10 w-10" />
         <h2 className={`text-2xl font-black mb-6 ${th.textMain}`}>
           {step === "phone" && "הכנס מספר טלפון"}
           {step === "otp" && "הכנס קוד אימות"}

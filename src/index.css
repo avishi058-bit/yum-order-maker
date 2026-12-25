@@ -634,16 +634,6 @@ html.pwa-installed .pwa-safe-absolute-bottom {
   background-color: hsl(var(--background));
 }
 
-/* An open dish: the accessibility button moves to the empty left corner of the sheet's header. */
-[data-dish-open] .a11y-tab {
-  top: calc(26px + env(safe-area-inset-top, 0px));
-  left: 20px;
-  width: 40px;
-  height: 40px;
-  border-radius: 9999px;
-  transform: none !important;
-}
-
 /* The side dish or drink touches the table beside the burger. */
 .meal-set-down { transform-origin: 50% 100%; animation: meal-set-down 220ms ease-out; }
 @keyframes meal-set-down { 0% { transform: scale(1.06, 0.9); } 55% { transform: scale(0.98, 1.03); } 100% { transform: none; } }

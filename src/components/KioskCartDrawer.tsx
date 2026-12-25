@@ -1,3 +1,4 @@
+import AccessibilitySlot from "@/components/AccessibilitySlot";
 import { motion, AnimatePresence } from "framer-motion";
 import { hesitatedItemIds } from "@/lib/hesitation";
 import { isFriesOrDrink, mealsCoverFriesAndDrinks } from "@/lib/cartSuggestions";
@@ -13,6 +14,7 @@ import {
   drinkToAvailabilityId,
   type MenuItem,
 } from "@/data/menu";
+import CartDishPicture, { canDrawDish } from "@/components/CartDishPicture";
 import { menuImages } from "@/data/menuImages";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { CartItem } from "@/components/CartDrawer";
@@ -293,13 +295,16 @@ const KioskCartDrawer = ({
                 <ShoppingBag size={sz.titleIcon} className="text-primary" />
                 ההזמנה שלך
               </h2>
-              <button
-                onClick={onClose}
-                className={`${th.textMuted} hover:${th.textMain}`}
-                aria-label="סגור"
-              >
-                <X size={sz.closeIcon} />
-              </button>
+              <div className="flex items-center gap-3">
+                <AccessibilitySlot className={isKiosk ? "h-14 w-14" : "h-9 w-9"} />
+                <button
+                  onClick={onClose}
+                  className={`${th.textMuted} hover:${th.textMain}`}
+                  aria-label="סגור"
+                >
+                  <X size={sz.closeIcon} />
+                </button>
+              </div>
             </div>
 
             {isClosed && (
@@ -324,8 +329,10 @@ const KioskCartDrawer = ({
                         key={item.id}
                         className={`${th.cardBg} rounded-2xl ${sz.cardPad} shadow-sm border ${th.border} flex ${sz.cardGap}`}
                       >
-                        {/* Image */}
-                        {img ? (
+                        {/* The dish as it was ordered; other items keep their menu photo */}
+                        {canDrawDish(item) ? (
+                          <CartDishPicture item={item} size={isKiosk ? 112 : 80} isAvailable={isAvailable} />
+                        ) : img ? (
                           <img
                             src={img}
                             alt={item.name}
@@ -506,7 +513,7 @@ const KioskCartDrawer = ({
                             key={rec.id}
                             className={`flex-none ${sz.recCardWidth} ${th.cardBg} rounded-2xl shadow-sm border ${th.border} overflow-hidden flex flex-col`}
                           >
-                            {/* Image */}
+                            {/* The dish as it was ordered; other items keep their menu photo */}
                             <div className={`aspect-square ${th.secondary} flex items-center justify-center overflow-hidden`}>
                               {img ? (
                                 <img

@@ -1,3 +1,4 @@
+import AccessibilitySlot from "@/components/AccessibilitySlot";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Minus, Plus, ShoppingBag, Pencil, Trash2 } from "lucide-react";
 import { toppings, Topping, removalDisplayNames, menuItems, mealSideOptions, mealDrinkOptions, donenessOptions } from "@/data/menu";
@@ -108,9 +109,12 @@ const CartDrawer = ({ open, onClose, items, onUpdateQuantity, onCheckout, onEdit
                 <ShoppingBag size={isKiosk ? 32 : 22} className="text-primary" />
                 ההזמנה שלך
               </h2>
-              <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
-                <X size={isKiosk ? 32 : 24} />
-              </button>
+              <div className="flex items-center gap-4">
+                <AccessibilitySlot className={isKiosk ? "h-14 w-14" : "h-9 w-9"} />
+                <button onClick={onClose} aria-label="סגירה" className="text-muted-foreground hover:text-foreground">
+                  <X size={isKiosk ? 32 : 24} />
+                </button>
+              </div>
             </div>
 
             <div className={`flex-1 overflow-y-auto ${isKiosk ? 'p-6 space-y-5' : 'p-5 space-y-4'}`}>

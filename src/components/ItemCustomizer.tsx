@@ -1,3 +1,4 @@
+import AccessibilitySlot from "@/components/AccessibilitySlot";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { flushSync } from "react-dom";
 import { useLocation } from "react-router-dom";
@@ -234,15 +235,6 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
   // in the meal steps the burger makes room at its sides, and the can beside it is a little taller
   const buildFit = mealStep ? Math.round(fullHeight * 0.82) : fullHeight;
   const buildHeight = mealStep ? Math.round(fullHeight * 0.93) : fullHeight;
-
-  // While the dish sheet is up, the accessibility button sits in its empty header corner
-  // (index.css), so it doesn't cover the toppings.
-  const sheetUp = !isKiosk && !!item && step !== "meal-upgrade";
-  useEffect(() => {
-    if (!sheetUp) return;
-    document.documentElement.setAttribute("data-dish-open", "");
-    return () => document.documentElement.removeAttribute("data-dish-open");
-  }, [sheetUp]);
 
   // Apply hero transform from scrollTop - direct DOM, no setState.
   // Wolt-style: hero shrinks in real height (so content fills the gap and the
@@ -959,7 +951,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     <X size={isKiosk ? 32 : 20} />
                   </button>
                   <h2 className={`font-black flex-1 text-center ${isKiosk ? "text-[34px]" : "text-xl"}`}>{item.name}</h2>
-                  <div className={isKiosk ? "w-16" : "w-10"} />
+                  <AccessibilitySlot className={isKiosk ? "h-16 w-16" : "h-10 w-10"} />
                 </div>
 
                 {/* Hero image (only on customize step, only if image exists) */}
@@ -1799,12 +1791,13 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.92 }}
                   transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                  className={`bg-white text-black w-full rounded-3xl shadow-2xl pointer-events-auto ${
+                  className={`relative bg-white text-black w-full rounded-3xl shadow-2xl pointer-events-auto ${
                     isKiosk ? "max-w-2xl p-12" : "max-w-md p-8"
                   }`}
                   dir="rtl"
                   style={{ willChange: "transform, opacity" }}
                 >
+                  <AccessibilitySlot className={`absolute ${isKiosk ? "left-6 top-6 h-16 w-16" : "left-4 top-4 h-10 w-10"}`} />
                   <div className="flex flex-col items-center text-center">
                     <div className={`rounded-full bg-primary/10 flex items-center justify-center ${
                       isKiosk ? "w-32 h-32 mb-8" : "w-20 h-20 mb-6"

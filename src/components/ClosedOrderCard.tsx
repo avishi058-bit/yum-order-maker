@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Bell, MessageSquare } from "lucide-react";
+import { Bell, Check, ChevronLeft } from "lucide-react";
 import type { SiteOpenState } from "@/lib/siteOpenState";
 import { DAY_NAMES_HE } from "@/hooks/useBusinessHours";
 
@@ -14,6 +14,8 @@ interface ClosedOrderCardProps {
   onBuildOrder: () => void;
   /** Omitted on the station: the "notify me" button is customer-only. */
   onNotifyMe?: () => void;
+  /** Already on the list for the opening SMS. */
+  notified?: boolean;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -49,26 +51,6 @@ const Digit = ({ value, reduce }: { value: string; reduce: boolean }) => (
   </span>
 );
 
-const Tile = ({ value, label, accent, reduce }: { value: number; label: string; accent?: boolean; reduce: boolean }) => (
-  <div
-    className={`relative flex flex-1 flex-col items-center rounded-2xl border px-1 pb-2 pt-2.5 ${
-      accent
-        ? "border-primary/60 bg-gradient-to-b from-primary/25 to-primary/5 shadow-[0_0_24px_hsl(32_95%_52%/0.35)]"
-        : "border-white/10 bg-gradient-to-b from-white/[0.08] to-white/[0.02]"
-    }`}
-  >
-    <span
-      className={`flex text-4xl sm:text-5xl font-black tabular-nums leading-none ${accent ? "text-primary" : "text-foreground"}`}
-      dir="ltr"
-    >
-      {pad(value).split("").map((d, i) => (
-        <Digit key={i} value={d} reduce={reduce} />
-      ))}
-    </span>
-    <span className="mt-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground">{label}</span>
-  </div>
-);
-
 /** When the kitchen is closed: when it opens, a live countdown, SMS on opening, and saving an order to send later. */
 const ClosedOrderCard = ({
   state,
@@ -79,6 +61,7 @@ const ClosedOrderCard = ({
   todayIndex,
   onBuildOrder,
   onNotifyMe,
+  notified = false,
 }: ClosedOrderCardProps) => {
   const reduce = useReducedMotion() ?? false;
   const opensLabel =
@@ -106,73 +89,62 @@ const ClosedOrderCard = ({
 
   const left = target === null ? 0 : Math.max(0, Math.floor((target - now) / 1000));
   const days = Math.floor(left / 86400);
-  const units = [
-    ...(days > 0 ? [{ value: days, label: "ימים" }] : []),
-    { value: Math.floor((left % 86400) / 3600), label: "שעות" },
-    { value: Math.floor((left % 3600) / 60), label: "דקות" },
-    { value: left % 60, label: "שניות", accent: true },
-  ];
+  const clock = [Math.floor((left % 86400) / 3600), Math.floor((left % 3600) / 60), left % 60];
+  const daysText = days === 1 ? "יום אחד ועוד" : days === 2 ? "יומיים ועוד" : days > 2 ? `${days} ימים ועוד` : null;
+
+  // One line says why we're closed, the big one says when we open.
+  const status = state === "busy" ? "סגור כרגע עקב עומס" : state === "opening" ? "המטבח מתארגן לערב" : state === "closedTonight" ? "הבקתה סגורה הערב" : "סגור כרגע";
+  const headline = state === "busy" ? "נחזור בקרוב" : state === "opening" ? "עוד רגע פותחים!" : opensLabel;
 
   return (
-    <section dir="rtl" className="mx-4 my-8 max-w-md sm:mx-auto rounded-[24px] border border-border bg-card p-5 sm:p-6 shadow-[0_12px_32px_rgba(0,0,0,0.35)] flex flex-col gap-5">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span className="relative flex h-2.5 w-2.5" aria-hidden>
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:hidden" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
-        </span>
-        <span>
-          {state === "busy" ? "סגור כרגע עקב עומס · נחזור בקרוב" : state === "opening" ? "עוד רגע פותחים! המטבח מתארגן לערב" : state === "closedTonight" ? `הבקתה סגורה הערב${opensLabel ? ` · ${opensLabel}` : ""}` : opensLabel ? `סגור כרגע · ${opensLabel}` : "סגור כרגע"}
-        </span>
-      </div>
+    <section dir="rtl" className="mx-4 my-8 max-w-md sm:mx-auto overflow-hidden rounded-[28px] bg-card shadow-[0_12px_32px_rgba(0,0,0,0.35)]">
+      <div className="bg-[radial-gradient(120%_100%_at_50%_0%,hsl(32_95%_52%/0.2),transparent_70%)] px-6 pb-6 pt-7 text-center">
+        <p className="text-sm font-medium text-muted-foreground">{status}</p>
+        {headline && <h2 className="mt-1 text-[27px] font-black leading-tight text-foreground">{headline}</h2>}
 
-      {showCountdown && (
-        <div className="flex flex-col gap-2.5">
-          <p className="text-sm font-semibold text-muted-foreground">המטבח נפתח בעוד</p>
-          {left > 0 ? (
-            <div className="flex gap-2" dir="ltr" role="timer" aria-label={`נפתחים בעוד ${units.map((u) => `${u.value} ${u.label}`).join(" ")}`}>
-              {/* ltr row reads days → seconds left to right, like a clock */}
-              {units.map((u) => (
-                <Tile key={u.label} value={u.value} label={u.label} accent={u.accent} reduce={reduce} />
+        {showCountdown && (left > 0 ? (
+          <div className="mt-4 flex items-center justify-center gap-2.5" role="timer" aria-label={`נפתחים בעוד ${days > 0 ? `${days} ימים ` : ""}${clock[0]} שעות ${clock[1]} דקות`}>
+            {daysText && <span className="text-sm font-semibold text-muted-foreground">{daysText}</span>}
+            <span dir="ltr" className="flex text-[34px] font-black leading-none tabular-nums text-primary" aria-hidden>
+              {clock.map((n, i) => (
+                <span key={i} className="flex">
+                  {i > 0 && <span className="px-0.5 opacity-45">:</span>}
+                  {pad(n).split("").map((d, j) => <Digit key={j} value={d} reduce={reduce} />)}
+                </span>
               ))}
-            </div>
-          ) : (
-            <p className="text-2xl font-black text-primary">נפתחים ממש עכשיו! 🎉</p>
-          )}
-        </div>
-      )}
+            </span>
+          </div>
+        ) : (
+          <p className="mt-3 text-2xl font-black text-primary">נפתחים ממש עכשיו! 🎉</p>
+        ))}
+
+        <button
+          type="button"
+          onClick={onBuildOrder}
+          className="mt-6 h-[52px] w-full rounded-full bg-primary text-[17px] font-black text-primary-foreground transition-transform active:scale-[0.98]"
+        >
+          הרכיבו ושמרו הזמנה
+        </button>
+        <p className="mt-2.5 text-[13px] leading-snug text-muted-foreground">כשנפתחים, חוזרים לאתר ושולחים אותה בלחיצה</p>
+      </div>
 
       {onNotifyMe && (
         <button
           type="button"
           onClick={onNotifyMe}
-          className="group flex min-h-[72px] w-full items-center justify-center gap-3 rounded-2xl bg-green-600 px-4 py-3 text-white shadow-[0_10px_26px_rgba(22,163,74,0.4)] transition-[transform,background-color] hover:bg-green-700 active:scale-[0.98]"
+          disabled={notified}
+          className="flex min-h-[64px] w-full items-center gap-3 border-t border-border px-6 py-3 text-right transition-colors enabled:hover:bg-secondary/60 enabled:active:bg-secondary"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20">
-            <Bell size={24} aria-hidden className="animate-wiggle-dance motion-reduce:animate-none" />
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${notified ? "bg-green-600 text-white" : "bg-green-600/15 text-green-500"}`}>
+            {notified ? <Check size={20} strokeWidth={3} aria-hidden /> : <Bell size={19} aria-hidden />}
           </span>
-          <span className="flex flex-col items-start text-right">
-            <span className="whitespace-nowrap text-[17px] sm:text-xl font-black leading-tight">עדכנו אותי ב-SMS כשנפתח!</span>
-            <span className="flex items-center gap-1 text-xs font-medium text-white/85">
-              <MessageSquare size={12} aria-hidden />
-              הודעה אחת בלבד, ברגע שפותחים
-            </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold leading-tight text-foreground">{notified ? "נעדכן אותך ב-SMS כשנפתח" : "עדכנו אותי ב-SMS כשנפתח"}</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">הודעה אחת בלבד, ברגע שפותחים</span>
           </span>
+          {!notified && <ChevronLeft size={18} aria-hidden className="shrink-0 text-muted-foreground" />}
         </button>
       )}
-
-      <div className="flex flex-col gap-3 border-t border-border pt-4">
-        <p className="text-base leading-relaxed text-foreground">
-          אפשר כבר עכשיו להרכיב הזמנה ולשמור אותה. כשנפתחים, חוזרים לאתר ושולחים אותה בלחיצה.
-        </p>
-
-        <button
-          type="button"
-          onClick={onBuildOrder}
-          className="h-14 rounded-full bg-gradient-to-b from-[hsl(32_100%_62%)] to-primary text-primary-foreground text-lg font-black shadow-[0_8px_22px_hsl(32_95%_52%/0.35)] transition-transform active:scale-[0.98]"
-        >
-          הרכיבו ושמרו הזמנה
-        </button>
-      </div>
     </section>
   );
 };

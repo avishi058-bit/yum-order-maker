@@ -3,14 +3,17 @@
 // the SMS code first (CustomerAuthModal) - the same code also signs them in.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, Loader2, X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCustomerAuth } from "@/contexts/CustomerAuthContext";
+import ReopenSmsScene from "@/components/ReopenSmsScene";
 import CustomerAuthModal from "@/components/CustomerAuthModal";
 
 interface ReopenNotifyModalProps {
   open: boolean;
   onClose: () => void;
+  /** The customer is on the list for the opening SMS. */
+  onRegistered?: () => void;
   /** Next opening, as shown on the closed card (day index 0-6, "HH:MM"). */
   nextOpenDay?: number | null;
   nextOpenAt?: string | null;
@@ -30,18 +33,28 @@ const expectedText = (day: number | null | undefined, at: string | null | undefi
   return `אנחנו צפויים להיפתח ביום ${DAY_NAMES_HE[day]} בסביבות ${at}`;
 };
 
+/** Whole days from today to the next opening; the same weekday after its hour has passed is next week. */
+const daysUntil = (day: number | null | undefined, at: string | null | undefined): number => {
+  if (day === null || day === undefined || !at) return 0;
+  const now = new Date(), days = (day - now.getDay() + 7) % 7;
+  const [h, m] = at.split(":").map(Number);
+  return days === 0 && h * 60 + m <= now.getHours() * 60 + now.getMinutes() ? 7 : days;
+};
+
 type View = "working" | "done" | "error" | "signin";
 
-const ReopenNotifyModal = ({ open, onClose, nextOpenDay, nextOpenAt }: ReopenNotifyModalProps) => {
+const ReopenNotifyModal = ({ open, onClose, onRegistered, nextOpenDay, nextOpenAt }: ReopenNotifyModalProps) => {
   const { customer, isLoggedIn } = useCustomerAuth();
   const [view, setView] = useState<View>("working");
   const waitingForSignIn = useRef(false);
+  const registered = useRef(onRegistered);
+  registered.current = onRegistered;
 
   const register = useCallback(async (phone: string, name: string) => {
     setView("working");
     try {
       const { data, error } = await rpc("reopen_sms_request", { p_phone: phone, p_name: name });
-      if (!error && data?.ok) { setView("done"); return; }
+      if (!error && data?.ok) { setView("done"); registered.current?.(); return; }
       // Signed in on this device without the SMS code: ask for it now.
       if (data?.error === "phone_not_verified" && !waitingForSignIn.current) {
         waitingForSignIn.current = true;
@@ -112,9 +125,11 @@ const ReopenNotifyModal = ({ open, onClose, nextOpenDay, nextOpenAt }: ReopenNot
 
           {view === "done" && (
             <>
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-500/20 flex items-center justify-center">
-                <Check className="text-green-500" size={32} />
-              </div>
+              <ReopenSmsScene
+                name={customer?.name?.split(" ")[0]}
+                opensAt={nextOpenAt}
+                daysAhead={daysUntil(nextOpenDay, nextOpenAt)}
+              />
               <h3 className="text-xl font-black">נעדכן אותך ב-SMS כשנפתח</h3>
               {expected && <p className="mt-2 text-muted-foreground">{expected}</p>}
               <button onClick={onClose} className="mt-6 w-full bg-primary text-primary-foreground font-bold py-3 rounded-xl">

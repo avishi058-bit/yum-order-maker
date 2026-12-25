@@ -2,6 +2,7 @@
 // ordering a single burger (ItemCustomizer) - full screen on the site, the
 // admin-set height on the kiosk, pull handle, round close button, big title,
 // and the same bottom bar. Each step's content is the children.
+import AccessibilitySlot from "@/components/AccessibilitySlot";
 import type { ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
@@ -60,7 +61,7 @@ const DealSheet = ({ open, isKiosk, title, stepLabel, progress, stepKey, onClose
                   <h2 className={`font-black ${isKiosk ? "text-[34px]" : "text-xl"}`}>{title}</h2>
                   <p className={`text-gray-500 font-bold ${isKiosk ? "text-[20px]" : "text-sm"}`}>{stepLabel}</p>
                 </div>
-                <div className={isKiosk ? "w-16" : "w-10"} />
+                <AccessibilitySlot className={isKiosk ? "h-16 w-16" : "h-10 w-10"} />
               </div>
               <div className={`flex gap-1 ${isKiosk ? "px-8 pb-4" : "px-5 pb-3"}`}>
                 {Array.from({ length: progress.total }, (_, i) => (

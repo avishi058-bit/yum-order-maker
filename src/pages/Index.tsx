@@ -99,6 +99,7 @@ const Index = () => {
   };
   const websiteState = siteOpenState(restaurantStatus, businessStatus, businessNow);
   const [reopenModalOpen, setReopenModalOpen] = useState(false);
+  const [reopenRegistered, setReopenRegistered] = useState(false);
   const [savedConfirmOpen, setSavedConfirmOpen] = useState(false);
   // An order saved for later (closed hours): show the "saved order" banner until it is sent or emptied.
   const [orderSavedForLater, setOrderSavedForLater] = useState(false);
@@ -855,6 +856,7 @@ const Index = () => {
           nextOpenAt={businessStatus.nextOpenAt}
           todayIndex={new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Jerusalem" })).getDay()}
           onBuildOrder={buildOrderAhead}
+          notified={reopenRegistered}
           onNotifyMe={isStation ? undefined : () => setReopenModalOpen(true)}
         />
         </Reveal>
@@ -1205,7 +1207,7 @@ const Index = () => {
         )}
 
         {reopenModalOpen && (
-          <ReopenNotifyModal open={reopenModalOpen} onClose={() => setReopenModalOpen(false)} nextOpenDay={businessStatus.nextOpenDay} nextOpenAt={businessStatus.nextOpenAt} />
+          <ReopenNotifyModal open={reopenModalOpen} onClose={() => setReopenModalOpen(false)} onRegistered={() => setReopenRegistered(true)} nextOpenDay={businessStatus.nextOpenDay} nextOpenAt={businessStatus.nextOpenAt} />
         )}
 
         {savedConfirmOpen && (

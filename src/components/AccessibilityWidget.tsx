@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { motion, AnimatePresence, useMotionValue } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
   Accessibility,
@@ -25,6 +25,7 @@ import {
   MessageSquareWarning,
   Moon,
 } from "lucide-react";
+import { useAccessibilitySpot } from "@/components/AccessibilitySlot";
 import { uiPositions, drawerAnimations, getSlideAnimation } from "@/config/uiConfig";
 
 type ColorMode = "none" | "highContrast" | "invert" | "monochrome" | "sepia" | "blackYellow";
@@ -69,13 +70,6 @@ const COLOR_CLASSES: Record<Exclude<ColorMode, "none">, string> = {
 };
 
 const CAPTION_CLASS = "a11y-alt-caption";
-const BUTTON_SIZE = 48;
-
-const clampButtonPosition = (position: { x: number; y: number }) => ({
-  x: Math.min(Math.max(position.x, -16), Math.max(-16, window.innerWidth - BUTTON_SIZE - 16)),
-  y: Math.min(Math.max(position.y, -(window.innerHeight - BUTTON_SIZE - 16)), 16),
-});
-
 const applyImageCaptions = (enabled: boolean) => {
   if (!enabled) {
     document.querySelectorAll<HTMLElement>(`.${CAPTION_CLASS}`).forEach((el) => el.remove());
@@ -100,20 +94,29 @@ const applyImageCaptions = (enabled: boolean) => {
 
 
 
+/** On pages without a header: shown at the top of the page and when scrolling back up. */
+const useCornerShown = (active: boolean) => {
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    if (!active) return;
+    setShown(true);
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8 && y > 40) return;
+      setShown(y <= 40 || y < last);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [active]);
+  return shown;
+};
+
 const AccessibilityWidget = () => {
   const [open, setOpen] = useState(false);
-  const [buttonPos, setButtonPos] = useState<{ x: number; y: number }>(() => {
-    try {
-      const saved = localStorage.getItem("a11y-button-pos-v5");
-      return saved ? clampButtonPosition(JSON.parse(saved)) : { x: 0, y: 0 };
-    } catch {
-      return { x: 0, y: 0 };
-    }
-  });
-  const x = useMotionValue(buttonPos.x);
-  const y = useMotionValue(buttonPos.y);
-  const draggedRef = useRef(false);
-  const dragStartPos = useRef<{ x: number; y: number } | null>(null);
+  const spot = useAccessibilitySpot();
+  const cornerShown = useCornerShown(!spot);
   const playingVideosRef = useRef<HTMLVideoElement[]>([]);
 
   const [state, setState] = useState<AccessibilityState>(() => {
@@ -202,18 +205,6 @@ const AccessibilityWidget = () => {
     return () => observer.disconnect();
   }, [state.imageDescriptions]);
 
-  useEffect(() => {
-    const keepButtonVisible = () => {
-      const next = clampButtonPosition({ x: x.get(), y: y.get() });
-      x.set(next.x);
-      y.set(next.y);
-      setButtonPos(next);
-    };
-    window.addEventListener("resize", keepButtonVisible);
-    return () => window.removeEventListener("resize", keepButtonVisible);
-  }, [x, y]);
-
-
   const setColorMode = (mode: Exclude<ColorMode, "none">) =>
     setState((p) => ({ ...p, colorMode: p.colorMode === mode ? "none" : mode }));
 
@@ -228,12 +219,6 @@ const AccessibilityWidget = () => {
 
   const reset = () => {
     setState(defaultState);
-    x.set(0);
-    y.set(0);
-    setButtonPos({ x: 0, y: 0 });
-    try {
-      localStorage.removeItem("a11y-button-pos-v5");
-    } catch {}
   };
 
   const colorButtons: { mode: Exclude<ColorMode, "none">; label: string; icon: React.ReactNode }[] = [
@@ -267,54 +252,21 @@ const AccessibilityWidget = () => {
       active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
     }`;
 
+  // Inside a header spot it fills the spot; otherwise it takes the page's top-left corner.
+  const button = (place: string) => (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      aria-label="פתח תפריט נגישות"
+      className={`a11y-tab ${place} rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md transition-opacity [&>svg]:h-[52%] [&>svg]:w-[52%] focus-visible:opacity-100`}
+    >
+      <Accessibility size={20} />
+    </button>
+  );
+
   return createPortal(
     <>
-      {/* Floating button - position from uiConfig, draggable by finger */}
-      <motion.button
-        drag
-        dragMomentum={false}
-        dragElastic={0}
-        dragTransition={{ power: 0, timeConstant: 0 }}
-        whileDrag={{ scale: 1.1, cursor: "grabbing" }}
-        style={{ x, y, touchAction: "none" }}
-        onDragStart={() => {
-          draggedRef.current = true;
-          dragStartPos.current = { x: x.get(), y: y.get() };
-        }}
-        onDragEnd={() => {
-          // Fixed in place over an open dish: nothing to remember.
-          if (document.documentElement.hasAttribute("data-dish-open")) {
-            x.set(buttonPos.x);
-            y.set(buttonPos.y);
-            return;
-          }
-          const next = clampButtonPosition({ x: x.get(), y: y.get() });
-          x.set(next.x);
-          y.set(next.y);
-          setButtonPos(next);
-          try {
-            localStorage.setItem("a11y-button-pos-v5", JSON.stringify(next));
-          } catch {}
-        }}
-        onTap={() => {
-          const start = dragStartPos.current;
-          dragStartPos.current = null;
-          if (draggedRef.current) {
-            draggedRef.current = false;
-            return;
-          }
-          if (start) {
-            const dx = x.get() - start.x;
-            const dy = y.get() - start.y;
-            if (Math.hypot(dx, dy) > 8) return;
-          }
-          setOpen(true);
-        }}
-        aria-label="פתח תפריט נגישות"
-        className={`a11y-tab ${uiPositions.accessibility.button} ${uiPositions.accessibility.shape} bg-blue-600 text-white flex items-center justify-center shadow-lg cursor-grab active:cursor-grabbing`}
-      >
-        <Accessibility size={20} />
-      </motion.button>
+      {spot ? createPortal(button("h-full w-full"), spot) : button(`${uiPositions.accessibility.button} ${cornerShown ? "" : "pointer-events-none opacity-0"}`)}
 
       {/* Panel */}
       <AnimatePresence>
@@ -325,12 +277,12 @@ const AccessibilityWidget = () => {
               animate={{ opacity: 0.5 }}
               exit={{ opacity: 0 }}
               onClick={() => setOpen(false)}
-              className="fixed inset-0 bg-black z-[70]"
+              className="fixed inset-0 bg-black z-[10100]"
             />
             <motion.div
               {...getSlideAnimation(drawerAnimations.accessibilityPanel.direction)}
               transition={drawerAnimations.accessibilityPanel.transition}
-              className={`fixed top-0 ${uiPositions.accessibility.panelSide === 'left' ? 'left-0' : 'right-0'} bottom-0 w-80 max-w-[90vw] z-[70] bg-card shadow-2xl flex flex-col`}
+              className={`fixed top-0 ${uiPositions.accessibility.panelSide === 'left' ? 'left-0' : 'right-0'} bottom-0 w-80 max-w-[90vw] z-[10100] bg-card shadow-2xl flex flex-col`}
               dir="rtl"
               role="dialog"
               aria-label="תפריט נגישות"

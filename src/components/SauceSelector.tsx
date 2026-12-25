@@ -1,3 +1,4 @@
+import AccessibilitySlot from "@/components/AccessibilitySlot";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Minus, Plus, Star } from "lucide-react";
@@ -112,7 +113,7 @@ const SauceSelector = ({ open, freeSauces, onClose, onConfirm, isAvailable, isKi
                 <X size={isKiosk ? 28 : 18} />
               </button>
               <h2 className={`flex-1 text-center ${textMain} ${k("text-[36px] font-black", "text-lg font-bold")}`}>בחירת רטבים בצד 🥫</h2>
-              <div className={k("w-14", "w-9")} />
+              <AccessibilitySlot className={k("h-14 w-14", "h-9 w-9")} />
             </div>
 
             <div className={`${secondaryBg} text-center ${k("px-8 py-4", "px-5 py-3")}`}>

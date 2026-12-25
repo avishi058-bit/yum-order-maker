@@ -15,6 +15,8 @@ export const siteOpenState = (
   hours: { isOpen: boolean; openingDate: string; todayHours: { from: string } },
   now: Date,
 ): SiteOpenState => {
+  // On a preview, ?closed shows the closed window so it can be checked at any hour.
+  if (isPreviewSite() && /[?&]closed\b/.test(window.location.search)) return "outsideHours";
   if (restaurant.website_open || isPreviewSite()) return "open";
   const businessDate = israelBusinessDate(now);
   if (restaurant.closed_tonight_date === businessDate) return "closedTonight";

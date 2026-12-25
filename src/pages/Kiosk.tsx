@@ -1,3 +1,4 @@
+import AccessibilitySlot from "@/components/AccessibilitySlot";
 import { useState, useCallback, useRef, useEffect, lazy, Suspense } from "react";
 import { noteHesitation, clearHesitation } from "@/lib/hesitation";
 import { usePattyGrams } from "@/lib/pattyGrams";
@@ -469,7 +470,7 @@ const Kiosk = () => {
           <span className="text-lg font-bold">חזרה</span>
         </button>
         <h1 className="text-2xl font-black text-primary">הבקתה 🐄</h1>
-        <div /> {/* spacer */}
+        <AccessibilitySlot page className="h-12 w-12" />
       </div>
 
 
