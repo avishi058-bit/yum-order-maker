@@ -36,15 +36,7 @@ import drinkCoronaImg from "@/assets/drink-corona.webp";
 import drinkCarlsbergImg from "@/assets/drink-carlsberg.webp";
 import drinkPaulanerImg from "@/assets/drink-paulaner.webp";
 
-import mealClassic from "@/assets/meals/meal-classic.webp";
-import mealSmashMoshavnikim from "@/assets/meals/meal-smash-moshavnikim.webp";
-import mealSmashDoubleCheese from "@/assets/meals/meal-smash-double-cheese.webp";
-import mealAvishai from "@/assets/meals/meal-avishai.webp";
-import mealCrazySmash from "@/assets/meals/meal-crazy-smash.webp";
-import mealSpecialHadegel from "@/assets/meals/meal-special-hadegel.webp";
-import mealDouble from "@/assets/meals/meal-double.webp";
-import mealHafMifsha from "@/assets/meals/meal-haf-mifsha.webp";
-import mealCrispyChicken from "@/assets/meals/meal-crispy-chicken.webp";
+
 
 export const menuImages: Record<string, string> = {
   classic: classicImg,
@@ -89,15 +81,15 @@ export const menuImages: Record<string, string> = {
   double: doubleImg,
   "haf-mifsha": hafMifsha,
   "crispy-chicken": crispyChickenAsset.url,
-  // Meals: the real burger photo with the fries tray and the cola can set beside it (owner's idea)
-  "meal-classic": mealClassic,
-  "meal-smash-moshavnikim": mealSmashMoshavnikim,
-  "meal-smash-double-cheese": mealSmashDoubleCheese,
-  "meal-avishai": mealAvishai,
-  "meal-crazy-smash": mealCrazySmash,
+  // Meals - using burger images temporarily
+  "meal-classic": classicImg,
+  "meal-smash-moshavnikim": smashMoshavnikim,
+  "meal-smash-double-cheese": smashDoubleCheeseAsset.url,
+  "meal-avishai": avishaiAsset.url,
+  "meal-crazy-smash": crazySmashAsset,
 
-  "meal-special-hadegel": mealSpecialHadegel,
-  "meal-double": mealDouble,
-  "meal-haf-mifsha": mealHafMifsha,
-  "meal-crispy-chicken": mealCrispyChicken,
+  "meal-special-hadegel": specialHadegelAsset.url,
+  "meal-double": doubleImg,
+  "meal-haf-mifsha": hafMifsha,
+  "meal-crispy-chicken": crispyChickenAsset.url,
 };
