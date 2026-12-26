@@ -2,7 +2,7 @@ import classicImg from "@/assets/menu/classic.webp";
 import smashMoshavnikim from "@/assets/smash-moshavnikim.webp";
 import smashDoubleCheeseImg from "@/assets/menu/smash-double-cheese.webp";
 import doubleImg from "@/assets/menu/double.webp";
-import avishaiAsset from "@/assets/menu-originals/avishai-original.jpeg.asset.json";
+import avishaiImg from "@/assets/menu/avishai.webp";
 import crazySmashAsset from "@/assets/menu/crazy-smash-opt.webp";
 import specialHadegelImg from "@/assets/menu/special-hadegel.webp";
 import fries from "@/assets/menu/fries.webp";
@@ -49,7 +49,7 @@ export const menuImages: Record<string, string> = {
   classic: classicImg,
   "smash-moshavnikim": smashMoshavnikim,
   "smash-double-cheese": smashDoubleCheeseImg,
-  avishai: avishaiAsset.url,
+  avishai: avishaiImg,
   "crazy-smash": crazySmashAsset,
 
   "special-hadegel": specialHadegelImg,
@@ -92,7 +92,7 @@ export const menuImages: Record<string, string> = {
   "meal-classic": mealClassic,
   "meal-smash-moshavnikim": smashMoshavnikim,
   "meal-smash-double-cheese": mealSmashDoubleCheese,
-  "meal-avishai": avishaiAsset.url,
+  "meal-avishai": avishaiImg,
   "meal-crazy-smash": mealCrazySmash,
 
   "meal-special-hadegel": specialHadegelImg,
