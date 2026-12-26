@@ -245,7 +245,7 @@ const KioskTile = ({ item, onAdd, fontScale = 1, nameOverride, descOverride, bro
             alt={item.name}
             width={800}
             height={450}
-            className={`w-full h-full ${isDrink ? "object-contain" : "object-cover"}`}
+            className={`w-full h-full ${isDrink ? "object-contain" : item.category === "meal" ? "object-cover object-bottom" : "object-cover"}`}
             loading="eager"
             decoding="sync"
             {...{ fetchpriority: "high" as const }}
