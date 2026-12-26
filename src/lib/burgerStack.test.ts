@@ -22,6 +22,12 @@ describe("the burger drawn on the toppings screen", () => {
   it("changes the bun, and leaves out a topping that has no picture", () => {
     expect(pictures("classic", () => false, ["gluten-free-bun", "lotus-spread"])).toEqual(["gbot", "patty", "gtop"]);
   });
+  it("keeps the egg on top of everything that is added, and the roast beef right under it in avishai", () => {
+    const added = ["extra-patty", "vegan-cheddar", "roastbeef", "crispy-onion-chips", "onion-rings-topping"];
+    expect(pictures("avishai", undefined, added).slice(-4)).toEqual(["strips", "strips", "egg", "top"]);
+    expect(pictures("avishai", undefined, ["extra-patty", "vegan-cheddar", "egg"]).slice(-6)).toEqual(["patty", "ched", "strips", "egg", "egg", "top"]);
+    expect(pictures("classic", undefined, ["egg", ...added]).slice(-2)).toEqual(["egg", "top"]);
+  });
   it("is drawn again from what the basket keeps", () => {
     const of = (id: string, toppings: string[], removals: string[], stock = (_: string) => true) => layersOfCartItem(id, toppings, removals, stock).map((l) => l.picture);
     expect(of("classic", ["egg"], ["no-tomato", "doneness-mw"])).toEqual(["bot", "aioli", "leaf", "onion", "pickle", "patty", "egg", "top"]);

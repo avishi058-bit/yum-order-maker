@@ -80,12 +80,17 @@ export function layersOfCartItem(burgerId: string, toppings: string[], removals:
 /** @param hasIngredient the vegetables that are in the dish right now */
 export function burgerLayers(burgerId: string, hasIngredient: (id: string) => boolean, toppings: string[]): Layer[] {
   const glutenFree = toppings.includes("gluten-free-bun");
-  return [
-    { id: glutenFree ? "gbot" : "bot", picture: glutenFree ? "gbot" : "bot" },
+  const filling = [
     ...VEGETABLES.filter(([id]) => hasIngredient(id)).map(([id, picture]): Layer => ({ id, picture })),
     ...(RECIPES[burgerId] ?? []).map((picture, i): Layer => ({ id: `in-${i}`, picture })),
     ...TOPPINGS.flatMap(([id, pictures]) =>
       toppings.filter((t) => t === id).flatMap((_, n) => pictures.map((picture, i): Layer => ({ id: `${id}-${n}-${i}`, picture })))),
+  ];
+  // The owner's rule: the egg always lies on top of everything, whatever is added after it, and in "שחוט לי פרה" the roast beef right under it.
+  const height = (l: Layer) => (l.picture === "egg" ? 2 : l.picture === "strips" && burgerId === "avishai" ? 1 : 0);
+  return [
+    { id: glutenFree ? "gbot" : "bot", picture: glutenFree ? "gbot" : "bot" },
+    ...[0, 1, 2].flatMap((h) => filling.filter((l) => height(l) === h)),
     { id: glutenFree ? "gtop" : "top", picture: glutenFree ? "gtop" : "top" },
   ];
 }
