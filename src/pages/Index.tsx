@@ -32,6 +32,7 @@ import CustomerGreeting from "@/components/CustomerGreeting";
 import ItemPreview from "@/components/ItemPreview";
 import OrderSuccessModal from "@/components/OrderSuccessModal";
 import Reveal from "@/components/Reveal";
+import GroupsCard from "@/components/GroupsCard";
 import ClosedOrderCard from "@/components/ClosedOrderCard";
 import kosherCertificate from "@/assets/kosher-certificate.webp";
 import HomeSkeleton from "@/components/HomeSkeleton";
@@ -1156,12 +1157,7 @@ const Index = () => {
         </AnimatePresence>
       </Suspense>
 
-      {look && !isStation && (
-        <a href="/groups" dir="rtl" className="mx-4 mt-8 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4">
-          <span><span className="block font-black">מגיעים בקבוצה או בסיור?</span><span className="text-sm text-muted-foreground">שולחן שוק מוכן, מ-20 איש, בתיאום מראש</span></span>
-          <span aria-hidden="true" className="text-xl text-primary">←</span>
-        </a>
-      )}
+      {look && !isStation && <GroupsCard />}
       {!isStation && <StoryLink />}
       {!isStation && <Reveal><PressSection /></Reveal>}
 
