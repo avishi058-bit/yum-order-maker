@@ -144,7 +144,7 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
           exists) so every card in the list has the same height - eliminates
           scroll jump caused by some items having images and others not. */}
       <div
-        className={`relative flex-shrink-0 ${isKiosk ? "" : wideMealPhotos.has(item.id) ? "menu-thumb menu-thumb-wide w-36 h-28" : "menu-thumb w-28 h-28"}`}
+        className={`relative flex-shrink-0 ${isKiosk ? "" : wideMealPhotos[item.id] ? "menu-thumb menu-thumb-wide w-36 h-28" : "menu-thumb w-28 h-28"}`}
         style={
           isKiosk
             ? { width: "var(--kiosk-card-img-size, 176px)", height: "var(--kiosk-card-img-size, 176px)" }
@@ -173,7 +173,7 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
                 el.dataset.retried = "1";
                 el.src = `${image}${image.includes("?") ? "&" : "?"}v=${Date.now()}`;
               }}
-              style={isKiosk ? { transform: "scale(var(--kiosk-image-scale, 1))", transformOrigin: "center" } : undefined}
+              style={isKiosk ? { transform: "scale(var(--kiosk-image-scale, 1))", transformOrigin: "center" } : wideMealPhotos[item.id] ? { objectPosition: `${wideMealPhotos[item.id]} 50%` } : undefined}
             />
 
           ) : (
