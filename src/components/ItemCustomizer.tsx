@@ -1,4 +1,5 @@
 import AccessibilitySlot from "@/components/AccessibilitySlot";
+import { scrollKind } from "@/lib/stillMotion";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { flushSync } from "react-dom";
 import { useLocation } from "react-router-dom";
@@ -12,7 +13,6 @@ import { useAlcoholConsent } from "@/hooks/useAlcoholConsent";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import AlcoholConsentModal from "@/components/AlcoholConsentModal";
 import { containsSixtySeven, useSkibidiGuard } from "@/components/SkibidiGuard";
-import { stillMotion } from "@/lib/stillMotion";
 import BurgerBuild from "@/components/BurgerBuild";
 import { burgerLayers, canDrawBurger } from "@/lib/burgerStack";
 import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
@@ -694,7 +694,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     }
     // If burger and user hasn't scrolled to see toppings, scroll there first
     if (isBurger && step === "customize" && !toppingsSeen && toppingsRef.current && scrollRef.current) {
-      toppingsRef.current.scrollIntoView({ behavior: stillMotion() ? "auto" : "smooth", block: "start" });
+      toppingsRef.current.scrollIntoView({ behavior: scrollKind(), block: "start" });
       setToppingsSeen(true);
       return;
     }

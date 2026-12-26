@@ -4,6 +4,7 @@
 // every dish is paid, the kitchen gets it as one order (see groupOrders.ts and
 // the group_* database functions). Styled like the home page hero.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { scrollKind } from "@/lib/stillMotion";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Check, CheckCircle2, Clock, Copy, Loader2 } from "lucide-react";
@@ -472,7 +473,7 @@ const GroupView = ({ code }: { code: string }) => {
                   (the list "מי עוד לא שילם" opens right under the status card). */}
               {unpaid.length > 0 && (
                 <button
-                  onClick={() => { setAskSend(false); document.getElementById("unpaid-manager")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}
+                  onClick={() => { setAskSend(false); document.getElementById("unpaid-manager")?.scrollIntoView({ behavior: scrollKind(), block: "center" }); }}
                   className="w-full rounded-[2rem] py-3 font-black border-2 border-primary text-primary"
                 >
                   לשלם עליהם או להוציא אותם

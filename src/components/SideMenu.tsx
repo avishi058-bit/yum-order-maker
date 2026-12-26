@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { scrollKind } from "@/lib/stillMotion";
 import { useNavigate } from "react-router-dom";
 import {
   Menu,
@@ -71,7 +72,7 @@ const SideMenu = ({ onLoginClick, onUpdateFavorite, onInstall }: SideMenuProps) 
   const scrollToMenu = () => {
     setOpen(false);
     setTimeout(() => {
-      document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("menu")?.scrollIntoView({ behavior: scrollKind() });
     }, 200);
   };
 

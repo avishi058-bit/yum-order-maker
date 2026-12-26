@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from "react";
+import { scrollKind } from "@/lib/stillMotion";
 import { noteHesitation, clearHesitation } from "@/lib/hesitation";
 import { usePattyGrams } from "@/lib/pattyGrams";
 import { useStripsMeat } from "@/lib/stripsMeat";
@@ -100,7 +101,7 @@ const Index = () => {
   const buildOrderAhead = () => {
     setDineIn(false);
     setBrowseMenuOpen(true);
-    setTimeout(() => document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" }), 100);
+    setTimeout(() => document.getElementById("menu")?.scrollIntoView({ behavior: scrollKind() }), 100);
   };
   const websiteState = siteOpenState(restaurantStatus, businessStatus, businessNow);
   const [reopenModalOpen, setReopenModalOpen] = useState(false);
@@ -608,7 +609,7 @@ const Index = () => {
     setDineIn(val);
     setDeliveryInfo(null);
     setTimeout(() => {
-      document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("menu")?.scrollIntoView({ behavior: scrollKind() });
     }, 100);
   };
 
@@ -691,7 +692,7 @@ const Index = () => {
     setDineIn(false); // treat like takeaway for menu/pricing
     toast.success("נמצא שליח! 🛵", { description: "אפשר להתחיל להזמין" });
     setTimeout(() => {
-      document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("menu")?.scrollIntoView({ behavior: scrollKind() });
     }, 100);
   };
 
@@ -1025,7 +1026,7 @@ const Index = () => {
             onBackToMenu={() => {
               setCartOpen(false);
               setTimeout(() => {
-                document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" });
+                document.getElementById("menu")?.scrollIntoView({ behavior: scrollKind() });
               }, 100);
             }}
             isAvailable={isAvailable}

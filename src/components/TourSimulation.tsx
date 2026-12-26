@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { scrollKind } from "@/lib/stillMotion";
 import { ChevronDown } from "lucide-react";
 
 /**
@@ -25,8 +26,8 @@ const TourSimulation = ({ src = "/groups-tour.html?embed=1", afterId = "after-to
     return () => io.disconnect();
   }, []);
 
-  const skip = () => document.getElementById(afterId)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  const enter = () => frameBox.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const skip = () => document.getElementById(afterId)?.scrollIntoView({ behavior: scrollKind(), block: "start" });
+  const enter = () => frameBox.current?.scrollIntoView({ behavior: scrollKind(), block: "start" });
 
   return (
     <>

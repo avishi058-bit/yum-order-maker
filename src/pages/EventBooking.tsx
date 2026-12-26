@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { scrollKind } from "@/lib/stillMotion";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
@@ -231,7 +232,7 @@ const EventBooking = () => {
     }
     const m = missingOn(step);
     setMissing(m);
-    if (m.length) { setTimeout(() => document.getElementById("still-missing")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); return; }
+    if (m.length) { setTimeout(() => document.getElementById("still-missing")?.scrollIntoView({ behavior: scrollKind(), block: "center" }), 50); return; }
     setStep((s) => Math.min(6, s + 1) as Step);
   };
   const prev = () => { setMissing([]); if (step === 1 && isGroup) { setCountDone(false); return; } setStep((s) => Math.max(1, s - 1) as Step); };

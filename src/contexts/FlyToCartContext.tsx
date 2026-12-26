@@ -17,6 +17,7 @@
  *   flyToCart({ sourceRect, imageUrl, color });
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { stillMotion } from "@/lib/stillMotion";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShoppingBag } from "lucide-react";
 
@@ -62,6 +63,7 @@ export const FlyToCartProvider = ({ children }: { children: React.ReactNode }) =
   }, []);
 
   const flyToCart = useCallback((opts: FlyOptions) => {
+    if (stillMotion()) return;
     const launch = (attempt = 0) => {
       const target = cartTargetRef.current;
       if (!target) {

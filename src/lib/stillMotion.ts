@@ -19,3 +19,6 @@ const listen = (tell: () => void) => {
 };
 /** The same, and the screen is drawn again when the choice changes. */
 export const useStillMotion = () => useSyncExternalStore(listen, stillMotion, () => false);
+
+/** How the page scrolls to a place: at once for whoever asked for less movement. "smooth" in code wins over the CSS, so ask here. */
+export const scrollKind = (): ScrollBehavior => (stillMotion() ? "instant" : "smooth");

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, type KeyboardEvent } from "react";
+import { scrollKind } from "@/lib/stillMotion";
 import { ShoppingBag, Star, Plus } from "lucide-react";
 import { menuItems, MenuItem, drinkSubOptions, drinkToAvailabilityId, expandBeerVariants, isBeerVariant, beerVariantParent } from "@/data/menu";
 import { menuImages } from "@/data/menuImages";
@@ -386,7 +387,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
     const bRect = btn.getBoundingClientRect();
     // Center the active button within the visible area of the strip
     const offset = (bRect.left + bRect.right) / 2 - (cRect.left + cRect.right) / 2;
-    container.scrollBy({ left: offset, behavior: "smooth" });
+    container.scrollBy({ left: offset, behavior: scrollKind() });
   }, [activeCategory]);
 
   // Intersection observer for auto-highlighting active category.
@@ -431,7 +432,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
     const el = sectionRefs.current[key];
     if (el) {
       isScrollingToCategory.current = true;
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      el.scrollIntoView({ behavior: scrollKind(), block: "start" });
       setTimeout(() => {
         isScrollingToCategory.current = false;
       }, 800);

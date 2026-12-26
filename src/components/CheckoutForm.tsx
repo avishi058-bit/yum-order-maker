@@ -1,4 +1,5 @@
 import AccessibilitySlot from "@/components/AccessibilitySlot";
+import { scrollKind } from "@/lib/stillMotion";
 import SoldierDonation from "@/components/SoldierDonation";
 import { maxSplitCards } from "../../supabase/functions/_shared/menu-pricing";
 import { SOLDIER_PENDING_KEY } from "@/components/SoldierFundHowItWorks";
@@ -1258,7 +1259,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
                     if (!isKiosk) return;
                     setKioskNotesFocused(true);
                     const el = e.currentTarget;
-                    setTimeout(() => el.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
+                    setTimeout(() => el.scrollIntoView({ block: "start", behavior: scrollKind() }), 80);
                   }}
                   onBlur={() => {
                     setKioskNotesFocused(false);
