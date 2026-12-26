@@ -36,6 +36,7 @@ import drinkCoronaImg from "@/assets/drink-corona.webp";
 import drinkCarlsbergImg from "@/assets/drink-carlsberg.webp";
 import drinkPaulanerImg from "@/assets/drink-paulaner.webp";
 
+import mealAvishai from "@/assets/meals/meal-avishai.webp";
 import mealClassic from "@/assets/meals/meal-classic.webp";
 import mealCrazySmash from "@/assets/meals/meal-crazy-smash.webp";
 import mealSmashDoubleCheese from "@/assets/meals/meal-smash-double-cheese.webp";
@@ -43,7 +44,7 @@ import mealDouble from "@/assets/meals/meal-double.webp";
 
 /** Meals with their own picture (burger, fries and drink, made by the owner): shown a little wider, so the sides are not cut.
  *  The value says which part of the picture the frame shows, from left (0%) to right (100%). */
-export const wideMealPhotos: Record<string, string> = { "meal-classic": "50%", "meal-double": "50%", "meal-crazy-smash": "50%", "meal-smash-double-cheese": "50%" };
+export const wideMealPhotos: Record<string, string> = { "meal-classic": "50%", "meal-double": "50%", "meal-crazy-smash": "50%", "meal-smash-double-cheese": "50%", "meal-avishai": "50%" };
 
 export const menuImages: Record<string, string> = {
   classic: classicImg,
@@ -92,7 +93,7 @@ export const menuImages: Record<string, string> = {
   "meal-classic": mealClassic,
   "meal-smash-moshavnikim": smashMoshavnikim,
   "meal-smash-double-cheese": mealSmashDoubleCheese,
-  "meal-avishai": avishaiImg,
+  "meal-avishai": mealAvishai,
   "meal-crazy-smash": mealCrazySmash,
 
   "meal-special-hadegel": specialHadegelImg,
