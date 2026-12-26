@@ -91,6 +91,7 @@ const DineSwitch = ({ value, onChange }: { value: boolean | null; onChange: (v: 
       <button
         key={o.l}
         type="button"
+        aria-pressed={value === o.v}
         onClick={() => onChange(o.v)}
         className={`relative z-10 flex-1 py-4 text-center text-2xl font-black transition-colors ${value === o.v ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
       >

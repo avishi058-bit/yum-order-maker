@@ -57,22 +57,22 @@ export default function SoldierDonation({
           נאספו עד היום ₪{Math.round(Number(stats.collected)).toLocaleString()} · {stats.meals} חיילים קיבלו אוכל 💚
         </p>
       )}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="large-grid grid grid-cols-4 gap-2">
         {PRESETS.map((v) => (
-          <button key={v} type="button" onClick={() => pick(v)}
+          <button key={v} type="button" aria-pressed={value === v && !custom} onClick={() => pick(v)}
             className={`rounded-lg border py-2 font-bold ${value === v && !custom ? "bg-primary text-primary-foreground border-primary" : "bg-background"}`}>
             ₪{v}
           </button>
         ))}
         {!donationOnly && (
-          <button type="button" onClick={() => { setCustom(""); onChange(0); }}
+          <button type="button" aria-pressed={value === 0} onClick={() => { setCustom(""); onChange(0); }}
             className={`rounded-lg border py-2 text-sm ${value === 0 ? "bg-muted font-bold" : "bg-background"}`}>
             לא הפעם
           </button>
         )}
       </div>
       <input
-        type="text" inputMode="numeric" placeholder={`סכום אחר (עד ₪${SOLDIER_DONATION_MAX})`}
+        type="text" inputMode="numeric" aria-label="סכום אחר להזמן חייל/ת" placeholder={`סכום אחר (עד ₪${SOLDIER_DONATION_MAX})`}
         value={custom} onChange={(e) => onCustom(e.target.value)}
         onBlur={() => { if (value > 0 && !termsAcceptedAt) setTermsOpen(true); }}
         className="w-full rounded-lg border bg-background p-2 text-center"

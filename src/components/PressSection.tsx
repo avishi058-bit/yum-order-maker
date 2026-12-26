@@ -196,7 +196,7 @@ const PressSection = () => {
 
         <div className="mt-12 text-center">
           <h3 className="text-2xl font-black mb-4">עקבו אחרי הבקתה</h3>
-          <div className="flex items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {SOCIALS.map(({ label, href, Icon }) => (
               <a
                 key={label}

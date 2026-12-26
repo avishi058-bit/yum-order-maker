@@ -53,7 +53,7 @@ const StoryLink = () => {
       <style>{WRITE_CSS}</style>
       <a
         href="/story"
-        className="group inline-flex flex-col items-center cursor-pointer rounded-2xl border-2 border-dashed border-primary/60 bg-primary/10 px-8 pt-2 pb-3 text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:bg-primary/20 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+        className="group inline-flex max-w-full flex-col items-center cursor-pointer rounded-2xl border-2 border-dashed border-primary/60 bg-primary/10 px-8 pt-2 pb-3 text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:bg-primary/20 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
       >
         <span
           ref={titleRef}

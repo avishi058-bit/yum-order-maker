@@ -73,7 +73,7 @@ const PrivacyContent = () => (
     <p>
       האתר עושה שימוש בעוגיות לצורך תפעול תקין, שיפור חוויית המשתמש וניתוח נתונים.
       מידע נוסף ניתן למצוא ב
-      <a href="/cookie-policy" className="text-primary hover:underline">מדיניות העוגיות</a>
+      <a href="/cookie-policy" className="text-primary underline">מדיניות העוגיות</a>
       {" "}באתר.
     </p>
 

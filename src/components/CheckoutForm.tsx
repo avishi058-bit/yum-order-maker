@@ -1070,7 +1070,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
         onClick={(e) => e.stopPropagation()}
       >
         <AccessibilitySlot className="absolute left-5 top-5 h-10 w-10" />
-        <h2 className={`text-2xl font-black mb-6 ${th.textMain}`}>
+        <h2 className={`beside-a11y text-2xl font-black mb-6 ${th.textMain}`}>
           {step === "phone" && "הכנס מספר טלפון"}
           {step === "otp" && "הכנס קוד אימות"}
           {step === "details" && "סיום הזמנה"}
@@ -1104,7 +1104,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
               />
               <p className={`text-xs ${th.textMuted}`}>יש לאמת את התיבה למעלה כדי לקבל קוד.</p>
             </div>
-            <div className="flex gap-3 pt-2">
+            <div className="large-wrap flex gap-3 pt-2">
               <motion.button
                 type="button"
                 whileHover={{ scale: otpTurnstileToken && !sendingOtp ? 1.02 : undefined }}
@@ -1135,7 +1135,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
               <br />פעם אחת בלבד: מאז נשאיר אותך מחובר/ת.
             </SheetSub>
             <CodeFloor value={otpCode} onChange={(v) => { setOtpCode(v); setOtpError(""); }} onComplete={(v) => handleVerifyOtp(v)} busy={verifying} result={otpResult} error={otpError} onBroke={() => { setOtpCode(""); setOtpResult(null); }} />
-            <button type="button" className="block mx-auto text-[15px] font-semibold text-[#b45309] mt-5"
+            <button type="button" className="block mx-auto text-[0.9375rem] font-semibold text-[#b45309] mt-5"
               onClick={() => { setStep(smsPendingMethod ? "payment" : "details"); setSmsPendingMethod(null); setOtpCode(""); }}>
               שינוי מספר
             </button>
@@ -1273,7 +1273,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
                 />
                 {(notesInvalid || strippedField === "notes") && <p id="checkout-notes-error" role="alert" className={`animate-customer-name-shake mt-2 text-destructive ${isKiosk ? "text-lg font-bold" : "text-sm"}`}>{NOTES_MESSAGE}</p>}
               </div>
-              <div className="flex gap-3 pt-2">
+              <div className="large-wrap flex gap-3 pt-2">
                 <Button
                   type="submit"
                   disabled={!nameValid || notesInvalid}
@@ -1368,7 +1368,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
                     for (let t = first; t <= toMin(end) && slots.length < 3; t += 15) slots.push(fmt(t));
                     const custom = !!preorderTime && !slots.includes(preorderTime);
                     const chip = (active: boolean) =>
-                      `${isKiosk ? "h-14 px-5 text-lg" : "h-11 px-4 text-[15px]"} rounded-xl font-bold transition-colors ${active ? `border-2 border-primary bg-primary/15 ${th.textMain}` : `border ${th.border} ${th.surface} ${th.textMain} hover:border-primary/40`}`;
+                      `${isKiosk ? "h-14 px-5 text-lg" : "h-11 px-4 text-[0.9375rem]"} rounded-xl font-bold transition-colors ${active ? `border-2 border-primary bg-primary/15 ${th.textMain}` : `border ${th.border} ${th.surface} ${th.textMain} hover:border-primary/40`}`;
                     return (
                       <div className="mt-3 flex flex-col gap-2">
                         <span className={`text-sm ${th.textMuted}`}>שעת איסוף</span>

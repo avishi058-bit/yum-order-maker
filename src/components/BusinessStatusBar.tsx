@@ -38,7 +38,7 @@ const BusinessStatusBar = () => {
   // accessibility button is in its place from the first moment.
   if (loading) {
     return (
-      <div dir="rtl" className="sticky top-0 z-40 w-full border-b border-border bg-card/95 backdrop-blur-md">
+      <div dir="rtl" className="status-bar sticky top-0 z-40 w-full border-b border-border bg-card/95 backdrop-blur-md">
         <div className="mx-auto flex min-h-[53px] max-w-screen-lg items-center justify-end px-3 py-1.5">
           <AccessibilitySlot page className="h-9 w-9" />
         </div>
@@ -51,7 +51,7 @@ const BusinessStatusBar = () => {
     : "היום סגור";
 
   return (
-    <div ref={barRef} dir="rtl" className="sticky top-0 z-40 w-full">
+    <div ref={barRef} dir="rtl" className="status-bar sticky top-0 z-40 w-full">
       {restaurantStatus.high_load && (
         <div className="w-full bg-amber-50 text-amber-900 border-b border-amber-200 px-3 py-2 text-center text-xs sm:text-sm font-semibold">
           המטבח בעומס - ההזמנות יוצאות בקצב, אבל ייתכן שתחכו קצת יותר מהרגיל 😉
@@ -59,7 +59,7 @@ const BusinessStatusBar = () => {
       )}
       <div className="w-full border-b border-border bg-card/95 backdrop-blur-md">
 
-      <div className="mx-auto flex max-w-screen-lg items-center justify-between gap-2 px-3 py-1.5 text-xs sm:text-sm">
+      <div className="large-wrap mx-auto flex max-w-screen-lg items-center justify-between gap-2 px-3 py-1.5 text-xs sm:text-sm">
         <div className="flex min-w-0 items-center gap-2">
           <span
             className={`inline-block h-2 w-2 shrink-0 rounded-full ${

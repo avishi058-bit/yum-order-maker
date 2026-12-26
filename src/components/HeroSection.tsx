@@ -72,11 +72,10 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
       <button
         type="button"
         onClick={() => setShowKosher(true)}
-        aria-label="כשר - רבנות שדות נגב. לצפייה בתעודת הכשרות"
         className={`absolute top-4 right-4 z-20 flex flex-col items-center rounded-2xl px-3 py-1.5 leading-none transition-[filter,transform] hover:brightness-110 active:scale-[0.97] ${look ? "border border-foreground/40 bg-background/50 text-foreground backdrop-blur-sm" : "bg-primary text-primary-foreground shadow-[0_4px_14px_hsl(32_95%_52%/0.4)]"}`}
       >
-        <span className="text-sm font-black">כשר</span>
-        <span className="mt-0.5 text-[10px] font-bold opacity-80">לצפייה בתעודה</span>
+        <span className="text-sm font-black">כשר<span className="sr-only"> - רבנות שדות נגב. </span></span>
+        <span className="mt-0.5 text-[0.625rem] font-bold opacity-80">לצפייה בתעודה</span>
       </button>
 
 
@@ -112,10 +111,10 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/30" />
       </div>
-      <div className="relative z-10 text-center px-4">
+      <div className="relative z-10 max-w-full text-center px-4">
         <motion.div
           {...heroAnimations.logo}
-          className="w-56 h-56 md:w-64 md:h-64 mx-auto mb-8"
+          className="w-56 h-56 max-w-full md:w-64 md:h-64 mx-auto mb-8"
         >
           <img
             src={logo}
@@ -129,8 +128,8 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
 
         {onDineInChoice ? (
           look ? (
-          <motion.div {...heroAnimations.cta} className="mx-auto flex w-[min(340px,86vw)] flex-col gap-3">
-            <div className="flex gap-3">
+          <motion.div {...heroAnimations.cta} className="mx-auto flex w-[min(340px,86vw)] max-w-full flex-col gap-3">
+            <div className="large-wrap flex gap-3">
               {([[true, "לשבת"], [false, "לקחת"]] as const).map(([v, t]) => (
                 <button key={t} type="button" onClick={() => onDineInChoice(v)}
                   className={`h-[68px] flex-1 rounded-2xl text-2xl font-black shadow-xl transition active:scale-[0.98] ${dineIn === null || dineIn === v ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>{t}</button>
@@ -227,7 +226,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
         )}
 
         {look && (
-          <div dir="rtl" className="mt-6 flex items-center justify-center gap-5 text-[15px] font-bold text-foreground/85">
+          <div dir="rtl" className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[0.9375rem] font-bold text-foreground/85">
             {showGroupsLink && <Link to="/group" className="py-2 underline decoration-primary/70 underline-offset-[6px]">הזמנה עם חברים</Link>}
             {soldierFundEnabled && <button type="button" onClick={() => setFundOpen(true)} className="py-2 underline decoration-primary/70 underline-offset-[6px]">הזמן חייל/ת</button>}
           </div>

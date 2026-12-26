@@ -81,13 +81,21 @@ const applyImageCaptions = (enabled: boolean) => {
   });
   document.querySelectorAll<HTMLImageElement>("img[alt]").forEach((img) => {
     const alt = img.getAttribute("alt");
-    if (!alt) return;
+    if (!alt || img.offsetWidth < 32) return;
     // idempotent - never re-insert a caption that already exists
     if (img.nextElementSibling?.classList.contains(CAPTION_CLASS)) return;
     const caption = document.createElement("span");
     caption.className = CAPTION_CLASS;
     caption.textContent = alt;
+    // the picture already has a name for screen readers
+    caption.setAttribute("aria-hidden", "true");
+    const parent = img.parentElement;
+    if (parent && getComputedStyle(parent).position === "static") parent.style.position = "relative";
     img.insertAdjacentElement("afterend", caption);
+    // over the bottom of the picture, so nothing beside it is squeezed or cut
+    caption.style.left = `${img.offsetLeft}px`;
+    caption.style.width = `${img.offsetWidth}px`;
+    caption.style.top = `${img.offsetTop + img.offsetHeight}px`;
   });
 };
 
@@ -133,25 +141,24 @@ const AccessibilityWidget = () => {
     const body = document.body;
 
     root.style.fontSize = FONT_SIZES[s.fontSize] ?? "100%";
+    root.classList.toggle("accessibility-large", s.fontSize > 0 || s.zoom > 0);
 
     // Page zoom (separate from font size)
     const zoom = ZOOM_LEVELS[s.zoom] ?? 1;
     body.style.zoom = zoom === 1 ? "" : String(zoom);
+    root.style.setProperty("--a11y-zoom", String(zoom)); // vh and vw do not know about the zoom
+    const total = (parseFloat(root.style.fontSize) / 100) * zoom;
+    root.classList.toggle("accessibility-huge", total > 1.6);
+    root.classList.toggle("accessibility-max", total > 1.9);
 
     // Color modes - mutually exclusive
     Object.values(COLOR_CLASSES).forEach((cls) => {
       body.classList.remove(cls);
       root.classList.remove(cls);
     });
-    const appRoot = document.getElementById("root");
-    Object.values(COLOR_CLASSES).forEach((c) => appRoot?.classList.remove(c));
-    if (s.colorMode !== "none") {
-      const cls = COLOR_CLASSES[s.colorMode];
-      // Filters on <body> break position:fixed (the floating button vanished).
-      // Apply filter modes to #root; the widget is portaled outside #root.
-      if (["invert", "monochrome", "sepia"].includes(s.colorMode) && appRoot) appRoot.classList.add(cls);
-      else body.classList.add(cls);
-    }
+    // The filter modes are drawn by one see-through layer over everything (see .accessibility-color-layer),
+    // so windows, the basket button and the code field change too and nothing fixed moves.
+    if (s.colorMode !== "none") body.classList.add(COLOR_CLASSES[s.colorMode]);
 
     const toggleClass = (cond: boolean, cls: string) => {
       body.classList.toggle(cls, cond);
@@ -202,11 +209,42 @@ const AccessibilityWidget = () => {
       });
     });
     observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    // pictures get their size when they arrive, and move when the screen turns
+    const again = () => { applyImageCaptions(false); applyImageCaptions(true); };
+    let wait = 0;
+    const onLoad = (e: Event) => { if (e.target instanceof HTMLImageElement) { clearTimeout(wait); wait = window.setTimeout(again, 150); } };
+    document.addEventListener("load", onLoad, true);
+    window.addEventListener("resize", again);
+    return () => { observer.disconnect(); clearTimeout(wait); document.removeEventListener("load", onLoad, true); window.removeEventListener("resize", again); };
   }, [state.imageDescriptions]);
 
   const setColorMode = (mode: Exclude<ColorMode, "none">) =>
     setState((p) => ({ ...p, colorMode: p.colorMode === mode ? "none" : mode }));
+
+  // Keyboard: focus goes into the panel, stays there, Escape closes, and focus returns to the button
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    panelRef.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      const box = panelRef.current;
+      if (!box) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setOpen(false); return; }
+      if (e.key !== "Tab") return;
+      const all = [...box.querySelectorAll<HTMLElement>("button,a[href]")];
+      const first = all[0], last = all[all.length - 1], at = document.activeElement;
+      e.stopPropagation();
+      if (!box.contains(at)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && (at === first || at === box)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+  }, [open]);
 
   const toggleFlag = (key: keyof AccessibilityState) =>
     setState((p) => ({ ...p, [key]: !p[key] }));
@@ -266,6 +304,7 @@ const AccessibilityWidget = () => {
 
   return createPortal(
     <>
+      {["invert", "monochrome", "sepia"].includes(state.colorMode) && <div className="accessibility-color-layer" aria-hidden="true" />}
       {spot ? createPortal(button("h-full w-full"), spot) : button(`${uiPositions.accessibility.button} ${cornerShown ? "" : "pointer-events-none opacity-0"}`)}
 
       {/* Panel */}
@@ -282,9 +321,12 @@ const AccessibilityWidget = () => {
             <motion.div
               {...getSlideAnimation(drawerAnimations.accessibilityPanel.direction)}
               transition={drawerAnimations.accessibilityPanel.transition}
-              className={`fixed top-0 ${uiPositions.accessibility.panelSide === 'left' ? 'left-0' : 'right-0'} bottom-0 w-80 max-w-[90vw] z-[10100] bg-card shadow-2xl flex flex-col`}
+              className={`fixed top-0 ${uiPositions.accessibility.panelSide === 'left' ? 'left-0' : 'right-0'} bottom-0 w-80 max-w-[90vw] z-[10100] bg-card shadow-2xl flex flex-col !outline-none`}
               dir="rtl"
               role="dialog"
+              aria-modal="true"
+              ref={panelRef}
+              tabIndex={-1}
               aria-label="תפריט נגישות"
             >
               <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -301,24 +343,24 @@ const AccessibilityWidget = () => {
                 </button>
               </div>
 
-               <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4" aria-live="polite">
+               <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
                 {/* Font size */}
                 <div className="rounded-xl border border-border p-3">
                   <div className="flex items-center gap-2 mb-2">
                     <Type size={18} className="text-primary" />
-                    <span className="text-sm font-bold">גודל טקסט - {FONT_SIZES[state.fontSize]}</span>
+                    <span className="text-sm font-bold" aria-live="polite">גודל טקסט - {FONT_SIZES[state.fontSize]}</span>
                   </div>
                    <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => step("fontSize", 1)}
-                      aria-label="הגדלת גופן"
+                      aria-label="הגדלה - גודל טקסט"
                        className="min-w-0 min-h-11 rounded-lg bg-primary/10 text-primary font-bold text-sm flex flex-wrap items-center justify-center gap-1 px-2"
                     >
                       <Plus size={16} /> הגדלה
                     </button>
                     <button
                       onClick={() => step("fontSize", -1)}
-                      aria-label="הקטנת גופן"
+                      aria-label="הקטנה - גודל טקסט"
                        className="min-w-0 min-h-11 rounded-lg bg-muted text-foreground font-bold text-sm flex flex-wrap items-center justify-center gap-1 px-2"
                     >
                       <Minus size={16} /> הקטנה
@@ -330,7 +372,7 @@ const AccessibilityWidget = () => {
                 <div className="rounded-xl border border-border p-3">
                   <div className="flex items-center gap-2 mb-2">
                     <ZoomIn size={18} className="text-primary" />
-                    <span className="text-sm font-bold">
+                    <span className="text-sm font-bold" aria-live="polite">
                       גודל תצוגה - {Math.round(ZOOM_LEVELS[state.zoom] * 100)}%
                     </span>
                   </div>

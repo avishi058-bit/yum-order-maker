@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, type KeyboardEvent } from "react";
 import { ShoppingBag, Star, Plus } from "lucide-react";
 import { menuItems, MenuItem, drinkSubOptions, drinkToAvailabilityId, expandBeerVariants, isBeerVariant, beerVariantParent } from "@/data/menu";
 import { menuImages } from "@/data/menuImages";
@@ -70,7 +70,12 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
     <div
       ref={cardRef}
       onClick={handleAdd}
-      className={`group relative overflow-hidden transition-colors border-b flex items-center ${browseOnly ? "cursor-default" : "cursor-pointer"} ${
+      data-menu-row={item.id}
+      {...(!browseOnly && !isKiosk ? {
+        role: "button", tabIndex: 0,
+        onKeyDown: (e: KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); handleAdd(); } },
+      } : {})}
+      className={`group relative overflow-hidden transition-colors border-b flex items-center focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-primary ${browseOnly ? "cursor-default" : "cursor-pointer"} ${
         isKiosk
           ? "bg-white text-gray-900 active:bg-gray-100 border-gray-200 py-6 px-5 gap-6"
           : "bg-card text-foreground active:bg-secondary/50 border-border py-4 px-2 gap-4"
@@ -88,26 +93,26 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1 flex-wrap">
           {item.badge && <span className={`flex-shrink-0 ${isKiosk ? "text-3xl" : "text-lg"}`}>{item.badge}</span>}
-          <h3 className="font-bold break-words" style={{ fontSize: `${(isKiosk ? 24 : 16) * fontScale}px` }}>{displayName}</h3>
+          <h3 className="font-bold break-words" style={{ fontSize: isKiosk ? `${24 * fontScale}px` : `${1 * fontScale}rem` }}>{displayName}</h3>
           {item.weight && (
             <span className={`flex-shrink-0 px-2 py-0.5 rounded-full ${isKiosk ? "text-base bg-gray-200 text-gray-700" : "text-xs text-muted-foreground bg-secondary"}`}>
               {item.weight}
             </span>
           )}
           {item.special && !image && (
-            <span className="flex-shrink-0 inline-flex items-center gap-1 text-[10px] font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">
+            <span className="flex-shrink-0 inline-flex items-center gap-1 text-[0.625rem] font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">
               <Star size={9} fill="currentColor" />
               ספיישל
             </span>
           )}
           {(item.popular || item.specialOfMonth) && !image && (
-            <span className="flex-shrink-0 inline-flex items-center gap-1 text-[10px] font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">
+            <span className="flex-shrink-0 inline-flex items-center gap-1 text-[0.625rem] font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">
               <Star size={9} fill="currentColor" />
               {item.specialOfMonth ? "ספיישל החודש" : "פופולארי"}
             </span>
           )}
           {item.id === "arayes-special" && !image && (
-            <span className="flex-shrink-0 inline-flex items-center gap-1 text-[10px] font-bold bg-green-600 text-white px-2 py-0.5 rounded-full">
+            <span className="flex-shrink-0 inline-flex items-center gap-1 text-[0.625rem] font-bold bg-green-700 text-white px-2 py-0.5 rounded-full">
               <Star size={9} fill="currentColor" />
               מלאי מוגבל
             </span>
@@ -116,18 +121,18 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
         <p
           className={`leading-relaxed line-clamp-2 ${isKiosk ? "text-gray-600" : "text-muted-foreground"}`}
           style={{
-            fontSize: `${(isKiosk ? 18 : 14) * fontScale}px`,
+            fontSize: isKiosk ? `${18 * fontScale}px` : `${0.875 * fontScale}rem`,
             marginBottom: isKiosk ? 12 : 8,
             // Reserve exactly 2 lines of vertical space so descriptions of
             // varying length don't change the card's height. 1.6 ≈ leading-relaxed.
-            minHeight: `${(isKiosk ? 18 : 14) * fontScale * 1.6 * 2}px`,
+            minHeight: isKiosk ? `${18 * fontScale * 1.6 * 2}px` : `${0.875 * fontScale * 1.6 * 2}rem`,
           }}
         >
           {displayDesc}
         </p>
-        <span className="text-primary font-bold" style={{ fontSize: `${(isKiosk ? 24 : 18) * fontScale}px` }}>₪{item.price}</span>
+        <span className="text-primary font-bold" style={{ fontSize: isKiosk ? `${24 * fontScale}px` : `${1.125 * fontScale}rem` }}>₪{item.price}</span>
         {!isKiosk && inCart > 0 && (
-          <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-green-600 px-2.5 py-0.5 align-middle text-xs font-black text-white">
+          <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-green-700 px-2.5 py-0.5 align-middle text-xs font-black text-white">
             ✓ {inCart} בהזמנה
           </span>
         )}
@@ -138,7 +143,7 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
           exists) so every card in the list has the same height - eliminates
           scroll jump caused by some items having images and others not. */}
       <div
-        className={`relative flex-shrink-0 ${isKiosk ? "" : "w-28 h-28"}`}
+        className={`relative flex-shrink-0 ${isKiosk ? "" : "menu-thumb w-28 h-28"}`}
         style={
           isKiosk
             ? { width: "var(--kiosk-card-img-size, 176px)", height: "var(--kiosk-card-img-size, 176px)" }
@@ -179,19 +184,19 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
           )}
         </div>
         {item.special && image && (
-          <span className="absolute -right-3 top-2 inline-flex items-center gap-1 text-[10px] font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded-full shadow-md z-10">
+          <span className="absolute -right-3 top-2 inline-flex items-center gap-1 text-[0.625rem] font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded-full shadow-md z-10">
             <Star size={9} fill="currentColor" />
             ספיישל
           </span>
         )}
         {(item.popular || item.specialOfMonth) && image && (
-          <span className="absolute -right-3 top-2 inline-flex items-center gap-1 text-[10px] font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded-full shadow-md z-10">
+          <span className="absolute -right-3 top-2 inline-flex items-center gap-1 text-[0.625rem] font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded-full shadow-md z-10">
             <Star size={9} fill="currentColor" />
             {item.specialOfMonth ? "ספיישל החודש" : "פופולארי"}
           </span>
         )}
         {item.id === "arayes-special" && image && (
-          <span className="absolute -right-3 top-2 inline-flex items-center gap-1 text-[10px] font-bold bg-green-600 text-white px-2 py-0.5 rounded-full shadow-md z-10">
+          <span className="absolute -right-3 top-2 inline-flex items-center gap-1 text-[0.625rem] font-bold bg-green-700 text-white px-2 py-0.5 rounded-full shadow-md z-10">
             <Star size={9} fill="currentColor" />
             מלאי מוגבל
           </span>
@@ -339,10 +344,10 @@ const DrinkTile = ({ name, price, image, inCart = 0, onAdd, browseOnly, isKiosk 
       {image && <img src={image} alt={name} className="absolute inset-0 w-full h-full object-contain p-1.5" loading="lazy" decoding="async" />}
     </span>
     {/* Fixed two-line name height, so every tile in the grid is the same size */}
-    <span className={`mt-1.5 h-[2.2em] flex items-center justify-center font-bold leading-[1.1] text-center line-clamp-2 ${isKiosk ? "text-[20px] text-gray-900" : "text-[13px] text-foreground"}`}>{name}</span>
-    <span className={`font-black text-primary ${isKiosk ? "text-[20px]" : "text-sm"}`}>₪{price}</span>
+    <span className={`mt-1.5 h-[2.2em] flex items-center justify-center font-bold leading-[1.1] text-center line-clamp-2 ${isKiosk ? "text-[1.25rem] text-gray-900" : "text-[0.8125rem] text-foreground"}`}>{name}</span>
+    <span className={`font-black text-primary ${isKiosk ? "text-[1.25rem]" : "text-sm"}`}>₪{price}</span>
     {inCart > 0 && (
-      <span className="absolute top-1 left-1 min-w-[22px] h-[22px] px-1 rounded-full bg-green-600 text-white text-xs font-black flex items-center justify-center">
+      <span className="absolute top-1 left-1 min-w-[22px] h-[22px] px-1 rounded-full bg-green-700 text-white text-xs font-black flex items-center justify-center">
         {inCart}
       </span>
     )}
@@ -352,6 +357,8 @@ const DrinkTile = ({ name, price, image, inCart = 0, onAdd, browseOnly, isKiosk 
 const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk = false, browseOnly = false, cartCounts, onAddBeer, onAddSide }: { onAddItem: (item: MenuItem) => void; dineIn: boolean | null; onDineInChange: (val: boolean) => void; isAvailable: (id: string) => boolean; isKiosk?: boolean; browseOnly?: boolean; cartCounts?: Record<string, number>; onAddBeer?: (item: MenuItem, beerName: string) => void; onAddSide?: (item: MenuItem, quantity: number) => void }) => {
   // The site: a fried side opens in its place in the menu, one at a time.
   const [openSide, setOpenSide] = useState<{ id: string; from: number } | null>(null);
+  // The keyboard and the screen reader go back to the row they opened
+  const backToRow = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-menu-row="${id}"]`)?.focus({ preventScroll: true }));
   const tapSide = (item: MenuItem, card?: HTMLElement | null) => {
     if (!onAddSide || !card || !opensInPlace(item)) { onAddItem(item); return; }
     if (openSide) noteHesitation(openSide.id);
@@ -479,7 +486,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
           scrolling content underneath, producing jitter on the kiosk. Solid
           background is cheaper and visually equivalent here. */}
       <div
-        className={`sticky z-50 ${isKiosk ? "bg-white border-b border-gray-200" : "bg-background border-b border-border"} ${
+        className={`menu-bar sticky z-50 ${isKiosk ? "bg-white border-b border-gray-200" : "bg-background border-b border-border"} ${
           isKiosk
             ? "top-0 -mx-2 px-2 pt-4 pb-0 mb-6"
             : "-mx-4 px-4 pb-2 mb-6"
@@ -492,7 +499,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
       >
         {/* Website: every category visible at once (3 x 2 grid), so fries,
             drinks and beers are not hidden off-screen. Kiosk keeps the scrolling row. */}
-        <div ref={tabsRef} className={isKiosk ? "flex overflow-x-auto no-scrollbar gap-8" : look ? "flex justify-between gap-0.5" : "grid grid-cols-3 gap-1.5"} dir="rtl">
+        <div ref={tabsRef} className={isKiosk ? "flex overflow-x-auto no-scrollbar gap-8" : look ? "menu-tabs flex justify-between gap-0.5" : "grid grid-cols-3 gap-1.5"} dir="rtl">
 
           {visibleCategories.map((cat) => {
             const active = activeCategory === cat.key;
@@ -506,7 +513,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                     ? `px-1 pb-3 text-2xl border-b-4 ${
                         active ? "text-primary border-primary" : "text-gray-400 border-transparent"
                       }`
-                    : `rounded-full ${look ? "px-2 text-[13px]" : "px-1.5 text-sm"} py-2 text-center ${
+                    : `rounded-full ${look ? "px-2 text-[0.8125rem]" : "px-1.5 text-sm"} py-2 text-center ${
                         active ? "text-primary-foreground" : "text-muted-foreground hover:bg-secondary"
                       }`
                 }`}
@@ -600,8 +607,8 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
                         name={settings.menu_item_overrides[item.id]?.name || item.name}
                         desc={settings.menu_item_overrides[item.id]?.description || item.description}
                         from={openSide.from}
-                        onAdd={(n) => { setOpenSide(null); onAddSide(item, n); }}
-                        onClose={() => { noteHesitation(item.id); setOpenSide(null); }}
+                        onAdd={(n) => { setOpenSide(null); onAddSide(item, n); backToRow(item.id); }}
+                        onClose={() => { noteHesitation(item.id); setOpenSide(null); backToRow(item.id); }}
                       />
                     ) : <MenuCard
                       item={item}

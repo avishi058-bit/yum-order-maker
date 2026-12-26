@@ -317,7 +317,7 @@ const KioskCartDrawer = ({
             dir="rtl"
           >
             {/* Header */}
-            <div className={`flex-none flex items-center justify-between ${sz.headerPad} ${th.headerBg} border-b ${th.border}`}>
+            <div className={`large-wrap flex-none flex items-center justify-between ${sz.headerPad} ${th.headerBg} border-b ${th.border}`}>
               <button
                 onClick={onClose}
                 className={`flex items-center gap-2 ${th.textMuted} hover:${th.textMain} transition-colors`}
@@ -368,7 +368,7 @@ const KioskCartDrawer = ({
                     return (
                       <div
                         key={item.id}
-                        className={`${th.cardBg} rounded-2xl ${sz.cardPad} shadow-sm border ${th.border} flex ${sz.cardGap}`}
+                        className={`${th.cardBg} rounded-2xl ${sz.cardPad} shadow-sm border ${th.border} cart-row flex ${sz.cardGap}`}
                       >
                         {/* The dish as it was ordered; other items keep their menu photo */}
                         {canDrawDish(item) ? (
@@ -389,7 +389,7 @@ const KioskCartDrawer = ({
 
                         {/* Details */}
                         <div className="relative flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2 mb-1">
+                          <div className="large-wrap flex items-start justify-between gap-2 mb-1">
                             <h3 className={`${sz.itemName} font-black leading-tight ${th.textMain}`}>{[isKiosk ? item.name : dishName(item), ...shared.map(drinkName)].join(" + ")}{!onNameItem && item.ownerName?.trim() && <span className="mr-2 inline-block max-w-[8rem] truncate rounded-full border-2 border-primary px-2.5 py-0.5 align-middle text-[0.8em] text-primary">{item.ownerName.trim()}</span>}</h3>
                             <span className={`${sz.itemPrice} font-black text-primary whitespace-nowrap`}>
                               ₪{[item, ...shared].reduce((sum, l) => sum + getItemTotal(l), 0)}
@@ -402,17 +402,17 @@ const KioskCartDrawer = ({
                               const names = getRemovalNames(item.removals);
                               const noChanges = names.length === 1 && names[0] === "ללא שינויים";
                               if (noChanges) return (
-                                <p className={`${sz.modText} text-green-600`}>✅ ללא שינויים</p>
+                                <p className={`${sz.modText} ${isKiosk ? "text-green-600" : "text-green-500"}`}>✅ ללא שינויים</p>
                               );
                               const removes = names.filter(n => !n.startsWith("להוסיף"));
                               const adds = names.filter(n => n.startsWith("להוסיף"));
                               return (
                                 <>
                                   {removes.length > 0 && (
-                                    <p className={`${sz.modText} text-red-600`}>{removes.join(", ")}</p>
+                                    <p className={`${sz.modText} ${isKiosk ? "text-red-600" : "text-red-400"}`}>{removes.join(", ")}</p>
                                   )}
                                   {adds.length > 0 && (
-                                    <p className={`${sz.modText} text-green-600`}>{adds.join(", ")}</p>
+                                    <p className={`${sz.modText} ${isKiosk ? "text-green-600" : "text-green-500"}`}>{adds.join(", ")}</p>
                                   )}
                                 </>
                               );
@@ -425,7 +425,7 @@ const KioskCartDrawer = ({
                             {shared.map((l) => (
                               <p key={l.id} className={`${sz.modText} ${th.textMuted}`}>
                                 {drinkName(l)} · ₪{getItemTotal(l)} ·{" "}
-                                <button type="button" onClick={() => onUpdateQuantity(l.id, -l.quantity)} className="py-1 font-bold underline underline-offset-2" aria-label={`הסרת ${drinkName(l)}`}>להסיר</button>
+                                <button type="button" onClick={() => onUpdateQuantity(l.id, -l.quantity)} className="py-1 font-bold underline underline-offset-2" aria-label={`להסיר ${drinkName(l)}`}>להסיר</button>
                               </p>
                             ))}
                             {item.withMeal && (
@@ -449,12 +449,12 @@ const KioskCartDrawer = ({
                           {named && <DishNameTag name={item.ownerName?.trim() || undefined} onChange={(name) => onNameItem?.(item.id, name)} />}
 
                           {/* Quantity controls + edit */}
-                          <div className="flex items-center gap-3">
+                          <div className="cart-controls flex items-center gap-3">
                             {onEditItem && !item.dealBurgers && (
                               <button
                                 onClick={() => onEditItem(item.id)}
                                 className={`flex items-center gap-1.5 rounded-full ${isKiosk ? 'bg-gray-50 border-2 border-gray-200 text-gray-900 hover:bg-gray-100' : 'bg-background border-2 border-border text-foreground hover:bg-secondary'} transition-colors font-bold ${isKiosk ? 'px-4 py-2.5 text-base' : 'px-3 py-1.5 text-xs'}`}
-                                aria-label="ערוך מנה"
+                                aria-label={`ערוך ${dishName(item)}`}
                               >
                                 <Pencil size={isKiosk ? 18 : 12} />
                                 ערוך
@@ -463,7 +463,7 @@ const KioskCartDrawer = ({
                             <button
                               onClick={() => change(-1)}
                               className={`${sz.qtyBtn} rounded-full ${th.qtySecondary} ${th.secondaryHover} transition-colors flex items-center justify-center active:scale-95 ${th.textMain}`}
-                              aria-label="הפחת"
+                              aria-label={`הפחת ${dishName(item)}`}
                             >
                               <Minus size={sz.qtyIcon} />
                             </button>
@@ -473,14 +473,14 @@ const KioskCartDrawer = ({
                             <button
                               onClick={() => change(1)}
                               className={`${sz.qtyBtn} rounded-full bg-primary text-primary-foreground hover:opacity-90 transition-opacity flex items-center justify-center active:scale-95`}
-                              aria-label="הוסף"
+                              aria-label={`הוסף ${dishName(item)}`}
                             >
                               <Plus size={sz.qtyIcon} />
                             </button>
                             <button
                               onClick={() => change(-item.quantity)}
                               className={`${sz.qtyBtn} me-auto rounded-full ${th.destructiveBg} ${th.destructiveText} ${th.destructiveHover} transition-colors flex items-center justify-center active:scale-95`}
-                              aria-label="מחק מנה"
+                              aria-label={`מחק ${dishName(item)}`}
                               title="מחק מנה"
                             >
                               <Trash2 size={sz.qtyIcon} />
@@ -614,7 +614,7 @@ const KioskCartDrawer = ({
             {/* Sticky bottom bar */}
             {items.length > 0 && (
               <div className={`flex-none ${sz.bottomPad} ${th.cardBg} border-t ${th.border} shadow-[0_-4px_20px_rgba(0,0,0,0.08)] pwa-checkout-bar`}>
-                <div className="flex items-center justify-between mb-1">
+                <div className="large-wrap flex items-center justify-between mb-1">
                   <div>
                     <p className={`${sz.bottomCount} ${th.textMuted}`}>{totalCount} פריטים</p>
                     <p className={`${sz.bottomTotal} font-black ${th.textMain}`}>₪{total}</p>

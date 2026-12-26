@@ -1016,6 +1016,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                 <div className={`flex items-center justify-between px-5 pb-3 ${isKiosk ? "px-8 pb-4" : ""}`}>
                   <button
                     onClick={handleClose}
+                    aria-label="סגירה"
                     className={`rounded-full bg-gray-100 flex items-center justify-center ${isKiosk ? "w-16 h-16" : "w-10 h-10"}`}
                   >
                     <X size={isKiosk ? 32 : 20} />
@@ -1029,7 +1030,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                   <div
                     ref={heroRef}
                     data-kiosk-hero={isKiosk && !showBuild ? "true" : undefined}
-                    className="relative w-full overflow-hidden"
+                    className="dish-hero relative w-full overflow-hidden"
                     style={{
                       height: showBuild ? buildHeight : heroHeight,
                       // Contain layout/paint inside the hero so per-frame height
@@ -1105,7 +1106,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                     style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y", overflowAnchor: "none" }}
                   >
                     {editingMeal && (
-                      <div dir="rtl" className={`flex items-center gap-3 border-b border-gray-200 bg-primary/5 ${isKiosk ? "px-8 py-5 text-[22px]" : "px-5 py-3 text-[15px]"}`}>
+                      <div dir="rtl" className={`flex items-center gap-3 border-b border-gray-200 bg-primary/5 ${isKiosk ? "px-8 py-5 text-[22px]" : "px-5 py-3 text-[0.9375rem]"}`}>
                         <p className="flex-1 min-w-0"><b>העסקית שלך:</b> {mealSideOptions.find((s) => s.id === selectedSide)?.name} + {mealDrinkOptions.find((d) => d.id === selectedDrink)?.name}</p>
                         <button type="button" onClick={goToSideSelect} className={`rounded-full border-2 border-primary font-bold text-primary ${isKiosk ? "px-6 py-3" : "px-4 py-2"}`}>לשנות</button>
                         {!isMeal && <button type="button" onClick={() => handleFinish(false)} className={`font-bold text-gray-500 underline ${isKiosk ? "py-3" : "py-2"}`}>בלי עסקית</button>}
@@ -1157,7 +1158,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                                   key={d.id}
                                   onClick={tapGuard(() => setSelectedDoneness(d.id))}
                                   aria-pressed={active}
-                                  className={`w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-3"}`}
+                                  className={`large-row w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-3"}`}
                                 >
                                   <div className="flex items-center gap-3">
                                     <div
@@ -1203,7 +1204,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                                 <button
                                   key={ing.id}
                                   onClick={tapGuard(() => toggleIngredient(ing.id))}
-                                  className={`w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-3"}`}
+                                  className={`large-row w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-3"}`}
                                 >
                                   <div
                                     className={`rounded-lg border-2 flex items-center justify-center transition-colors ${isKiosk ? "w-9 h-9" : "w-7 h-7"} ${
@@ -1282,7 +1283,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                                 return (
                                   <div
                                     key={t.id}
-                                    className={`w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-3"}`}
+                                    className={`large-row w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-3"}`}
                                   >
                                     {/* Left: stepper + price */}
                                     <div className="flex items-center gap-3">
@@ -1351,7 +1352,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                                     <button
                                       onClick={tapGuard(() => setJalapeno(active ? "none" : "in"))}
                                       aria-pressed={active}
-                                      className="w-full flex items-center justify-between"
+                                      className="large-row w-full flex items-center justify-between"
                                     >
                                       <div className="flex items-center gap-3">
                                         <div
@@ -1396,7 +1397,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                                   onClick={tapGuard(() => toggleTopping(t.id))}
                                   aria-pressed={active}
                                   disabled={glutenBlocked}
-                                  className={`w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-3"} ${glutenBlocked ? "opacity-50 cursor-not-allowed" : ""}`}
+                                  className={`large-row w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-3"} ${glutenBlocked ? "opacity-50 cursor-not-allowed" : ""}`}
                                 >
                                   <div className="flex items-center gap-3">
                                     <div
@@ -1452,7 +1453,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                                   return (
                                     <div
                                       key={side.id}
-                                      className={`w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-3"}`}
+                                      className={`large-row w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-3"}`}
                                     >
                                       <div className="flex items-center gap-3">
                                         {count > 0 ? (
@@ -1548,7 +1549,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                             aria-pressed={active}
                             onClick={tapGuard(() => { if (!unavailable) setSelectedSide(side.id); })}
                             disabled={unavailable}
-                            className={`w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-4"} ${
+                            className={`large-row w-full flex items-center justify-between border-b border-gray-100 last:border-b-0 ${isKiosk ? "py-5" : "py-4"} ${
                               unavailable ? "opacity-50 cursor-not-allowed" : ""
                             }`}
                           >
@@ -1569,7 +1570,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                             </div>
                             <div className="flex items-center gap-3">
                               {sideGlutenLabel && (
-                                <span className={`font-bold bg-amber-500 text-white rounded-full whitespace-nowrap ${isKiosk ? "text-[16px] px-3 py-1.5" : "text-[11px] px-2 py-1"}`}>
+                                <span className={`font-bold bg-amber-500 text-white rounded-full whitespace-nowrap ${isKiosk ? "text-[16px] px-3 py-1.5" : "text-[0.6875rem] px-2 py-1"}`}>
                                   {sideGlutenLabel}
                                 </span>
                               )}
@@ -1718,9 +1719,9 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                                 <img src={mealDrinkImages[drink.id]} alt={drink.name} width={80} height={80} loading="lazy" className="absolute inset-0 w-full h-full object-contain p-1" />
                               )}
                             </span>
-                            <span className={`mt-1 h-[2.2em] flex items-center justify-center font-bold leading-[1.1] text-center line-clamp-2 ${isKiosk ? "text-[20px]" : "text-[13px]"} ${unavailable ? "line-through text-gray-400" : ""}`}>{drink.name}</span>
+                            <span className={`mt-1 h-[2.2em] flex items-center justify-center font-bold leading-[1.1] text-center line-clamp-2 ${isKiosk ? "text-[20px]" : "text-[0.8125rem]"} ${unavailable ? "line-through text-gray-400" : ""}`}>{drink.name}</span>
                             {unavailable ? (
-                              <span className={`text-destructive ${isKiosk ? "text-[16px]" : "text-[11px]"}`}>אזל</span>
+                              <span className={`text-destructive ${isKiosk ? "text-[16px]" : "text-[0.6875rem]"}`}>אזל</span>
                             ) : drink.price > 0 ? (
                               <span className={`font-black text-primary ${isKiosk ? "text-[20px]" : "text-sm"}`}>+₪{drink.price}</span>
                             ) : (
@@ -1826,7 +1827,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
               {/* Bottom bar - only on customize step */}
               {step === "customize" && (
-                <div className={`border-t border-gray-200 flex items-center gap-3 bg-white pwa-safe-bottom ${isKiosk ? "px-8 py-6" : "px-5 py-2.5"}`}>
+                <div className={`dish-footer large-wrap border-t border-gray-200 flex items-center gap-3 bg-white pwa-safe-bottom ${isKiosk ? "px-8 py-6" : "px-5 py-2.5"}`}>
                   <button
                     onClick={handleNext}
                     className={`flex-1 bg-primary text-primary-foreground font-black rounded-xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform ${isKiosk ? "py-5 text-[22px]" : "py-3 text-lg"}`}
@@ -1836,13 +1837,15 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                   <div className={`flex items-center ${isKiosk ? "gap-3" : "gap-0"} bg-gray-100 rounded-xl ${isKiosk ? "px-5 py-4" : "px-1.5 py-1.5"}`}>
                     <button
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      aria-label="פחות מנות"
                       className={`rounded-lg flex items-center justify-center hover:bg-gray-200 transition-colors ${isKiosk ? "w-12 h-12" : "w-9 h-10"}`}
                     >
                       <Minus size={isKiosk ? 22 : 18} />
                     </button>
-                    <span className={`font-black text-center ${isKiosk ? "text-[22px] w-10" : "text-lg w-6"}`}>{quantity}</span>
+                    <span className={`font-black text-center ${isKiosk ? "text-[22px] w-10" : "text-lg w-6"}`} aria-live="polite"><span className="sr-only">כמות: </span>{quantity}</span>
                     <button
                       onClick={() => setQuantity((q) => q + 1)}
+                      aria-label="עוד מנה"
                       className={`rounded-lg flex items-center justify-center hover:bg-gray-200 transition-colors ${isKiosk ? "w-12 h-12" : "w-9 h-10"}`}
                     >
                       <Plus size={isKiosk ? 22 : 18} />
@@ -1881,7 +1884,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                  className={`bg-white text-black w-full rounded-3xl shadow-2xl pointer-events-auto ${
+                  className={`large-scroll bg-white text-black w-full rounded-3xl shadow-2xl pointer-events-auto ${
                     isKiosk ? "max-w-2xl p-12" : "max-w-md p-8"
                   }`}
                   dir="rtl"
@@ -1905,7 +1908,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                         {isKiosk ? "שדרגו לי! 🍟🥤 (צ׳יפס + שתייה)" : "שדרגו לי!"}
                       </button>
                       {/* Second level: noticeable, but less than the meal button. */}
-                      <div className={`flex ${isKiosk ? "gap-4" : "gap-3"}`}>
+                      <div className={`large-wrap flex ${isKiosk ? "gap-4" : "gap-3"}`}>
                         {([["fries", "להוסיף רק צ׳יפס"], ["drinks", "להוסיף רק שתייה"]] as const).map(([mode, label]) => (
                           <button
                             key={mode}
@@ -1955,7 +1958,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.94 }}
               transition={{ duration: 0.18 }}
-              className={`bg-white text-black w-full rounded-3xl shadow-2xl ${isKiosk ? "max-w-2xl p-10" : "max-w-md p-6"}`}
+              className={`large-scroll bg-white text-black w-full rounded-3xl shadow-2xl ${isKiosk ? "max-w-2xl p-10" : "max-w-md p-6"}`}
             >
               <h3 className={`font-black text-center ${isKiosk ? "text-[36px] mb-2" : "text-xl mb-1"}`}>
                 של מי המנה? :)

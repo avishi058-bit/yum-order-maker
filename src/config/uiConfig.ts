@@ -22,7 +22,7 @@ export const uiPositions = {
 
   /** Shopping cart floating button */
   cartButton: {
-    position: "fixed bottom-6 left-1/2 -translate-x-1/2 z-30",
+    position: "fixed bottom-6 left-1/2 w-max max-w-[calc(100%-1rem)] -translate-x-1/2 z-30",
   },
 
   /** Cookie consent banner */

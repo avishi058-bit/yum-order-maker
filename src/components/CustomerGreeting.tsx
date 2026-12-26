@@ -53,7 +53,7 @@ const CustomerGreeting = ({ onOpenHistory }: CustomerGreetingProps) => {
 
   return (
     <div className="relative" dir="rtl">
-      <div className="flex items-center gap-2">
+      <div className="large-wrap flex items-center gap-2">
         <button
           onClick={() => setShowMenu(!showMenu)}
           className="flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"

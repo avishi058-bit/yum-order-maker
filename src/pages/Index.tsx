@@ -74,6 +74,7 @@ import { getsReadySms } from "@/lib/readySmsNote";
 import { isPreviewClosed, isPreviewSite, siteOpenState } from "@/lib/siteOpenState";
 import { useBusinessHours } from "@/hooks/useBusinessHours";
 import { uiPositions } from "@/config/uiConfig";
+import { announce } from "@/lib/announce";
 import { useFlyToCart } from "@/contexts/FlyToCartContext";
 import { toast } from "sonner";
 import { getActiveGroup, setActiveGroup, type ActiveGroup } from "@/lib/groupSession";
@@ -474,6 +475,7 @@ const Index = () => {
         name: `${item.name} - ${selectedDrink}`,
         _menuItemId: item.id,
       } as MenuItem & { _menuItemId?: string });
+      announce(`${selectedDrink} נוסף להזמנה`);
       if (isStation) flyFromCenter();
       else dropItem(item.id, selectedDrink, () => cartButtonRef.current?.getBoundingClientRect() ?? null, flyFromCenter);
     },
@@ -484,6 +486,7 @@ const Index = () => {
   /** The site: a fried side that was opened in the menu and then added. */
   const handleAddSide = useCallback((item: MenuItem, quantity: number) => {
     for (let i = 0; i < quantity; i++) addToCartDirect(item);
+    announce(`${quantity > 1 ? `${quantity} ` : ""}${item.name} נוסף להזמנה`);
     dropItem(item.id, undefined, () => cartButtonRef.current?.getBoundingClientRect() ?? null, flyFromCenter);
   }, [addToCartDirect, flyFromCenter]);
 
@@ -834,7 +837,7 @@ const Index = () => {
                 {totalItems}
               </span>
             </span>
-            <span className="text-base whitespace-nowrap">{isClosed ? "שמור הזמנה לשליחה מאוחרת" : `סיום הזמנה · ₪${cartTotal}`}</span>
+            <span className="text-base">{isClosed ? "שמור הזמנה לשליחה מאוחרת" : `סיום הזמנה · ₪${cartTotal}`}</span>
           </button>
         </div>
       )}

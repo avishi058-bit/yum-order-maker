@@ -16,6 +16,8 @@ const stage = () => {
   sheet.dir = "ltr";
   sheet.style.cssText = "position:fixed;left:0;top:0;width:100%;overflow:hidden;z-index:9000;pointer-events:none";
   box.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;will-change:transform";
+  const zoom = parseFloat(document.body.style.zoom) || 1; // page zoom from the accessibility menu
+  if (zoom !== 1) sheet.style.setProperty("zoom", String(1 / zoom));
   sheet.append(box);
   return { sheet, box };
 };
