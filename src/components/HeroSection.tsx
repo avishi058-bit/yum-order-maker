@@ -10,6 +10,7 @@ import { Phone, Users, Bus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { look } from "@/lib/look";
+import { giftDeadline, savedGift } from "@/lib/gameFriends";
 import SoldierFundHowItWorks from "@/components/SoldierFundHowItWorks";
 
 const FUND_TERMS_KEY = "soldier-fund-terms-approved-v1";
@@ -47,6 +48,7 @@ const HeroTileLink = ({ to, icon, title, note }: { to: string; icon: ReactNode; 
 );
 
 const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, showGroupsLink = false, showGroupOrder = false, showDelivery, dineIn, soldierFundEnabled = true, onSoldierContinueOrder, onSoldierDonateOnly }: HeroSectionProps) => {
+  const [gift] = useState(savedGift);
   const [showKosher, setShowKosher] = useState(false);
   const [dance, setDance] = useState(false);
   const [fundOpen, setFundOpen] = useState(false);
@@ -228,6 +230,13 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
           </motion.div>
         )}
 
+        {/* a gift from the game that is still waiting on this phone */}
+        {gift && (
+          <p dir="rtl" className="mx-auto mt-6 w-full max-w-md rounded-2xl border-2 border-primary bg-card px-4 py-3 text-center text-foreground">
+            <span className="block text-lg font-black">🎁 מחכה לך תוספת במתנה!</span>
+            <span className="mt-0.5 block text-base font-bold text-primary">{giftDeadline(gift.until)}</span>
+          </p>
+        )}
         {look && (
           <div dir="rtl" className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[0.9375rem] font-bold text-foreground/85">
             {showGroupOrder && <Link to="/group" className="py-2 underline decoration-primary/70 underline-offset-[6px]">הזמנה עם חברים</Link>}

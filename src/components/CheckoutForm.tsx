@@ -16,7 +16,7 @@ import { useCustomerAuth, rememberLastOrderCustomer, takePendingMarketingConsent
 import { addLocalOrder } from "@/lib/localOrderHistory";
 import { markGameOrder } from "@/lib/gameOrderMark";
 import { GiftCode, type GiftChoice } from "@/components/GiftCode";
-import { forgetGift, giftDone, giftNote, giftWaitsFor, hasBurger, holdGift } from "@/lib/gameFriends";
+import { forgetGift, giftDone, giftHolder, giftNote, giftWaitsFor, hasBurger, holdGift } from "@/lib/gameFriends";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { validateIsraeliPhone } from "@/lib/utils";
 import { Banknote, CreditCard, Store, ArrowRight, ArrowUp, Smartphone } from "lucide-react";
@@ -94,7 +94,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
   const total = Math.round((cartTotal + soldierDonation) * 100) / 100;
   // A free topping won in the game. It is a note for the kitchen: the price of the order never changes.
   const [giftChoice, setGiftChoice] = useState<GiftChoice | null>(null);
-  const [giftBy] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const [giftBy] = useState(giftHolder);
   const { trigger: triggerSkibidi } = useSkibidiGuard();
   // Lock background scroll while the checkout modal is mounted (iOS-safe).
   useBodyScrollLock(true);
@@ -1298,8 +1298,8 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
         {/* Step 4: Payment Method */}
         {step === "payment" && (
           <div className="space-y-4">
-            {giftAllowed && <GiftCode value={giftChoice} onChange={setGiftChoice} />}
-            {giftHalf && <p role="alert" className="text-sm font-semibold text-destructive">{giftChoice?.topping ? "חסר קוד המתנה" : "בוחרים תוספת במתנה, או מוחקים את הקוד"}</p>}
+            {giftAllowed && <GiftCode value={giftChoice} by={giftBy} onChange={setGiftChoice} />}
+            {giftHalf && <p role="alert" className="text-sm font-semibold text-destructive">{giftChoice?.topping ? "חסר קוד המתנה" : giftChoice?.ok ? "בוחרים תוספת במתנה, או מוחקים את הקוד" : "כדי להמשיך, מתקנים את קוד המתנה או מוחקים אותו"}</p>}
             {(soldierFundOn || donationOnly) && <SoldierDonation
               donationOnly={donationOnly}
               value={soldierDonation}

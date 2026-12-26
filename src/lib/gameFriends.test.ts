@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
-import { claimGift, forgetGift, giftNote, giftPaid, giftToppings, giftUntil, giftWaitsFor, hasBurger, holdGift, plainName, savedGift } from "./gameFriends";
+import { claimGift, forgetGift, giftNote, giftPaid, giftToppings, giftDeadline, giftUntil, giftWaitsFor, hasBurger, holdGift, plainName, savedGift } from "./gameFriends";
 import { containsProfanity } from "@/lib/nameValidation";
 
 describe("the gift from the game", () => {
@@ -29,6 +29,7 @@ describe("the gift from the game", () => {
   it("says until which Thursday", () => {
     const end = "2026-12-31T22:00:00Z"; // midnight in Israel, after Thursday 31.12
     expect(giftUntil(end, new Date("2026-12-24T20:00:00Z"))).toBe("יום חמישי הבא");
+    expect(giftDeadline(end, new Date("2026-12-26T20:00:00Z"))).toBe("ניתן לממש עד יום חמישי הקרוב!");
     expect(giftUntil(end, new Date("2026-12-26T10:00:00Z"))).toBe("יום חמישי הקרוב");
     expect(giftUntil(end, new Date("2026-12-31T10:00:00Z"))).toBe("היום בלילה");
   });

@@ -52,6 +52,8 @@ export const giftUntil = (until: string, now = new Date()) => {
   const last = new Date(Date.parse(until) - 60000), t = closing(last.toISOString(), now);
   return /\d/.test(t) ? "היום בלילה" : t;
 };
+/** The owner's words, the same wherever the gift is shown. */
+export const giftDeadline = (until: string, now = new Date()) => `ניתן לממש עד ${giftUntil(until, now)}!`;
 export const showCode = (code: string) => `${code.slice(0, 4)} ${code.slice(4)}`;
 
 const isBurger = (id: string) => ["burger", "meal", "deal"].includes(menuItems.find((m) => m.id === id)?.category ?? "");
@@ -63,10 +65,21 @@ const WHY: Record<string, string> = {
   expired: "תוקף הקוד נגמר",
   unknown: "הקוד לא נכון, בדקו שוב",
 };
+/** No answer (no network): the code is asked about again when the order is sent. */
+export const GIFT_UNCHECKED = "לא הצלחנו לבדוק את קוד המתנה, נסו שוב";
+/** Who holds the code: the same after a reload of this tab, so that a customer is not locked out by himself. */
+export const giftHolder = (): string => {
+  const fresh = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  try {
+    const kept = sessionStorage.getItem(`${GIFT_KEY}_by`);
+    if (!kept) sessionStorage.setItem(`${GIFT_KEY}_by`, fresh);
+    return kept ?? fresh;
+  } catch { return fresh; }
+};
 /** Keeps the code for this checkout. Returns what is wrong, or null. */
 export const holdGift = async (code: string, topping: string, by: string): Promise<string | null> => {
   const r = await contestRpc<string>("game_gift_hold", { p_code: code, p_topping: topping, p_by: by });
-  return r === "ok" ? null : WHY[r ?? ""] ?? "לא הצלחנו לבדוק את קוד המתנה, נסו שוב";
+  return r === "ok" ? null : WHY[r ?? ""] ?? GIFT_UNCHECKED;
 };
 export const giftDone = async (code: string, by: string, order: string) => {
   for (let i = 0; i < 3; i++) {

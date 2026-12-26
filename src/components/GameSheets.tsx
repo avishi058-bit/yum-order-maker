@@ -4,7 +4,7 @@ import { GameTermsCheck } from "@/components/GameTermsCheck";
 import { acceptTerms, termsAccepted } from "@/lib/gameTerms";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine } from "@/components/auth/SignInSheet";
 import { useAvailability } from "@/hooks/useAvailability";
-import { giftToppings, giftUntil, groupInvite, showCode, type Gift, type Group } from "@/lib/gameFriends";
+import { giftDeadline, giftToppings, groupInvite, showCode, type Gift, type Group } from "@/lib/gameFriends";
 
 /** What he must know, in a size that is read. */
 const Note = ({ children }: { children: ReactNode }) => <p className="mt-4 text-center text-[14.5px] leading-snug text-[#57534e]">{children}</p>;
@@ -109,11 +109,12 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
           <span className="block text-[13px] text-[#78716c]">הקוד שלך</span>
           <span dir="ltr" className="text-[32px] font-black tracking-[0.08em] tabular-nums select-all">{showCode(gift.code)}</span>
         </p>
+        <p className="mt-3 rounded-2xl bg-[#1c1917] px-3 py-3 text-center text-[19px] font-black leading-snug text-[#fde68a]">{giftDeadline(gift.until)}</p>
         <p className="mt-4 text-center text-[14px] font-bold">התוספות לבחירה</p>
         <ul className="mt-2 flex flex-wrap justify-center gap-1.5">
           {giftToppings().filter((t) => isAvailable(t.id)).map((t) => <li key={t.id} className="rounded-full bg-[#fff3dc] px-3 py-1 text-[14px]">{t.name}</li>)}
         </ul>
-        <Note>מזינים את הקוד בסיום ההזמנה באתר. מתנה אחת ללקוח, הקוד חד פעמי.<br /><b>ההטבה תקפה עד {giftUntil(gift.until)}.</b></Note>
+        <Note>מזינים את הקוד בסיום ההזמנה באתר. מתנה אחת ללקוח, הקוד חד פעמי.</Note>
         <SheetButton onClick={onOrder}>להזמנה 🍔</SheetButton>
       </div> : <>
         <SheetSub>הגעת ל-400! רושמים שם ומקבלים קוד לתוספת לבחירה על ההמבורגר.</SheetSub>
