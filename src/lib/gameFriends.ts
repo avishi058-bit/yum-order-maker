@@ -90,6 +90,10 @@ export const giftDone = async (code: string, by: string, order: string) => {
 /** Paid by card: the gift is forgotten only when the payment is confirmed. */
 export const giftWaitsFor = (order: string) => { try { localStorage.setItem(`${GIFT_KEY}_order`, order); } catch { /* storage blocked */ } };
 export const giftPaid = (order: string) => { try { if (localStorage.getItem(`${GIFT_KEY}_order`) === order) forgetGift(); } catch { /* storage blocked */ } };
-export const forgetGift = () => { try { localStorage.removeItem(GIFT_KEY); } catch { /* storage blocked */ } };
+/** The topping can be picked long before the checkout: it waits on the phone and goes into the order by itself. */
+const PICK_KEY = `${GIFT_KEY}_topping`;
+export const giftPick = (): string => { try { return localStorage.getItem(PICK_KEY) ?? ""; } catch { return ""; } };
+export const pickGift = (topping: string) => { try { localStorage.setItem(PICK_KEY, topping); } catch { /* storage blocked */ } };
+export const forgetGift = () => { try { localStorage.removeItem(GIFT_KEY); localStorage.removeItem(PICK_KEY); } catch { /* storage blocked */ } };
 export const giftNote = (topping: string, notes: string) =>
   `מתנה מהמשחק (בחינם): ${topping} על המבורגר אחד${notes ? ` | ${notes}` : ""}`.slice(0, 500);

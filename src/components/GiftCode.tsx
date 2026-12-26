@@ -1,7 +1,7 @@
 // The gift from the game, at checkout: the code, checked as soon as it is whole, and then which topping.
 import { useEffect, useRef, useState } from "react";
 import { useAvailability } from "@/hooks/useAvailability";
-import { GIFT_UNCHECKED, giftDeadline, giftToppings, holdGift, plainName, savedGift, showCode } from "@/lib/gameFriends";
+import { GIFT_UNCHECKED, giftDeadline, giftPick, giftToppings, holdGift, plainName, savedGift, showCode } from "@/lib/gameFriends";
 
 /** ok: the code is right, or could not be asked about yet. */
 export interface GiftChoice { code: string; topping: string; ok?: boolean }
@@ -23,9 +23,13 @@ export const GiftCode = ({ value, by, onChange }: { value: GiftChoice | null; by
       if (gone) return;
       setAnswer({ code: digits, problem });
       const good = !problem || problem === GIFT_UNCHECKED, c = now.current;
-      if (c.value) c.onChange({ ...c.value, ok: good, topping: good ? c.value.topping : "" });
+      // picked ahead, in the game or on the home page: it goes in by itself
+      const ahead = saved?.code === digits && !c.value && giftToppings().find((t) => isAvailable(t.id) && plainName(t) === giftPick());
+      if (good && ahead) c.onChange({ code: c.v.code, ok: true, topping: plainName(ahead) });
+      else if (c.value) c.onChange({ ...c.value, ok: good, topping: good ? c.value.topping : "" });
     });
     return () => { gone = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked once for a code
   }, [open, digits, by]);
   const checked = answer?.code === digits ? answer : null;
   const ok = !!checked && (!checked.problem || checked.problem === GIFT_UNCHECKED);

@@ -3,8 +3,8 @@ import { useState, type ReactNode } from "react";
 import { GameTermsCheck } from "@/components/GameTermsCheck";
 import { acceptTerms, termsAccepted } from "@/lib/gameTerms";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton, SheetFine } from "@/components/auth/SignInSheet";
-import { useAvailability } from "@/hooks/useAvailability";
-import { giftDeadline, giftToppings, groupInvite, showCode, type Gift, type Group } from "@/lib/gameFriends";
+import { GiftPicker } from "@/components/GiftPick";
+import { giftDeadline, giftPick, groupInvite, showCode, type Gift, type Group } from "@/lib/gameFriends";
 
 /** What he must know, in a size that is read. */
 const Note = ({ children }: { children: ReactNode }) => <p className="mt-4 text-center text-[14.5px] leading-snug text-[#57534e]">{children}</p>;
@@ -83,7 +83,7 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
     setBusy(false);
     if (problem) setError(problem); else { acceptTerms(); setAgreed(true); }
   };
-  const { isAvailable } = useAvailability();             // only what can be chosen at the checkout too
+  const [pick, setPick] = useState(giftPick);
   const [agreed, setAgreed] = useState(termsAccepted);   // joined before there were rules: accepted here, once
   if (gift === "full") return (
     <SignInSheet labelledBy="gift-title" onClose={onClose}>
@@ -110,14 +110,10 @@ export const GiftSheet = ({ gift, onEnter, onOrder, onClose }: {
           <span dir="ltr" className="text-[32px] font-black tracking-[0.08em] tabular-nums select-all">{showCode(gift.code)}</span>
         </p>
         <p className="mt-3 rounded-2xl bg-[#1c1917] px-3 py-3 text-center text-[19px] font-black leading-snug text-[#fde68a]">{giftDeadline(gift.until)}</p>
-        <p className="mt-3 text-center text-[16px] font-bold leading-snug [text-wrap:balance]">מזמינים המבורגר באתר, ובסוף, במסך התשלום, מכניסים את הקוד ובוחרים תוספת.</p>
-        <p className="mt-1 text-center text-[14.5px] text-[#57534e]">כדאי לצלם את המסך, כדי שהקוד יישמר.</p>
-        <SheetButton onClick={onOrder}>להזמנה 🍔</SheetButton>
-        <p className="mt-5 text-center text-[14px] font-bold">התוספות לבחירה</p>
-        <ul className="mt-2 flex flex-wrap justify-center gap-1.5">
-          {giftToppings().filter((t) => isAvailable(t.id)).map((t) => <li key={t.id} className="rounded-full bg-[#fff3dc] px-3 py-1 text-[14px]">{t.name}</li>)}
-        </ul>
-        <Note>מתנה אחת ללקוח, הקוד חד פעמי.</Note>
+        <p className="mt-4 text-center text-[17px] font-bold">{pick ? "מעולה! היא תיכנס לבד להזמנה הבאה שלך." : "איזו תוספת בא לך?"}</p>
+        <GiftPicker light value={pick} onChange={setPick} />
+        <Note>מתנה אחת ללקוח, הקוד חד פעמי ומיועד להזמנה באתר עם המבורגר. מזמינים מטלפון אחר? מצלמים את הקוד ומכניסים אותו במסך התשלום.</Note>
+        <div className="sticky bottom-0 bg-[#faf8f5] pb-1"><SheetButton onClick={onOrder}>להזמנה 🍔</SheetButton></div>
       </div> : <>
         <SheetSub>הגעת ל-400! רושמים שם ומקבלים קוד לתוספת לבחירה על ההמבורגר.</SheetSub>
         <NameField value={name} onChange={setName} onEnter={enter} />
