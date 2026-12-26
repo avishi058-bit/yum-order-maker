@@ -13,9 +13,11 @@ interface RevealProps {
   /** How far (px) the block starts below its final position. */
   distance?: number;
   className?: string;
+  /** false: seen from the start, only a small quick move on the way in (the menu, so a fast scroll never meets empty rows). */
+  fade?: boolean;
 }
 
-const Reveal = ({ children, delay = 0, distance = 28, className }: RevealProps) => {
+const Reveal = ({ children, delay = 0, distance = 28, className, fade = true }: RevealProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -32,7 +34,7 @@ const Reveal = ({ children, delay = 0, distance = 28, className }: RevealProps) 
     let frame = 0;
     const check = () => {
       frame = 0;
-      if (el.getBoundingClientRect().top < window.innerHeight * 0.92) {
+      if (el.getBoundingClientRect().top < window.innerHeight * (fade ? 0.92 : 1)) {
         setVisible(true);
         stop();
       }
@@ -49,17 +51,18 @@ const Reveal = ({ children, delay = 0, distance = 28, className }: RevealProps) 
     window.addEventListener("resize", onScroll, { passive: true });
     check();
     return stop;
-  }, []);
+  }, [fade]);
 
+  const move = `${fade ? "0.7s" : "0.45s"} cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`;
   return (
     <div
       ref={ref}
       className={className}
       style={{
-        opacity: visible ? 1 : 0,
+        opacity: visible || !fade ? 1 : 0,
         transform: visible ? "translateY(0)" : `translateY(${distance}px)`,
-        transition: `opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`,
-        willChange: visible ? undefined : "opacity, transform",
+        transition: `opacity ${move}, transform ${move}`,
+        willChange: visible || !fade ? undefined : "opacity, transform",
       }}
     >
       {children}

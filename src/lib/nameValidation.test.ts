@@ -26,7 +26,9 @@ describe("customer name rules", () => {
   });
   it("rejects triple raw repetitions but allows double letters", () => {
     expect(validateCustomerName("ירדןןן", { context: "customer" }).ok).toBe(false);
-    expect(validateCustomerName("אורןן", { context: "customer" }).ok).toBe(true);
+    expect(validateCustomerName("הילל", { context: "customer" }).ok).toBe(true);
+    // a final letter can only end a word
+    expect(validateCustomerName("אורןן", { context: "customer" }).ok).toBe(false);
   });
   it.each(["י", "67", "י!"])("staff requires two letters: %s", (name) => {
     expect(validateCustomerName(name, { context: "staff" }).ok).toBe(false);

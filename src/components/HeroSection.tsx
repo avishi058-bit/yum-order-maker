@@ -21,6 +21,8 @@ interface HeroSectionProps {
   onBuildOrderAhead?: () => void;
   /** Small link to the groups page under the main buttons. */
   showGroupsLink?: boolean;
+  /** Ordering with friends is offered only while the site is open. */
+  showGroupOrder?: boolean;
   showDelivery?: boolean;
   dineIn: boolean | null;
   /** Kitchen on/off switch for "הזמן חייל/ת". */
@@ -44,7 +46,7 @@ const HeroTileLink = ({ to, icon, title, note }: { to: string; icon: ReactNode; 
   </Link>
 );
 
-const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, showGroupsLink = false, showDelivery, dineIn, soldierFundEnabled = true, onSoldierContinueOrder, onSoldierDonateOnly }: HeroSectionProps) => {
+const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, showGroupsLink = false, showGroupOrder = false, showDelivery, dineIn, soldierFundEnabled = true, onSoldierContinueOrder, onSoldierDonateOnly }: HeroSectionProps) => {
   const [showKosher, setShowKosher] = useState(false);
   const [dance, setDance] = useState(false);
   const [fundOpen, setFundOpen] = useState(false);
@@ -228,24 +230,24 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
 
         {look && (
           <div dir="rtl" className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[0.9375rem] font-bold text-foreground/85">
-            {showGroupsLink && <Link to="/group" className="py-2 underline decoration-primary/70 underline-offset-[6px]">הזמנה עם חברים</Link>}
+            {showGroupOrder && <Link to="/group" className="py-2 underline decoration-primary/70 underline-offset-[6px]">הזמנה עם חברים</Link>}
             {soldierFundEnabled && <button type="button" onClick={() => setFundOpen(true)} className="py-2 underline decoration-primary/70 underline-offset-[6px]">הזמן חייל/ת</button>}
           </div>
         )}
         {showGroupsLink && !look && (
-          <div dir="rtl" className="mt-4 w-full max-w-md mx-auto grid grid-cols-2 gap-3">
+          <div dir="rtl" className={`mt-4 w-full max-w-md mx-auto grid gap-3 ${showGroupOrder ? "grid-cols-2" : ""}`}>
             <HeroTileLink
               to="/groups"
               icon={<Bus size={24} aria-hidden />}
               title="קבוצות וסיורים"
               note="שולחן שוק בעוטף"
             />
-            <HeroTileLink
+            {showGroupOrder && <HeroTileLink
               to="/group"
               icon={<Users size={24} aria-hidden />}
               title="הזמנה עם חברים"
               note="כל אחד משלם על עצמו"
-            />
+            />}
           </div>
         )}
         {/* "הזמן חייל/ת" - prominent entry buttons (hidden when switched off in the kitchen) */}

@@ -60,7 +60,7 @@ const MENU_UI: Record<string, MenuItemUIOverlay> = {
   avishai: { description: "קציצת בקר 220 גר׳, רצועות רוסטביף מעושן, ביצת עין, חסה, עגבנייה, בצל, חמוצים ואיולי הבית", weight: "220 גרם", popular: true },
   double: { description: "2 קציצות בקר 220 גר׳, חסה, עגבנייה, בצל, חמוצים ואיולי הבית", weight: "440 גרם" },
   "crazy-smash": { description: "2 קציצות סמאש 110 גר׳, ריבת פלפלים חריפים, מייפל, חסה, חמוצים ואיולי הבית", weight: "220 גרם", badge: "🌶️" },
-  "smash-double-cheese": { description: "2 קציצות סמאש 110 גר׳, 2 פרוסות צ׳דר טבעוני, חסה, חמוצים ואיולי הבית (מומלץ עם ריבת בצל או חמאת בוטנים)", weight: "220 גרם", badge: "🧀", popular: true },
+  "smash-double-cheese": { description: "2 קציצות סמאש 110 גר׳, 2 פרוסות צ׳דר טבעוני, חסה, חמוצים ואיולי הבית", weight: "220 גרם", badge: "🧀", popular: true },
   "special-hadegel": { description: "קציצת בקר 220 גר׳, 2 טבעות בצל בטמפורה, ריבת בצל ביין, קונפי שום, חסה, עגבנייה, בצל, חמוצים ואיולי הבית", weight: "220 גרם" },
   "crispy-chicken": { description: "פילה עוף קריספי, חסה, בצל, חמוצים ואיולי הבית", weight: "", special: true },
   "meal-crispy-chicken": { description: "קריספי צ׳יקן + צ׳יפס + שתייה", weight: "", baseBurgerId: "crispy-chicken", special: true },

@@ -542,7 +542,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
             {isKiosk ? (
               <h3 className={`font-bold mb-4 text-primary text-right`} style={{ fontSize: `${28 * fontScale}px` }}>{cat.label}</h3>
             ) : (
-              <Reveal distance={12}>
+              <Reveal distance={12} fade={false}>
                 <h3 className={`font-bold mb-4 text-primary text-right`} style={{ fontSize: `${24 * fontScale}px` }}>{plain(cat.label)}</h3>
               </Reveal>
             )}
@@ -601,7 +601,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
             ) : (
               <div className="divide-y divide-border">
                 {items.map((item, i) => (
-                  <Reveal key={`${cat.key}-${item.id}`} distance={16} delay={Math.min(i, 3) * 60}>
+                  <Reveal key={`${cat.key}-${item.id}`} distance={22} fade={false}>
                     {openSide?.id === item.id && onAddSide ? (
                       <OpenSide
                         item={item}

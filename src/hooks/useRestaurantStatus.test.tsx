@@ -27,7 +27,7 @@ it("reads strips meat and merges realtime without losing it on patty-only update
   expect(getStripsMeat()).toBe("entrecote");
   act(() => mocks.realtime!({ new: { patty_grams: 220 } }));
   expect(result.current.status.strips_meat).toBe("entrecote");
-  expect(toppings.find((t) => t.id === "roastbeef")?.name).toBe("אנטריקוט 🥩");
+  expect(toppings.find((t) => t.id === "roastbeef")?.name).toBe("רצועות אנטריקוט 🥩");
   act(() => mocks.realtime!({ new: { strips_meat: "roastbeef" } }));
   expect(getStripsMeat()).toBe("roastbeef");
   expect(JSON.parse(localStorage.getItem("habakta_restaurant_status")!).strips_meat).toBe("roastbeef");
