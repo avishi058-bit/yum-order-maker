@@ -13,7 +13,7 @@ const type = async (code: string) => { await act(async () => { fireEvent.change(
 const toppings = () => screen.queryByText("בוחרים תוספת אחת להמבורגר:");
 
 describe("gift code at checkout", () => {
-  beforeEach(() => { localStorage.clear(); hold.mockReset(); render(<Box />); fireEvent.click(screen.getByText("יש לי קוד מתנה מהמשחק")); });
+  beforeEach(() => { localStorage.clear(); hold.mockReset(); render(<Box />); fireEvent.click(screen.getByText("🎁 יש לי קוד מתנה מהמשחק")); });
   it("says at once that a code is wrong, and offers no topping", async () => {
     hold.mockResolvedValue("הקוד לא נכון, בדקו שוב"); await type("1111 1111");
     expect(screen.getByText("הקוד לא נכון, בדקו שוב")).toBeTruthy(); expect(toppings()).toBeNull();

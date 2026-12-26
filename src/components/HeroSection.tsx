@@ -10,7 +10,7 @@ import { Phone, Users, Bus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { look } from "@/lib/look";
-import { giftDeadline, savedGift } from "@/lib/gameFriends";
+import { giftDeadline, savedGift, showCode } from "@/lib/gameFriends";
 import SoldierFundHowItWorks from "@/components/SoldierFundHowItWorks";
 
 const FUND_TERMS_KEY = "soldier-fund-terms-approved-v1";
@@ -235,6 +235,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
           <p dir="rtl" className="mx-auto mt-6 w-full max-w-md rounded-2xl border-2 border-primary bg-card px-4 py-3 text-center text-foreground">
             <span className="block text-lg font-black">🎁 מחכה לך תוספת במתנה!</span>
             <span className="mt-0.5 block text-base font-bold text-primary">{giftDeadline(gift.until)}</span>
+            <span className="mt-1.5 block text-sm [text-wrap:balance]">בסוף ההזמנה, במסך התשלום, מכניסים את הקוד <b dir="ltr" className="whitespace-nowrap">{showCode(gift.code)}</b> ובוחרים תוספת.</span>
           </p>
         )}
         {look && (

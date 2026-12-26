@@ -30,7 +30,7 @@ export const GiftCode = ({ value, by, onChange }: { value: GiftChoice | null; by
   const checked = answer?.code === digits ? answer : null;
   const ok = !!checked && (!checked.problem || checked.problem === GIFT_UNCHECKED);
   if (!open) return (
-    <button type="button" onClick={() => setOpen(true)} className="min-h-[44px] text-sm font-bold text-primary underline underline-offset-4">יש לי קוד מתנה מהמשחק</button>
+    <button type="button" onClick={() => setOpen(true)} className="min-h-[48px] w-full rounded-xl border-2 border-dashed border-primary/60 px-3 text-base font-bold text-primary">🎁 יש לי קוד מתנה מהמשחק</button>
   );
   return (
     <fieldset className="rounded-xl border border-primary/50 bg-primary/5 p-3">
