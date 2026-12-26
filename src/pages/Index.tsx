@@ -1169,7 +1169,7 @@ const Index = () => {
           <p className="text-foreground font-bold">הַבִּקְתָּה - המבורגר של מושבניקים 🐄</p>
           <p className="text-muted-foreground text-sm">
             כשר בהשגחת רבנות שדות נגב ·{" "}
-            <a href={kosherCertificate} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">לצפייה בתעודת הכשרות</a>
+            <a href={kosherCertificate} target="_blank" rel="noopener noreferrer" className="text-primary underline">לצפייה בתעודת הכשרות</a>
           </p>
           <address className="not-italic text-muted-foreground text-sm space-y-1">
             <p>המבורגר הבקתה - שלזינגר אבישי-אברהם, עוסק מורשה 213877103</p>

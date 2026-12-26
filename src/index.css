@@ -288,6 +288,8 @@
 .accessibility-high-contrast svg {
   background-color: transparent !important;
   color: inherit !important;
+}
+.accessibility-high-contrast svg:not([fill="none"]) {
   fill: currentColor !important;
 }
 
@@ -422,6 +424,8 @@ body.accessibility-black-yellow [role="button"] * {
 
 body.accessibility-black-yellow svg {
   color: #ff0 !important;
+}
+body.accessibility-black-yellow svg:not([fill="none"]) {
   fill: currentColor !important;
 }
 
@@ -737,9 +741,31 @@ body:is(.accessibility-high-contrast, .accessibility-black-yellow) > [style*="po
 .accessibility-large .large-row { flex-wrap: wrap; gap: 0.5rem; }
 .accessibility-large .large-row > * { max-width: 100%; }
 .accessibility-large .large-scroll { max-height: 100%; overflow-y: auto; }
-.accessibility-huge .dish-hero { max-height: 0; }
 .accessibility-high-contrast .dish-hero img:not(#none) { display: block !important; }
 body.accessibility-black-yellow button[class*="bg-primary"]:not([class*="border-2"]) { outline: 2px solid #ff0; outline-offset: -2px; }
-/* The two biggest sizes together: the buttons under a dish stay a bit smaller, so there is room to read the dish. */
-.accessibility-max .dish-footer { zoom: 0.6; }
 body:is(.accessibility-high-contrast, .accessibility-black-yellow) .offer-hands *:not(#none), body:is(.accessibility-high-contrast, .accessibility-black-yellow) .offer-hands:not(#none) { background-color: transparent !important; }
+/* Very big text: a sheet scrolls as one page, so its title and buttons never squeeze out what is chosen. */
+.accessibility-huge .big-sheet { overflow-y: auto !important; }
+.accessibility-huge .big-sheet > * { flex: none; }
+.accessibility-huge .big-sheet > .overflow-y-auto { overflow: visible; padding-bottom: 1rem; }
+.accessibility-huge .big-sheet .sticky { position: static; }
+.accessibility-huge .accessibility-panel { overflow-y: auto; }
+.accessibility-huge .accessibility-panel > * { flex: none; }
+.accessibility-huge .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.accessibility-huge .tile-grid button > * { height: auto; }
+.accessibility-max .side-count { gap: 0.4rem; }
+.accessibility-max .side-count button { width: 2rem; height: 2rem; }
+:is(.accessibility-large, .accessibility-text-spacing) .badge-row { flex-wrap: wrap; min-width: 0; }
+:is(.accessibility-large, .accessibility-text-spacing) .badge-row > .whitespace-nowrap { white-space: normal; border-radius: 0.9rem; }
+.accessibility-text-spacing .large-row { flex-wrap: wrap; }
+.accessibility-text-spacing .large-row > * { max-width: 100%; }
+body:is(.accessibility-high-contrast, .accessibility-black-yellow) .dish-hero *:not(#none) { background-color: transparent !important; }
+.accessibility-huge .beside-a11y { padding-left: 0; padding-top: 3rem; }
+.accessibility-huge .sheet-dark :is(h1, h2, h3) { padding-top: 2.25rem; }
+.accessibility-huge :is(p, li, h1, h2, h3, h4, label, td) { overflow-wrap: break-word; }
+.accessibility-huge .prose a, .accessibility-huge li a, .accessibility-huge p a { overflow-wrap: anywhere; }
+.accessibility-huge .g-page :is(label, .flex) { flex-wrap: wrap; min-width: 0; }
+.accessibility-huge .g-page label > .flex-1 { flex-basis: 60%; min-width: 0; }
+.accessibility-max .big-sheet button.rounded-full { flex: none; }
+.accessibility-huge .g-option .g-display { font-size: 1.25rem; max-width: 100%; white-space: normal; }
+.accessibility-huge .g-page .grid { grid-template-columns: minmax(0, 1fr); }

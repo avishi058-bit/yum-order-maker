@@ -3,7 +3,7 @@
 // admin-set height on the kiosk, pull handle, round close button, big title,
 // and the same bottom bar. Each step's content is the children.
 import AccessibilitySlot from "@/components/AccessibilitySlot";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
@@ -25,6 +25,9 @@ type Props = {
 
 const DealSheet = ({ open, isKiosk, title, stepLabel, progress, stepKey, onClose, onScroll, footer, hero, children }: Props) => {
   useBodyScrollLock(open);
+  const sheet = useRef<HTMLDivElement>(null);
+  // with very big text the whole sheet scrolls: every step starts from its top
+  useEffect(() => { if (sheet.current) sheet.current.scrollTop = 0; }, [stepKey]);
   return (
     <AnimatePresence>
       {open && (
@@ -37,11 +40,12 @@ const DealSheet = ({ open, isKiosk, title, stepLabel, progress, stepKey, onClose
             className="fixed inset-0 bg-black z-50"
           />
           <motion.div
+            ref={sheet}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 32, stiffness: 320, mass: 0.9 }}
-            className={`fixed left-0 right-0 z-50 bg-white text-black flex flex-col rounded-t-3xl shadow-2xl overflow-hidden ${
+            className={`big-sheet fixed left-0 right-0 z-50 bg-white text-black flex flex-col rounded-t-3xl shadow-2xl overflow-hidden ${
               isKiosk ? "bottom-0" : "inset-0 pwa-safe-screen"
             }`}
             style={isKiosk ? { top: "auto", height: "var(--kiosk-modal-h, 70vh)", maxHeight: "var(--kiosk-modal-h, 70vh)" } : undefined}

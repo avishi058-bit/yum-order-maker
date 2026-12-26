@@ -45,13 +45,13 @@ const OpenSide = ({ item, name, desc, from, onAdd, onClose }: { item: MenuItem; 
           {desc && <p className="mt-0.5 text-sm text-muted-foreground">{desc}</p>}
           <p className="mt-0.5 text-lg font-black text-primary">₪{item.price}</p>
         </div>
-        <div className="flex flex-shrink-0 items-center gap-3">
+        <div className="side-count flex flex-shrink-0 items-center gap-3">
           <button type="button" onClick={() => setN((q) => q + 1)} aria-label={`עוד ${name}`} className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground active:scale-95"><Plus size={20} strokeWidth={3} /></button>
           <span className="w-6 text-center text-xl font-black" aria-live="polite"><span className="sr-only">כמות: </span>{n}</span>
           <button type="button" onClick={() => setN((q) => Math.max(1, q - 1))} disabled={n === 1} aria-label={`פחות ${name}`} className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary disabled:opacity-50 active:scale-95"><Minus size={20} strokeWidth={3} /></button>
         </div>
       </div>
-      <div className="flex gap-2.5">
+      <div className="large-wrap flex gap-2.5">
         <button type="button" onClick={() => onAdd(n)} className="finish-order flex-[1.7] rounded-2xl bg-primary px-2 py-3 font-black text-primary-foreground active:scale-[0.98]">הוספה להזמנה · ₪{item.price * n}</button>
         <button type="button" onClick={onClose} className="flex-1 rounded-2xl border-2 border-border px-2 py-3 font-bold active:scale-[0.98]">לא תודה</button>
       </div>

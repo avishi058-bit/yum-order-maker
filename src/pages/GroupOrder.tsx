@@ -86,7 +86,7 @@ const savedPhone = (): string => {
 
 // The home page's לשבת / לקחת switch.
 const DineSwitch = ({ value, onChange }: { value: boolean | null; onChange: (v: boolean) => void }) => (
-  <div className="relative flex w-full select-none rounded-2xl bg-muted p-1.5 shadow-2xl">
+  <div className="large-wrap relative flex w-full select-none rounded-2xl bg-muted p-1.5 shadow-2xl">
     {[{ v: true, l: "לשבת" }, { v: false, l: "לקחת" }].map((o) => (
       <button
         key={o.l}

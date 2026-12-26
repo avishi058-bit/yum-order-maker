@@ -428,11 +428,22 @@ body.editing::after{content:"מצב עריכה - לוחצים על טקסט ומ
 .a11y-foot .l a{background:#fff;color:var(--ink);border:1.5px solid rgba(29,18,16,.15)}
 .a11y-foot p{margin:0;font-size:11px;text-align:center;color:rgba(29,18,16,.65)}
 @media (max-width:560px){.a11y-btn{width:42px;height:42px}}
+/* bigger text or display: the bar and the accessibility menu keep their size, so the way back is always on the screen */
+html.a11y-big header.top,html.a11y-big .a11y-panel{zoom:calc(1 / var(--a11y-z,1))}
+html.a11y-big header.top .pill,html.a11y-big header.top .pill *{letter-spacing:0!important;word-spacing:0!important}
+@media (max-width:900px){html.a11y-big header.top .pill{font-size:20px!important;padding-inline:12px}html.a11y-big header.top .pill span{font-size:inherit!important}html.a11y-big header.top .pill.call span,html.a11y-big header.top .brand b{display:none}}
+html.a11y-hc body .burgerico i:not(#n):not(#m){background-color:#fff!important}html.a11y-by body .burgerico i:not(#n):not(#m){background-color:#ffeb3b!important}
+html.a11y-big .hero .stk{position:relative!important;inset:auto!important;display:inline-block;margin:6px;transform:none!important}
+html.a11y-big :is(p,li,a,button,span,h1,h2,h3,h4,b,small){overflow-wrap:break-word}
+html.a11y-still *:not(.a11y-ui *),html.a11y-still *::before,html.a11y-still *::after{animation:none!important;transition:none!important}
 /* modes */
-html.a11y-filter-invert body>*:not(.a11y-ui){filter:invert(1) hue-rotate(180deg)}
-html.a11y-filter-invert body>*:not(.a11y-ui) img,html.a11y-filter-invert body>*:not(.a11y-ui) video{filter:invert(1) hue-rotate(180deg)}
-html.a11y-filter-mono body>*:not(.a11y-ui){filter:grayscale(1)}
-html.a11y-filter-sepia body>*:not(.a11y-ui){filter:sepia(.85)}
+/* the color modes are one see-through layer over the whole page, its background included */
+.a11y-layer{display:none;position:fixed;inset:0;z-index:2147483000;pointer-events:none}
+html.a11y-filter-invert .a11y-layer,html.a11y-filter-mono .a11y-layer,html.a11y-filter-sepia .a11y-layer{display:block}
+html.a11y-filter-invert .a11y-layer{-webkit-backdrop-filter:invert(1) hue-rotate(180deg);backdrop-filter:invert(1) hue-rotate(180deg)}
+html.a11y-filter-invert body :is(img,video){filter:invert(1) hue-rotate(180deg)}
+html.a11y-filter-mono .a11y-layer{-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1)}
+html.a11y-filter-sepia .a11y-layer{-webkit-backdrop-filter:sepia(.85);backdrop-filter:sepia(.85)}
 html.a11y-hc body *:not(.a11y-ui):not(.a11y-ui *){background-color:#000!important;color:#fff!important;border-color:#fff!important;text-shadow:none!important}
 html.a11y-hc body a:not(.a11y-ui *){color:#ffeb3b!important}
 html.a11y-by body *:not(.a11y-ui):not(.a11y-ui *){background-color:#000!important;color:#ffeb3b!important;border-color:#ffeb3b!important;text-shadow:none!important}
@@ -762,6 +773,7 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
 
 
 <div class="a11y-ui">
+  <div class="a11y-layer" aria-hidden="true"></div>
   <div class="a11y-scrim" id="a11yScrim" hidden></div>
   <div class="a11y-panel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle" hidden>
     <div class="a11y-head"><h2 id="a11yTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="4" r="1.6"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.5 3-2.36 3.5"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="M13.76 17.5a5 5 0 0 0-6.88-6"/></svg> Accessibility menu</h2><button type="button" class="a11y-x" id="a11yClose" aria-label="Close accessibility menu">&times;</button></div>
@@ -1315,12 +1327,16 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
       return /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName);
     });
   }
-  var lastFs = 1;
+  var lastFs = 1, lastNow = '1/1';
   function applyFont(f){
-    if(f === lastFs) return;
+    var z = ZOOM[st.zoom] || 1, now = f + '/' + z;
+    if(now === lastNow) return;
+    lastNow = now;
     textEls().forEach(function(el){
       if(!el.dataset.a11yFs) el.dataset.a11yFs = parseFloat(getComputedStyle(el).fontSize) / lastFs;
-      el.style.fontSize = f === 1 ? '' : (el.dataset.a11yFs * f) + 'px';
+      var b = +el.dataset.a11yFs;
+      // giant titles are big enough already: they grow less, so a word is never cut by the edge of the screen
+      el.style.fontSize = f === 1 && (z === 1 || b < 40) ? '' : (b < 40 ? b * f : Math.max(b, Math.min(b * f, 56)) / z) + 'px';
     });
     lastFs = f;
   }
@@ -1328,13 +1344,16 @@ html.a11y-heads :is(h1,h2,h3,h4):not(.a11y-ui *){outline:3px solid var(--flame)!
     document.querySelectorAll('.a11y-alt').forEach(function(c){ c.remove(); });
     if(!on) return;
     document.querySelectorAll('img[alt]').forEach(function(img){
-      var a = img.getAttribute('alt'); if(!a || img.closest('.a11y-ui')) return;
+      var a = img.getAttribute('alt'); if(!a || img.closest('.a11y-ui, header') || img.offsetWidth < 64) return;
       var c = document.createElement('span'); c.className = 'a11y-alt'; c.textContent = a; img.insertAdjacentElement('afterend', c);
     });
   }
   function apply(){
     applyFont(FS[st.fontSize] || 1);
     document.body.style.zoom = (ZOOM[st.zoom] || 1) === 1 ? '' : String(ZOOM[st.zoom]);
+    root.style.setProperty('--a11y-z', String(ZOOM[st.zoom] || 1));
+    root.classList.toggle('a11y-big', st.fontSize > 0 || st.zoom > 0 || st.textSpacing);
+    root.classList.toggle('a11y-still', !!st.stopAnimations);
     for(var m in MODES) root.classList.toggle(MODES[m], st.colorMode === m);
     for(var f in FLAGS) root.classList.toggle(FLAGS[f], !!st[f]);
     captions(!!st.imageDescriptions);

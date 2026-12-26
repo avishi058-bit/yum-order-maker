@@ -562,7 +562,7 @@ const MenuSection = ({ onAddItem, dineIn, onDineInChange, isAvailable, isKiosk =
               </div>
             ) : cat.key === "drink" || cat.key === "beer" ? (
               /* Same shelf as the drink step of a meal: 4 in a row on the kiosk, 3 on a phone */
-              <div className={`grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
+              <div className={`tile-grid grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
                 {items.flatMap((item) => {
                   const subs = onAddBeer ? drinkSubOptions[item.id] : undefined;
                   if (subs) {

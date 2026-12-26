@@ -12,6 +12,7 @@ import { useAlcoholConsent } from "@/hooks/useAlcoholConsent";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import AlcoholConsentModal from "@/components/AlcoholConsentModal";
 import { containsSixtySeven, useSkibidiGuard } from "@/components/SkibidiGuard";
+import { stillMotion } from "@/lib/stillMotion";
 import BurgerBuild from "@/components/BurgerBuild";
 import { burgerLayers, canDrawBurger } from "@/lib/burgerStack";
 import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
@@ -361,7 +362,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     // (outside the scroll container), allow drag-to-close regardless of scroll
     // position - important for kiosk where content is often scrolled past hero.
     const insideScroll = !!(sc && target && sc.contains(target));
-    if (insideScroll && sc && sc.scrollTop > 0) return;
+    if (insideScroll && sc && (sc.scrollTop > 0 || (sheetRef.current?.scrollTop ?? 0) > 0)) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
 
     if (isInteractiveDragTarget(target)) return;
@@ -431,6 +432,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
   // Reset hero/scroll transform when step changes back to customize
   useEffect(() => {
+    if (sheetRef.current) sheetRef.current.scrollTop = 0; // with very big text the whole sheet scrolls
     if (step === "customize") {
       const sc = scrollRef.current;
       if (sc) sc.scrollTop = 0;
@@ -476,7 +478,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
         return;
       }
       if (!claimed) {
-        if (dy > 6 && dy > dx && sc.scrollTop <= 2) {
+        if (dy > 6 && dy > dx && sc.scrollTop <= 2 && (sheetRef.current?.scrollTop ?? 0) <= 2) {
           claimed = true;
           beginDrag(startY, -1);
         } else {
@@ -692,7 +694,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
     }
     // If burger and user hasn't scrolled to see toppings, scroll there first
     if (isBurger && step === "customize" && !toppingsSeen && toppingsRef.current && scrollRef.current) {
-      toppingsRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      toppingsRef.current.scrollIntoView({ behavior: stillMotion() ? "auto" : "smooth", block: "start" });
       setToppingsSeen(true);
       return;
     }
@@ -984,7 +986,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 32, stiffness: 320, mass: 0.9 }}
-              className={`fixed left-0 right-0 z-50 bg-white text-black flex flex-col rounded-t-3xl shadow-2xl overflow-hidden ${
+              className={`big-sheet fixed left-0 right-0 z-50 bg-white text-black flex flex-col rounded-t-3xl shadow-2xl overflow-hidden ${
                 isKiosk ? "bottom-0" : "inset-0 pwa-safe-screen"
               }`}
               style={{
@@ -1319,7 +1321,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
 
                                     </div>
                                     {/* Right: name */}
-                                    <div className="flex items-center gap-3">
+                                    <div className="badge-row flex items-center gap-3">
                                       <span className={`font-bold flex items-center gap-1.5 ${isKiosk ? "text-[30px]" : "text-lg"}`}>
                                       {t.name}
                                       {t.image && ingredientImages[t.image] ? (
@@ -1409,7 +1411,7 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                                     </div>
                                     <span className={`text-gray-500 font-medium ${isKiosk ? "text-[20px]" : "text-sm"}`}>+ ₪{t.price}</span>
                                   </div>
-                                  <div className="flex items-center gap-3">
+                                  <div className="badge-row flex items-center gap-3">
                                     <span className={`font-bold flex items-center gap-1.5 ${isKiosk ? "text-[30px]" : "text-lg"} ${glutenBlocked ? "line-through text-gray-400" : ""}`}>
                                       {t.name}
                                       {t.image && ingredientImages[t.image] ? (
@@ -1733,13 +1735,13 @@ const ItemCustomizer = ({ item, onClose, onConfirm, isAvailable, dineIn, initial
                       };
                       return (
                         <>
-                          <div className={`grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
+                          <div className={`tile-grid grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
                             {softDrinks.map((d) => tile(d, false))}
                           </div>
                           {beerDrinks.some((d) => !isDrinkUnavailable(d.id)) && (
                             <h4 className={`font-black text-right mt-6 mb-3 ${isKiosk ? "text-[26px]" : "text-base"}`}>בירות:</h4>
                           )}
-                          <div className={`grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
+                          <div className={`tile-grid grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
                             {beerDrinks.map((d) => tile(d, true))}
                           </div>
                         </>

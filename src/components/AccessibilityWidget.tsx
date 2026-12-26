@@ -81,7 +81,7 @@ const applyImageCaptions = (enabled: boolean) => {
   });
   document.querySelectorAll<HTMLImageElement>("img[alt]").forEach((img) => {
     const alt = img.getAttribute("alt");
-    if (!alt || img.offsetWidth < 32) return;
+    if (!alt || img.offsetWidth < 96) return;
     // idempotent - never re-insert a caption that already exists
     if (img.nextElementSibling?.classList.contains(CAPTION_CLASS)) return;
     const caption = document.createElement("span");
@@ -91,6 +91,7 @@ const applyImageCaptions = (enabled: boolean) => {
     caption.setAttribute("aria-hidden", "true");
     const parent = img.parentElement;
     if (parent && getComputedStyle(parent).position === "static") parent.style.position = "relative";
+    if (parent && getComputedStyle(parent).display === "inline") parent.style.display = "inline-block"; // a line of text has no box to measure from
     img.insertAdjacentElement("afterend", caption);
     // over the bottom of the picture, so nothing beside it is squeezed or cut
     caption.style.left = `${img.offsetLeft}px`;
@@ -148,7 +149,7 @@ const AccessibilityWidget = () => {
     body.style.zoom = zoom === 1 ? "" : String(zoom);
     root.style.setProperty("--a11y-zoom", String(zoom)); // vh and vw do not know about the zoom
     const total = (parseFloat(root.style.fontSize) / 100) * zoom;
-    root.classList.toggle("accessibility-huge", total > 1.6);
+    root.classList.toggle("accessibility-huge", total > 1.4);
     root.classList.toggle("accessibility-max", total > 1.9);
 
     // Color modes - mutually exclusive
@@ -323,7 +324,9 @@ const AccessibilityWidget = () => {
             <motion.div
               {...getSlideAnimation(drawerAnimations.accessibilityPanel.direction)}
               transition={drawerAnimations.accessibilityPanel.transition}
-              className={`fixed top-0 ${uiPositions.accessibility.panelSide === 'left' ? 'left-0' : 'right-0'} bottom-0 w-80 max-w-[90vw] z-[10100] bg-card shadow-2xl flex flex-col !outline-none`}
+              className={`fixed top-0 ${uiPositions.accessibility.panelSide === 'left' ? 'left-0' : 'right-0'} bottom-0 w-80 max-w-[90vw] z-[10100] accessibility-panel bg-card shadow-2xl flex flex-col !outline-none`}
+              // the menu itself keeps its size when the display is enlarged, so it can always be closed and set back
+              style={{ zoom: 1 / (ZOOM_LEVELS[state.zoom] ?? 1) }}
               dir="rtl"
               role="dialog"
               aria-modal="true"

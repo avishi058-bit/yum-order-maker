@@ -168,7 +168,7 @@ const DrinkSelector = ({ item, onClose, onConfirm, isAvailable, isKiosk = false 
                 בחר/י איזה {item.name} - ₪{item.price}
               </p>
 
-              <div className={`grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
+              <div className={`tile-grid grid ${isKiosk ? "grid-cols-4 gap-3" : "grid-cols-3 gap-2"}`}>
                 {options.map((opt) => {
                   const unavailable = isDrinkUnavailable(opt.id);
                   // Hide out-of-stock beer / BLU variants entirely instead of showing "אזל"
