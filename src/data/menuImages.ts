@@ -36,7 +36,10 @@ import drinkCoronaImg from "@/assets/drink-corona.webp";
 import drinkCarlsbergImg from "@/assets/drink-carlsberg.webp";
 import drinkPaulanerImg from "@/assets/drink-paulaner.webp";
 
+import mealClassic from "@/assets/meals/meal-classic.webp";
 
+/** Meals with their own picture (burger, fries and drink, made by the owner): shown a little wider, so the sides are not cut. */
+export const wideMealPhotos = new Set(["meal-classic"]);
 
 export const menuImages: Record<string, string> = {
   classic: classicImg,
@@ -81,8 +84,8 @@ export const menuImages: Record<string, string> = {
   double: doubleImg,
   "haf-mifsha": hafMifsha,
   "crispy-chicken": crispyChickenAsset.url,
-  // Meals - using burger images temporarily
-  "meal-classic": classicImg,
+  // Meals: the burger photo, until the owner sends the meal's own picture
+  "meal-classic": mealClassic,
   "meal-smash-moshavnikim": smashMoshavnikim,
   "meal-smash-double-cheese": smashDoubleCheeseAsset.url,
   "meal-avishai": avishaiAsset.url,

@@ -715,6 +715,7 @@ body.accessibility-black-yellow canvas.code-canvas { filter: none !important; }
 .accessibility-large .large-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .accessibility-large .beside-a11y { padding-left: 3rem; }
 .accessibility-large .menu-thumb { width: 36%; max-width: 7rem; height: auto; aspect-ratio: 1; }
+.accessibility-large .menu-thumb-wide { width: 42%; max-width: 9rem; aspect-ratio: 9 / 7; }
 .accessibility-large .dish-name-tag, .accessibility-text-spacing .dish-name-tag { position: relative; left: auto; top: auto; max-width: 100%; margin: 0.25rem 0; }
 .accessibility-text-spacing .menu-tabs { flex-wrap: wrap; justify-content: flex-start; }
 .accessibility-large .menu-tabs { flex-wrap: wrap; justify-content: flex-start; }

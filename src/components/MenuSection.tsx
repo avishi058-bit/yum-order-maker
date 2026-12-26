@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, type KeyboardEvent } from "re
 import { scrollKind } from "@/lib/stillMotion";
 import { ShoppingBag, Star, Plus } from "lucide-react";
 import { menuItems, MenuItem, drinkSubOptions, drinkToAvailabilityId, expandBeerVariants, isBeerVariant, beerVariantParent } from "@/data/menu";
-import { menuImages } from "@/data/menuImages";
+import { menuImages, wideMealPhotos } from "@/data/menuImages";
 import { drinkOptionImages } from "@/data/drinkOptionImages";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import Reveal from "@/components/Reveal";
@@ -144,7 +144,7 @@ const MenuCard = ({ item, onAdd, isKiosk = false, fontScale = 1, nameOverride, d
           exists) so every card in the list has the same height - eliminates
           scroll jump caused by some items having images and others not. */}
       <div
-        className={`relative flex-shrink-0 ${isKiosk ? "" : "menu-thumb w-28 h-28"}`}
+        className={`relative flex-shrink-0 ${isKiosk ? "" : wideMealPhotos.has(item.id) ? "menu-thumb menu-thumb-wide w-36 h-28" : "menu-thumb w-28 h-28"}`}
         style={
           isKiosk
             ? { width: "var(--kiosk-card-img-size, 176px)", height: "var(--kiosk-card-img-size, 176px)" }
