@@ -1,10 +1,10 @@
 import classicImg from "@/assets/menu/classic.webp";
 import smashMoshavnikim from "@/assets/smash-moshavnikim.webp";
-import smashDoubleCheeseAsset from "@/assets/menu-originals/smash-double-cheese-original.jpeg.asset.json";
+import smashDoubleCheeseImg from "@/assets/menu/smash-double-cheese.webp";
 import doubleImg from "@/assets/menu/double.webp";
 import avishaiAsset from "@/assets/menu-originals/avishai-original.jpeg.asset.json";
 import crazySmashAsset from "@/assets/menu/crazy-smash-opt.webp";
-import specialHadegelAsset from "@/assets/menu-originals/special-hadegel-original.jpeg.asset.json";
+import specialHadegelImg from "@/assets/menu/special-hadegel.webp";
 import fries from "@/assets/menu/fries.webp";
 import waffleFriesAsset from "@/assets/menu/waffle-fries-opt.webp";
 import tempuraOnionAsset from "@/assets/menu-originals/tempura-onion-original.jpeg.asset.json";
@@ -37,20 +37,22 @@ import drinkCarlsbergImg from "@/assets/drink-carlsberg.webp";
 import drinkPaulanerImg from "@/assets/drink-paulaner.webp";
 
 import mealClassic from "@/assets/meals/meal-classic.webp";
+import mealCrazySmash from "@/assets/meals/meal-crazy-smash.webp";
+import mealSmashDoubleCheese from "@/assets/meals/meal-smash-double-cheese.webp";
 import mealDouble from "@/assets/meals/meal-double.webp";
 
 /** Meals with their own picture (burger, fries and drink, made by the owner): shown a little wider, so the sides are not cut.
  *  The value says which part of the picture the frame shows, from left (0%) to right (100%). */
-export const wideMealPhotos: Record<string, string> = { "meal-classic": "50%", "meal-double": "14%" };
+export const wideMealPhotos: Record<string, string> = { "meal-classic": "50%", "meal-double": "14%", "meal-crazy-smash": "50%", "meal-smash-double-cheese": "50%" };
 
 export const menuImages: Record<string, string> = {
   classic: classicImg,
   "smash-moshavnikim": smashMoshavnikim,
-  "smash-double-cheese": smashDoubleCheeseAsset.url,
+  "smash-double-cheese": smashDoubleCheeseImg,
   avishai: avishaiAsset.url,
   "crazy-smash": crazySmashAsset,
 
-  "special-hadegel": specialHadegelAsset.url,
+  "special-hadegel": specialHadegelImg,
   fries: fries,
   "sweet-potato-fries": waffleFriesAsset,
   "tempura-onion": tempuraOnionAsset.url,
@@ -89,11 +91,11 @@ export const menuImages: Record<string, string> = {
   // Meals: the burger photo, until the owner sends the meal's own picture
   "meal-classic": mealClassic,
   "meal-smash-moshavnikim": smashMoshavnikim,
-  "meal-smash-double-cheese": smashDoubleCheeseAsset.url,
+  "meal-smash-double-cheese": mealSmashDoubleCheese,
   "meal-avishai": avishaiAsset.url,
-  "meal-crazy-smash": crazySmashAsset,
+  "meal-crazy-smash": mealCrazySmash,
 
-  "meal-special-hadegel": specialHadegelAsset.url,
+  "meal-special-hadegel": specialHadegelImg,
   "meal-double": mealDouble,
   "meal-haf-mifsha": hafMifsha,
   "meal-crispy-chicken": crispyChickenAsset.url,
