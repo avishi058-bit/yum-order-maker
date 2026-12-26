@@ -1,3 +1,4 @@
+import { stillMotion } from "@/lib/stillMotion";
 import { useEffect, useRef, useState } from "react";
 
 // Handwritten "הסיפור שלנו" link to the /story landing page, shown above the press section.
@@ -24,7 +25,7 @@ const StoryLink = () => {
   useEffect(() => {
     const el = titleRef.current;
     if (!el || !("IntersectionObserver" in window)) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (stillMotion()) return;
     setWrite("armed");
     const io = new IntersectionObserver(
       (entries) => {

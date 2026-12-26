@@ -1,5 +1,6 @@
+import { useStillMotion } from "@/lib/stillMotion";
 import { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import NotifyMeButton from "@/components/NotifyMeButton";
 import type { SiteOpenState } from "@/lib/siteOpenState";
 import { DAY_NAMES_HE } from "@/hooks/useBusinessHours";
@@ -63,7 +64,7 @@ const ClosedOrderCard = ({
   onNotifyMe,
   notified = false,
 }: ClosedOrderCardProps) => {
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useStillMotion();
   const opensLabel =
     nextOpenAt && nextOpenDay !== null
       ? nextOpenDay === todayIndex

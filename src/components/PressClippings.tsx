@@ -1,5 +1,6 @@
+import { useStillMotion } from "@/lib/stillMotion";
 import { useRef, useState } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import type { PressItem } from "@/components/PressSection";
 
@@ -15,7 +16,7 @@ const PressClippings = ({ items }: { items: PressItem[] }) => {
   const [top, setTop] = useState(0);
   const [way, setWay] = useState(-1);
   const [settled, setSettled] = useState(false);
-  const still = useReducedMotion() || (typeof document !== "undefined" && !!document.querySelector(".accessibility-stop-animations"));
+  const still = useStillMotion();
   const box = useRef<HTMLDivElement>(null);
   const seen = useInView(box, { once: true, amount: 0.35 });
   const go = (i: number, side = -1) => { setSettled(true); setWay(side); setTop((i + n) % n); };

@@ -1,3 +1,4 @@
+import { stillMotion } from "@/lib/stillMotion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
@@ -21,7 +22,7 @@ const Reveal = ({ children, delay = 0, distance = 28, className }: RevealProps) 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (stillMotion()) {
       setVisible(true);
       return;
     }

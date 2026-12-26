@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionGlobalConfig } from "framer-motion";
 import {
   X,
   Accessibility,
@@ -174,6 +174,8 @@ const AccessibilityWidget = () => {
 
     body.classList.toggle("accessibility-stop-animations", s.stopAnimations);
     root.classList.toggle("accessibility-stop-animations", s.stopAnimations);
+    // everything framer-motion moves goes straight to its place
+    MotionGlobalConfig.skipAnimations = s.stopAnimations;
 
     if (s.stopAnimations) {
       playingVideosRef.current = Array.from(document.querySelectorAll("video")).filter((video) => !video.paused);

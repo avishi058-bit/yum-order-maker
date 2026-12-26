@@ -1,4 +1,5 @@
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { useStillMotion } from "@/lib/stillMotion";
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import { heroAnimations } from "@/config/uiConfig";
 import heroBurger from "@/assets/hero-burger.webp";
@@ -59,7 +60,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
     return () => window.clearTimeout(t);
   }, [dineIn]);
   const heroRef = useRef<HTMLElement>(null);
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useStillMotion();
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
   // A light spring smooths the raw scroll steps (wheel ticks, touch momentum) so the photo glides instead of jumping.
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.35, restDelta: 0.0005 });

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import ChiliMark from "@/components/ChiliMark";
 import { isHot, LAYERS, type Layer } from "@/lib/burgerStack";
 import { burgerScale, fallFrom, fallStep, squashScale, squashStep } from "@/lib/burgerFall";
+import { stillMotion } from "@/lib/stillMotion";
 import { allLayerPictures, layerPicture } from "@/lib/burgerPictures";
 
 interface Piece { id: string; add: number; el: HTMLImageElement; x: number; y: number; to: number; v: number; out: number; turn: number }
@@ -33,7 +34,7 @@ const BurgerBuild = ({ layers, height, fit = height, maxScale, onBroken }: Props
   useEffect(() => {
     const e = engine.current, box = root.current;
     if (!box) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = stillMotion();
     const first = e.pieces.length === 0;
     const old = e.pieces;
     e.pieces = layers.map((l, i) => {
@@ -55,6 +56,11 @@ const BurgerBuild = ({ layers, height, fit = height, maxScale, onBroken }: Props
       else if (firstNew >= 0 && i > firstNew && !still) p.v = -640; // what is above jumps to let it in
       box.append(p.el);
     });
+    if (still) { // everything is simply in its place
+      for (const p of e.pieces) { p.x = 0; p.y = p.to; p.v = 0; }
+      for (const p of e.gone) p.el.remove();
+      e.gone = []; e.squash = e.squashV = 0;
+    }
     for (const p of old) if (!e.pieces.includes(p)) {
       if (still) p.el.remove();
       else { e.side = -e.side; p.out = 0.0001; p.turn = e.side; p.v = -150; e.gone.push(p); box.append(p.el); }

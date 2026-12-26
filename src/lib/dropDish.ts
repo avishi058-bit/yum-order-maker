@@ -1,3 +1,4 @@
+import { stillMotion } from "@/lib/stillMotion";
 import { RUNTIME_FLAGS } from "@/config/runtimeFlags";
 import { canDrawBurger, layersOfCartItem } from "@/lib/burgerStack";
 import { drinkPicture, drinkSize, sidePicture } from "@/lib/besideBurger";
@@ -11,9 +12,7 @@ export const buildSize = (isKiosk: boolean) => {
   return { height: h < 640 ? 120 : 184, maxScale: 1 };
 };
 
-/** The customer asked for less movement: on the phone, or in the accessibility menu. */
-export const stillMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches || !!document.querySelector(".accessibility-stop-animations");
+export { stillMotion };
 
 /** Where the side dish and the drink stand, from the middle of a burger 150 px high.
  * The can is a little taller than the burger (owner's choice). */
