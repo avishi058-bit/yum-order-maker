@@ -1,4 +1,4 @@
-import PrivacyContent from "@/components/PrivacyContent";
+import PrivacyContent, { PRIVACY_UPDATED } from "@/components/PrivacyContent";
 import Seo from "@/components/Seo";
 import { SEO_PAGES } from "@/seo/pages";
 
@@ -7,7 +7,7 @@ const PrivacyPolicy = () => (
     <Seo page={SEO_PAGES.privacy} />
     <div className="max-w-3xl mx-auto">
       <h1 className="text-3xl font-black text-foreground mb-2">מדיניות פרטיות</h1>
-      <p className="text-muted-foreground text-sm mb-8">עדכון אחרון: אפריל 2026</p>
+      <p className="text-muted-foreground text-sm mb-8">עדכון אחרון: {PRIVACY_UPDATED}</p>
 
       <PrivacyContent />
 

@@ -64,9 +64,8 @@ export function prerenderPage(template: string, page: SeoPage, bodyHtml?: string
   return html;
 }
 
-/** Google Ads tag, same as in index.html: keeps the ad click id on landing so WhatsApp leads count. */
-const ADS_TAG = `<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17739623593"></script>
-    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','AW-17739623593');</script>`;
+/** Google Ads, only after the visitor agrees; data-ask draws the question on these plain pages. */
+const ADS_TAG = `<script src="/ads-consent.js" data-ask></script>`;
 
 /**
  * A self-contained static page (public/groups-page/*.html) served directly at

@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Cookie, X } from "lucide-react";
+import { adsChoice, setAdsChoice } from "@/lib/adsConsent";
 import { uiPositions, cookieBannerAnimation, timing } from "@/config/uiConfig";
 
-const COOKIE_KEY = "habakta_cookie_consent";
 
 // Routes where the cookie banner is allowed to appear.
 // Kiosk, kitchen, admin, login, station-setup etc. should NEVER show it -
@@ -22,20 +22,19 @@ const CookieBanner = () => {
       setVisible(false);
       return;
     }
-    const consent = localStorage.getItem(COOKIE_KEY);
-    if (!consent) {
+    if (!adsChoice()) {
       const timer = setTimeout(() => setVisible(true), timing.cookieBannerDelay);
       return () => clearTimeout(timer);
     }
   }, [isWebsiteRoute]);
 
   const accept = () => {
-    localStorage.setItem(COOKIE_KEY, "accepted");
+    setAdsChoice(true);
     setVisible(false);
   };
 
   const decline = () => {
-    localStorage.setItem(COOKIE_KEY, "declined");
+    setAdsChoice(false);
     setVisible(false);
   };
 
@@ -55,7 +54,7 @@ const CookieBanner = () => {
               <div className="flex-1">
                 <h3 className="font-bold text-foreground text-sm mb-1">האתר משתמש בעוגיות 🍪</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                  אנו משתמשים בעוגיות הכרחיות לתפעול האתר ולשמירת ההעדפות שלך. 
+                  אנחנו משתמשים בעוגיות הכרחיות להפעלת האתר. באישור שלך נפעיל גם עוגיות של Google למדידת הפרסום שלנו.
                   <a href="/cookie-policy" className="text-primary hover:underline mr-1">מדיניות עוגיות</a>
                 </p>
                 <div className="flex gap-2">
@@ -67,13 +66,13 @@ const CookieBanner = () => {
                   </button>
                   <button
                     onClick={decline}
-                    className="px-4 py-2 bg-muted text-muted-foreground rounded-xl text-xs font-medium hover:bg-secondary transition-colors"
+                    className="px-4 py-2 bg-muted text-foreground border border-border rounded-xl text-xs font-bold hover:bg-secondary transition-colors"
                   >
                     דחייה
                   </button>
                 </div>
               </div>
-              <button onClick={decline} className="text-muted-foreground hover:text-foreground transition-colors">
+              <button onClick={decline} aria-label="סגירה ודחייה" className="text-muted-foreground hover:text-foreground transition-colors">
                 <X size={16} />
               </button>
             </div>

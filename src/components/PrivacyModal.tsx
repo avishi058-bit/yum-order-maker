@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
-import PrivacyContent from "./PrivacyContent";
+import PrivacyContent, { PRIVACY_UPDATED } from "./PrivacyContent";
 
 interface PrivacyModalProps {
   open: boolean;
@@ -60,7 +60,7 @@ const PrivacyModal = ({ open, onClose, isKiosk = false }: PrivacyModalProps) => 
             </div>
 
             <div className={`flex-1 overflow-y-auto px-6 py-5 ${isKiosk ? "text-lg" : "text-base"}`}>
-              <p className="text-muted-foreground text-sm mb-4">עדכון אחרון: אפריל 2026</p>
+              <p className="text-muted-foreground text-sm mb-4">עדכון אחרון: {PRIVACY_UPDATED}</p>
               <PrivacyContent />
             </div>
 

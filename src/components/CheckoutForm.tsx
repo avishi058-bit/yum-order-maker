@@ -1094,6 +1094,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
                 placeholder="05X-XXXXXXX"
                 dir="ltr"
               />
+              <p className={`text-xs mt-1 ${th.textMain}`}>אין חובה חוקית למסור את הפרטים, אבל בלעדיהם לא נוכל לטפל בהזמנה.</p>
             </div>
             <div className={`rounded-xl border ${th.border} ${th.secondarySoft} p-4 space-y-2`}>
               <p className={`text-sm font-bold ${th.textMain}`}>אימות אבטחה</p>
@@ -1238,6 +1239,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
                     placeholder="05X-XXXXXXX"
                     dir="ltr"
                   />
+                  <p className={`text-xs mt-1 ${th.textMain}`}>אין חובה חוקית למסור את הפרטים, אבל בלעדיהם לא נוכל לטפל בהזמנה.</p>
                 </div>
               )}
               <div>
