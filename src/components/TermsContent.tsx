@@ -139,10 +139,10 @@ const TermsContent = () => (
     <p>כל התכנים באתר, לרבות עיצוב, תמונות, טקסטים וסימנים מסחריים, הינם רכוש העסק ואין לעשות בהם שימוש ללא אישור מראש.</p>
 
     <h2 className="text-xl font-bold text-foreground pt-2">14. פרטיות ושימוש במידע</h2>
-    <p>המידע נאסף ומשמש לפי <a href="/privacy" className="text-primary hover:underline">מדיניות הפרטיות</a>. הודעות פרסומיות נשלחות רק למי שנתן הסכמה מפורשת ונפרדת.</p>
+    <p>המידע נאסף ומשמש לפי <a href="/privacy" className="text-primary underline">מדיניות הפרטיות</a>. הודעות פרסומיות נשלחות רק למי שנתן הסכמה מפורשת ונפרדת.</p>
 
     <h2 className="text-xl font-bold text-foreground pt-2">15. שימוש בעוגיות (Cookies)</h2>
-    <p>עוגיות הכרחיות פועלות תמיד. עוגיות פרסום פועלות רק אחרי אישור, לפי <a href="/cookie-policy" className="text-primary hover:underline">מדיניות העוגיות</a>.</p>
+    <p>עוגיות הכרחיות פועלות תמיד. עוגיות פרסום פועלות רק אחרי אישור, לפי <a href="/cookie-policy" className="text-primary underline">מדיניות העוגיות</a>.</p>
 
     <h2 className="text-xl font-bold text-foreground pt-2">16. דין וסמכות שיפוט</h2>
     <p>על תנאים אלו יחולו דיני מדינת ישראל בלבד.</p>
@@ -150,9 +150,9 @@ const TermsContent = () => (
 
     <h2 className="text-xl font-bold text-foreground pt-2">17. יצירת קשר</h2>
     <p>
-      📧 <a href="mailto:habiktaburger@gmail.com" className="text-primary hover:underline">habiktaburger@gmail.com</a>
+      📧 <a href="mailto:habiktaburger@gmail.com" className="text-primary underline">habiktaburger@gmail.com</a>
       <br />
-      📞 <a href="tel:058-4633555" className="text-primary hover:underline">058-4633555</a>
+      📞 <a href="tel:058-4633555" className="text-primary underline">058-4633555</a>
       <br />
       📍 דרך ערבי נחל 21, תושיה (כפר מימון), ישראל
     </p>

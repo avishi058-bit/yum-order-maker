@@ -393,7 +393,7 @@ const EventBooking = () => {
                 )}>{s}</div>
                 {s < 6 && <div className={cn("h-1.5 flex-1 rounded-full", step > s ? "bg-primary" : "bg-muted")} />}
               </div>
-              <span className={cn("text-[10px] md:text-xs", step >= s ? "text-primary font-bold" : "text-muted-foreground")}>{STEP_LABELS[s]}</span>
+              <span className={cn("text-[10px] md:text-xs", step >= s ? "text-[#b42a10] font-bold" : "text-muted-foreground")}>{STEP_LABELS[s]}</span>
             </div>
           ))}
         </div>

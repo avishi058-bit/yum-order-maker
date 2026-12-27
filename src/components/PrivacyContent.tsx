@@ -50,7 +50,7 @@ const PrivacyContent = () => (
     <h3 className="text-xl font-bold text-foreground pt-2">7. הודעות</h3>
     <p>נשלח הודעות הקשורות להזמנה ולשירות. הודעות פרסומיות נשלח רק למי שנתן הסכמה מפורשת ונפרדת, ואפשר לבטל אותה בכל עת.</p>
     <h3 className="text-xl font-bold text-foreground pt-2">8. עוגיות</h3>
-    <p>עוגיות הכרחיות פועלות תמיד. עוגיות הפרסום של Google פועלות רק אחרי שלחצתם "אישור". הפרטים ואפשרות לשנות את הבחירה נמצאים ב<a href="/cookie-policy" className="text-primary hover:underline">מדיניות העוגיות</a>.</p>
+    <p>עוגיות הכרחיות פועלות תמיד. עוגיות הפרסום של Google פועלות רק אחרי שלחצתם "אישור". הפרטים ואפשרות לשנות את הבחירה נמצאים ב<a href="/cookie-policy" className="text-primary underline">מדיניות העוגיות</a>.</p>
     <h3 className="text-xl font-bold text-foreground pt-2">9. כמה זמן המידע נשמר</h3>
     <p>המידע נשמר כל עוד הוא נדרש למטרה שלשמה נאסף, או כל עוד החוק מחייב, למשל מסמכי הנהלת חשבונות. פרטי מועמדים לעבודה נמחקים בסיום תהליך הגיוס.</p>
     <h3 className="text-xl font-bold text-foreground pt-2">10. אבטחת מידע</h3>
@@ -59,7 +59,7 @@ const PrivacyContent = () => (
     <p>הזמנה באתר על ידי מי שטרם מלאו לו 18 נעשית באישור הורה או אפוטרופוס. הורה שסבור שילדו מסר לנו מידע בלי אישור יכול לבקש שנמחק אותו.</p>
     <h3 className="text-xl font-bold text-foreground pt-2">12. הזכויות שלכם</h3>
     <p>אתם יכולים לבקש לעיין במידע שנשמר עליכם, לתקן מידע שגוי, לבקש מחיקה ולבטל הסכמה שנתתם. נמחק מידע שאין חובה חוקית או צורך משפטי לשמור.</p>
-    <p>לפנייה: <a href="mailto:habiktaburger@gmail.com" className="text-primary hover:underline">habiktaburger@gmail.com</a> או <a href="tel:058-4633555" className="text-primary hover:underline">058-4633555</a>. נבקש פרטים שיאפשרו לוודא שהמידע שלכם. אפשר גם להתלונן ברשות להגנת הפרטיות.</p>
+    <p>לפנייה: <a href="mailto:habiktaburger@gmail.com" className="text-primary underline">habiktaburger@gmail.com</a> או <a href="tel:058-4633555" className="text-primary underline">058-4633555</a>. נבקש פרטים שיאפשרו לוודא שהמידע שלכם. אפשר גם להתלונן ברשות להגנת הפרטיות.</p>
     <h3 className="text-xl font-bold text-foreground pt-2">13. שינויים במדיניות</h3>
     <p>אפשר שנעדכן את המדיניות. על שינוי מהותי תפורסם הודעה בדף הבית.</p>
   </div>

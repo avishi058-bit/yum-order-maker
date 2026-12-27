@@ -56,7 +56,7 @@
   line-height: 0.95;
 }
 .theme-groups h3 { font-size: clamp(30px, 4.4vw, 40px); }
-.theme-groups .g-eyebrow { font-family: var(--g-bubble); font-weight: 700; color: var(--g-flame); }
+.theme-groups .g-eyebrow { font-family: var(--g-bubble); font-weight: 700; color: var(--g-flame-deep); }
 
 /* Cards: the rounded paper cards of the groups page. */
 .theme-groups .g-card {
