@@ -3,7 +3,7 @@
    `art` is what she shares with the tractor game: the obstacles from הבקתה and the skies. */
 window.CowGame = (A, art) => {
   const { g, S, clamp, calm } = A, PI2 = Math.PI * 2, O = '#1c1410';
-  const LEN = 20, FULL = 22, LANES = [-.68, 0, .68], SPOTS = [-.68, -.34, 0, .34, .68], ROAD = 330, DEPTH = 6, FAR = 64;
+  const LEN = 20, RAMP = 4.5, FULL = 22, LANES = [-.68, 0, .68], SPOTS = [-.68, -.34, 0, .34, .68], ROAD = 330, DEPTH = 6, FAR = 64;
   const STAGES = [
     { name: 'בורחת מהבקתה', tip: 'אוכלים הכול, לא נתקעים בכלום' },
     { name: 'כל הלילה', tip: 'תרנגולות, בוץ ואוכל שמטעה' },
@@ -13,19 +13,22 @@ window.CowGame = (A, art) => {
     { name: 'השתגעה לגמרי', tip: 'כמה רחוק היא תגיע?' },
   ];
   let W = 800, H = 0, k = 1, side = 0, base = 0, hor = 0;
-  let t, dist, speed, x, want, count, lives, safe, mad, bar, slip, level, lt, card, extra, chili, things, food, fx, nextAt, last, lastX, lastT, fresh, surAt, surT, surNew, surWas, zigs, zig, zigLen, over, bump, moo, lean, out;
+  let t, dist, speed, x, want, count, lives, safe, mad, bar, slip, level, lt, card, extra, chili, things, food, fx, nextAt, last, lastX, lastT, fresh, surAt, surT, surNew, surWas, zigs, zig, zigLen, easy, burst, over, bump, moo, lean, out;
 
   function view() { const v = A.view(); k = Math.min(v.W / 800, v.H / 1150); side = (v.W / k - W) / 2; H = v.H / k; base = H - (H > 1250 ? 250 : 170); hor = base - Math.min(760, H * .5); }
   function begin() {
-    view(); t = dist = 0; speed = 19; x = want = 0; count = 0; lives = 3; safe = 0; mad = 0; bar = 0; slip = 0; level = 1; lt = 0; card = 0; extra = 0; chili = true;
-    things = [{ kind: 'gate', x: 0, z: 21, r: 0 }]; food = []; fx = []; nextAt = 1e9; last = 0; lastX = 0; lastT = 1; fresh = surNew = surWas = null; surAt = 1e9; surT = -9; zigs = []; zig = 0; out = false; music.beat = 0; music.at = 0; over = 0; bump = 0; moo = 5; lean = 0;
+    view(); t = dist = 0; speed = 15; x = want = 0; count = 0; lives = 3; safe = 0; mad = 0; bar = 0; slip = 0; level = 1; lt = 0; card = 0; extra = 0; chili = true;
+    things = [{ kind: 'gate', x: 0, z: 21, r: 0 }]; food = []; fx = []; nextAt = 1e9; last = 0; lastX = 0; lastT = 1; fresh = surNew = surWas = null; surAt = 1e9; surT = -9; zigs = []; zig = 0; easy = false; burst = -1; out = false; music.beat = 0; music.at = 0; over = 0; bump = 0; moo = 5; lean = 0;
   }
   const near = z => DEPTH / (DEPTH + z), sy = p => hor + (base - hor) * p, sx = (X, p) => W / 2 + X * ROAD * p;
   const sky = l => art.skies[(l - 1) % art.skies.length], stage = () => STAGES[Math.min(level, STAGES.length) - 1];
   const move = X => { want = clamp((X / k - side - W / 2) / ROAD, -.92, .92); }, down = move, up = () => {};
   const nudge = d => { want = clamp(want + d * .34, -.92, .92); };
   const any = l => l[Math.random() * l.length | 0];
-  const cruise = s => Math.min(52, 19 + (level - 1) * 4 + s * .2), rnd = (a, b) => a + Math.random() * (b - a);
+  // the first level is the gentle one; the second one starts at its pace and picks up over RAMP seconds
+  const ramp = s => level === 1 ? 0 : level === 2 ? Math.min(1, s / RAMP) : 1;
+  const cruise = s => { const slow = 15 + (level === 1 ? s : LEN) * .16, u = ramp(s); return u ? slow + (Math.min(52, 19 + (level - 1) * 4 + s * .2) - slow) * u : slow; };
+  const rnd = (a, b) => a + Math.random() * (b - a);
   // half the width of each thing on the road, in road units: what is drawn is what hits
   const HALF = { shesh: 47 * 1.5 / ROAD, crate: 44 * 1.5 / ROAD, box: 44 * 1.5 / ROAD, tyre: 44 * 1.5 / ROAD }, EDGE = 1.15;
 
@@ -51,7 +54,7 @@ window.CowGame = (A, art) => {
     step() {
       const a = live(); if (!a) { this.at = 0; return; } if (this.at < a.currentTime - .05) this.at = a.currentTime + .03;
       while (this.at < a.currentTime + .12) {
-        const i = this.beat % 128, bar = i >> 3, n = i & 7, len = 60 / (Math.min(262, 158 + (speed - 19) * 2.6) * (mad > 0 ? 1.12 : 1)) / 2, up_ = mad > 0 ? 2 + (this.beat >> 4 & 1) : 0, hz = q => 440 * 2 ** ((q + up_ - 69) / 12), at = this.at, q = this.tune[bar][n], c = this.chords[bar];
+        const i = this.beat % 128, bar = i >> 3, n = i & 7, len = 60 / (Math.min(262, 158 + (speed - 15 - 4 * ramp(lt)) * 2.6) * (mad > 0 ? 1.12 : 1)) / 2, up_ = mad > 0 ? 2 + (this.beat >> 4 & 1) : 0, hz = q => 440 * 2 ** ((q + up_ - 69) / 12), at = this.at, q = this.tune[bar][n], c = this.chords[bar];
         if (q) { play(hz(q), at, len * 1.25, .05, 'square', mad > 0 ? hz(q) * (n % 4 === 3 ? 1.12 : .97) : 0); if (mad > 0 || level > 2) play(hz(q + 12), at, len * .8, .018, 'sawtooth'); }
         if (n % 4 === 0) play(hz(n ? c - 5 : c), at, len * 1.6, .16, 'triangle'); else if (n % 2 === 0) for (const z of c === 43 ? [55, 59, 65] : c === 50 ? [57, 62, 65] : [55, 60, 64]) play(hz(z), at, len * .55, .02, 'square');
         noise(at, .03, n % 2 ? .02 : .035, 7000); if (n % 4 === 2) noise(at, .09, .07, 1800); if (mad > 0 && n % 2) play(845, at, .07, .05, 'square');   // and a cowbell when she is crazy
@@ -88,8 +91,21 @@ window.CowGame = (A, art) => {
      leads through, but sometimes it is bait. A zigzag is a few walled rows in a quick beat, with nothing else around it. */
   const block = (kind, a, b, more) => { if (b - a > .02) things.push({ kind, x: (a + b) / 2, r: (b - a) / 2, z: FAR, ...more }); };
   const walls = (a, b, look) => { const more = look === 'rails' ? { kind: 'fence' } : { look }; block('wall', -EDGE, a, more); block('wall', b, EDGE, more); };
+  /* A gentle row, all of the first level and the first one of the second: a single thing to get around, and the food shows
+     the open lane. Now and then there is more food further on, so the next row leaves that lane alone. */
+  function gentle() {
+    const open = any([0, 1, 2]), l = any([0, 1, 2].filter(i => i !== open && i !== burst)), look = any(['box', 'box', 'shesh', 'crate', 'tyre']);
+    block('block', LANES[l] - HALF[look], LANES[l] + HALF[look], { look });
+    const n = 3 + (Math.random() * 3 | 0), k = Math.random(), what = k < .62 ? 'burger' : k < .82 ? 'fries' : 'cola';
+    for (let i = 0; i < n; i++) food.push({ k: what, x: LANES[open], z: FAR - 3 + i * 3 });
+    burst = -1; if (level === 1 && Math.random() < .55) { burst = Math.random() * 3 | 0; for (let i = 0; i < 3; i++) food.push({ k: 'burger', x: LANES[burst], z: FAR + 15 + i * 3 }); }
+    if (chili && lt > 6) { chili = false; food.push({ k: 'chili', x: LANES[open], z: FAR + n * 3 }); }
+    easy = false; lastX = LANES[open]; lastT = 1; last = dist + FAR; nextAt = dist + Math.max(17, (level === 1 ? speed : cruise(RAMP)) * .98 + Math.random() * 7);
+  }
   function plan() {
-    const v = mad > 0 ? speed : Math.max(speed, cruise(lt + 1.5)), deep = level - 1 + Math.min(1, lt / LEN), hw = .13 + Math.max(.16, .3 - deep * .035) / 2;
+    if (level === 1 || easy) return gentle();
+    // in the second level rows are spaced for the pace she is about to reach
+    const v = mad > 0 ? speed : Math.max(speed, cruise(level === 2 ? Math.max(RAMP, lt + 1.5) : lt + 1.5)), deep = level - 1 + Math.min(1, lt / LEN), hw = .13 + Math.max(.16, .3 - deep * .035) / 2;
     if (!zig && zigs.length && t >= zigs[0] && lt < LEN - 6) { zigs.shift(); zigLen = Math.min(4, 2 + (level - 2 >> 1)); zig = zigLen + 2; }   // the rows, and an easy one before and after
     const inZig = zig > 1 && zig < zigLen + 2, calmRow = zig && !inZig, beat = zig > 2;
     let sur = null;
@@ -97,7 +113,7 @@ window.CowGame = (A, art) => {
       const can = ['chick', 'fall', 'jump'].slice(0, Math.max(0, level - 1)).filter(q => q !== surWas);
       if (can.length) { sur = can.includes(surNew) ? surNew : any(can); surWas = sur; surNew = null; surT = t; surAt = t + rnd(6, 10) - Math.min(1.5, (level - 2) * .5); }
     }
-    const kinds = ['one']; if (level > 1 || lt > 5) kinds.push('two', 'two'); if (level > 1) kinds.push('tractor', 'mud'); if (level > 2) kinds.push('fence', 'hay', 'hay'); if (level > 3) kinds.push('two', 'fence', 'tractor');
+    const kinds = ['one', 'two', 'two', 'tractor', 'mud']; if (level > 2) kinds.push('fence', 'hay', 'hay'); if (level > 3) kinds.push('two', 'fence', 'tractor');
     let kind = calmRow ? 'one' : inZig ? 'zig' : sur ? 'sur' : fresh || any(kinds); if (!zig && !sur) fresh = null;
     const T = beat ? Math.max(.75, 1.02 - (deep - 1) * .05) : Math.max(.76, .9 - deep * .05) + Math.random() * .08 + (kind === 'mud' ? .7 : 0);   // more room after mud, she slides
     const gap = v * T, lead = v * .5, prev = last - dist;
@@ -126,7 +142,7 @@ window.CowGame = (A, art) => {
     // the food: through the gap, from where the last row's food ends until it is time to leave for the next one
     const k = Math.random(), what = k < .62 ? 'burger' : k < .82 ? 'fries' : 'cola', put = (X, z) => food.push({ k: what, x: X, z, born: t });
     let from = FAR - lead + 1;
-    if (level > 1 && !zig && shut.length && Math.random() < .55) {     // bait instead of the end of the last trail
+    if (!zig && shut.length && Math.random() < .55) {     // bait instead of the end of the last trail
       const bx = any(shut), cut = FAR - lead - 10, gone = food.filter(f => f.z > cut && f.k !== 'chili').length; food = food.filter(f => f.z <= cut || f.k === 'chili');
       for (let i = 0, z = FAR - lead; i < clamp(gone, 2, 4) && z > prev + 4; i++, z -= 3) put(bx, z);
       from = FAR + 2;
@@ -152,7 +168,7 @@ window.CowGame = (A, art) => {
   }
   const toss = o => { const p = near(Math.max(0, o.z)); fx.push({ o, x: sx(o.x, p), y: sy(p), vx: (o.x < x ? -1 : 1) * (380 + Math.random() * 260), vy: -900 - Math.random() * 300, a: 0, w: calm && o.kind === 'chick' ? 0 : (Math.random() - .5) * 14, l: 1.2, m: 1.2 }); };
   function next() {
-    level++; lt = 0; card = 2.2; chili = true; extra = level % 4 === 1 && lives < 3 ? 1 : 0; lives += extra; if (!zig) nextAt = Math.max(nextAt, dist + speed * 1.3);
+    level++; lt = 0; card = 2.2; chili = true; extra = level % 4 === 1 && lives < 3 ? 1 : 0; lives += extra; if (!zig) nextAt = Math.max(nextAt, dist + speed * 1.3); easy = level === 2;
     fresh = { 2: 'tractor', 3: 'hay', 4: 'fence' }[level]; surNew = { 2: 'chick', 3: 'fall', 4: 'jump' }[level]; if (level < 5) surAt = Math.max(surT + 5, t + rnd(1, 3));   // what is new comes early
     zigs = [t + rnd(4, 8)]; if (Math.random() < .5) zigs.push(t + rnd(11, 13.5));
     [392, 523, 659].forEach((f, i) => setTimeout(() => S.bell(f, .16), i * 90));
