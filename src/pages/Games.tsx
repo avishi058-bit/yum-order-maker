@@ -127,9 +127,10 @@ const Games = () => {
     setInstalling(true);
   }, [phone, promptInstall]);
   // Loaded as the tractor: the rest of the site loads whole, with its own manifest and icon.
-  const home = useCallback(() => {
-    if (tractorDocument() && !isStandalonePwa()) window.location.assign("/");
-    else navigate("/");
+  const home = useCallback((dish = "") => {
+    const to = dish ? `/?dish=${encodeURIComponent(dish)}` : "/";
+    if (tractorDocument() && !isStandalonePwa()) window.location.assign(to);
+    else navigate(to);
   }, [navigate]);
 
   useEffect(() => {
@@ -156,7 +157,7 @@ const Games = () => {
       }
       if (e.data?.type === "habikta-contest-join") setJoining(true);
       if (e.data?.type === "habikta-friends") void showFriends(groupCode());
-      if (e.data?.type === "habikta-game-close") { if (e.data.order) cameFromGame(e.data.order); home(); }
+      if (e.data?.type === "habikta-game-close") { if (e.data.order) cameFromGame(e.data.order); home(typeof e.data.dish === "string" ? e.data.dish : ""); }
       if (e.data?.type === "habikta-table") setTable(true);
       if (e.data?.type === "habikta-install") void install();
       if (e.data?.type === "habikta-install-closed") {

@@ -77,6 +77,7 @@ import { isPreviewClosed, isPreviewSite, siteOpenState } from "@/lib/siteOpenSta
 import { useBusinessHours } from "@/hooks/useBusinessHours";
 import { uiPositions } from "@/config/uiConfig";
 import { announce } from "@/lib/announce";
+import { dishFromLink } from "@/lib/dishLink";
 import { useFlyToCart } from "@/contexts/FlyToCartContext";
 import { toast } from "sonner";
 import { getActiveGroup, setActiveGroup, type ActiveGroup } from "@/lib/groupSession";
@@ -88,7 +89,7 @@ import { besideOf, extraLines, type SideItem } from "@/lib/besideBurger";
 import { dropDish, dropItem } from "@/lib/dropDish";
 
 const Index = () => {
-  const { isAvailable } = useAvailability();
+  const { isAvailable, loading: availabilityLoading } = useAvailability();
   const { status: restaurantStatus, resolved: statusResolved } = useRestaurantStatus();
   usePattyGrams(); // re-render the menu when the kitchen switches 220/200 g
   useStripsMeat();
@@ -322,6 +323,24 @@ const Index = () => {
       setPreviewItem(item);
     }
   }, []);
+
+  // /?dish=... (from the end of a game): the window of that dish, once. Nothing goes into the basket by itself.
+  const dishLinkRead = useRef(false);
+  useEffect(() => {
+    if (isStation || !statusResolved || availabilityLoading || dishLinkRead.current) return;
+    dishLinkRead.current = true;
+    const query = new URLSearchParams(window.location.search);
+    if (!query.has("dish")) return;
+    const item = dishFromLink(window.location.search, isAvailable);
+    query.delete("dish");
+    window.history.replaceState(window.history.state, "", window.location.pathname + (query.size ? `?${query}` : "") + window.location.hash);
+    if (!item) return;
+    // like "build an order ahead": takeaway until the customer chooses otherwise at the top of the menu
+    setDineIn((now) => now ?? false);
+    if (isClosed) setBrowseMenuOpen(true);
+    setSavedPromptDismissed(true);
+    openItemFlow(item);
+  }, [isStation, statusResolved, availabilityLoading, isAvailable, isClosed, openItemFlow]);
 
   // A beer card (one per beer, no "בירה"/"בירה פרימיום" groups) goes straight
   // to the cart as its parent item + that beer, like picking it in the old selector.
