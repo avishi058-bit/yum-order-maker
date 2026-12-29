@@ -1,4 +1,4 @@
--- NOT run yet. Needs the owner's OK. Safe to run again. Run it whole, in one transaction, BEFORE the site goes up.
+-- Run in production on 29.12.2026 with the owner's OK. Safe to run again, whole, in one transaction.
 -- Kept here as a record only: do not move it into a migrations folder.
 --
 -- "שתייה חינם" from the kitchen game ("סרוויס בבקתה"): one can with a burger, for whoever passed the fourth shift.
