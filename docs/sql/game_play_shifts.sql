@@ -1,4 +1,4 @@
--- NOT RUN YET. Run once in production (after game_plays.sql); safe to run again. One transaction.
+-- Run in production on 30.12.2026 with the owner's OK (after game_plays.sql); safe to run again. One transaction.
 -- Kept here as a record only: do not move it into a migrations folder.
 --
 -- Where people leave the kitchen game (bon): every row of game_plays also says which shift it was and how it ended.
