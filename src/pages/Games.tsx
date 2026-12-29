@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getTrackedOrder } from "@/components/OrderTopBar";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
@@ -6,7 +6,7 @@ import { getLocalOrders } from "@/lib/localOrderHistory";
 import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
 import { bestRun, closing, enterContest, finishRun, getContest, getTable, keepBestRun, ownScore, startRun, type Contest } from "@/lib/gameContest";
 import { cameFromGame } from "@/lib/gameOrderMark";
-import { endGamePlay, startGamePlay } from "@/lib/gamePlays";
+import { endGamePlay, leaveGamePlay, startGamePlay, type ShiftEnd } from "@/lib/gamePlays";
 import { claimGift, getGroup, GIFT_SCORE, groupCode, joinGroup, keepGroup, openGroup, showCode, type Gift, type Group } from "@/lib/gameFriends";
 import { claimDrink, drinkState, drinkUntil, keepPlay, PLAY_LEAST, refreshDrink, type DrinkState } from "@/lib/drinkGift";
 import { contestEntry } from "@/lib/gameContest";
@@ -149,6 +149,19 @@ const Games = () => {
     frame.current?.contentWindow?.postMessage({ type: "habikta-drink", claimed, state: s.state, ...code }, window.location.origin);
   }, []);
 
+  // Left in the middle of a kitchen shift without the game saying so: the tab was closed, or the site moved to another page.
+  useLayoutEffect(() => {
+    const now = () => (frame.current?.contentWindow as (Window & { habiktaShiftNow?: () => ShiftEnd }) | null | undefined)?.habiktaShiftNow?.();
+    // A page that is only put aside (persisted) may come back with the game still on.
+    const hidden = (e: PageTransitionEvent) => { const how = !e.persisted && bonAt.current ? now() : undefined; if (how) leaveGamePlay(how); };
+    window.addEventListener("pagehide", hidden);
+    return () => {
+      window.removeEventListener("pagehide", hidden);
+      const how = bonAt.current ? now() : undefined;
+      if (how) { bonAt.current = 0; void endGamePlay(how); }
+    };
+  }, []);
+
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
@@ -173,11 +186,11 @@ const Games = () => {
           }
         });
       }
-      if (e.data?.type === "habikta-play-start") { startGamePlay(e.data.game); bonAt.current = e.data.game === "bon" ? Date.now() : 0; }
+      if (e.data?.type === "habikta-play-start") { startGamePlay(e.data.game, undefined, e.data); bonAt.current = e.data.game === "bon" ? Date.now() : 0; }
       if (e.data?.type === "habikta-play-end") {
         const long = !!bonAt.current && Date.now() - bonAt.current >= PLAY_LEAST;
         bonAt.current = 0;
-        const ended = endGamePlay();
+        const ended = endGamePlay(e.data);
         if (long) bonEnd.current = ended.then((id) => { if (id) keepPlay(id); });
       }
       if (e.data?.type === "habikta-drink-claim") void bonEnd.current.then(() => claimDrink()).then((s) => sendDrink(s, true));

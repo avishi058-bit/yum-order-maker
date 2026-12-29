@@ -715,8 +715,9 @@ const NEW={field:FieldGame(API),catch:CatchGame(API)};NEW.cow=CowGame(API,NEW.fi
 /* ---------- flow ---------- */
 /* for the site's anonymous count of plays (src/lib/gamePlays.ts): one start and one end for every game */
 let playing=false;
-function playStart(game){if(playing)playEnd();playing=true;tell('habikta-play-start',{game})}
-function playEnd(){playing=false;tell('habikta-play-end')}
+function playStart(game){if(playing)playEnd();playing=game;tell('habikta-play-start',{game,...(game==='bon'?NEW.bon.started():{})})}
+function playEnd(){const game=playing;playing=false;tell('habikta-play-end',game==='bon'?NEW.bon.outcome():{})}
+window.habiktaShiftNow=()=>playing==='bon'?NEW.bon.outcome():undefined;   // the site asks when the page is closing
 let acc=0,prev=0,shown=null,picked=[];
 const TRACKS={tube:'הצינור',slide:'המגלשות',pins:'הפינים',spat:'המרית'};
 function say(t,big_=false){$('num').textContent=shown=t;$('num').classList.toggle('msg',!big_)}
