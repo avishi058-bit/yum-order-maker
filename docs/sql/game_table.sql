@@ -1,4 +1,4 @@
--- NOT run yet: waits for the owner's OK. Run through the Lovable database tool.
+-- Runs in production (the owner's OK, 29.12). The site code that calls it is live since 29.12.
 -- Kept here as a record: do not move it into a migrations folder.
 
 -- "לכל הטבלה": the tractor contest down to place 50. The same contest, the same rows and the same order as

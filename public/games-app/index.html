@@ -101,7 +101,9 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 .done #rec small{margin-top:4px}
 .two{display:flex;gap:10px;width:min(100%,360px)}
 .two:not(:has(>:not([hidden]))){display:none}
-#other{flex:1;background:#ffffff1f;border-radius:16px;padding:0 20px;width:min(100%,360px)}
+#other,#all{flex:1;background:#ffffff1f;border-radius:16px;padding:0 20px;width:min(100%,360px)}
+/* the tractor has two or three buttons on this line: equal widths, and the words may take two lines */
+.field-two>*{flex:1 1 0;padding:0 6px;font-size:15px;line-height:1.15;text-align:center}
 #go:disabled{background:#3a322c;color:#cbbdad;cursor:default}
 #set{display:grid;gap:10px;justify-items:center}
 #score{width:min(100%,420px)}
@@ -155,7 +157,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
   <p id="hint"></p>
   <button id="go">בוא נצא לדרך</button>
   <button id="again" hidden>עוד פעם</button>
-  <div class="two"><a id="share" hidden target="_blank" rel="noopener">שיתוף בוואטסאפ</a><button id="other" hidden></button></div>
+  <div class="two"><a id="share" hidden target="_blank" rel="noopener">שיתוף בוואטסאפ</a><button id="other" hidden></button><button id="all" hidden>לכל המשחקים</button></div>
   <button id="eat" class="eat" hidden>רעבים? להזמנת המבורגר אמיתי 🍔</button>
   <div class="demo" id="demo"><span id="dq">עם כמה מתחילים?</span><button id="plus" aria-label="עוד אחד">+</button><output id="q">3</output><button id="minus" aria-label="אחד פחות">−</button></div>
 </footer>
@@ -722,7 +724,7 @@ function ui(){
   const idle=mode==='idle',done=mode==='done',play=mode==='play',T=scene==='tube',P=scene==='pick',Q=scene==='battle',N=NEW[scene];
   $('menu').hidden=scene!=='menu';$('pick').hidden=!P;
   $('set').hidden=!(T&&idle);$('hint').hidden=!(T&&play||N&&idle);$('score').hidden=!(Q&&play);$('hint').textContent=N?N.hint:track==='pins'?'מזיזים את האצבע כדי לבחור מאיפה נופלים':'מחזיקים את המסך כדי להאיץ';
-  $('go').hidden=!(P||(T||N)&&idle);$('again').hidden=$('end').hidden=!done;$('other').hidden=!(done||idle&&scene==='field');$('eat').hidden=!done||!!status;$('we').hidden=!!status;document.querySelector('footer').classList.toggle('done',done);$('other').textContent=scene==='field'?'להתחרות עם חברים':N?'לכל המשחקים':Q?'לבחור מתחרים אחרים':'לבחור מסלול אחר';
+  $('go').hidden=!(P||(T||N)&&idle);$('again').hidden=$('end').hidden=!done;$('other').hidden=!(done||idle&&scene==='field');$('eat').hidden=!done||!!status;$('we').hidden=!!status;document.querySelector('footer').classList.toggle('done',done);$('all').hidden=!(scene==='field'&&!play);$('other').parentNode.classList.toggle('field-two',scene==='field');$('other').textContent=scene==='field'?'להתחרות עם חברים':N?'לכל המשחקים':Q?'לבחור מתחרים אחרים':'לבחור מסלול אחר';
   $('demo').hidden=!(T&&idle)||!!site?.burgers;
   $('num').hidden=done||P||(T||N)&&idle||scene==='menu';$('q').textContent=order;$('end').classList.toggle('fight',Q);
   const miss=3-picked.length;$('go').disabled=P&&miss>0;$('go').textContent=P&&miss>0?(miss===1?'חסר עוד מתחרה אחד':`חסרים עוד ${miss} מתחרים`):P?'צאו לקרב!':'בוא נצא לדרך';
@@ -767,6 +769,8 @@ $('items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b
 $('trk').innerHTML=Object.entries(TRACKS).map(([i,o])=>`<button data-k="${i}">${o}</button>`).join('');
 $('trk').onclick=e=>{const b=e.target.closest('button');if(b){track=b.dataset.k;S.init();S.pop(9);show('tube')}};
 $('other').onclick=()=>scene==='field'?tell('habikta-friends'):show(NEW[scene]?'menu':scene==='battle'?'pick':'tube');
+// the games screen is this same page: the address stays, so the home-screen app (scope /tractor) is not left
+$('all').onclick=()=>{show('menu');$('mField').focus({preventScroll:true})};
 $('run').onclick=e=>{const b=e.target.closest('button');if(b){runner=b.dataset.k;size();ui()}};
 $('mField').onclick=()=>show('field');$('mCatch').onclick=()=>show('catch');$('mCow').onclick=()=>show('cow');$('mBattle').onclick=()=>show('pick');$('mTube').onclick=()=>show('tube');
 $('home').onclick=()=>scene==='menu'?tell('habikta-game-close'):show(scene==='battle'?'pick':'menu');
