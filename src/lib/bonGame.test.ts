@@ -22,6 +22,20 @@ describe("the order slips game", () => {
       expect(burgerLayers(menuId, (i) => has.has(i === "lettuce" ? "leaf" : i === "pickles" ? "pickle" : i), []).map((l) => l.picture).slice(1, -1)).toEqual(site);
     }
   });
+  it("has short, different jokes for the reviews and for the boss, with short hyphens only", () => {
+    const reviews = D.REVIEWS.flatMap(([one, many]: [string | string[], string]) => [...[one].flat(), many]);
+    for (const text of [...reviews, ...D.BOSS, ...D.BOSS_HOT]) {
+      expect(text.length, text).toBeLessThanOrEqual(45);
+      expect(text, text).not.toMatch(/[\u2013\u2014]/);
+    }
+    // no two the same for one kind of guest
+    for (const pick of [(o: string | string[]) => [o].flat()[0], (o: string | string[]) => [o].flat().pop()!]) {
+      const ones = D.REVIEWS.map(([one]: [string | string[], string]) => pick(one));
+      expect(new Set(ones).size).toBe(ones.length);
+    }
+    expect(new Set(D.REVIEWS.map((r: string[]) => r[1])).size).toBe(D.REVIEWS.length);
+    expect(new Set([...D.BOSS, ...D.BOSS_HOT]).size).toBe(D.BOSS.length + D.BOSS_HOT.length);
+  });
   // plays like a cook who makes no mistakes and never waits
   const play = (opts: object, until: (s: any) => boolean, seconds = 600) => {
     const game = BonRules(() => 0.5);
