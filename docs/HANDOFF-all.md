@@ -40,6 +40,7 @@ Private business items (accounting, invoices) are NOT here on purpose - the repo
 Owner decisions (25.11): no number confirmation on the "ready" SMS opt-in and keep the name in it (no OTP needed - transactional message).
 
 ## Built, not live (waiting for the owner)
+- On `tractor-install`, NOT live: "add to the home screen" for the tractor game (`tractor.webmanifest`, button in the game header, `lib/tractorInstall.ts`; on iPhone the player moves to the app through a #hash while the explanation is open - check on a real iPhone).
 - Group order - merged into branch `release` (see `docs/HANDOFF-group-order.md`); never tested end-to-end with two phones in opening hours.
 - Compact home redesign - branch `compact-home` (flag `COMPACT_HOME`), preview https://compact-home.habikta-burger.pages.dev . The owner said not to put it live.
 

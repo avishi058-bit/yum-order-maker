@@ -8,10 +8,15 @@ import { bestRun, closing, enterContest, finishRun, getContest, keepBestRun, own
 import { cameFromGame } from "@/lib/gameOrderMark";
 import { claimGift, getGroup, GIFT_SCORE, groupCode, joinGroup, keepGroup, openGroup, type Gift, type Group } from "@/lib/gameFriends";
 import { contestEntry } from "@/lib/gameContest";
+import { useInstallPrompt } from "@/hooks/useInstallPrompt";
+import { isStandalonePwa } from "@/lib/push";
+import { stillMotion } from "@/lib/stillMotion";
+import { browserOf, INSTALL_ASKED_KEY, INSTALL_CLOSED_KEY, tractorDocument } from "@/lib/tractorInstall";
 
 const ContestSheet = lazy(() => import("@/components/ContestSheet"));
 const FriendsSheet = lazy(() => import("@/components/GameSheets").then((m) => ({ default: m.FriendsSheet })));
 const GiftSheet = lazy(() => import("@/components/GameSheets").then((m) => ({ default: m.GiftSheet })));
+const TractorInstallSheet = lazy(() => import("@/components/TractorInstallSheet"));
 
 /**
  * The waiting games. The games themselves are one static file
@@ -71,11 +76,50 @@ const Games = () => {
 
   useEffect(() => { const t = setInterval(() => void refresh(), 20000); return () => clearInterval(t); }, [refresh]);
 
+  // "להוסיף את המשחק למסך הבית": the button is in the game (start and end screens), the rest is here.
+  const phone = useMemo(() => browserOf(navigator.userAgent, "ontouchend" in document), []);
+  const { canPrompt, promptInstall } = useInstallPrompt();
+  const [offer, setOffer] = useState(() => {
+    if (phone.os === "other" || isStandalonePwa()) return false;
+    try { return localStorage.getItem(INSTALL_CLOSED_KEY) !== "1"; } catch { return true; }
+  });
+  const [installing, setInstalling] = useState(() => {
+    // forgotten only when the explanation closes: the page may be drawn again while it loads
+    try { return tractorDocument() && sessionStorage.getItem(INSTALL_ASKED_KEY) === "1"; } catch { return false; }
+  });
+  const sendOffer = useCallback(() => {
+    frame.current?.contentWindow?.postMessage({ type: "habikta-install-offer", show: offer, still: stillMotion() }, window.location.origin);
+  }, [offer]);
+  useEffect(sendOffer, [sendOffer]);
+  useEffect(() => {
+    const installed = () => { setOffer(false); setInstalling(false); };
+    window.addEventListener("appinstalled", installed);
+    return () => window.removeEventListener("appinstalled", installed);
+  }, []);
+  const install = useCallback(async () => {
+    // Came from /games: the manifest and the icon on this page are the site's. Load /tractor whole first.
+    if (!tractorDocument()) {
+      try { sessionStorage.setItem(INSTALL_ASKED_KEY, "1"); } catch { /* storage blocked: the button is there again */ }
+      await saving.current;
+      window.location.assign("/tractor");
+      return;
+    }
+    // Android: the phone's own window, straight from the tap. Anything else gets the explanation.
+    if (phone.os === "android" && !phone.inApp && await promptInstall() !== "unavailable") return;
+    setInstalling(true);
+  }, [phone, promptInstall]);
+  // Loaded as the tractor: the rest of the site loads whole, with its own manifest and icon.
+  const home = useCallback(() => {
+    if (tractorDocument() && !isStandalonePwa()) window.location.assign("/");
+    else navigate("/");
+  }, [navigate]);
+
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
       if (e.data?.type === "habikta-game-loaded") {
         send();
+        sendOffer();
         if (direct) frame.current?.contentWindow?.postMessage({ type: "habikta-open-tractor" }, window.location.origin);
         void refresh();
       }
@@ -94,11 +138,16 @@ const Games = () => {
       }
       if (e.data?.type === "habikta-contest-join") setJoining(true);
       if (e.data?.type === "habikta-friends") void showFriends(groupCode());
-      if (e.data?.type === "habikta-game-close") { if (e.data.order) cameFromGame(e.data.order); navigate("/"); }
+      if (e.data?.type === "habikta-game-close") { if (e.data.order) cameFromGame(e.data.order); home(); }
+      if (e.data?.type === "habikta-install") void install();
+      if (e.data?.type === "habikta-install-closed") {
+        try { localStorage.setItem(INSTALL_CLOSED_KEY, "1"); } catch { /* storage blocked */ }
+        setOffer(false);
+      }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [navigate, send, refresh, direct, showFriends]);
+  }, [home, send, sendOffer, install, refresh, direct, showFriends]);
 
   // A name for the contest, with the best game so far. Asked once, wherever the player joins from.
   const enter = async (name: string, played_: string | null) => {
@@ -157,8 +206,22 @@ const Games = () => {
             setGift({ gift: won, run: gift.run });
             return null;
           }}
-          onOrder={() => { cameFromGame("gift"); navigate("/"); }}
+          onOrder={() => { cameFromGame("gift"); home(); }}
           onClose={() => setGift(null)}
+        />
+      </Suspense>
+    )}
+    {installing && (
+      <Suspense fallback={null}>
+        <TractorInstallSheet
+          os={phone.os}
+          inApp={phone.inApp}
+          canPrompt={canPrompt}
+          onInstall={async () => { if (await promptInstall() !== "unavailable") setInstalling(false); }}
+          onClose={() => {
+            try { sessionStorage.removeItem(INSTALL_ASKED_KEY); } catch { /* storage blocked */ }
+            setInstalling(false);
+          }}
         />
       </Suspense>
     )}

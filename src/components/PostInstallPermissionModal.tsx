@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Bell, Sparkles, X, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import IosInstallModal from "@/components/IosInstallModal";
+import { tractorDocument } from "@/lib/tractorInstall";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 
 const isIos = () => {
@@ -58,6 +59,8 @@ const PostInstallPermissionModal = () => {
     };
 
     const maybeShow = (v: Variant, ignoreCooldown = false) => {
+      // The tractor game's own app: nothing pops up over the game. After a real order it may still ask.
+      if (v === "install" && tractorDocument()) return;
       // ONLY inside the installed app (PWA standalone). Web visitors are never nudged.
       if (!isStandalone()) return;
       // The couriers' and the kitchen's apps ask in their own words.
@@ -75,13 +78,14 @@ const PostInstallPermissionModal = () => {
 
     // Case 1: Android - listen for installation event
     const onInstalled = () => {
+      if (tractorDocument()) return;
       try { localStorage.setItem(INSTALLED_KEY, "1"); } catch {}
       setTimeout(() => maybeShow("install", true), 1500);
     };
     window.addEventListener("appinstalled", onInstalled);
 
     // Case 2: iOS / already installed - opened via home-screen icon
-    if (isStandalone()) {
+    if (isStandalone() && !tractorDocument()) {
       try { localStorage.setItem(INSTALLED_KEY, "1"); } catch {}
       setTimeout(() => maybeShow("install"), 1200);
     }
