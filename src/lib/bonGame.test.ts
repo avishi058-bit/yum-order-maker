@@ -188,6 +188,65 @@ describe("the order slips game", () => {
     expect(at(200)).toBeGreaterThan(at(60));
     expect(at(2000)).toBe(1);
   });
+  it("the tune has a long form that breathes: several parts, rests, a near-silent bar before a new part, nothing too high", () => {
+    const { barOf, FORM, SECTIONS, CHORD } = win.BonTune;
+    const bars = Array.from({ length: 256 }, (_, i) => barOf(i));
+    expect(Object.keys(SECTIONS).length).toBeGreaterThanOrEqual(4);
+    for (const part of Object.values<any>(SECTIONS)) {
+      expect(part.tune).toHaveLength(8);
+      for (const bar of part.tune) if (bar) expect(bar).toHaveLength(8);
+      for (const c of part.chords.split(" ")) expect(CHORD[c], c).toBeDefined();
+      expect(part.chords.split(" ")).toHaveLength(8);
+    }
+    const share = bars.filter((b) => b.notes.some(Boolean)).length / bars.length;
+    expect(share).toBeGreaterThan(0.5);
+    expect(share).toBeLessThan(0.67);
+    for (const b of bars) for (const n of b.notes) if (n) expect(n >= 48 && n <= 77, String(n)).toBe(true);
+    FORM.forEach((f: any, i: number) => {
+      if (f.hush == null) return;
+      expect(barOf(i * 8 + f.hush).mood).toBe("hush");
+      expect(barOf(i * 8 + f.hush).notes.some(Boolean)).toBe(false);
+    });
+    // nothing repeats exactly before two whole rounds of the form: minutes at the calm tempo (2.4 seconds a bar)
+    const all = bars.map((b) => JSON.stringify([b.section, b.chord, b.notes, b.mood, b.fill]));
+    const period = Array.from({ length: 128 }, (_, i) => i + 1).find((n) => all.slice(0, 128).every((b, i) => b === all[i + n]));
+    expect(period).toBe(128);
+  });
+  it("the music starts calm, fills up and speeds up only with the game, and is silent when muted", () => {
+    const made: string[] = [];
+    const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+    const node = (kind: string) => {
+      made.push(kind);
+      const n: any = { gain: param(), frequency: param(), Q: param(), playbackRate: param(), connect: (to: any) => to, disconnect() {}, start() {}, stop() {} };
+      return n;
+    };
+    const ac = {
+      state: "running", sampleRate: 8000, currentTime: 0, destination: {},
+      createGain: () => node("gain"), createOscillator: () => node("osc"), createBiquadFilter: () => node("filter"), createBufferSource: () => node("source"),
+      createBuffer: (_: number, length: number) => { const d = new Float32Array(length); return { getChannelData: () => d }; },
+    };
+    const S = { on: false, ac };
+    const M = win.BonMusic(S);
+    const play = (id: string, secs: number, slips: number) => {
+      const s = BonRules().start({ shift: id });
+      const bons = Array.from({ length: slips }, () => ({ left: 20, talk: 0 }));
+      for (let t = 0; t < secs; t += 0.1) { ac.currentTime += 0.1; M.step({ ...s, bons }); }
+      return M.info();
+    };
+    expect(play("sun", 2, 1).playing).toBe(false);
+    expect(made).toEqual([]);
+    S.on = true;
+    expect(play("sun", 10, 1)).toMatchObject({ bpm: 100, level: 1, heat: 0, urgent: false, playing: true });
+    expect(made.filter((k) => k === "filter").length).toBeGreaterThan(0);
+    M.stop();
+    expect(M.info().playing).toBe(false);
+    M.reset();
+    const hard = play("pesach", 10, 3);
+    expect(hard).toMatchObject({ level: 3, heat: 1, playing: true });
+    expect(hard.bpm).toBeGreaterThan(100);
+    expect(hard.bpm).toBeLessThanOrEqual(144);
+    M.stop();
+  });
   it("ends the week with the two hard days, each with what its guests say", () => {
     const days = D.SHIFTS.filter((c: any) => c.goal);
     expect(days.map((c: any) => c.id)).toEqual(["sun", "mon", "tue", "wed", "thu", "sat", "fast", "pesach"]);

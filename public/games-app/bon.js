@@ -420,43 +420,78 @@
   window.BonRules = BonRules;
   window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, SHIFTS, REGULARS, NAMES, layersOf, pace, EXTRA, HAVE, REVIEWS, BOSS, BOSS_HOT };
 
-  /* ---- the music: the kitchen's own tune, made here with WebAudio (no sound file). A plucked bouzouki over a round bass and a
-     light darbuka, in eighths: A (8 bars), B (8, the minor side), a bridge (4), A again with its own ending (8).
-     It grows with the rail (a strummed guitar with 2 slips, claps, a shaker and a low second string with 3), is a bit
+  /* ---- the music: the kitchen's own tune, made here with WebAudio (no sound file). A soft plucked bouzouki over a round bass
+     and a light darbuka, in eighths, all through one low-pass so that it stays warm. Eight parts of 8 bars make the form:
+     A, A', B (the minor side), A'', C (airy), B', a breakdown, A'''. The melody rests in about a third of the bars, some
+     bars are only bass and light drum, and a near-silent bar leads into a new part. Every second time round is played a
+     little differently (another dropped note, another low answer, another fill).
+     It grows with the rail (a strummed guitar with 2 slips, claps, a soft shaker and a low second string with 3), is a bit
      faster in the Friday rush, and changes only on a bar line. step() is called only while the game is played.
-     It also gets tenser from shift to shift (tension 0..1, the first shift is the plain tune): faster, a busier darbuka,
-     a pulsing bass, then a low tremolo string and a higher key. A slip that is about to run out adds a ticking heartbeat. ---- */
-  /* the numbers are notes (60 = C), 0 is a rest */
-  const TUNE_A = [[76,0,79,77,76,0,72,0], [76,74,72,0,67,0,0,0], [77,0,81,79,77,0,72,0], [74,76,74,0,71,0,67,0], [76,0,81,83,81,0,76,0], [77,76,77,0,81,0,77,0]];
-  const TUNE = [...TUNE_A, [79,0,74,76,74,0,71,74], [72,0,0,0,0,0,67,71],
-    [69,71,72,0,76,0,72,71], [69,0,0,0,76,77,76,0], [74,0,77,76,74,0,69,0], [71,0,68,69,71,0,76,0], [81,0,76,0,81,83,84,0], [81,0,77,79,77,0,74,0], [76,77,76,0,80,0,83,0], [81,0,0,0,76,0,72,0],
-    [0,72,77,0,0,72,81,0], [0,74,79,0,0,74,83,0], [84,0,81,0,76,0,81,0], [79,0,74,0,71,72,74,0],
-    ...TUNE_A, [79,81,79,0,74,0,71,74], [72,0,76,0,72,0,0,0]];
-  const CHORDS = 'C C F G Am F G C Am Am Dm E Am Dm E Am F G Am G C C F G Am F G C'.split(' ');
+     It also gets tenser from shift to shift (tension 0..1, the first shift is the plain tune) by rhythm, bass and harmony and
+     not by height: faster, a busier darbuka, a driving bass, then darker chords and a low tremolo string. A slip that is
+     about to run out adds a ticking heartbeat. ---- */
+  /* a part is 8 bars of 8 eighths; the numbers are notes (60 = C), 0 is a rest, null is a bar with no melody.
+     `thin` are the bars with only the bass and a light drum */
+  const SECTIONS = {
+    A: { chords: 'C Am F G C Am Dm G', thin: [], tune: [
+      [67,0,72,0,0,74,76,0], [0,76,74,72,0,69,0,0], null, [74,0,0,71,0,67,0,0],
+      [67,0,72,0,0,74,76,0], [0,76,72,69,0,72,0,0], null, [0,74,0,71,67,0,0,0]] },
+    B: { chords: 'Am Am Dm E Am F E Am', thin: [], tune: [
+      [69,0,0,71,72,0,71,0], [69,0,0,0,0,0,64,0], [65,0,69,0,74,0,72,0], [71,0,68,0,64,0,0,0],
+      null, [0,0,69,72,0,69,0,65], [68,0,71,0,0,68,64,0], null] },
+    C: { chords: 'F G Em Am F G C G', thin: [2, 3], tune: [
+      [69,0,0,0,72,0,0,0], [71,0,0,74,0,0,0,0], null, null,
+      [65,0,69,0,72,0,69,0], [67,0,0,0,71,0,74,0], [72,0,0,0,0,0,0,0], null] },
+    D: { chords: 'Am Am F G Am Am F G', thin: [0, 1, 2, 3, 4, 5, 6, 7], tune: [
+      null, null, null, [0,0,0,0,64,0,69,0], null, null, null, [0,0,0,0,62,0,67,0]] },
+  };
+  /* drop: a bar that loses its last note; low: bars an octave down; fill: a bar that ends in a drum fill; hush: the near-silent bar */
+  const FORM = [
+    { s: 'A' }, { s: 'A', drop: 5, fill: 7 }, { s: 'B' }, { s: 'A', low: [4, 5], hush: 7 },
+    { s: 'C', hush: 7 }, { s: 'B', drop: 2, fill: 7 }, { s: 'D', hush: 7 }, { s: 'A', low: [0, 1], fill: 3 },
+  ];
+  /* bar n of the game, from 0 */
+  function barOf(n) {
+    const form = Math.floor(n / 8) % FORM.length, cycle = Math.floor(n / (8 * FORM.length)), i = n % 8, odd = cycle % 2, f = FORM[form], part = SECTIONS[f.s];
+    const hush = f.hush === i, low = odd ? (f.low ? [] : [4, 5]) : f.low || [], drop = odd ? (f.drop == null ? 1 : f.drop + 3) : f.drop, fill = odd && f.fill != null ? 7 - f.fill || 5 : f.fill;
+    let notes = hush || !part.tune[i] ? [0,0,0,0,0,0,0,0] : part.tune[i].slice();
+    if (drop === i && notes.filter(Boolean).length > 2) notes[notes.reduce((last, m, k) => m ? k : last, 0)] = 0;
+    if (low.includes(i)) notes = notes.map(m => m && m - 12);
+    return { section: f.s, form, cycle, chord: part.chords.split(' ')[i], notes, mood: hush ? 'hush' : part.thin.includes(i) ? 'thin' : 'full', fill: fill === i };
+  }
   /* [the bass note, its fifth, the three notes of the guitar] */
-  const CHORD = { C: [48,43,[60,64,67]], F: [41,48,[60,65,69]], G: [43,50,[59,62,67]], Am: [45,40,[60,64,69]], Dm: [50,45,[62,65,69]], E: [40,47,[59,64,68]] };
-  const MUSIC_VOL = .7;          // under the sounds of the game
+  const CHORD = { C: [48,43,[60,64,67]], F: [41,48,[60,65,69]], G: [43,50,[59,62,67]], Am: [45,40,[60,64,69]], Dm: [50,45,[62,65,69]], E: [40,47,[59,64,68]], Em: [40,47,[59,64,67]] };
+  /* in the last shifts the second half of every four bars turns to minor */
+  const DARK = { C: 'Am', F: 'Dm', G: 'Em' };
+  const MUSIC_VOL = .52;         // under the sounds of the game
+  const WARMTH = 2800;           // the low-pass over all of the music, in Hz
   /* 0 on the first shift, 1 on the last; the endless one climbs with the time played */
   const WEEK_IDS = SHIFTS.filter(c => c.goal).map(c => c.id);
   const tensionOf = s => s.goal ? WEEK_IDS.indexOf(s.shift.id) / (WEEK_IDS.length - 1) : Math.min(1, s.t / 420);
   function BonMusic(S) {
-    let heat = 0, lift = 0, urgent = false, fresh = true, bus = null, at = 0, pos = 0, level = 1, low = 0, bpm = 100, cache = {}, hiss = null, seed = 7;
+    let heat = 0, urgent = false, fresh = true, bus = null, lp = null, at = 0, pos = 0, level = 1, low = 0, bpm = 100, bar = null, cache = {}, hiss = null, seed = 7;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const live = () => S.on && S.ac && S.ac.state === 'running' && !document.hidden ? S.ac : null;
     const hz = n => 440 * 2 ** ((n - 69) / 12);
     /* everything goes through one knob of its own, so that it can be silenced at once, with no click */
-    function out() { if (!bus) { bus = S.ac.createGain(); bus.gain.value = MUSIC_VOL; bus.connect(S.ac.destination); } return bus; }
+    function out() {
+      if (!bus) {
+        bus = S.ac.createGain(); bus.gain.value = MUSIC_VOL; lp = S.ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = WARMTH; lp.Q.value = .5;
+        bus.connect(lp).connect(S.ac.destination);
+      }
+      return bus;
+    }
     function cut(fade = .04) {
-      at = 0; if (!bus) return; const b = bus, a = S.ac; bus = null;
-      b.gain.setValueAtTime(MUSIC_VOL, a.currentTime); b.gain.linearRampToValueAtTime(0, a.currentTime + fade); setTimeout(() => b.disconnect(), fade * 1000 + 60);
+      at = 0; if (!bus) return; const b = bus, f = lp, a = S.ac; bus = null; lp = null;
+      b.gain.setValueAtTime(MUSIC_VOL, a.currentTime); b.gain.linearRampToValueAtTime(0, a.currentTime + fade); setTimeout(() => { b.disconnect(); f.disconnect(); }, fade * 1000 + 60);
     }
     /* a plucked double string (Karplus-Strong), worked out once for every note and kept */
     function string(n) {
       if (cache[n]) return cache[n];
-      const a = S.ac, sr = a.sampleRate, buf = a.createBuffer(1, sr * 1.1 | 0, sr), d = buf.getChannelData(0), N = sr / hz(n) | 0, soft = .12, lag = soft / (1 - soft);
+      const a = S.ac, sr = a.sampleRate, buf = a.createBuffer(1, sr * 1.1 | 0, sr), d = buf.getChannelData(0), N = sr / hz(n) | 0, soft = .22, lag = soft / (1 - soft);
       for (const detune of [1, 1.004]) {
         const ring = new Float32Array(N), keep = .001 ** ((N + lag) / (sr * 2.4)); let last = 0, mean = 0;
-        for (let i = 0; i < N; i++) { last += (rnd() * 2 - 1 - last) * .55; ring[i] = last; mean += last / N; }
+        for (let i = 0; i < N; i++) { last += (rnd() * 2 - 1 - last) * .42; ring[i] = last; mean += last / N; }
         for (let i = 0; i < N; i++) ring[i] -= mean;
         for (let i = 0, j = 0, pos_ = 0; i < d.length; i++, pos_ += detune) {
           while (j + 1 <= pos_) { const q = j % N; ring[q] = keep * ((1 - soft) * ring[q] + soft * ring[(q + N - 1) % N]); j++; }
@@ -464,7 +499,7 @@
         }
       }
       let peak = 0; for (const v of d) peak = Math.max(peak, Math.abs(v));
-      const up = sr * .003, down = sr * .12;
+      const up = sr * .012, down = sr * .12;
       for (let i = 0; i < d.length; i++) d[i] *= Math.min(1, i / up, (d.length - 1 - i) / down) / peak;
       return cache[n] = { buf, rate: hz(n) * (N + lag) / sr };
     }
@@ -484,43 +519,48 @@
       q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(vol, t + .004); q.gain.exponentialRampToValueAtTime(vol * .01, t + len); q.gain.linearRampToValueAtTime(0, t + len + .01);
       o.connect(f).connect(q).connect(out()); o.start(t); o.stop(t + len + .02);
     }
-    const bass = (n, t, len) => { tone(hz(n), hz(n), t, len, .075); tone(hz(n + 12), hz(n + 12), t, len * .7, .022, 'triangle'); };
+    const bass = (n, t, len) => { tone(hz(n), hz(n), t, len, .056); tone(hz(n + 12), hz(n + 12), t, len * .7, .03, 'triangle'); };
     const doum = (t, v = 1) => tone(140, 72, t, .2, .085 * v);
-    const tek = (t, v = 1) => { noise(t, .045, .07 * v, 3200, 1.4); tone(430, 380, t, .04, .012 * v); };
+    const tek = (t, v = 1) => { noise(t, .045, .085 * v, 2200, 1.2); tone(430, 380, t, .04, .018 * v); };
     const clap = t => { for (const d of [0, .012, .026]) noise(t + d, d > .02 ? .09 : .012, .055, 1500, 1.1); };
     const strum = (notes, t, vol, len) => notes.forEach((n, i) => pluck(n, t + i * .014, vol, len));
     function eighth(t, len) {
-      const b = Math.floor(pos / 8) % TUNE.length, i = pos % 8, chord = CHORD[CHORDS[b]];
-      const root = chord[0] + lift, fifth = chord[1] + lift, three = chord[2].map(n => n + lift), m = TUNE[b][i] && TUNE[b][i] + lift;
+      const i = pos % 8; if (i === 0 || !bar) bar = barOf(Math.floor(pos / 8));
+      const b = Math.floor(pos / 8), name = heat > .75 && b % 4 >= 2 && DARK[bar.chord] || bar.chord, chord = CHORD[name];
+      const root = chord[0], fifth = chord[1], three = chord[2], m = bar.notes[i];
+      if (urgent) heartbeat(t, i);
+      // the breath before a new part: one low note, and the drum calls it back in
+      if (bar.mood === 'hush') { if (i === 0) bass(root, t, len * 3); if (heat > .35 && i === 4) doum(t, .5); if (i === 6) tek(t, .35); if (i === 7) tek(t, .55); return; }
+      const full = bar.mood === 'full';
       if (m) {
-        let k = 1; while (i + k < 8 && !TUNE[b][i + k]) k++;           // a note rings until the next one
-        pluck(m, t, i % 2 ? .048 : .06, len * Math.min(k, 3));
-        if (level > 2) pluck(m - 12, t + .008, .022, len * Math.min(k, 2));
+        let k = 1; while (i + k < 8 && !bar.notes[i + k]) k++;         // a note rings until the next one
+        pluck(m, t, i % 2 ? .082 : .1, len * Math.min(k, 3));
+        if (level > 2 && i % 2 === 0) pluck(m - 12, t + .008, .032, len * Math.min(k, 2));
       }
       if (i === 0) bass(root, t, len * 4.2); if (i === 4) bass(fifth, t, len * 4.4); if (i === 7 && level > 1) bass(root, t, len * .8);
       if (i === 0) doum(t); if (i === 4) doum(t, level > 1 ? 1 : .65);
-      if (level === 1) { if (i === 6) tek(t, .55); if (i === 2 || i === 6) strum(three, t, .012, len); }
+      if (level === 1) { if (i === 6) tek(t, .55); if (full && (i === 2 || i === 6)) strum(three, t, .019, len); }
       else {
-        if (i === 1 || i === 3 || i === 6) tek(t);                      // maqsum
-        if (i === 2 || i === 6) strum(three, t, .022, len * 1.2); if (i === 3 || i === 7) strum(three, t, .012, len * .7);
+        if (i === 6 || (full && (i === 1 || i === 3))) tek(t, full ? 1 : .7);              // maqsum
+        if (full && (i === 2 || i === 6)) strum(three, t, .03, len * 1.2); if (full && i === 7) strum(three, t, .016, len * .7);
       }
-      if (level > 2) { if (i === 2 || i === 6) clap(t); noise(t, .035, i % 2 ? .02 : .011, 7500, .7, 'highpass'); if (i === 5) tek(t, .5); }
-      if (heat > 0) tense(t, len, b, i, root);
-      if (urgent) heartbeat(t, i);
+      if (level > 2 && full) { if (i === 2 || i === 6) clap(t); if (i % 2) noise(t, .035, .016, 3800, 1); if (i === 5) tek(t, .5); }
+      if (bar.fill && i >= 5) { tek(t, .3 + (i - 5) * .18); if (i === 7) doum(t + len / 2, .5); }
+      if (heat > 0) tense(t, len, b, i, root, full);
     }
     /* what the harder shifts add on top, one thing after another */
-    function tense(t, len, b, i, root) {
+    function tense(t, len, b, i, root, full) {
       const half = t + len / 2, turn = b % 4 === 3;
       if (i === 5 || i === 7) tek(half, .25 + .25 * heat);                              // from the second shift: a few sixteenths
       if (heat > .35 && i !== 0 && i !== 4) {                                         // from the third: the bass drives in eighths
-        const v = .5 + .5 * heat; tone(hz(root), hz(root), t, len * .8, .042 * v); tone(hz(root + 12), hz(root + 12), t, len * .5, .028 * v, 'triangle');
+        const v = .5 + .5 * heat; tone(hz(root), hz(root), t, len * .8, .032 * v); tone(hz(root + 12), hz(root + 12), t, len * .5, .024 * v, 'triangle');
       }
-      if (heat > .55) {                                                               // from the fourth: all the sixteenths, and a roll into the next phrase
-        if (i !== 5 && i !== 7) tek(half, .3);
+      if (heat > .55) {                                                               // from the fourth: more sixteenths, and a roll into the next phrase
+        if (i === 1 || i === 3) tek(half, .28);
         if (turn && i >= 6) { tek(t + len / 4, .3 + (i - 6) * .15); tek(t + len * .75, .4 + (i - 6) * .15); }
       }
-      if (heat > .75) {                                                               // the last two: a tremolo string, leaning on the flat second
-        const n = root + (turn && i >= 4 ? 13 : 12), v = .012 + .024 * (heat - .75);
+      if (heat > .75 && turn && full && i >= 4) {                                     // the last two: a low tremolo string, leaning on the flat second
+        const n = root + (i >= 6 ? 13 : 12), v = .014 + .024 * (heat - .75);
         pluck(n, t, v, len * .4); pluck(n, half, v * .8, len * .4);
       }
     }
@@ -528,11 +568,11 @@
     function heartbeat(t, i) {
       const v = .55 + .45 * Math.max(0, heat - .2) / .8;
       if (i % 4 < 2) tone(110, 62, t, .13, (i % 4 ? .032 : .05) * v);
-      noise(t, .018, (i % 2 ? .012 : .022) * v, i % 2 ? 3800 : 4600, 6);
+      noise(t, .018, (i % 2 ? .012 : .022) * v, i % 2 ? 2000 : 2500, 6);
     }
     return {
       /* a new game: silence, and back to the top of the tune */
-      reset() { cut(); pos = 0; level = 1; low = 0; bpm = 100; heat = 0; lift = 0; urgent = false; fresh = true; },
+      reset() { cut(); pos = 0; level = 1; low = 0; bpm = 100; heat = 0; urgent = false; fresh = true; bar = null; },
       stop: () => cut(),
       step(s) {
         const a = live(); if (!a) { cut(); return; }
@@ -545,10 +585,8 @@
             if (want >= level) { level = want; low = 0; } else if (++low > 1) { level = want; low = 0; }
             heat = tensionOf(s);
             // a game starts at its own tempo; after that it moves a few beats a bar at most
-            const goal = Math.min(150, Math.round(100 + 38 * heat) + (s.t < s.rushTo ? 14 : 0));
+            const goal = Math.min(144, Math.round(100 + 32 * heat) + (s.t < s.rushTo ? 12 : 0));
             bpm = fresh ? goal : bpm + Math.max(-7, Math.min(7, goal - bpm));
-            // the key goes up only where four bars begin
-            if (fresh || pos % 32 === 0) lift = heat > .95 ? 2 : heat > .75 ? 1 : 0;
             fresh = false;
           }
           urgent = s.hearts <= 1 || s.bons.some(b => !(b.talk > 0) && b.left < 4);
@@ -562,11 +600,11 @@
         [74, 71, 74].forEach((n, i) => pluck(n, t + i * .17, .055, .2));
         const e = t + .58; strum([60, 64, 67], e, .028, 1); pluck(72, e, .065, 1); bass(36, e, 1); bass(48, e, .9); doum(e);
       },
-      info: () => ({ pos, level, bpm, heat, lift, urgent, playing: !!bus }),
+      info: () => ({ pos, level, bpm, heat, urgent, playing: !!bus }),
     };
   }
   window.BonMusic = BonMusic;
-  window.BonTune = { TUNE, CHORDS, CHORD, tensionOf };
+  window.BonTune = { SECTIONS, FORM, CHORD, barOf, tensionOf };
 
   /* ---- the screen ---- */
   window.BonGame = A => {
