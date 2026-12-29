@@ -42,7 +42,9 @@ const TractorInstallSheet = ({ os, inApp, canPrompt, onInstall, onClose }: {
 
   return (
     <SignInSheet labelledBy="install-title" onClose={onClose}>
-      <img src="/icons/tractor/icon-192.png" alt="" width={56} height={56} className="mx-auto mb-3 rounded-2xl" />
+      {os === "ios"
+        ? <img src="/icons/tractor/icon-180.png" alt="" width={56} height={56} className="mx-auto mb-3 rounded-2xl" />
+        : <img src="/icons/tractor/android-192.png" alt="" width={56} height={56} className="mx-auto mb-3" />}
       <SheetTitle id="install-title">{inApp ? "קודם פותחים בדפדפן" : "הטרקטור על מסך הבית"}</SheetTitle>
       {inApp ? (
         <>

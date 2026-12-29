@@ -12,9 +12,8 @@
   "lang": "he",
   "dir": "rtl",
   "icons": [
-    { "src": "/icons/tractor/icon-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "/icons/tractor/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/tractor/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/tractor/android-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/tractor/android-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icons/tractor/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "/icons/tractor/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]

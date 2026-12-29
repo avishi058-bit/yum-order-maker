@@ -712,7 +712,7 @@ function loop(t){if(play_){play_.frames++;if(t-prev>41)play_.slow++}tick(Math.mi
 let offer=false;
 function offering(){
   const show=offer&&scene==='field'&&mode!=='play'&&!status;   // an order on its way keeps the header
-  if(show&&!$('instgo').firstChild.getAttribute('src'))$('instgo').firstChild.src='/icons/tractor/icon-192.png';
+  if(show&&!$('instgo').firstChild.getAttribute('src')){const im=$('instgo').firstChild,ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&'ontouchend' in document);im.src=ios?'/icons/tractor/icon-180.png':'/icons/tractor/android-192.png';im.style.borderRadius=ios?'9px':'50%'}
   $('inst').hidden=!show;$('top').classList.toggle('offer',show);
 }
 function ui(){
