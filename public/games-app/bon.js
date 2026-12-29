@@ -135,6 +135,7 @@
       const first = !!reg && !s.known.has(want.reg), secret = !!reg && !first, name = (meal ? 'ארוחת ' : '') + d.name;
       const b = { no: ++s.no, who, f, look: rnd() * 1e6 | 0, kind, reg: want.reg || '', first, secret, peeked: false, peek: 0, slips: 0, copies: kind === 'group' ? 3 : 1, copy: 1, id, name, fills, placed: fills.map(() => false), bun: false, top: false,
         sides: meal ? { fries: false, drink: false } : {}, notes, clean: true, perfect: 0, mood: kind === 'grumpy' ? 'mad' : 'calm', face: kind === 'grumpy' ? 'mad' : 'calm' };
+      for (let i = 0; i < 3 && s.bons.some(o => o.f === f && o.look % 4 === b.look % 4); i++) b.look++;       // two guests with one face never stand together
       const said = name.replace(/!$/, '') + (notes.length ? ' ' + notes.map(q => q.text).join(' ו') : '');
       b.say = line(secret ? 'usual' : first ? 'learn' : SAY[kind] ? kind : 'order', f, said);
       b.talk = first ? 4 : secret ? 1.6 : s.served < 2 ? 2 : 1.4;       // while he talks his time does not run
@@ -313,8 +314,8 @@
   }
   /* ---- the guests' faces: drawn here, all in one hand. A picture takes over once it is listed in HAVE ---- */
   /* pictures that may come later: put the file in games-app/bon/ and add its name to HAVE (bonGame.test.ts checks that they match) */
-  const EXTRA = ['patty-raw', 'patty-late', 'patty-burnt', 'smash-raw', 'smash-late', 'smash-burnt', 'meat-ball', 'press', 'grill', 'collapse', ...['soldier', 'grandma', 'group', ...Object.keys(REGULARS)].flatMap(k => ['char-' + k, 'char-' + k + '-angry'])];
-  const HAVE = ['patty-raw', 'patty-late', 'patty-burnt', 'smash-late', 'smash-burnt', 'meat-ball', 'press'];
+  const EXTRA = ['patty-raw', 'patty-late', 'patty-burnt', 'smash-raw', 'smash-late', 'smash-burnt', 'meat-ball', 'press', 'grill', 'collapse', ...['soldier', 'grandma', 'group', ...Object.keys(REGULARS), 'm1', 'm2', 'm3', 'm4', 'w1', 'w2', 'w3', 'w4'].flatMap(k => ['char-' + k, 'char-' + k + '-angry'])];
+  const HAVE = EXTRA.filter(k => k !== 'grill');
   const SKIN = ['#f3cda6', '#e6b184', '#cf935f', '#a96c40', '#7d4c2c'], SHADE = ['#dcab7f', '#c98e60', '#ae7343', '#8a5430', '#5f371e'], HAIR = ['#2a1a12', '#4a2d1a', '#7a4a22', '#b9792f', '#1c1a1f'], SHIRT = ['#2f6f8f', '#b8452f', '#4c7a3a', '#6b4a8a', '#c98a1d', '#37424d', '#a8405f'];
   const LOOKS = {
     yossi: { skin: 1, hair: 'short', hairC: '#2a1a12', hat: 'cap', hatC: '#d8261c', beard: 'mustache', shirt: '#2f6f8f' },
@@ -371,7 +372,8 @@
   }
   /* a guest as he stands at the window; a group is three heads */
   function portrait(b, mood) {
-    const key = 'char-' + (b.reg || b.kind), angry = key + '-angry';
+    // everybody else is one of four men and four women, by the number drawn for him
+    const who = b.reg || b.kind, key = 'char-' + (EXTRA.includes('char-' + who) ? who : (b.f ? 'w' : 'm') + (1 + b.look % 4)), angry = key + '-angry';
     if (HAVE.includes(key)) return `<img alt="" src="bon/${mood === 'mad' && HAVE.includes(angry) ? angry : key}.webp">`;
     if (b.kind !== 'group') return face(lookOf(b), mood);
     return '<span class="bn-trio">' + [1, 2, 0].map(i => face(lookOf({ look: b.look + i * 977 + i, f: i === 1 }), mood)).join('') + '</span>';
@@ -663,6 +665,8 @@
         const a = b === s.active, card = el(a ? 'div' : 'button', 'bn-bon' + (a ? slim ? ' on slim' : ' on' : '') + (b.printed ? '' : ' in')); b.printed = true;
         card.dataset.no = b.no;
         const guest = el('span', 'bn-guest ' + b.face); guest.innerHTML = portrait(b, b.face);
+        // what he dreams of: his own dish, while he is still patient
+        if (a && b.face !== 'mad' && !b.secret) { const t = el('span', 'bn-think'); t.setAttribute('aria-hidden', 'true'); t.append(burgerBox(b.id, 36)); card.append(t); }
         const time = el('i', 'bn-time'); time.append(el('u'));
         const talking = b.talk > 0, hidden = b.secret && !(b.peek > 0), dish = b.secret ? 'הקבוע' : b.name;
         const title = b.secret ? 'הקבוע' : slim && SHORT[b.id] ? b.name.replace(DISHES[b.id].name, SHORT[b.id]) : b.name, tag = b.copies > 1 ? `קבוצה ${b.copy}/${b.copies}` : b.notes.length && slim && !b.secret ? '' : TAG[b.kind];
@@ -915,7 +919,7 @@
     function begin() {
       if (!built) build();
       M.reset();
-      ALL.forEach(img);
+      ALL.forEach(img); setTimeout(() => HAVE.filter(k => /^(char|collapse)/.test(k)).forEach(img), 300);
       if (!shiftOf(chosen) || !open(shiftOf(chosen))) chosen = upNext().id;
       const s = R.start({ shift: chosen, known: mem.regs }); unlocked = new Set(['bun', 'aioli', 'leaf', 'tomato', 'onion', 'pickle']); for (const d of s.dishes) for (const k of DISHES[d].rest) unlocked.add(k);
       if (s.meal) unlocked.add('fries').add('drink');
@@ -1062,6 +1066,8 @@ button.bn-bon{width:78px;flex:none;height:132px;display:flex;flex-direction:colu
 .bn-guest{position:relative;flex:none;width:50px;height:46px;border-radius:12px;background:#f0c987;overflow:hidden;display:block}
 .bn-guest.wait{background:#f3a94a}.bn-guest.mad{background:#e8604c}
 .bn-guest svg,.bn-guest img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bn-guest img{object-fit:contain;object-position:50% 100%}
+.bn-think{display:none}
 .bn-guest .bn-trio svg{width:62%;height:62%;inset:auto;bottom:0}
 .bn-trio svg:nth-child(1){left:-6%}.bn-trio svg:nth-child(2){right:-6%}.bn-trio svg:nth-child(3){left:19%;bottom:-6%!important}
 .bn-steam{animation:bn-steam 1s ease-in-out infinite}
@@ -1212,8 +1218,12 @@ button.bn-bon em{position:absolute;top:-3px;inset-inline-start:-3px;background:#
 @media (min-height:741px){
 .bn-rail{height:236px;padding-top:86px}
 .bn-rail::before{inset:0 -8px auto;height:82px;background:linear-gradient(#0000 74px,#eef1f3 74px,#8b9298) 0 0/100% 82px no-repeat,radial-gradient(circle at 12px 14px,#e9471f 11px,#0000 11.500px) 0 0/48px 26px repeat-x,radial-gradient(circle at 36px 14px,#fff7ec 11px,#0000 11.500px) 0 0/48px 26px repeat-x,linear-gradient(90deg,#e9471f 50%,#fff7ec 50%) 0 0/48px 14px repeat-x,linear-gradient(#f7b267 14px,#f79d65 40px,#8a9a5b 60px,#5f7a3a)}
-.bn-guest{position:absolute;bottom:calc(100% + 3px);left:0;right:0;margin:auto;width:70px;height:62px;background:none!important;overflow:visible}
-.bn-bon.on .bn-guest{right:14px;left:auto;width:76px;height:66px}
+.bn-guest{position:absolute;bottom:calc(100% + 3px);left:0;right:0;margin:auto;width:72px;height:66px;background:none!important;overflow:visible}
+.bn-bon.on .bn-guest{right:10px;left:auto;width:84px;height:76px}
+.bn-bon.on .bn-think{position:absolute;bottom:calc(100% + 30px);right:98px;width:66px;height:50px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:50%/52%;box-shadow:-13px 5px 0 -8px #fff,12px 6px 0 -9px #fff,0 3px 7px #0004;animation:bn-dream 2.4s ease-in-out infinite}
+.bn-think::before,.bn-think::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.bn-think::before{width:9px;height:9px;right:-5px;bottom:-4px}.bn-think::after{width:5px;height:5px;right:-10px;bottom:-9px}
+@keyframes bn-dream{50%{transform:translateY(-3px)}}
 .bn-guest .bn-trio svg{width:52px;height:52px}
 .bn-guest .bn-trio{position:absolute;inset:0 -8px}
 .bn-bon.hurry .bn-guest{animation:bn-tap .35s ease-in-out infinite}
