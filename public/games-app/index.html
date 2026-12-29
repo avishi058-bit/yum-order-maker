@@ -30,13 +30,20 @@ header.ready{background:var(--fire);color:#1a0d02}
 header.ready span{color:#3a1d02}
 #logo{width:48px;height:48px;border-radius:50%;flex:none}
 /* "add to the home screen" takes the title's place in the header, so it covers nothing */
-#inst{flex:1;display:flex;align-items:center;justify-content:center;gap:2px}
-#instgo{display:flex;align-items:center;gap:8px;background:#fff7ec;color:#1a0d02;border-radius:16px;padding:5px 6px;padding-inline-end:10px;font-weight:700;font-size:14px;line-height:1.15;text-align:start}
+#inst{flex:1;display:flex;align-items:center;justify-content:center;gap:2px;margin-inline:-6px}
+/* yellow to orange with a download sign, so it does not pass for the contest or the start button */
+#instgo{display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,#ffd23c,#ff8a1f);color:#1a0d02;border-radius:16px;padding:5px;font-weight:700;font-size:14px;line-height:1.15;text-align:start}
 #instgo span{color:inherit;font-size:14px}
-#instgo img{width:36px;height:36px;border-radius:9px;flex:none}
-#instx{width:32px;flex:none;background:none;color:var(--ink);font-size:24px;line-height:1;padding:0;border-radius:50%}
+#instgo img{width:32px;height:32px;border-radius:9px;flex:none}
+/* the download sign: the same drawing and colours as in src/components/TractorInstallSheet.tsx */
+.dl{width:32px;height:32px;border-radius:50%;background:#1a0d02;display:grid;place-items:center;flex:none}
+.dl svg{width:24px;height:24px;fill:none;stroke:#ffd23c;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:374px){#instgo{gap:5px}#instgo span{font-size:13px}#instgo img{width:26px;height:26px}}
+#instx{width:30px;flex:none;background:none;color:var(--ink);font-size:24px;line-height:1;padding:0;border-radius:50%}
 #top.offer p,#top.offer #logo{display:none}
 #instgo.dance{animation:hop 5s ease-in-out 1.5s infinite}
+#instgo.dance .arr{animation:drop 5s ease-in-out 1.5s infinite}
+@keyframes drop{0%,24%,100%{transform:none}4%,12%,20%{transform:translateY(-3px)}8%,16%{transform:translateY(1.5px)}}
 @keyframes hop{4%{transform:translateY(-7px) rotate(-4deg)}8%{transform:rotate(3.5deg)}12%{transform:translateY(-4px) rotate(-2.5deg)}16%{transform:rotate(1.5deg)}20%,100%{transform:none}}
 .rb{width:44px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;flex:none}
 #num{position:fixed;inset-inline:0;top:78px;text-align:center;font:400 clamp(52px,16vw,84px)/1 "Secular One",Heebo,sans-serif;pointer-events:none;font-variant-numeric:tabular-nums}
@@ -45,7 +52,7 @@ header.ready span{color:#3a1d02}
 <header id="top">
   <button id="home" class="rb" aria-label="חזרה"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
   <p><b id="st">המשחקים שלנו</b><span id="sub">המבורגר הבקתה</span></p>
-  <div id="inst" hidden><button id="instgo"><img alt="" width="36" height="36"><span>להוסיף את המשחק<br>למסך הבית</span></button><button id="instx" aria-label="לסגור את ההצעה להוסיף למסך הבית">×</button></div>
+  <div id="inst" hidden><button id="instgo"><img alt="" width="36" height="36"><span>להוסיף את המשחק<br>למסך הבית</span><i class="dl" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="arr" d="M12 3v11M7 9.500l5 5 5-5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></i></button><button id="instx" aria-label="לסגור את ההצעה להוסיף למסך הבית">×</button></div>
   <img id="logo" src="logo.webp" alt="המבורגר הבקתה" width="48" height="48">
   <button id="snd" class="rb" aria-label="השתקת הצליל" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="wave" d="M16.500 8.500a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path id="mute" d="M17 9l5 6M22 9l-5 6" hidden/></svg></button>
 </header>
