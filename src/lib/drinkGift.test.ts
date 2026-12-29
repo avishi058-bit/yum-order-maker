@@ -87,11 +87,11 @@ describe("the free can from the kitchen game", () => {
       expect(list).toEqual(menuItems.filter((m) => m.category === "side" || m.category === "drink").map((m) => m.id).sort());
     });
   });
-  it("the game gives it for the fourth shift, by its name", () => {
+  it("the game gives it for the fifth shift, by its name", () => {
     const win: { BonData?: { SHIFTS: { id: string; name: string }[] } } = {};
     new Function("window", game)(win);
     const id = card.match(/SHIFT = '(\w+)'/)![1], at = win.BonData!.SHIFTS.findIndex((c) => c.id === id);
-    expect(at).toBe(3); expect(win.BonData!.SHIFTS[at].name).toContain(card.match(/DAY = '([^']+)'/)![1]);
+    expect(at).toBe(4); expect(win.BonData!.SHIFTS[at].name).toContain(card.match(/DAY = '([^']+)'/)![1]);
     expect(card).not.toMatch(/[\u2013\u2014]/);
   });
 });

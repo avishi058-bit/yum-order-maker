@@ -3,7 +3,7 @@
    page around the games (src/pages/Games.tsx, src/lib/drinkGift.ts). bon.js calls map() and end(); without that page nothing shows. */
 (() => {
   /* the shift that brings the drink: finished with a star or more */
-  const SHIFT = 'wed', DAY = 'רביעי';
+  const SHIFT = 'thu', DAY = 'חמישי';
   const TERMS = 'קוד אחד ללקוח, עד 20 ביום, לא כולל אלכוהול, אין כפל מבצעים';
   const OFFERED = 'habikta_drink_offered';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -74,7 +74,7 @@
   window.BonGift = {
     SHIFT,
     map(at, yes) { map = at; passed = yes; card = null; draw(); },
-    /* the end of any shift, once the fourth was passed and until there is a code */
+    /* the end of any shift, once the fifth was passed and until there is a code */
     end(at, yes) {
       card = null; at.classList.remove('gifted'); if (!yes || st.state === 'none' || st.state === 'code') return;
       passed = true; offer(); card = el('section', 'bgift'); card.setAttribute('aria-live', 'polite'); at.classList.add('gifted'); at.querySelector('.bn-kept')?.remove(); at.querySelector('.bn-real').before(card); claim();
