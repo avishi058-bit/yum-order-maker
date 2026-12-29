@@ -1,4 +1,4 @@
--- NOT run yet. To be run once in production, with the owner's OK; safe to run again.
+-- Run in production on 29.12.2026 with the owner's OK; safe to run again.
 -- Kept here as a record only: do not move it into a migrations folder.
 --
 -- How many play each game: one anonymous row for every game played (src/lib/gamePlays.ts).
