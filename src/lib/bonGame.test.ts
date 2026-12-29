@@ -134,6 +134,18 @@ describe("the order slips game", () => {
     expect(D.HAVE.filter((k: string) => !D.EXTRA.includes(k))).toEqual([]);
     expect(files.filter((f) => D.EXTRA.includes(f)).sort()).toEqual([...D.HAVE].sort());
   });
+  it("the music gets tenser from shift to shift, and with the time in the endless one", () => {
+    const { tensionOf } = win.BonTune;
+    const week = D.SHIFTS.filter((c: any) => c.goal).map((c: any) => tensionOf(BonRules().start({ shift: c.id })));
+    expect(week[0]).toBe(0);
+    expect(week[week.length - 1]).toBe(1);
+    for (let i = 1; i < week.length; i++) expect(week[i]).toBeGreaterThan(week[i - 1]);
+    const free = BonRules().start();
+    const at = (t: number) => tensionOf({ ...free, t });
+    expect(at(0)).toBe(0);
+    expect(at(200)).toBeGreaterThan(at(60));
+    expect(at(2000)).toBe(1);
+  });
   it("is over after three slips run out of time", () => {
     const game = BonRules(() => 0.5);
     const s = game.start();
