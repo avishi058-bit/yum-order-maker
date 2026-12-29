@@ -1112,8 +1112,19 @@
       return result_;
     }
 
+    /* for the site's anonymous count (src/lib/gamePlays.ts): which shift this is, and how it went */
+    function started() {
+      const c = R.state().shift; let played = c.id in mem.stars;
+      if (!c.goal) try { played = !!localStorage.getItem('habikta-best-bon'); } catch {}
+      return { shift: c.id, played };
+    }
+    function outcome() {
+      const s = R.state(), result = !s.over ? 'left' : s.won ? 'passed' : 'failed';
+      return { result, stars: result === 'passed' ? R.stars() : 0, served: s.served };
+    }
+
     ['bot', 'aioli', 'leaf', 'tomato', 'onion', 'pickle', 'patty', 'ched', 'top'].forEach(img);
-    return { begin, tick, draw, show, screen, card, result, down() {}, up() {}, move() {}, score: () => (built ? R.state().served : 0), hint: 'הכפתור פותח את המשמרת הבאה שלך',
+    return { begin, tick, draw, show, screen, card, result, started, outcome, down() {}, up() {}, move() {}, score: () => (built ? R.state().served : 0), hint: 'הכפתור פותח את המשמרת הבאה שלך',
       info: () => ({ ...R.state(), next: R.nextFor(R.state().active) }), rules: R };
   };
 
