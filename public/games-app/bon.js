@@ -62,6 +62,8 @@
     { at: 268, dish: 'haf', say: 'מנה חדשה: חף מפשע' },
   ];
   const RUSH_EVERY = 55, RUSH_FOR = 18, PENALTY = 1.5;
+  /* the names on the bons: a fixed list of common Israeli first names, made up for the game (no family names) */
+  const NAMES = ['נועם', 'שירה', 'איתי', 'מיכל', 'יוסי', 'רחל', 'אביגיל', 'מאור', 'סיוון', 'עומרי', 'דני', 'נועה', 'רועי', 'יעל', 'תומר', 'מור', 'אלון', 'הילה', 'גיא', 'דנה', 'ניר', 'ליהי', 'יונתן', 'שרון', 'אורי', 'שי', 'עידו', 'ערן', 'ליאור', 'בר', 'אריאל', 'שחר', 'רון', 'יואב', 'דוד', 'משה', 'אסף', 'מתן', 'נטע', 'תמר', 'מירב', 'קרן', 'לילך', 'ענבל', 'גלית', 'חגי', 'ירון', 'שלומי', 'הדס', 'יובל', 'עדי', 'ורד', 'אופיר', 'רז', 'אורן', 'צחי', 'זיו', 'נגה', 'עמית', 'אסתר'];
 
   function BonRules(rnd = Math.random) {
     let s;
@@ -69,7 +71,7 @@
     const emit = (type, more) => s.events.push({ type, ...more });
     function start() {
       s = { t: 0, hearts: 3, served: 0, points: 0, combo: 0, bons: [], active: null, events: [], since: 0, lastTaps: 0, max: 1, meals: false, changes: false,
-        dishes: ['classic'], next: 0, queue: [], rushTo: 0, rushAt: 1e9, over: false, no: 12 + (rnd() * 60 | 0), hold: .5, bad: { k: '', t: -9 }, put: { k: '', t: -9 } };
+        dishes: ['classic'], names: [], next: 0, queue: [], rushTo: 0, rushAt: 1e9, over: false, no: 12 + (rnd() * 60 | 0), hold: .5, bad: { k: '', t: -9 }, put: { k: '', t: -9 } };
       return s;
     }
     /* taps left to finish a bon */
@@ -87,7 +89,10 @@
         else { const k = any(d.veg); veg.delete(k); notes.push({ k, text: 'בלי ' + ITEMS[k].name, off: true }); }
       }
       const fills = layersOf(id, k => veg.has(k)), meal = !!want.meal || (s.meals && rnd() < .32);
-      const b = { no: ++s.no, id, name: (meal ? 'ארוחת ' : '') + d.name, fills, placed: fills.map(() => false), bun: false, top: false, sides: meal ? { fries: false, drink: false } : {}, notes, clean: true };
+      // a name that is not on the rail now nor on the last ten bons
+      const taken = new Set([...s.bons.map(o => o.who), ...s.names.slice(-10)]), pool = NAMES.filter(n => !taken.has(n));
+      const who = any(pool.length ? pool : NAMES); s.names.push(who);
+      const b = { no: ++s.no, who, id, name: (meal ? 'ארוחת ' : '') + d.name, fills, placed: fills.map(() => false), bun: false, top: false, sides: meal ? { fries: false, drink: false } : {}, notes, clean: true };
       const taps = left(b), queued = s.bons.reduce((n, o) => n + left(o), 0), slack = Math.max(1.5, 6 - s.t / 15);
       b.total = b.left = !s.served && !s.bons.length && s.t < 5 ? 45 : slack + pace(s.t) * (taps + queued);
       s.lastTaps = taps; s.since = 0; s.bons.push(b);
@@ -164,7 +169,7 @@
     return { start, tick, press, select, nextFor, left, state: () => s };
   }
   window.BonRules = BonRules;
-  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, NEWS, layersOf, pace };
+  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, NEWS, NAMES, layersOf, pace };
 
   /* ---- the screen ---- */
   window.BonGame = A => {
@@ -234,10 +239,10 @@
       for (const b of s.bons) {
         const a = b === s.active, card = el(a ? 'div' : 'button', 'bn-bon' + (a ? ' on' : '') + (b.printed ? '' : ' in')); b.printed = true;
         card.dataset.no = b.no;
-        const head = el('p', 'bn-head'); head.append(el('b', '', b.name), el('small', '', '#' + b.no));
+        const head = el('p', 'bn-head'); head.append(el('b', '', b.name), el('small', 'bn-who', b.who + ' · #' + b.no));
         const time = el('i', 'bn-time'); time.append(el('u'));
         if (a) {
-          card.setAttribute('role', 'group'); card.setAttribute('aria-label', `בון ${b.no}, ${b.name}`);
+          card.setAttribute('role', 'group'); card.setAttribute('aria-label', `בון ${b.no}, ${b.who}, ${b.name}`);
           const list = el('ul'), groups = new Map();
           const line = (key, name, have, need) => { const li = el('li', have >= need ? 'ok' : ''); if (need > 1) name = need + ' ' + name; li.append(el('i'), el('span', '', name)); if (need > 1 && have && have < need) li.append(el('small', '', `${have}/${need}`)); li.setAttribute('aria-label', `${name}, ${have >= need ? 'הונח' : 'חסר'}`); list.append(li); return li; };
           line('bun', ITEMS.bun.name, +b.bun, 1);
@@ -250,11 +255,11 @@
           if (list.children.length + 2 * b.notes.length > 10) list.className = 'long';
           card.append(list, time);
         } else {
-          card.type = 'button'; card.setAttribute('aria-label', `לעבור לבון ${b.no}, ${b.name}`);
+          card.type = 'button'; card.setAttribute('aria-label', `לעבור לבון ${b.no}, ${b.who}, ${b.name}`);
           const thumb = el('span', 'bn-thumb'), main = DISHES[b.id].rest.filter(q => q !== DISHES[b.id].rest[0]).pop() || DISHES[b.id].rest[0];
           const p = el('img'); p.alt = ''; p.src = pic(main); thumb.append(p);
           if (Object.keys(b.sides).length) { const f = el('img', 'bn-meal'); f.alt = ''; f.src = pic('fries'); thumb.append(f); }
-          card.append(el('small', '', '#' + b.no), thumb, el('b', '', DISHES[b.id].name));
+          card.append(el('small', '', '#' + b.no), el('span', 'bn-who', b.who), thumb, el('b', '', DISHES[b.id].name));
           if (b.notes.length) card.append(el('em', '', 'שינוי!'));
           card.append(time);
           card.addEventListener('click', () => { R.select(b.no); flush(); });
@@ -362,7 +367,7 @@
       for (const e of s.events.splice(0)) {
         if (e.type === 'bon') {
           printer(); unlock(e.bon); redraw = true;
-          say(`בון חדש: ${e.bon.name}. ${e.bon.notes.map(q => q.text).join(', ')}`);
+          say(`בון חדש: ${e.bon.who}, ${e.bon.name}. ${e.bon.notes.map(q => q.text).join(', ')}`);
         } else if (e.type === 'put') {
           const key = e.k; fresh.delete(key); redraw = true;
           if (e.bon === s.active) { newKey = key === 'fries' || key === 'drink' ? null : key; newAt = e.i != null ? 'f' + e.i : key; }
@@ -379,8 +384,8 @@
           send(e.bon, e.gain, e.combo); stackNo = 0; redraw = hudIt = true; say(`המנה הוגשה. ${e.gain} נקודות`);
         } else if (e.type === 'late') {
           S.tone(150, 55, .5, .35, 'sawtooth'); anim(root, 'red'); stackNo = 0; redraw = hudIt = true;
-          note('נגמר הזמן!'); say(`נגמר הזמן לבון ${e.bon.no}. נשארו ${s.hearts} לבבות`);
-        } else if (e.type === 'select') { redraw = true; S.tone(620, 760, .06, .1, 'triangle'); say(`בון ${e.bon.no}, ${e.bon.name}`); }
+          note('נגמר הזמן!'); say(`נגמר הזמן לבון ${e.bon.no}, ${e.bon.who}. נשארו ${s.hearts} לבבות`);
+        } else if (e.type === 'select') { redraw = true; S.tone(620, 760, .06, .1, 'triangle'); say(`בון ${e.bon.no}, ${e.bon.who}, ${e.bon.name}`); }
         else if (e.type === 'news') {
           E.banner.textContent = e.say; E.banner.hidden = false; E.banner.classList.toggle('rush', e.rush); anim(E.banner, 'show'); bannerT = 2.6; say(e.say);
           if (e.rush) [0, 140, 280].forEach(d => later(() => S.bell(880, .14), d));
@@ -480,6 +485,8 @@ button.bn-bon{width:74px;flex:none;height:128px;display:flex;flex-direction:colu
 .bn-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;border-bottom:2px dashed #1a0d0255;padding-bottom:2px!important}
 .bn-head b{font:400 18px/1.15 "Secular One",Heebo,sans-serif;text-wrap:balance}
 .bn-head small{color:#6d5c45;font-size:13px}
+.bn-head .bn-who{color:#1a0d02;font-size:15px;font-weight:700;white-space:nowrap}
+.bn-bon .bn-who{display:block;font-size:12px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
 .bn-change{background:#d8261c;color:#fff;font-weight:700;font-size:15px;line-height:1.35;padding:0 7px!important;align-self:flex-start;border-radius:4px}
 .bn-bon ul{list-style:none;flex:1 0 auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;align-content:start;column-gap:6px;font-size:14px;font-weight:700;line-height:1.3}
 .bn-bon ul.long{font-size:13px;line-height:1.2}
