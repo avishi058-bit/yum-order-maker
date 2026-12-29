@@ -84,7 +84,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 #menu>button b{position:absolute;inset:auto 18px 36px;font:400 29px/1 "Secular One",Heebo,sans-serif}
 #menu>button span{position:absolute;inset:auto 18px 12px;font-size:16px}
 #menu canvas,#items canvas{position:static;width:100%;height:100%;display:block}
-#mField{background:#a8405f}#mCatch{background:#3a2214}#mCow{background:#2f7fc0}#mBattle{background:#d9201f}#mTube{background:var(--fire);color:#1a0d02}
+#mField{background:#a8405f}#mBon{background:#2b1a0e}#mCatch{background:#3a2214}#mCow{background:#2f7fc0}#mBattle{background:#d9201f}#mTube{background:var(--fire);color:#1a0d02}
 #pick h2,#set h2{margin:0;font:400 23px/1.2 "Secular One",Heebo,sans-serif;text-align:center}
 #items{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px}
 #items button{grid-column:span 2;background:#1f1a17;border-radius:20px;padding:8px 6px;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;border:3px solid transparent}
@@ -146,6 +146,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 </style>
 <main id="menu">
   <button id="mField"><canvas width="720" height="300"></canvas><b>הטרקטור</b><span>קופצים ואוספים המבורגרים</span></button>
+  <button id="mBon"><canvas width="720" height="300"></canvas><b>הבונים נכנסים</b><span>מרכיבים המבורגרים לפי הבון</span></button>
   <button id="mCow"><canvas width="720" height="300"></canvas><b>הפרה המשוגעת</b><span>מנווטים באצבע ואוכלים הכול</span></button>
   <button id="mCatch"><canvas width="720" height="300"></canvas><b>תופסים את ההזמנה</b><span>תופסים רק מה שברשימה</span></button>
   <button id="mBattle"><canvas width="720" height="300"></canvas><b>הקרב</b><span>בוחרים מי נלחם</span></button>
@@ -203,6 +204,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 <script src="field.js"></script>
 <script src="catch.js"></script>
 <script src="cow.js"></script>
+<script src="bon.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
@@ -596,6 +598,7 @@ const API={g:new Proxy({},{get:(_,q)=>{const v=pen[q];return typeof v==='functio
   hearts(c,X,Y){for(let i=0;i<3;i++){g.save();g.translate(X+i*50,Y);g.scale(1.5,1.5);g.beginPath();g.moveTo(0,11);g.bezierCurveTo(-22,-4,-11,-18,0,-7);g.bezierCurveTo(11,-18,22,-4,0,11);g.fillStyle=i<c?'#ff3b22':'#00000055';g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke();g.restore()}},
   finish(v){
     if(scene==='field')return fieldDone(v);
+    if(scene==='bon'){mode='done';[$('e1').textContent,$('e2').textContent,$('e3').textContent]=NEW.bon.result();ui();return}
     const key='habikta-best-'+scene;let old=0;try{old=+localStorage.getItem(key)||0;if(v>old)localStorage.setItem(key,v)}catch{}
     mode='done';const cow_=scene==='cow';$('e1').textContent=cow_?'הפרה טרפה':'הרכבת';$('e2').textContent=v;
     $('e3').textContent=(cow_?(v===1?'מנה אחת':'מנות'):v===1?'המבורגר אחד':'המבורגרים')+(v>old&&v>0?'. שיא חדש!':old?`. השיא שלך: ${old}`:'');ui();
@@ -702,7 +705,7 @@ function records(){
   if(!c?.top.length){R.append(mineLine);return}
   const foot=add('div','','foot'),more=add('button','לכל הטבלה');more.id='more';more.onclick=()=>tell('habikta-table');foot.append(mineLine,more);R.append(foot);
 }
-const NEW={field:FieldGame(API),catch:CatchGame(API)};NEW.cow=CowGame(API,NEW.field.art);
+const NEW={field:FieldGame(API),catch:CatchGame(API)};NEW.cow=CowGame(API,NEW.field.art);NEW.bon=BonGame(API);
 
 /* ---------- flow ---------- */
 let acc=0,prev=0,shown=null,picked=[];
@@ -726,6 +729,7 @@ function offering(){
 }
 function ui(){
   offering();
+  NEW.bon.show(scene==='bon'&&mode==='play');
   victory();
   records();
   const idle=mode==='idle',done=mode==='done',play=mode==='play',T=scene==='tube',P=scene==='pick',Q=scene==='battle',N=NEW[scene];
@@ -765,6 +769,7 @@ const menuPics=()=>{
   pic('mField',q=>{const l=q.createLinearGradient(0,0,0,250);l.addColorStop(0,'#4a2350');l.addColorStop(.6,'#c8505a');l.addColorStop(1,'#ff9a4a');q.fillStyle=l;q.fillRect(0,0,720,300);disc(q,392,92,74);
     q.fillStyle='#54264a';q.beginPath();q.moveTo(0,215);q.quadraticCurveTo(180,150,360,210);q.quadraticCurveTo(540,160,720,205);q.lineTo(720,260);q.lineTo(0,260);q.fill();q.fillStyle='#c98524';q.fillRect(0,222,720,40);q.fillStyle='#7b4524';q.fillRect(0,250,720,50);
     q.save();q.translate(28,66);q.scale(2.9,2.9);q.fillStyle='#16100b';q.fill(NEW.field.shape.SHAPE);q.fillStyle='#fff';q.fill(NEW.field.shape.WHITE,'evenodd');q.restore();});
+  pic('mBon',q=>NEW.bon.card(q));
   pic('mCatch',q=>{q.fillStyle='#3a2214';q.fillRect(0,0,720,300);q.fillStyle='#2e1a0f';for(let i=0;i<5;i++)q.fillRect(0,i*62,720,4);for(let i=0;i<10;i++){q.fillStyle=i%2?'#ff8a1f':'#fff7ec';q.beginPath();q.moveTo(i*76,0);q.lineTo(i*76+76,0);q.lineTo(i*76+76,20);q.arc(i*76+38,20,38,0,Math.PI);q.fill()}
     const X=NEW.catch;API.on(q,()=>{X.bun(112,276);X.part('patty',112,234);X.part('lettuce',116,216);X.part('tomato',96,132,.9,-.3);X.part('onion',240,112,.8,.35)})});
   pic('mCow',q=>{const l=q.createLinearGradient(0,0,0,190);l.addColorStop(0,'#2f8fd8');l.addColorStop(1,'#bfe4f4');q.fillStyle=l;q.fillRect(0,0,720,300);q.fillStyle='#d9982f';q.fillRect(0,170,720,130);q.fillStyle='#52792b';q.beginPath();q.moveTo(150,170);q.lineTo(220,170);q.lineTo(440,300);q.lineTo(-90,300);q.fill();q.fillStyle='#8a5832';q.beginPath();q.moveTo(160,170);q.lineTo(210,170);q.lineTo(390,300);q.lineTo(-40,300);q.fill();
@@ -779,7 +784,7 @@ $('other').onclick=()=>scene==='field'?tell('habikta-friends'):show(NEW[scene]?'
 // the games screen is this same page: the address stays, so the home-screen app (scope /tractor) is not left
 $('all').onclick=()=>{show('menu');$('mField').focus({preventScroll:true})};
 $('run').onclick=e=>{const b=e.target.closest('button');if(b){runner=b.dataset.k;size();ui()}};
-$('mField').onclick=()=>show('field');$('mCatch').onclick=()=>show('catch');$('mCow').onclick=()=>show('cow');$('mBattle').onclick=()=>show('pick');$('mTube').onclick=()=>show('tube');
+$('mField').onclick=()=>show('field');$('mBon').onclick=()=>show('bon');$('mCatch').onclick=()=>show('catch');$('mCow').onclick=()=>show('cow');$('mBattle').onclick=()=>show('pick');$('mTube').onclick=()=>show('tube');
 $('home').onclick=()=>scene==='menu'?tell('habikta-game-close'):show(scene==='battle'?'pick':'menu');
 $('go').onclick=$('again').onclick=startPlay;
 const setOrder=v=>{order=clamp(v,1,12);show('tube')};
