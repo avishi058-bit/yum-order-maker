@@ -140,6 +140,38 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 #rec .foot{justify-content:space-between;align-items:center;margin-top:4px}
 #rec .foot small{margin:0;text-align:start}
 #more{flex:none;min-height:40px;background:#ffffff26;border-radius:12px;padding:0 12px;font-size:15px;font-weight:700}
+/* the friends' table beside the general one */
+#rec.pals{padding:6px 6px 8px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#rec.pals>p{margin:0 0 4px}
+#rec.pals p.near{font-size:18px}
+#rec .pair{display:flex;gap:6px}
+#rec .box{display:flex;flex-direction:column;justify-content:flex-start;gap:0;flex:1 1 0;background:#ffffff14;border-radius:12px;padding:2px 2px 4px}
+#rec .box.open{cursor:pointer}
+#rec table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.35}
+#rec caption{font:400 16px/1.3 "Secular One",Heebo,sans-serif;color:var(--fire);padding-bottom:1px}
+#rec caption button{min-height:26px;width:100%;padding:0;background:none;color:inherit;border-radius:8px}
+#rec th{height:0;padding:0;line-height:0;overflow:hidden}
+#rec td{padding:1px 2px;vertical-align:middle;white-space:nowrap;text-align:center}
+#rec td.nm{text-align:start;overflow:hidden;text-overflow:ellipsis}
+#rec td.pt{font-weight:700;font-variant-numeric:tabular-nums;text-align:end;padding-inline-end:4px}
+#rec tr.me td{background:#ff8a1f4d;font-weight:700}
+#rec tr.me td:first-child{border-radius:0 7px 7px 0}
+#rec tr.me td:last-child{border-radius:7px 0 0 7px}
+#rec tr.apart td{border-top:2px dotted #ffffff59}
+/* a short friends' table: the room left beside "everyone" asks for more friends */
+#rec .invite{flex:1;min-height:26px;margin:3px 2px 0;padding:0 4px;border:1px dashed #ffffff59;border-radius:9px;background:none;font-size:13.5px;line-height:1.2}
+#rec .medal{display:inline-block;min-width:1.25em;border-radius:50%;background:#ffc928;color:#1a0d02;font-weight:700;line-height:1.25em;text-align:center}
+#rec .medal.m2{background:#dfe5ea}#rec .medal.m3{background:#e09a5a}
+#rec .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#rec.pals .note{margin:4px 0 0;font-weight:400;font-size:13.5px;line-height:1.3}
+#rec.pals .gifts{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px;margin-top:4px;font-size:13.5px;line-height:1.35}
+#rec .tabs{gap:6px;margin-bottom:4px;justify-content:stretch}
+#rec .tabs button{flex:1;min-height:40px;padding:0 4px;border-radius:12px;background:#ffffff1f;font-size:15px}
+#rec .tabs button[aria-selected=true]{background:var(--ink);color:#1a0d02;font-weight:700}
+/* stays in sight also when the block has to scroll */
+#rec.pals .foot{margin-top:2px;position:sticky;bottom:-8px;background:#0b0908f2;border-radius:12px}
+#rec.pals:has(.tabs) .foot{position:static;background:none}
+@media (max-height:690px){#rec.pals .foot #more{min-height:34px}.done #rec.pals{padding:4px 6px}.done #rec.pals table{font-size:13px;line-height:1.25}.done #rec.pals td{padding-block:0}.done #rec.pals caption{font-size:15px}.done #rec.pals p.near{font-size:16px}.done #rec.pals .note,.done #rec.pals .gifts{margin-top:2px;font-size:12.5px}}
 #mine{background:#ffd23c;color:#1a0d02;font-weight:700;border-radius:16px;padding:0 22px;width:min(100%,360px);min-height:50px}
 #hint{font-size:16px;text-align:center;margin:0;padding:6px 14px;border-radius:14px;background:#0b0908a6}
 #pick{bottom:92px}
@@ -678,29 +710,98 @@ $('eat').onclick=$('we').onclick=()=>{
 $('wx').onclick=()=>{$('win').hidden=true};
 $('wj').onclick=()=>tell('habikta-contest-join');
 $('wb').onclick=()=>{$('win').hidden=true;startPlay()};
+/* The friends' table beside the general one. The site sends contest.friends only to a player whose table has at least one friend.
+   Right: friends, left: everyone. When the names have no room (large text) they become two tabs, friends first. */
+let tab=0,held='';                          // held: what had the keyboard before the tables were drawn again
+const el=(t,x='',cls='')=>{const e=document.createElement(t);e.textContent=x;if(cls)e.className=cls;return e};
+function miniTable(title,rows,gifts){
+  const box=el('div','','box'),t=el('table'),cap=el('caption'),cols=el('colgroup'),head=el('tr'),body=el('tbody');
+  if(gifts)cap.textContent=title;
+  else{const b=el('button',title+' ›');b.id='pals';cap.append(b);box.classList.add('open');box.onclick=()=>tell('habikta-friends')}
+  for(const w of ['1.7em','','3em']){const c=el('col');c.style.width=w;cols.append(c)}
+  for(const h of ['מקום','שם','שיא']){const th=el('th');th.scope='col';th.append(el('span',h,'sr'));head.append(th)}
+  const thead=el('thead');thead.append(head);
+  rows.forEach((r,i)=>{
+    const tr=el('tr','',(r.me?'me':'')+(i&&r.rank>rows[i-1].rank+1?' apart':'')),k=el('td'),n=el('td',r.name,'nm');
+    k.append(gifts&&gifts[r.rank-1]?el('span',r.rank,'medal m'+r.rank):el('span',r.rank));
+    n.title=r.name;if(r.me){tr.setAttribute('aria-current','true');k.append(el('span',' (השורה שלך)','sr'))}
+    tr.append(k,n,el('td',r.score,'pt'));body.append(tr);
+  });
+  t.append(cap,cols,thead,body);box.append(t);return box;
+}
+function twoTables(R,c){
+  const gifts=[c.prize,c.prize2,c.prize3];
+  const all=c.top.map((t,i)=>({rank:i+1,name:t.name,score:t.score,me:c.me.rank===i+1}));
+  if(c.me.rank>c.top.length)all.push({...c.me,me:true});
+  const pair=el('div','','pair');
+  const mine=miniTable('החברים שלי',c.friends);
+  if(c.friends.length<all.length){const b=el('button','להזמין עוד חברים +','invite');b.id='invite';mine.append(b)}   // the box opens the window
+  pair.append(mine,miniTable('כולם',all,gifts));R.append(pair);
+  R.append(el('p','שברת שיא? הוא מתעדכן גם בטבלה הכללית','note'));
+  const line=el('div','','gifts');line.append(el('span','פרסים לכולם:'));
+  gifts.forEach((g,i)=>{if(!g)return;const s=el('span');s.append(el('span',i+1,'medal m'+(i+1)),' '+g);line.append(s)});
+  R.append(line);
+}
+/* side by side only while every name has room for a few letters and nothing spills out of its column */
+function sideOrTabs(R,pair){
+  const boxes=[...pair.children];
+  R.querySelector('.tabs')?.remove();boxes.forEach(b=>{b.hidden=false;b.removeAttribute('role');b.removeAttribute('aria-labelledby')});
+  $('pals').textContent='החברים שלי ›';boxes[1].querySelector('caption').className='';
+  const tight=[...pair.querySelectorAll('td')].some(d=>d.classList.contains('nm')?d.clientWidth<parseFloat(getComputedStyle(d).fontSize)*5:d.scrollWidth>d.clientWidth+1);
+  if(!tight)return;
+  const tabs=el('div','','tabs');tabs.setAttribute('role','tablist');tabs.style.display='flex';
+  const pick=i=>{tab=i;boxes.forEach((b,j)=>b.hidden=j!==i);[...tabs.children].forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1})};
+  ['החברים שלי','כולם'].forEach((name,i)=>{
+    const b=el('button',name);b.id='tab'+i;b.setAttribute('role','tab');b.onclick=()=>pick(i);
+    b.onkeydown=e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();pick(1-i);$('tab'+(1-i)).focus()};
+    tabs.append(b);boxes[i].setAttribute('role','tabpanel');boxes[i].setAttribute('aria-labelledby',b.id);
+  });
+  $('pals').textContent='לכל החברים ›';boxes[1].querySelector('caption').className='sr';
+  pair.before(tabs);pick(tab);
+}
+/* after the rest of the screen is in place. With very large text the block scrolls, so it never covers the header or the score */
+function fitTables(){
+  const R=$('rec'),pair=R.querySelector('.pair');
+  R.style.maxHeight='';R.removeAttribute('tabindex');
+  if(pair&&!R.hidden){
+    sideOrTabs(R,pair);
+    const top=(mode==='done'?$('e3'):$('top')).getBoundingClientRect().bottom+4,head=R.firstElementChild;
+    head.hidden=false;
+    let r=R.getBoundingClientRect();
+    if(r.top<top&&r.bottom-top<220){head.hidden=true;r=R.getBoundingClientRect()}   // little room: the tables first
+    if(r.top<top){R.style.maxHeight=Math.max(120,r.bottom-top)+'px';R.tabIndex=0}
+  }
+  if(held)$(held)?.focus({preventScroll:true});
+  held='';
+}
+addEventListener('resize',fitTables);
 function records(){
   const sh=scene==='field'&&mode==='done'&&last>0;$('share').hidden=!sh;if(sh)$('share').href='https://wa.me/?text='+encodeURIComponent(invite());
   $('end').classList.toggle('field',scene==='field');
   const on=scene==='field'&&mode!=='play',c=contest,R=$('rec');R.hidden=!on;
   $('mine').hidden=!(on&&c&&!c.over&&!c.me);$('mine').textContent=mode==='done'&&own?'להיכנס לתחרות עם התוצאה':'להיכנס לתחרות';
   if(!on)return;
-  const add=(t,x,cls)=>{const e=document.createElement(t);e.textContent=x;if(cls)e.className=cls;return e};
+  const add=el;held=R.contains(document.activeElement)?document.activeElement.id:'';   // drawn again every 20 seconds
+  const pals=!!(c&&!c.over&&c.me&&c.friends);R.classList.toggle('pals',pals);
   R.textContent='';
   if(c){
     const w=c.top[0];
     const gift=[c.prize,c.prize2,c.prize3].filter(Boolean),won=c.over&&c.me&&gift[c.me.rank-1];
     const near=mode==='done'&&!c.over&&!['late','offline','refused','fake'].includes(result)&&hope(last,c);
     R.append(near?add('p',near,'near'):add('p',!c.over?`מי שיחזיק בשיאים עד ${c.until} זוכה`:won?`${['ניצחת!','מקום שני!','מקום שלישי!'][c.me.rank-1]} מראים את המסך הזה בהבקתה ומקבלים ${won}`:w?'התחרות נגמרה. אלה הזוכים':'התחרות נגמרה'));
+    if(pals)twoTables(R,c);
+    else{
     const l=add('ol',''),row=(k,n,v,me)=>{const li=add('li','',me?'me':'');li.append(add('b',k),add('span',n));if(gift[k-1])li.append(add('i',gift[k-1]));li.append(add('b',v));l.append(li)};
     (c.over?c.top.slice(0,gift.length):c.top).forEach((t,i)=>row(i+1,t.name,t.score,c.me&&c.me.rank===i+1));
     if(c.me&&c.me.rank>(c.over?gift.length:c.top.length))row(c.me.rank,c.me.name,c.me.score,true);
     if(!c.over&&mode!=='done')R.append(add('h3',w?`השיא הכללי: ${w.score}`:'השיא הכללי: עוד פנוי'));
     R.append(l);
+    }
   }
   const bad=mode==='done'&&{late:'נגמר הזמן, התוצאה הזאת לא נספרה',offline:'אין חיבור, התוצאה הזאת לא נרשמה',refused:'התוצאה הזאת לא נרשמה',fake:'התוצאה לא נכנסה לתחרות - אסור להשתמש ב-AI'}[result];
   const mineLine=add('small',bad||(c&&!c.over&&!c.me&&own?mode==='done'?`התוצאה הכי טובה שלך: ${own}`:`התוצאה שלך: ${own}. נכנסים לתחרות כדי שתיספר`:`השיא האישי שלך: ${own}`));
-  if(!c?.top.length){R.append(mineLine);return}
-  const foot=add('div','','foot'),more=add('button','לכל הטבלה');more.id='more';more.onclick=()=>tell('habikta-table');foot.append(mineLine,more);R.append(foot);
+  if(!c?.top.length)R.append(mineLine);
+  else{const foot=add('div','','foot'),more=add('button','לכל הטבלה');more.id='more';more.onclick=()=>tell('habikta-table');foot.append(mineLine,more);R.append(foot)}
 }
 const NEW={field:FieldGame(API),catch:CatchGame(API)};NEW.cow=CowGame(API,NEW.field.art);
 
@@ -738,6 +839,7 @@ function ui(){
   for(const b of $('items').children)b.setAttribute('aria-pressed',picked.includes(b.dataset.k));
   for(const b of $('trk').children)b.setAttribute('aria-pressed',b.dataset.k===track);
   for(const b of $('run').children)b.setAttribute('aria-pressed',b.dataset.k===runner);
+  fitTables();
 }
 function show(v){scene=v;mode='idle';if(later){later=false;setTimeout(apply)}shown=null;shake=0;if(v==='tube')reset();size();NEW[v]?.begin(order);ui()}
 function finish(){

@@ -1,7 +1,7 @@
 // "להתחרות עם חברים" and the gift for reaching 400 (docs/sql/game_friends_gift.sql). The database decides everything.
 import { getAllToppings } from "@/lib/toppingsLookup";
 import { menuItems, type Topping } from "@/data/menu";
-import { closing, contestEntry, contestRpc } from "@/lib/gameContest";
+import { closing, contestEntry, contestRpc, type Contest } from "@/lib/gameContest";
 
 /* ---- the friends' table ---- */
 const GROUP_KEY = "habikta_game_group";
@@ -14,6 +14,19 @@ export const openGroup = () => contestRpc<string>("game_group_open", { p_entry: 
 export const joinGroup = (code: string) => contestRpc<boolean>("game_group_join", { p_code: code, p_entry: contestEntry() });
 export const groupInvite = (code: string) =>
   `פתחתי טבלה לחברים במשחק הטרקטור של הבקתה 🚜\nמי עובר אותי?\n\nhttps://habikta-burger.com/tractor?g=${code}`;
+
+/* The friends' table beside the general one, on the tractor's start and end screens. */
+export interface FriendRow { rank: number; name: string; score: number; me: boolean }
+const FRIENDS_NEEDED = 1, FRIEND_ROWS = 5;
+/** The first five and the player's own line. null (the screen stays as it was): the player is not in the table,
+ *  or is alone in it (nobody came yet), or the table is not of the running contest (no "me" there, or it is over). */
+export const friendRows = (group: Group | null | undefined, contest: Contest): FriendRow[] | null => {
+  if (!group?.in || !contest.me || contest.over) return null;
+  const rows = (group.players ?? []).map((p, i) => ({ rank: i + 1, name: p.name, score: p.score, me: p.me }));
+  const mine = rows.find((r) => r.me);
+  if (!mine || rows.length - 1 < FRIENDS_NEEDED) return null;
+  return mine.rank > FRIEND_ROWS ? [...rows.slice(0, FRIEND_ROWS), mine] : rows.slice(0, FRIEND_ROWS);
+};
 
 /* ---- the gift ---- */
 const GIFT_KEY = "habikta_game_gift";

@@ -6,7 +6,7 @@ import { getLocalOrders } from "@/lib/localOrderHistory";
 import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
 import { bestRun, closing, enterContest, finishRun, getContest, getTable, keepBestRun, ownScore, startRun, type Contest } from "@/lib/gameContest";
 import { cameFromGame } from "@/lib/gameOrderMark";
-import { claimGift, getGroup, GIFT_SCORE, groupCode, joinGroup, keepGroup, openGroup, type Gift, type Group } from "@/lib/gameFriends";
+import { claimGift, friendRows, getGroup, GIFT_SCORE, groupCode, joinGroup, keepGroup, openGroup, type Gift, type Group } from "@/lib/gameFriends";
 import { contestEntry } from "@/lib/gameContest";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { isStandalonePwa } from "@/lib/push";
@@ -55,12 +55,18 @@ const Games = () => {
   const saving = useRef<Promise<unknown>>(Promise.resolve());
   const played = useRef<{ id: string; score: number } | null>(null); // saved, the contest not read again yet
   const refresh = useCallback(async (result?: string) => {
-    const c = await getContest();
+    // The friends' table is read together with the contest, so both tables change at once. Only a player who
+    // has one asks for it; late or missing, the screen shows the general table alone.
+    const code = contestEntry() ? groupCode() : null;
+    const [c, group] = await Promise.all([
+      getContest(),
+      code ? Promise.race([getGroup(code), new Promise<undefined>((done) => setTimeout(done, 4000))]) : undefined,
+    ]);
     if (c === undefined && !result) return;
     if (c !== undefined) setContest(c);
     if (c && played.current) { if (!c.me) keepBestRun(c, played.current.id, played.current.score); played.current = null; }
     frame.current?.contentWindow?.postMessage(
-      { type: "habikta-contest", contest: c ? { ...c, until: closing(c.ends), own: ownScore(c) } : c, result },
+      { type: "habikta-contest", contest: c ? { ...c, until: closing(c.ends), own: ownScore(c), friends: friendRows(group, c) } : c, result },
       window.location.origin,
     );
   }, []);
@@ -70,9 +76,11 @@ const Games = () => {
   const showFriends = useCallback(async (code: string | null) => {
     const g = code ? await getGroup(code) : null;
     if (g && !g.in && contestEntry() && await joinGroup(g.code)) return void showFriends(code);
+    const before = groupCode();
     if (g?.in) keepGroup(g.code);
     setFriends({ group: g ?? null });
-  }, []);
+    if (g?.in && g.code !== before) void refresh(); // a table just opened or joined
+  }, [refresh]);
   const invited = useMemo(() => new URLSearchParams(place.search).get("g"), [place.search]);
   useEffect(() => { if (direct && invited) void showFriends(invited); }, [direct, invited, showFriends]);
 
