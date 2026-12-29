@@ -178,7 +178,7 @@ function reset() {
   s.position.set(0, 3.45, 1.15); h.add(s); h.rotation.y = -.95; put(h, 'side', 7.4, -7.5); show();
 }
 function over() {
-  state = 'over'; const top = score > best; if (top) { best = score; try { localStorage.setItem('habikta_courier_best', String(best)); } catch { /* fine without */ } }
+  tell('habikta-play-end'); state = 'over'; const top = score > best; if (top) { best = score; try { localStorage.setItem('habikta_courier_best', String(best)); } catch { /* fine without */ } }
   $('go').hidden = $('kmh').hidden = true; $('card').hidden = false; $('card').children[0].textContent = top ? 'שיא חדש!' : 'סוף משמרת';
   $('card').children[1].textContent = `מסרת ${sent === 1 ? 'משלוח אחד' : `${sent} משלוחים`} וצברת ${score} נקודות.${top ? '' : ` השיא שלך: ${best}.`}`; $('start').textContent = 'עוד משמרת'; setTimeout(() => $('start').focus({ preventScroll: true }), 400);
 }
@@ -240,6 +240,9 @@ function tick(dt) {
   cam.position.set(wait ? 2.6 : x * .62 + rnd(-j, j), wait ? 2.3 : 3.15 + rnd(-j, j), wait ? 4.6 : 5.9); cam.lookAt(wait ? .9 : x * .72, wait ? .7 : 1.25, wait ? -2 : -7); if (!calm && !wait) cam.rotateZ(-lean * .07);
 }
 
+/* for the site's anonymous count of plays (src/lib/gamePlays.ts), when the site shows this page in its frame */
+function tell(type, more) { if (parent !== window) parent.postMessage({ type, ...more }, location.origin); }
+
 /* ---- fingers and keys ---- */
 let from = null;
 addEventListener('pointerdown', (e) => { wakeSound(); if (state === 'run' && !e.target.closest('button')) from = { id: e.pointerId, x: e.clientX, w: want }; });
@@ -248,7 +251,7 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { from
 const held = {};
 addEventListener('keydown', (e) => { if (/^Arrow(Left|Right)$/.test(e.key)) { held[e.key] = true; e.preventDefault(); } });
 addEventListener('keyup', (e) => { held[e.key] = false; });
-$('start').onclick = () => { wakeSound(); reset(); state = 'run'; $('card').hidden = true; $('hud').hidden = $('kmh').hidden = false; $('start').blur(); };
+$('start').onclick = () => { wakeSound(); reset(); state = 'run'; tell('habikta-play-start', { game: 'courier' }); $('card').hidden = true; $('hud').hidden = $('kmh').hidden = false; $('start').blur(); };
 $('mute').onclick = () => { S.on = !S.on; $('mute').textContent = S.on ? '🔊' : '🔇'; $('mute').setAttribute('aria-pressed', String(!S.on)); };
 
 /* ---- every frame ---- */

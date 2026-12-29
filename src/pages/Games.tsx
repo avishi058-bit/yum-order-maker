@@ -6,6 +6,7 @@ import { getLocalOrders } from "@/lib/localOrderHistory";
 import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
 import { bestRun, closing, enterContest, finishRun, getContest, getTable, keepBestRun, ownScore, startRun, type Contest } from "@/lib/gameContest";
 import { cameFromGame } from "@/lib/gameOrderMark";
+import { endGamePlay, startGamePlay } from "@/lib/gamePlays";
 import { claimGift, getGroup, GIFT_SCORE, groupCode, joinGroup, keepGroup, openGroup, type Gift, type Group } from "@/lib/gameFriends";
 import { contestEntry } from "@/lib/gameContest";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
@@ -155,6 +156,8 @@ const Games = () => {
           }
         });
       }
+      if (e.data?.type === "habikta-play-start") startGamePlay(e.data.game);
+      if (e.data?.type === "habikta-play-end") endGamePlay();
       if (e.data?.type === "habikta-contest-join") setJoining(true);
       if (e.data?.type === "habikta-friends") void showFriends(groupCode());
       if (e.data?.type === "habikta-game-close") { if (e.data.order) cameFromGame(e.data.order); home(typeof e.data.dish === "string" ? e.data.dish : ""); }
