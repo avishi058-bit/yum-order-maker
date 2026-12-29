@@ -742,6 +742,7 @@ function ui(){
   for(const b of $('items').children)b.setAttribute('aria-pressed',picked.includes(b.dataset.k));
   for(const b of $('trk').children)b.setAttribute('aria-pressed',b.dataset.k===track);
   for(const b of $('run').children)b.setAttribute('aria-pressed',b.dataset.k===runner);
+  NEW.bon.screen(scene==='bon'&&mode);
 }
 function show(v){scene=v;mode='idle';if(later){later=false;setTimeout(apply)}shown=null;shake=0;if(v==='tube')reset();size();NEW[v]?.begin(order);ui()}
 function finish(){

@@ -11,12 +11,12 @@
     strips: [33, -103.8, -53.9, 207.3, 73.3], rings: [30, -104.6, -52.0, 209.4, 66.6], garlic: [19, -96.5, -38.8, 193.0, 54.3], pepper: [13, -97.7, -33.8, 195.6, 58.2],
     smash: [19, -105.4, -33.5, 210.5, 44.7], chicken: [46, -105.6, -65.3, 211.3, 78.0], veggie: [38, -96.1, -58.9, 192.1, 67.6],
   };
-  /* what is in every tray; `row` counts from the bottom one, and a tray never moves from its place */
+  /* what is in every tray, six in a row; `row` counts from the bottom one, and a tray never moves from its place. No row: the meat, next to the grill */
   const ITEMS = {
-    bun: { name: 'לחמנייה', row: 1 }, patty: { name: 'קציצת בקר', many: 'קציצות בקר', row: 1 }, leaf: { name: 'חסה', row: 1 }, tomato: { name: 'עגבנייה', row: 1 }, onion: { name: 'בצל', row: 1 },
-    pickle: { name: 'חמוצים', row: 2 }, aioli: { name: 'איולי', row: 2, sauce: '#f1e6c4' }, smash: { name: 'סמאש', full: 'קציצת סמאש', many: 'קציצות סמאש', row: 2 }, fries: { name: 'צ׳יפס', row: 2 }, drink: { name: 'שתייה', row: 2 },
-    ched: { name: 'צ׳דר טבעוני', row: 3 }, pepper: { name: 'ריבת פלפלים', row: 3, sauce: '#c8301c' }, maple: { name: 'מייפל', row: 3, sauce: '#c4761a' }, strips: { name: 'רוסטביף', row: 3 }, egg: { name: 'ביצת עין', row: 3 },
-    jam: { name: 'ריבת בצל', row: 4 }, garlic: { name: 'קונפי שום', row: 4 }, rings: { name: 'טבעות בצל', row: 4 }, chicken: { name: 'קריספי צ׳יקן', row: 4 }, veggie: { name: 'צמחונית', full: 'קציצה צמחונית', row: 4 },
+    bun: { name: 'לחמנייה', row: 1 }, leaf: { name: 'חסה', row: 1 }, tomato: { name: 'עגבנייה', row: 1 }, onion: { name: 'בצל', row: 1 }, pickle: { name: 'חמוצים', row: 1 }, aioli: { name: 'איולי', row: 1, sauce: '#f1e6c4' },
+    ched: { name: 'צ׳דר טבעוני', row: 2 }, fries: { name: 'צ׳יפס', row: 2 }, drink: { name: 'שתייה', row: 2 }, pepper: { name: 'ריבת פלפלים', row: 2, sauce: '#c8301c' }, maple: { name: 'מייפל', row: 2, sauce: '#c4761a' }, strips: { name: 'רוסטביף', row: 2 },
+    egg: { name: 'ביצת עין', row: 3 }, jam: { name: 'ריבת בצל', row: 3 }, garlic: { name: 'קונפי שום', row: 3 }, rings: { name: 'טבעות בצל', row: 3 }, chicken: { name: 'קריספי צ׳יקן', row: 3 }, veggie: { name: 'צמחונית', full: 'קציצה צמחונית', row: 3 },
+    patty: { name: 'קציצה', many: 'קציצות' }, smash: { name: 'סמאש' },
   };
   const VEG = ['aioli', 'leaf', 'tomato', 'onion', 'pickle'];
   const DISHES = {
@@ -38,169 +38,436 @@
     return [0, 1, 2].flatMap(n => fill.filter(k => h(k) === n));
   }
 
-  /* ---- the rules ---- */
-  /* seconds the kitchen allows for one tap, by the time played: this is the whole difficulty */
-  const PACE = [[0,3.4],[20,2.3],[45, 1.4],[70,1.15],[100,1],[140,.82],[190,.68],[250,.56],[330,.46],[420,.4],[600,.34]];
+  /* ---- the kitchen: the shifts, the guests and the grill. One new thing in every shift ---- */
+  const GRILLED = { patty: 3.2, smash: 2 };               // seconds on every side
+  /* `n` counts served dishes, `at` counts seconds. pace: seconds the guest allows for one tap; grill: the green zone, how long a
+     finished patty stays warm, and the last seconds before it burns */
+  const SHIFTS = [
+    { id: 'sun', name: 'ראשון רגוע', what: 'מכירים את הגריל', goal: 4, pace: 5, slack: 14, grill: [14, 40, 20], stars: [820, 915], dishes: ['classic'], news: [] },
+    { id: 'mon', name: 'שני סמאש', what: 'מועכים סמאש', goal: 5, pace: 3.7, slack: 12, flow: 0.5, grill: [10, 26, 10], stars: [1050, 1240], dishes: ['smash'],
+      news: [{ n: 0, dish: 'smash', say: 'סמאש: שני כדורים, ומועכים' }, { n: 2, dish: 'cheese', say: 'מנה חדשה: סמאש דאבל צ׳יז' }, { n: 3, dish: 'classic', max: 2, say: 'שני לקוחות ביחד' }] },
+    { id: 'tue', name: 'שלישי ארוחות', what: 'ארוחות ושינויים', goal: 6, pace: 2.8, slack: 8, flow: 0.55, grill: [8, 22, 8], stars: [1250, 1500], dishes: ['classic', 'smash', 'cheese'], power: true,
+      news: [{ n: 0, dish: 'classic', meal: .4, say: 'ארוחות: צ׳יפס ושתייה' }, { n: 2, change: .35, max: 2, say: 'שינויים במנה: קוראים את האדום' }, { n: 4, who: { grandma: .3 } }] },
+    { id: 'wed', name: 'רביעי קבוצות', what: 'קבוצות ולקוחות עצבניים', goal: 8, pace: 2.0, slack: 7, flow: 0.5, grill: [7, 19, 6], stars: [1850, 2350], max: 2, dishes: ['classic', 'smash', 'double'], power: true, meal: .25, change: .3,
+      news: [{ n: 1, who: { grumpy: .35 }, guest: 'grumpy', say: 'יש גם לקוחות שמגיעים עצבניים' }, { n: 3, who: { group: .2 }, guest: 'group', say: 'קבוצה: אותה מנה לכולם' }, { n: 5, dish: 'crazy', say: 'מנה חדשה: קרייזי סמאש' }] },
+    { id: 'thu', name: 'חמישי עמוס', what: 'זוכרים את הקבוע', goal: 10, pace: 1.6, slack: 6, flow: 0.46, grill: [6, 17, 5], slots: 3, stars: [2200, 3050], max: 2, dishes: ['classic', 'cheese', 'smash'], power: true, meal: .25, change: .28, who: { grumpy: .15, grandma: .08, soldier: .15 },
+      news: [{ n: 1, reg: 'yossi', say: 'לקוח קבוע: זוכרים מה הוא מזמין' }, { n: 4, max: 3, say: 'שלושה לקוחות ביחד' }, { n: 6, dish: 'avishai', say: 'מנה חדשה: אבישי שחוט לי פרה!' }, { n: 8, rush: true, say: 'לחץ של חמישי!' }] },
+    { id: 'sat', name: 'מוצאי שבת', what: 'הכול ביחד', goal: 12, pace: 1.35, slack: 5, flow: 0.45, grill: [5, 15, 5], slots: 3, stars: [2500, 3600], max: 3, dishes: ['classic', 'cheese', 'crazy', 'avishai'], power: true, meal: .3, change: .3, who: { grumpy: .15, grandma: .08, soldier: .1, group: .08 },
+      news: [{ n: 1, reg: 'yossi' }, { n: 2, dish: 'special', say: 'מנה חדשה: ספיישל הדגל' }, { n: 4, reg: 'ruti', say: 'עוד לקוחה קבועה' }, { n: 6, dish: 'chicken', say: 'מנה חדשה: קריספי צ׳יקן' }, { n: 8, dish: 'haf', say: 'מנה חדשה: חף מפשע' }, { n: 10, rush: true, say: 'לחץ של מוצאי שבת!' }] },
+    /* the endless one starts as easy as the first shift and climbs in the same order */
+    { id: 'free', name: 'משמרת אינסופית', what: 'עד שנגמרים הלבבות', slack: 12, grill: [14, 34, 14], grillTo: [5, 14, 4], dishes: ['classic'], power: true,
+      news: [{ at: 30, dish: 'smash', say: 'מנה חדשה: סמאש של מושבניקים' }, { at: 55, dish: 'cheese', say: 'מנה חדשה: סמאש דאבל צ׳יז' }, { at: 75, max: 2, say: 'שני לקוחות ביחד' }, { at: 95, dish: 'classic', meal: .3, say: 'ארוחות: צ׳יפס ושתייה' },
+        { at: 115, change: .32, say: 'שינויים במנה: קוראים את האדום' }, { at: 135, dish: 'crazy', who: { grumpy: .16, grandma: .08 }, slots: 3, say: 'מנה חדשה, ועוד מקום על הפלטה' }, { at: 155, who: { group: .08, soldier: .1 }, guest: 'group', say: 'קבוצה: אותה מנה לכולם' },
+        { at: 180, reg: 'yossi', say: 'לקוח קבוע: זוכרים מה הוא מזמין' }, { at: 205, max: 3, say: 'שלושה לקוחות ביחד' }, { at: 225, dish: 'avishai', say: 'מנה חדשה: אבישי שחוט לי פרה!' }, { at: 245, rush: true, say: 'לחץ של חמישי!' }, { at: 265, dish: 'double', say: 'מנה חדשה: כפולה' },
+        { at: 285, reg: 'ruti', say: 'עוד לקוחה קבועה' }, { at: 305, dish: 'special', say: 'מנה חדשה: ספיישל הדגל' }, { at: 330, dish: 'chicken', say: 'מנה חדשה: קריספי צ׳יקן' }, { at: 350, reg: 'dudu', say: 'עוד לקוח קבוע' }, { at: 370, dish: 'haf', say: 'מנה חדשה: חף מפשע' }, { at: 400, reg: 'mika', say: 'עוד לקוחה קבועה' }, { at: 450, reg: 'shimi', say: 'עוד לקוח קבוע' }] },
+  ];
+  /* the endless shift: seconds for one tap, by the time played */
+  const PACE = [[0, 4.6], [60, 3.5], [120, 2.7], [180, 2.2], [250, 1.75], [330, 1.4], [420, 1.12], [540, .85], [700, .55], [900, .4]];
   const pace = t => {
     for (let i = 1; i < PACE.length; i++) { const [b, y] = PACE[i], [a, x] = PACE[i - 1]; if (t < b) return x + (y - x) * (t - a) / (b - a); }
     return PACE[PACE.length - 1][1];
   };
-  /* something new every 20 to 30 seconds. `first` is the dish that brings it */
-  const NEWS = [
-    { at: 18, dish: 'smash', say: 'מנה חדשה: סמאש של מושבניקים' },
-    { at: 36, change: true, say: 'שינויים במנה: קוראים את האדום' },
-    { at: 54, meal: true, say: 'ארוחות: צ׳יפס ושתייה' },
-    { at: 72, max: 2, say: 'שני בונים ביחד' },
-    { at: 92, dish: 'cheese', say: 'מנה חדשה: סמאש דאבל צ׳יז' },
-    { at: 112, dish: 'crazy', say: 'מנה חדשה: קרייזי סמאש' },
-    { at: 132, rush: true, say: 'לחץ של שישי!' },
-    { at: 152, dish: 'avishai', say: 'מנה חדשה: אבישי שחוט לי פרה!' },
-    { at: 174, max: 3, say: 'שלושה בונים ביחד' },
-    { at: 196, dish: 'special', say: 'מנה חדשה: ספיישל הדגל' },
-    { at: 220, dish: 'double', say: 'מנה חדשה: כפולה' },
-    { at: 244, dish: 'chicken', say: 'מנה חדשה: קריספי צ׳יקן' },
-    { at: 268, dish: 'haf', say: 'מנה חדשה: חף מפשע' },
-  ];
-  const RUSH_EVERY = 55, RUSH_FOR = 18, PENALTY = 1.5;
+  const RUSH_EVERY = 60, RUSH_FOR = 18, PENALTY = 1.5, FREEZE = 7, HANDS = 6;
+  /* the regulars: made up for the game. Each one always orders the same dish, with the same change */
+  const REGULARS = {
+    yossi: { name: 'יוסי', dish: 'cheese', off: 'pickle' },
+    ruti: { name: 'רותי', f: 1, dish: 'classic', off: 'tomato' },
+    dudu: { name: 'דודו', dish: 'avishai', off: 'onion' },
+    mika: { name: 'מיקה', f: 1, dish: 'crazy', on: 'onion' },
+    shimi: { name: 'שימי', dish: 'special', off: 'leaf' },
+  };
   /* the names on the bons: a fixed list of common Israeli first names, made up for the game (no family names) */
-  const NAMES = ['נועם', 'שירה', 'איתי', 'מיכל', 'יוסי', 'רחל', 'אביגיל', 'מאור', 'סיוון', 'עומרי', 'דני', 'נועה', 'רועי', 'יעל', 'תומר', 'מור', 'אלון', 'הילה', 'גיא', 'דנה', 'ניר', 'ליהי', 'יונתן', 'שרון', 'אורי', 'שי', 'עידו', 'ערן', 'ליאור', 'בר', 'אריאל', 'שחר', 'רון', 'יואב', 'דוד', 'משה', 'אסף', 'מתן', 'נטע', 'תמר', 'מירב', 'קרן', 'לילך', 'ענבל', 'גלית', 'חגי', 'ירון', 'שלומי', 'הדס', 'יובל', 'עדי', 'ורד', 'אופיר', 'רז', 'אורן', 'צחי', 'זיו', 'נגה', 'עמית', 'אסתר'];
+  const MEN = ['נועם', 'איתי', 'מאור', 'עומרי', 'דני', 'רועי', 'תומר', 'אלון', 'גיא', 'ניר', 'יונתן', 'אורי', 'שי', 'עידו', 'ערן', 'ליאור', 'אריאל', 'שחר', 'רון', 'יואב', 'דוד', 'משה', 'אסף', 'מתן', 'חגי', 'ירון', 'שלומי', 'יובל', 'אופיר', 'רז', 'אורן', 'צחי', 'זיו', 'עמית'];
+  const WOMEN = ['שירה', 'מיכל', 'רחל', 'אביגיל', 'סיוון', 'נועה', 'יעל', 'מור', 'הילה', 'דנה', 'ליהי', 'שרון', 'בר', 'נטע', 'תמר', 'מירב', 'קרן', 'לילך', 'ענבל', 'גלית', 'הדס', 'עדי', 'ורד', 'נגה', 'אסתר'];
+  const NAMES = [...MEN, ...WOMEN];
+  /* what the guests say. {d} is the dish; [for a man, for a woman] where the words differ */
+  const SAY = {
+    order: ['{d}, תודה', 'אפשר {d}?', ['{d}, אחי', '{d}, בבקשה'], 'בא לי {d}', 'היי! {d}, בבקשה', 'תעשו לי {d}'],
+    grumpy: [['אני רעב ועצבני. {d}', 'אני רעבה ועצבנית. {d}'], 'יום ארוך. {d}, ומהר', '{d}. ובלי לשאול שאלות'],
+    soldier: ['האוטובוס עוד רגע! {d}', '{d}, ואני רץ לרכבת'],
+    grandma: ['נשמה, {d}. לאט לאט', '{d}, ושיהיה טעים'],
+    group: ['כולנו אותו דבר: {d}'],
+    learn: ['{d}. תזכור, זה הקבוע שלי'], usual: ['הקבוע!', 'הקבוע שלי, תודה', 'אתה כבר יודע. הקבוע'],
+    wait: ['נו, מה קורה עם זה?', 'זה בדרך, נכון?', 'הריח כבר הגיע. והמנה?', ['אני עוד פה, כן?', 'אני עוד פה, כן?']],
+    mad: [['אני מזדקן פה', 'אני מזדקנת פה'], 'הבטן שלי כבר צועקת', ['עוד רגע אני אוכל את המפית', 'עוד רגע אני אוכלת את המפית']],
+    thanks: ['וואו, תודה!', 'בדיוק כמו שרציתי', 'איזה ריח!', 'אלוף המטבח'], calmed: ['טוב, סלחתי', 'שווה כל שנייה', 'ככה כן אפשר לחיות'],
+    remembered: ['זכרת! איזה מלך', 'יודע מה אני אוהב', 'בגלל זה אני חוזר'], rememberedF: ['זכרת! איזה מלך', 'בדיוק הקבוע שלי', 'בגלל זה אני חוזרת'],
+    bye: [['טוב, הלכתי', 'טוב, הלכתי'], ['אני הולך לאכול אצל אמא', 'אני הולכת לאכול אצל אמא']],
+  };
+  const isMeat = k => k in GRILLED;
 
   function BonRules(rnd = Math.random) {
     let s;
     const any = l => l[rnd() * l.length | 0];
     const emit = (type, more) => s.events.push({ type, ...more });
-    function start() {
-      s = { t: 0, hearts: 3, served: 0, points: 0, combo: 0, bons: [], active: null, events: [], since: 0, lastTaps: 0, max: 1, meals: false, changes: false,
-        dishes: ['classic'], names: [], next: 0, queue: [], rushTo: 0, rushAt: 1e9, over: false, no: 12 + (rnd() * 60 | 0), hold: .5, bad: { k: '', t: -9 }, put: { k: '', t: -9 } };
+    const line = (key, f, d = '') => { const q = any(SAY[key]); return (Array.isArray(q) ? q[f ? 1 : 0] : q).replace('{d}', d); };
+    /* opts.shift: one of SHIFTS (the endless one without it); opts.known: the regulars this phone has already met */
+    function start(opts = {}) {
+      const c = SHIFTS.find(q => q.id === opts.shift) || SHIFTS[SHIFTS.length - 1];
+      s = { t: 0, shift: c, goal: c.goal || 0, hearts: 3, served: 0, points: 0, combo: 0, best: 0, perfect: 0, bons: [], active: null, events: [], since: 0, lastTaps: 0, max: c.max || 1, meal: c.meal || 0, change: c.change || 0, who: { ...c.who },
+        dishes: [...c.dishes], made: {}, names: [], next: 0, queue: [], rushTo: 0, rushAt: 1e9, over: false, won: false, ending: 0, no: 12 + (rnd() * 60 | 0), hold: .5, bad: { k: '', t: -9 }, put: { k: '', t: -9 },
+        grill: Array(c.slots || 2).fill(null), known: new Set(opts.known || []), regs: {}, met: [], power: null, freeze: 0, hands: 0, handAt: 0 };
       return s;
     }
-    /* taps left to finish a bon */
-    const left = b => (b.bun ? 0 : 1) + (b.top ? 0 : 1) + b.placed.filter(p => !p).length + Object.values(b.sides).filter(p => !p).length;
+    const speed = () => s.shift.pace || pace(s.t);
+    /* how soon the next guest comes, against the time the last one needs */
+    const flow = () => s.shift.flow || Math.max(.45, .85 - s.t / 700);
+    /* taps left to finish a bon; a patty is three (on the grill, over, and to the burger), a pair of smash is five (two balls, a press on each, over, and off) */
+    const left = b => (b.bun ? 0 : 1) + (b.top ? 0 : 1) + b.placed.reduce((n, p, i) => n + (p ? 0 : b.fills[i] === 'smash' ? 2.5 : isMeat(b.fills[i]) ? 3 : 1), 0) + Object.values(b.sides).filter(p => !p).length;
+    const cooking = b => Math.max(0, ...b.fills.map((f, i) => b.placed[i] || !isMeat(f) ? 0 : GRILLED[f] * 2));
     function makeBon() {
-      const want = s.queue.shift() || {};
-      const prev = s.bons.map(b => b.id);
-      let id = want.dish || any(s.dishes);
-      if (!want.dish && prev.includes(id)) id = any(s.dishes);
-      if (!s.served && !s.bons.length && s.t < 5) id = 'classic';
+      const want = s.queue.shift() || {}, reg = want.reg && REGULARS[want.reg], prev = s.bons.map(b => b.id);
+      let id = reg ? reg.dish : want.dish || any(s.dishes);
+      if (!reg && !want.dish && prev.includes(id)) id = any(s.dishes);
+      // who comes: a regular, a guest with a character, or anyone
+      let kind = reg ? 'reg' : want.guest || '';
+      if (!kind && s.served) { let q = rnd(); for (const [k, p] of Object.entries(s.who)) if ((q -= p) < 0) { kind = k; break; } }
+      if (kind === 'group' && (want.meal || want.change || s.bons.some(b => b.kind === 'group'))) kind = '';
       const d = DISHES[id], notes = [], veg = new Set(d.veg);
-      if (want.change) { const k = d.veg.includes('onion') ? 'onion' : 'pickle'; veg.delete(k); notes.push({ k, text: 'בלי ' + ITEMS[k].name, off: true }); }
-      else if (s.changes && rnd() < .38) {
-        if (d.extra && rnd() < .35) { const k = any(d.extra); veg.add(k); notes.push({ k, text: 'להוסיף ' + ITEMS[k].name }); }
-        else { const k = any(d.veg); veg.delete(k); notes.push({ k, text: 'בלי ' + ITEMS[k].name, off: true }); }
-      }
-      const fills = layersOf(id, k => veg.has(k)), meal = !!want.meal || (s.meals && rnd() < .32);
+      const off = k => { veg.delete(k); notes.push({ k, text: 'בלי ' + ITEMS[k].name, off: true }); }, add = k => { veg.add(k); notes.push({ k, text: 'עם ' + ITEMS[k].name }); };
+      if (reg) reg.off ? off(reg.off) : add(reg.on);
+      else if (want.change) off(d.veg.includes('onion') ? 'onion' : 'pickle');
+      else if (kind !== 'group' && s.served && rnd() < (kind === 'grandma' ? 1 : s.change)) { if (d.extra && rnd() < .35) add(any(d.extra)); else off(any(d.veg)); }
+      const fills = layersOf(id, k => veg.has(k)), meal = !reg && kind !== 'group' && (!!want.meal || rnd() < s.meal);
       // a name that is not on the rail now nor on the last ten bons
-      const taken = new Set([...s.bons.map(o => o.who), ...s.names.slice(-10)]), pool = NAMES.filter(n => !taken.has(n));
-      const who = any(pool.length ? pool : NAMES); s.names.push(who);
-      const b = { no: ++s.no, who, id, name: (meal ? 'ארוחת ' : '') + d.name, fills, placed: fills.map(() => false), bun: false, top: false, sides: meal ? { fries: false, drink: false } : {}, notes, clean: true };
-      const taps = left(b), queued = s.bons.reduce((n, o) => n + left(o), 0), slack = Math.max(1.5, 6 - s.t / 15);
-      b.total = b.left = !s.served && !s.bons.length && s.t < 5 ? 45 : slack + pace(s.t) * (taps + queued);
+      const taken = new Set([...s.bons.map(o => o.who), ...s.names.slice(-10)]), list = kind === 'grandma' ? WOMEN : kind === 'soldier' ? MEN : NAMES, pool = list.filter(n => !taken.has(n));
+      const who = reg ? reg.name : any(pool.length ? pool : list), f = reg ? !!reg.f : WOMEN.includes(who); s.names.push(who);
+      const first = !!reg && !s.known.has(want.reg), secret = !!reg && !first, name = (meal ? 'ארוחת ' : '') + d.name;
+      const b = { no: ++s.no, who, f, look: rnd() * 1e6 | 0, kind, reg: want.reg || '', first, secret, peeked: false, peek: 0, slips: 0, copies: kind === 'group' ? 3 : 1, copy: 1, id, name, fills, placed: fills.map(() => false), bun: false, top: false,
+        sides: meal ? { fries: false, drink: false } : {}, notes, clean: true, perfect: 0, mood: kind === 'grumpy' ? 'mad' : 'calm', face: kind === 'grumpy' ? 'mad' : 'calm' };
+      const said = name.replace(/!$/, '') + (notes.length ? ' ' + notes.map(q => q.text).join(' ו') : '');
+      b.say = line(secret ? 'usual' : first ? 'learn' : SAY[kind] ? kind : 'order', f, said);
+      b.talk = first ? 4 : secret ? 1.6 : s.served < 2 ? 2 : 1.4;       // while he talks his time does not run
+      const taps = left(b), queued = s.bons.reduce((n, o) => n + left(o) * (1 + (o.copies - o.copy) * .8), 0);
+      const slack = s.goal ? s.shift.slack : Math.max(6, s.shift.slack - s.t / 40), easy = { grumpy: .75, soldier: .72, grandma: 1.35 }[kind] || 1;
+      b.total = b.left = (slack + cooking(b) + speed() * (taps * (b.copies > 1 ? 2.5 : 1) + queued * .85)) * easy;
       s.lastTaps = taps; s.since = 0; s.bons.push(b);
       if (!s.active) s.active = b;
+      if (reg) { s.known.add(want.reg); if (first) emit('met', { reg: want.reg }); }
       emit('bon', { bon: b });
     }
     const urgent = () => s.bons.reduce((m, b) => !m || b.left < m.left ? b : m, null);
-    function drop(b) { s.bons = s.bons.filter(o => o !== b); if (s.active === b) s.active = urgent(); }
+    function drop(b) {
+      s.bons = s.bons.filter(o => o !== b); if (s.active === b) s.active = urgent();
+      // a regular is back: soon after his first order, later on not so often
+      if (b.reg) s.regs[b.reg] = { at: s.t + (b.first ? 7 : 26 + rnd() * 16 + 10 * s.met.length), was: b.first ? 1 : 2 };
+    }
+    function rush(say) { s.rushTo = s.t + RUSH_FOR; s.rushAt = s.goal ? 1e9 : s.t + RUSH_EVERY; emit('news', { say, rush: true }); }
     function news() {
-      const n = NEWS[s.next];
-      if (n && s.t >= n.at) {
+      const n = s.shift.news[s.next];
+      if (n && (n.n != null ? s.served >= n.n : s.t >= n.at)) {
         s.next++;
-        if (n.dish) { s.dishes.push(n.dish); s.queue.push({ dish: n.dish }); }
-        if (n.change) { s.changes = true; s.queue.push({ dish: 'classic', change: true }); }
-        if (n.meal) { s.meals = true; s.queue.push({ meal: true }); }
-        if (n.max) s.max = n.max;
-        if (n.rush) { s.rushTo = s.t + RUSH_FOR; s.rushAt = s.t + RUSH_EVERY; }
-        emit('news', { say: n.say, rush: !!n.rush });
-      } else if (s.t >= s.rushAt) { s.rushTo = s.t + RUSH_FOR; s.rushAt = s.t + RUSH_EVERY; emit('news', { say: 'לחץ של שישי!', rush: true }); }
+        if (n.dish && !s.dishes.includes(n.dish)) s.dishes.push(n.dish);
+        if (n.change) s.change = n.change; if (n.meal) s.meal = n.meal; if (n.max) s.max = n.max; if (n.who) Object.assign(s.who, n.who);
+        while (n.slots > s.grill.length) s.grill.push(null);
+        if (n.reg) { s.regs[n.reg] = { at: 0 }; s.met.push(n.reg); }
+        if (n.dish || n.change || n.meal || n.guest) s.queue.push({ dish: n.dish, change: !!n.change, meal: !!n.meal, guest: n.guest });
+        if (n.rush) rush(n.say); else if (n.say) emit('news', { say: n.say, rush: false });
+      } else if (s.t >= s.rushAt) rush('לחץ של חמישי!');
+    }
+    /* ---- the grill ---- */
+    const zones = k => { const c = s.shift, q = c.grillTo ? Math.min(1, s.t / 300) : 0, [green, warm, late] = c.grill.map((v, i) => c.grillTo ? v + (c.grillTo[i] - v) * q : v); return { ready: GRILLED[k], green: green * (k === 'smash' ? .8 : 1), warm: warm * (k === 'smash' ? .8 : 1), late, crisp: Math.max(3, green * .6) }; };
+    /* 'cook' (not yet), 'ready' (green), 'late' (still good), 'burnt'. Side 0 is a pair of meat balls that waits for the press: soon is crispy, later is thick */
+    const stateOf = p => { if (!p.side) return p.t < p.z.crisp ? 'ready' : 'late'; const z = p.z, end = z.ready + (p.side === 2 ? z.warm : z.green); return p.t < z.ready ? 'cook' : p.t < end ? 'ready' : p.t < end + z.late ? 'late' : 'burnt'; };
+    /* how far round the ring: ready is always at 40%, the end of the green at 80% */
+    const ring = p => { if (!p.side) return Math.min(1, p.t / p.z.crisp); const z = p.z, end = z.ready + (p.side === 2 ? z.warm : z.green); return p.t < z.ready ? .4 * p.t / z.ready : p.t < end ? .4 + .4 * (p.t - z.ready) / (end - z.ready) : Math.min(1, .8 + .2 * (p.t - end) / z.late); };
+    function heat(dt) {
+      s.grill.forEach((p, i) => {
+        if (!p || p.state === 'burnt') return;
+        if (s.freeze > 0 && p.t >= p.z.ready) return;
+        p.t += dt; const now = stateOf(p);
+        if (now !== p.state) { p.state = now; emit('heat', { i, state: now, side: p.side, k: p.k }); }
+      });
+    }
+    function raw(k) {
+      const i = s.grill.indexOf(null);
+      if (i < 0) return soft(s.active, k, 'אין מקום על הפלטה');
+      s.grill[i] = k === 'smash' ? { k, side: 0, t: 0, state: 'ready', z: zones(k), exact: false, flat: [false, false], crisp: true } : { k, side: 1, t: 0, state: 'cook', z: zones(k), exact: false }; emit('raw', { i, k }); return true;
+    }
+    /* `ball`: which of the two the finger is on; without it, the next one */
+    function tap(i, ball) {
+      const p = s.grill[i], b = s.active; if (!p || s.over || s.ending) return false;
+      if (!p.side) {
+        const n = ball != null && !p.flat[ball] ? ball : p.flat.indexOf(false), crisp = p.state === 'ready', both = p.flat[1 - n]; p.flat[n] = true; if (!crisp) p.crisp = false;
+        if (both) { p.side = 1; p.t = 0; p.state = 'cook'; p.z = zones(p.k); if (p.crisp) s.points += 20; }
+        emit('press', { i, n, both, crisp, bonus: both && p.crisp }); return true;
+      }
+      if (p.state === 'burnt') { s.grill[i] = null; emit('trash', { i }); return true; }
+      if (p.state === 'cook') { emit('wait', { i, msg: p.side === 1 ? 'עוד רגע להפוך' : 'עוד רגע מוכן' }); return false; }
+      if (p.side === 1) { p.exact = p.state === 'ready'; p.side = 2; p.t = 0; p.state = 'cook'; p.z = zones(p.k); emit('flip', { i, exact: p.exact }); return true; }
+      const n = b ? b.fills.findIndex((f, q) => f === p.k && !b.placed[q]) : -1;
+      if (n < 0) {
+        // someone else on the rail may want it; if nobody does, a second tap throws it away
+        const wanted = s.bons.some(o => o !== b && o.fills.some((f, q) => f === p.k && !o.placed[q]));
+        if (!wanted && p.asked && s.t - p.asked < 2.5) { s.grill[i] = null; emit('trash', { i }); return true; }
+        p.asked = s.t; emit('wait', { i, msg: wanted ? 'מחכה לבון אחר' : b ? 'לא לבון הזה. שוב - לפח' : 'נשארת חמה לבון הבא' }); return false;
+      }
+      if (!b.bun) { emit('wait', { i, msg: 'קודם לחמנייה', k: 'bun' }); return false; }
+      const exact = p.exact && p.t <= p.z.ready + p.z.green; if (exact) { b.perfect++; s.perfect++; }
+      s.grill[i] = null; b.placed[n] = true; if (p.k === 'smash') b.fills.forEach((f, q) => { if (f === 'smash') b.placed[q] = true; }); s.put = { k: p.k + b.no, t: s.t }; emit('put', { bon: b, k: p.k, i: n, slot: i, exact }); return true;
+    }
+    function moods(b) {
+      const q = b.left / b.total, now = q < .18 || b.left < 5 ? 'mad' : q < .4 ? 'wait' : 'calm', at = ['calm', 'wait', 'mad'];
+      if (at.indexOf(now) > at.indexOf(b.mood)) { b.mood = now; b.face = now; emit('mood', { bon: b, mood: now, say: line(now, b.f) }); }
     }
     function tick(dt) {
       if (s.over) return;
-      s.t += dt; s.since += dt; s.hold -= dt; news();
+      if (s.ending > 0) { if ((s.ending -= dt) <= 0) { s.over = true; emit('over'); } return; }
+      const cold = s.freeze > 0; if (cold) s.freeze = Math.max(0, s.freeze - dt);
+      s.t += dt; s.since += dt; s.hold -= dt; news(); heat(dt);
+      if (s.hands > 0) { s.hands = Math.max(0, s.hands - dt); if ((s.handAt -= dt) <= 0) { s.handAt = .38; help(); } }
       for (const b of [...s.bons]) {
-        b.left -= dt; if (b.left > 0) continue;
-        b.left = 0; drop(b); s.hearts--; s.combo = 0; emit('late', { bon: b });
+        if (b.peek > 0 && (b.peek -= dt) <= 0) emit('look', { bon: b });
+        if (b.talk > 0) { if ((b.talk -= dt) <= 0) emit('told', { bon: b }); continue; }
+        if (cold) continue;
+        b.left -= dt; moods(b); if (b.left > 0) continue;
+        b.left = 0; drop(b); s.hearts--; s.combo = 0; emit('late', { bon: b, say: line('bye', b.f) });
         if (s.hearts <= 0) { s.over = true; emit('over'); return; }
         // a breath after a lost heart, so one slip does not take all three
-        for (const o of s.bons) o.left = Math.max(o.left, 7); s.hold = 2;
+        for (const o of s.bons) o.left = Math.max(o.left, 8); s.hold = 2;
       }
-      const rush = s.t < s.rushTo, max = s.max + (rush && s.max > 1 && s.max < 3 ? 1 : 0);
-      if (s.hold > 0) return;
-      if (!s.bons.length) { s.empty = (s.empty || 0) + dt; if (s.empty > .7) { s.empty = 0; makeBon(); } }
-      else if (s.bons.length < max && s.since >= pace(s.t) * s.lastTaps * (rush ? .75 : 1)) makeBon();
+      if (cold || s.hold > 0) return;
+      const rushing = s.t < s.rushTo, max = s.max + (rushing && s.max > 1 && s.max < 3 ? 1 : 0);
+      if (s.goal && s.served + s.bons.reduce((n, b) => n + b.copies - b.copy + 1, 0) >= s.goal) return;       // the last guests are already here
+      const back = Object.keys(s.regs).find(k => s.t >= s.regs[k].at && !s.bons.some(b => b.reg === k));
+      const come = () => { if (back) { delete s.regs[back]; s.queue.unshift({ reg: back }); } makeBon(); };
+      if (!s.bons.length) { s.empty = (s.empty || 0) + dt; if (s.empty > .7) { s.empty = 0; come(); } }
+      else if (s.bons.length < max && s.since >= speed() * s.lastTaps * flow() * (rushing ? .7 : 1)) come();
     }
     function wrong(b, k, msg) {
       // the same mistake again within a moment costs nothing more
       const again = s.bad.k === k + b.no && s.t - s.bad.t < 1.5;
-      if (!again) { s.bad = { k: k + b.no, t: s.t }; b.left = Math.max(Math.min(b.left, .8), b.left - PENALTY); b.clean = false; s.combo = 0; }
-      emit('wrong', { bon: b, k, msg, again }); return false;
+      if (!again) { s.bad = { k: k + b.no, t: s.t }; b.left = Math.max(Math.min(b.left, .8), b.left - PENALTY); b.clean = false; s.combo = 0; b.slips++; }
+      emit('wrong', { bon: b, k, msg, again });
+      if (b.secret && b.slips > 2) { b.secret = false; emit('look', { bon: b }); }       // enough guessing: the list is shown
+      return false;
     }
     const soft = (b, k, msg) => { emit('soft', { bon: b, k, msg }); return false; };
     const filled = b => b.placed.every(Boolean);
     function done(b) {
       if (!b.top || Object.values(b.sides).some(p => !p)) return;
-      s.combo = b.clean ? s.combo + 1 : 0;
-      const gain = Math.round((100 + 100 * b.left / b.total) * (1 + Math.min(10, Math.max(0, s.combo - 1)) * .1));
-      s.served++; s.points += gain; drop(b); emit('served', { bon: b, gain, combo: s.combo });
+      const recall = !!b.reg && !b.first && b.clean && !b.peeked, last = b.copy >= b.copies;
+      s.combo = b.clean ? s.combo + 1 : 0; s.best = Math.max(s.best, s.combo);
+      let gain = (100 + 100 * b.left / b.total) * (1 + Math.min(10, Math.max(0, s.combo - 1)) * .1) * (b.kind === 'grumpy' || b.kind === 'soldier' ? 1.5 : 1) + 15 * b.perfect;
+      if (recall) gain += 200; if (b.copies > 1 && last) gain += 150;
+      gain = Math.round(gain); s.served++; s.points += gain; s.made[b.id] = (s.made[b.id] || 0) + 1;
+      if (s.shift.power && !s.power && !s.hands && s.freeze <= 0 && s.combo && s.combo % 3 === 0) { s.power = s.lastPower === 'hands' ? 'freeze' : 'hands'; s.lastPower = s.power; emit('power', { k: s.power }); }
+      const sent = { ...b };
+      if (last) drop(b); else { b.copy++; b.placed = b.fills.map(() => false); b.bun = b.top = false; b.clean = true; b.perfect = 0; }
+      emit('served', { bon: sent, gain, combo: s.combo, recall, more: !last, say: recall ? line(b.f ? 'rememberedF' : 'remembered') : line(b.mood === 'mad' ? 'calmed' : 'thanks', b.f) });
+      if (s.goal && s.served >= s.goal) { s.won = true; s.ending = 1.5; }
     }
     function press(k) {
-      const b = s.active; if (!b || s.over) return false;
+      const b = s.active; if (s.over || s.ending) return false;
+      if (isMeat(k)) return raw(k);
+      if (!b) return false;
       if (k in b.sides) {
         if (b.sides[k]) return soft(b, k, 'כבר על המגש');
         b.sides[k] = true; s.put = { k: k + b.no, t: s.t }; emit('put', { bon: b, k }); done(b); return true;
       }
       if (k === 'bun') {
         if (!b.bun) b.bun = true;
+        else if (!filled(b)) return s.put.k === k + b.no && s.t - s.put.t < .6 ? false : soft(b, k, b.secret ? 'משהו עוד חסר לי שם' : 'עוד חסר לפני שסוגרים');
         else if (b.top) return soft(b, k, 'ההמבורגר כבר סגור');
-        else if (!filled(b)) return soft(b, k, 'עוד חסר לפני שסוגרים');
         else b.top = true;
         s.put = { k: k + b.no, t: s.t }; emit('put', { bon: b, k: b.top ? 'top' : 'bot' }); done(b); return true;
       }
       const need = b.fills.includes(k), i = b.fills.findIndex((f, n) => f === k && !b.placed[n]);
       if (i < 0) {
         if (s.put.k === k + b.no && s.t - s.put.t < .6) return false;       // a finger that tapped twice
-        return wrong(b, k, need ? 'כבר יש מספיק ' + ITEMS[k].name : 'בלי ' + ITEMS[k].name + ' במנה הזאת');
+        const not = b.notes.some(q => q.k === k && q.off);
+        return wrong(b, k, need ? 'כבר יש מספיק ' + ITEMS[k].name : b.reg && !b.first ? (not ? 'בלי ' + ITEMS[k].name + '! שכחת?' : ITEMS[k].name + '? זה לא הקבוע שלי') : 'בלי ' + ITEMS[k].name + ' במנה הזאת');
       }
       if (!b.bun) return soft(b, k, 'קודם לחמנייה');
       b.placed[i] = true; s.put = { k: k + b.no, t: s.t }; emit('put', { bon: b, k, i }); return true;
     }
-    const select = no => { const b = s.bons.find(o => o.no === no); if (!b || b === s.active) return false; s.active = b; emit('select', { bon: b }); return true; };
-    /* what the bon still wants, in the order a cook would put it */
-    const nextFor = b => !b ? null : !b.bun ? 'bun' : b.fills.find((f, n) => !b.placed[n]) || (!b.top ? 'bun' : Object.keys(b.sides).find(k => !b.sides[k]) || null);
-    return { start, tick, press, select, nextFor, left, state: () => s };
+    const select = no => { const b = s.bons.find(o => o.no === no); if (!b || b === s.active || s.ending) return false; s.active = b; emit('select', { bon: b }); return true; };
+    /* one look in the notebook for every "the usual"; it costs the bonus */
+    function peek() { const b = s.active; if (!b || !b.secret || b.peeked) return false; b.peeked = true; b.peek = 3.5; emit('look', { bon: b, open: true }); return true; }
+    /* a bonus waits until it is tapped */
+    function use() {
+      if (!s.power || s.over || s.ending) return false; const k = s.power; s.power = null;
+      if (k === 'freeze') s.freeze = FREEZE; else { s.hands = HANDS; s.handAt = .1; } emit('use', { k }); return true;
+    }
+    /* the next thing to do for a bon, as a cook would: {press: tray} or {tap: place on the grill}, null = wait for the grill */
+    function step(b) {
+      if (!b) return null;
+      const need = {}; b.fills.forEach((f, i) => { if (isMeat(f) && !b.placed[i]) need[f] = (need[f] || 0) + 1; });
+      const balls = s.grill.findIndex(p => p && !p.side); if (balls >= 0) return { tap: balls };
+      const good = k => s.grill.filter(p => p && p.k === k && p.state !== 'burnt').length * (k === 'smash' ? 2 : 1);
+      const burnt = s.grill.findIndex(p => p && p.state === 'burnt'), free = s.grill.includes(null);
+      const flip = s.grill.findIndex(p => p && p.side === 1 && (p.state === 'ready' || p.state === 'late')); if (flip >= 0) return { tap: flip };
+      const take = b.bun ? s.grill.findIndex(p => p && p.side === 2 && p.state !== 'cook' && p.state !== 'burnt' && need[p.k]) : -1; if (take >= 0) return { tap: take };
+      const k = Object.keys(need).find(q => good(q) < need[q]);
+      if (k) { if (free) return { press: k }; if (burnt >= 0) return { tap: burnt }; }
+      if (!b.bun) return { press: 'bun' };
+      const f = b.fills.find((q, n) => !b.placed[n] && !isMeat(q)); if (f) return { press: f };
+      if (filled(b) && !b.top) return { press: 'bun' };
+      const side = Object.keys(b.sides).find(q => !b.sides[q]); return side ? { press: side } : null;
+    }
+    /* "a pair of hands": puts the next piece by itself, only what is ready */
+    function help() { const n = step(s.active); if (!n) return; if (n.tap != null) tap(n.tap); else press(n.press); }
+    const nextFor = b => { const n = step(b); return n ? n.press || (n.tap != null ? 'slot' + n.tap : null) : null; };
+    const stars = () => !s.won ? 0 : 1 + (s.points >= s.shift.stars[0] ? 1 : 0) + (s.points >= s.shift.stars[1] && s.hearts === 3 ? 1 : 0);
+    return { start, tick, press, tap, peek, use, select, step, nextFor, left, ring, stars, state: () => s };
   }
+  /* ---- the guests' faces: drawn here, all in one hand. A picture takes over once it is listed in HAVE ---- */
+  /* pictures that may come later: put the file in games-app/bon/ and add its name to HAVE (bonGame.test.ts checks that they match) */
+  const EXTRA = ['patty-raw', 'patty-late', 'patty-burnt', 'smash-raw', 'smash-late', 'smash-burnt', 'meat-ball', 'press', 'grill', 'collapse', ...['soldier', 'grandma', 'group', ...Object.keys(REGULARS)].flatMap(k => ['char-' + k, 'char-' + k + '-angry'])];
+  const HAVE = ['patty-raw', 'patty-late', 'patty-burnt', 'smash-late', 'smash-burnt', 'meat-ball', 'press'];
+  const SKIN = ['#f3cda6', '#e6b184', '#cf935f', '#a96c40', '#7d4c2c'], SHADE = ['#dcab7f', '#c98e60', '#ae7343', '#8a5430', '#5f371e'], HAIR = ['#2a1a12', '#4a2d1a', '#7a4a22', '#b9792f', '#1c1a1f'], SHIRT = ['#2f6f8f', '#b8452f', '#4c7a3a', '#6b4a8a', '#c98a1d', '#37424d', '#a8405f'];
+  const LOOKS = {
+    yossi: { skin: 1, hair: 'short', hairC: '#2a1a12', hat: 'cap', hatC: '#d8261c', beard: 'mustache', shirt: '#2f6f8f' },
+    ruti: { skin: 0, hair: 'curly', hairC: '#c1501f', glasses: 1, lips: 1, shirt: '#4c7a3a' },
+    dudu: { skin: 2, hair: 'bald', hairC: '#2a1a12', beard: 'full', shirt: '#37424d' },
+    mika: { skin: 2, hair: 'pony', hairC: '#1c1a1f', phones: 1, lips: 1, shirt: '#c98a1d' },
+    shimi: { skin: 1, hair: 'short', hairC: '#c9c4bd', hat: 'tembel', hatC: '#3d6ea8', beard: 'mustache', shirt: '#e8dcc0' },
+    soldier: { skin: 2, hair: 'buzz', hairC: '#2a1a12', hat: 'beret', hatC: '#5b2436', shirt: '#5f6b3a' },
+    grandma: { skin: 0, hair: 'bun', hairC: '#d9d6d2', glasses: 1, lips: 1, pearls: 1, shirt: '#8a5a86' },
+  };
+  function lookOf(b) {
+    if (LOOKS[b.reg || b.kind]) return LOOKS[b.reg || b.kind];
+    const n = b.look, at = (l, d) => l[Math.floor(n / d) % l.length];
+    return { skin: n % 5, hairC: at(HAIR, 5), shirt: at(SHIRT, 25), hair: at(b.f ? ['long', 'pony', 'curly', 'bob'] : ['short', 'short', 'buzz', 'curly'], 175), glasses: Math.floor(n / 700) % 5 === 0, beard: b.f ? '' : at(['', '', 'full', 'stubble'], 3500), lips: b.f };
+  }
+  /* mood: calm, wait, mad, happy */
+  function face(o, mood) {
+    const S = SKIN[o.skin], D = SHADE[o.skin], H = o.hairC, p = [], add = (...q) => p.push(...q);
+    const shape = (d, fill, more = '') => `<path d="${d}" fill="${fill}" ${more}/>`, dot = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`, stroke = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (o.hair === 'long') add(shape('M23 46C18 8 82 8 77 46L82 84C74 92 62 88 62 72H38C38 88 26 92 18 84Z', H));
+    if (o.hair === 'bob') add(shape('M22 46C16 8 84 8 78 46L79 64C74 72 26 72 21 64Z', H));
+    if (o.hair === 'pony') add(shape('M70 24C96 22 94 56 84 72C82 56 82 44 70 38Z', H));
+    if (o.hair === 'bun') add(dot(50, 13, 11, H), shape('M23 48C18 10 82 10 77 48Z', H));
+    if (o.hair === 'curly') for (const [x, y] of [[24, 48], [21, 36], [26, 24], [38, 16], [51, 13], [64, 16], [75, 25], [79, 37], [76, 49], [23, 58], [78, 59]].slice(0, o.lips ? 11 : 9)) add(dot(x, y, o.lips ? 10 : 7, H));
+    add(shape('M8 100C10 82 28 78 50 78S90 82 92 100Z', o.shirt), shape('M41 66H59V79C59 86 41 86 41 79Z', D));
+    if (o.pearls) for (let i = 0; i < 7; i++) add(dot(35 + i * 5, 83 + 5 * Math.sin((i + .5) / 7 * Math.PI), 2.6, '#fff7ec'));
+    add(dot(26, 49, 5, D), dot(74, 49, 5, D), `<ellipse cx="50" cy="46" rx="24" ry="27" fill="${S}"/>`);
+    const beard = 'M26 47C26 60 30 76 50 77S74 60 74 47C71 58 64 57 50 57S29 58 26 47Z';
+    if (o.beard === 'full') add(shape(beard, H)); if (o.beard === 'stubble') add(shape(beard, H, 'opacity=".28"'));
+    if (mood === 'mad') add('<ellipse cx="50" cy="46" rx="24" ry="27" fill="#e0281a" opacity=".3"/>');
+    if (o.hair === 'short') add(shape('M25 46C22 18 38 14 52 14C72 14 78 28 75 46C71 35 64 29 50 30C37 30 29 35 25 46Z', H));
+    if (o.hair === 'buzz') add(shape('M26 40C26 20 38 18 50 18S74 20 74 40C68 29 60 27 50 27S32 29 26 40Z', H));
+    if (['long', 'bob', 'pony', 'bun'].includes(o.hair)) add(shape('M25 47C22 16 44 13 54 15C73 17 77 30 75 47C71 36 64 29 56 26C47 34 34 36 25 47Z', H));
+    if (o.hair === 'curly') for (const [x, y] of [[32, 27], [42, 23], [53, 22], [64, 26]]) add(dot(x, y, 7, H));
+    if (o.hair === 'bald') add(shape('M24 50C22 42 23 36 27 33C26 40 27 45 28 50ZM76 50C78 42 77 36 73 33C74 40 73 45 72 50Z', H), stroke('M38 26Q44 22 50 22', '#fff6', 3));
+    // eyes, brows and mouth carry the mood
+    const ink = '#22130a', n = { calm: 0, wait: 1, mad: 2, happy: 3 }[mood];
+    if (n === 3) add(stroke('M36 48Q41 41 46 48M54 48Q59 41 64 48', ink, 3));
+    else for (const x of [41, 59]) add(`<ellipse cx="${x}" cy="47" rx="5.4" ry="${n ? 4.4 : 5.4}" fill="#fff"/>`, dot(x + (n === 1 ? 2 : 0), n === 1 ? 46 : 47.5, 3, ink));
+    if (n === 1) add(shape('M35 47C35 40 47 40 47 47L47 45H35ZM53 47C53 40 65 40 65 47L65 45H53Z', S));
+    add(stroke(['M35 39Q41 35 46 38M54 38Q59 35 65 39', 'M35 38H46M54 35Q60 32 65 36', 'M34 35L46 42M66 35L54 42', 'M35 37Q41 32 46 36M54 36Q59 32 65 37'][n], o.hair === 'bun' ? '#8d857c' : ink, n === 2 ? 4 : 2.8));
+    if (o.glasses) add('<g fill="#fff2" stroke="#2b2320" stroke-width="2.4"><circle cx="41" cy="47" r="8"/><circle cx="59" cy="47" r="8"/><path d="M49 46h2M33 45l-7-2M67 45l7-2"/></g>');
+    add(stroke('M50 50Q53 55 49 56', D, 2.4));
+    if (o.beard === 'mustache') add(shape('M34 62C38 55 46 56 50 58C54 56 62 55 66 62C60 62 56 61 50 61S40 62 34 62Z', H));
+    const lip = o.lips ? '#b03a3a' : o.beard === 'full' ? '#e9b89a' : '#7a3423';
+    add(`<g transform="translate(0 ${o.beard === 'mustache' ? 3 : 0})">` + (n === 3 ? shape('M39 60Q50 63 61 60Q59 73 50 73T39 60Z', '#6d1a16') + shape('M41 61Q50 63.500 59 61L58 64Q50 66 42 64Z', '#fff')
+      : n === 2 ? shape('M40 68Q50 57 60 68Q50 65 40 68Z', '#6d1a16', 'stroke="#4a120f" stroke-width="2.4" stroke-linejoin="round"') : stroke(n ? 'M43 65Q51 62 58 64' : 'M41 62Q50 70 59 62', lip, 3.2)) + '</g>');
+    if (o.hat === 'cap') add(shape('M25 34C24 8 76 8 75 34Z', o.hatC), shape('M25 32C40 24 62 24 92 34C90 40 74 36 50 36S28 38 25 32Z', o.hatC), shape('M25 32C40 25 62 25 92 34C74 31 40 30 25 34Z', '#0003'));
+    if (o.hat === 'beret') add(shape('M22 30C18 10 52 2 74 14C90 22 86 32 76 31C60 25 40 25 26 34Z', o.hatC), shape('M25 34C40 25 60 25 76 31L75 35C60 29 40 29 26 38Z', '#0005'), dot(64, 22, 3.4, '#d9b45a'));
+    if (o.hat === 'tembel') add(shape('M27 28C28 4 72 4 73 28Z', o.hatC), shape('M16 34C24 20 76 20 84 34C70 40 30 40 16 34Z', o.hatC), shape('M27 27C40 22 60 22 73 27L74 31C60 26 40 26 26 31Z', '#0003'));
+    if (o.phones) add(stroke('M25 46C20 6 80 6 75 46', '#eceff1', 5), '<rect x="19" y="40" width="9" height="17" rx="4" fill="#d8261c"/><rect x="72" y="40" width="9" height="17" rx="4" fill="#d8261c"/>');
+    if (mood === 'mad') add('<g class="bn-steam" fill="#fff"><circle cx="13" cy="28" r="6"/><circle cx="7" cy="19" r="4.500"/><circle cx="15" cy="16" r="3.500"/><circle cx="87" cy="28" r="6"/><circle cx="93" cy="19" r="4.500"/><circle cx="85" cy="16" r="3.500"/></g>');
+    return `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${p.join('')}</svg>`;
+  }
+  /* a guest as he stands at the window; a group is three heads */
+  function portrait(b, mood) {
+    const key = 'char-' + (b.reg || b.kind), angry = key + '-angry';
+    if (HAVE.includes(key)) return `<img alt="" src="bon/${mood === 'mad' && HAVE.includes(angry) ? angry : key}.webp">`;
+    if (b.kind !== 'group') return face(lookOf(b), mood);
+    return '<span class="bn-trio">' + [1, 2, 0].map(i => face(lookOf({ look: b.look + i * 977 + i, f: i === 1 }), mood)).join('') + '</span>';
+  }
+  const PRESS = '<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M36 14h8v34h-8z" fill="#6d747b"/><rect x="18" y="4" width="44" height="13" rx="6.500" fill="#3a1d0c"/><rect x="21" y="6" width="38" height="4" rx="2" fill="#8a5a2b"/><path d="M12 46h56l4 8H8z" fill="#c3c9ce"/><rect x="6" y="53" width="68" height="9" rx="3" fill="#7d858c"/><path d="M8 54.500h64" stroke="#eef1f3" stroke-width="1.500"/></svg>';
+
   window.BonRules = BonRules;
-  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, NEWS, NAMES, layersOf, pace };
+  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, SHIFTS, REGULARS, NAMES, layersOf, pace, EXTRA, HAVE };
 
   /* ---- the screen ---- */
   window.BonGame = A => {
     const { g, S, calm } = A, R = BonRules(), pic = k => 'bon/' + k + '.webp', art = {};
-    const img = k => { if (!art[k]) { art[k] = new Image(); art[k].src = pic(k); art[k].onload = () => { if (A.redraw && ['bot', 'patty', 'leaf', 'top', 'ched', 'tomato'].includes(k)) A.redraw(); }; } return art[k]; };
-    const ALL = [...new Set([...Object.keys(LAYERS), 'fries', 'drink', 'hand'])];
-    let root, E = {}, on = false, shown = 0, unlocked = new Set(), fresh = new Set(), bannerT = 0, noteT = 0, idle = 0, stackNo = 0, k_ = .6, dragged = null, built = false, result_ = ['', '', ''];
+    const img = k => { if (!art[k]) { art[k] = new Image(); art[k].src = pic(k); art[k].onload = () => { if (A.redraw && ['bot', 'patty', 'leaf', 'top', 'ched', 'tomato'].includes(k)) A.redraw(); if (k in GRILLED) tint(k); }; } return art[k]; };
+    const ALL = [...new Set([...Object.keys(LAYERS), 'fries', 'drink', 'hand', ...HAVE.filter(k => !/^(char|collapse)/.test(k))])];
+    let root, map, end, E = {}, on = false, shown = 0, unlocked = new Set(), fresh = new Set(), bannerT = 0, noteT = 0, bubbleT = 0, idle = 0, stackNo = 0, k_ = .6, dragged = null, built = false, result_ = ['', '', ''], chosen = '', best_ = [0, 0];
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const later = (f, ms) => setTimeout(() => { if (on) f(); }, ms);
     const anim = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 
-    /* sounds: the kitchen printer, a drop, a squeeze, the pass bell */
+    /* what the phone remembers: the stars, and which regulars it has met. Without storage it is kept until the page closes */
+    let mem = { stars: {}, regs: [] };
+    try { const q = JSON.parse(localStorage.getItem('habikta-bon')); if (q && typeof q === 'object') mem = { stars: q.stars && typeof q.stars === 'object' ? q.stars : {}, regs: Array.isArray(q.regs) ? q.regs.filter(k => REGULARS[k]) : [] }; } catch {}
+    const save = () => { try { localStorage.setItem('habikta-bon', JSON.stringify(mem)); } catch {} };
+    const starsOf = id => Math.max(0, Math.min(3, mem.stars[id] | 0)), WEEK = SHIFTS.filter(c => c.goal);
+    const open = c => !c.goal || WEEK.indexOf(c) === 0 || starsOf(WEEK[WEEK.indexOf(c) - 1].id) > 0;
+    const upNext = () => WEEK.find(c => open(c) && !starsOf(c.id)) || WEEK.find(c => starsOf(c.id) < 3) || SHIFTS[SHIFTS.length - 1];
+    const shiftOf = id => SHIFTS.find(c => c.id === id);
+
+    /* what has no picture yet (the raw smash) is made from the finished one */
+    const tinted = {};
+    function tint(k) {
+      const p = art[k]; if (tinted['#' + k] || !p?.naturalWidth) return; tinted['#' + k] = 1;
+      const make = (name, steps) => {
+        if (HAVE.includes(k + '-' + name)) return;
+        const c = el('canvas'), q = c.getContext('2d'); c.width = p.naturalWidth; c.height = p.naturalHeight; q.drawImage(p, 0, 0);
+        for (const [mode, fill] of steps) { q.globalCompositeOperation = mode; q.fillStyle = fill; q.fillRect(0, 0, c.width, c.height); }
+        q.globalCompositeOperation = 'destination-in'; q.drawImage(p, 0, 0);
+        try { tinted[k + '-' + name] = c.toDataURL(); } catch {}
+      };
+      make('raw', [['screen', '#6e3a38'], ['color', '#cf3f45'], ['soft-light', '#ffb0a8'], ['screen', '#4a1518']]);
+      make('late', [['multiply', '#8a7a74']]); make('burnt', [['color', '#1a1614'], ['multiply', '#4a4340']]);
+      if (built) for (const e of root.querySelectorAll('[data-pic]')) e.src = look(e.dataset.pic);
+    }
+    const look = name => HAVE.includes(name) ? pic(name) : tinted[name] || pic(name.split('-')[0]);
+
+    /* sounds: the kitchen printer, a drop, a squeeze, the pass bell, the grill */
     const printer = () => { for (let i = 0; i < 9; i++) later(() => S.tone(i % 2 ? 1750 : 2100, 1600, .025, .05, 'square'), i * 38); };
     const plop = n => { S.tone(190 + n * 14, 90, .12, .25); S.tone(520 + n * 30, 300, .05, .08, 'triangle'); };
     const squeeze = () => { S.tone(240, 620, .16, .1, 'sawtooth'); S.tone(160, 80, .14, .2); };
     const ding = () => { S.bell(1568, .2); later(() => S.bell(2093, .16), 90); };
+    let fizz = null;
+    const sizzle = (len, vol) => {
+      const a = S.ac; if (!a || !S.on) return;
+      if (!fizz) { fizz = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = fizz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .12 ? 1 : .35); }
+      const s = a.createBufferSource(), f = a.createBiquadFilter(), q = a.createGain(), t = a.currentTime; s.buffer = fizz; s.loop = true; f.type = 'highpass'; f.frequency.value = 3200;
+      q.gain.setValueAtTime(.0001, t); q.gain.exponentialRampToValueAtTime(vol, t + .05); q.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(f).connect(q).connect(a.destination); s.start(t); s.stop(t + len);
+    };
 
     function build() {
       built = true;
       const css = el('style'); css.textContent = CSS; document.head.append(css);
       root = el('section'); root.id = 'bon'; root.hidden = true; root.setAttribute('aria-label', 'הבונים נכנסים');
-      root.innerHTML = `<div class="bn-hud"><span class="bn-hearts" role="img"></span><b class="bn-combo" hidden></b><span class="bn-score"><b>0</b> נקודות</span></div>
+      root.innerHTML = `<div class="bn-hud"><span class="bn-hearts" role="img"></span><span class="bn-goal"></span><span class="bn-score"><b>0</b> נק׳</span></div>
         <div class="bn-rail"></div>
-        <div class="bn-stage"><div class="bn-lid"><img alt="" src="logo.webp"><span>הבקתה</span></div><div class="bn-tray"></div><img class="bn-side bn-drink" alt="" src="${pic('drink')}"><div class="bn-stack"></div><img class="bn-side bn-fries" alt="" src="${pic('fries')}"><div class="bn-front"></div><img class="bn-hand" alt="" src="${pic('hand')}"><p class="bn-note" aria-hidden="true"></p></div>
+        <div class="bn-stage"><div class="bn-lid"><img alt="" src="logo.webp"><span>הבקתה</span></div><div class="bn-tray"></div><img class="bn-side bn-drink" alt="" src="${pic('drink')}"><div class="bn-stack"></div><img class="bn-side bn-fries" alt="" src="${pic('fries')}"><div class="bn-front"></div><img class="bn-hand" alt="" src="${pic('hand')}"><button type="button" class="bn-power" hidden></button><p class="bn-bubble" aria-hidden="true" hidden></p><p class="bn-coach" aria-hidden="true" hidden></p><p class="bn-note" aria-hidden="true"></p><p class="bn-banner" aria-hidden="true" hidden></p></div>
+        <div class="bn-grill" role="group" aria-label="הפלטה"></div>
         <div class="bn-trays" role="group" aria-label="מגשי המרכיבים"></div>
-        <p class="bn-banner" aria-hidden="true" hidden></p><p class="bn-say" aria-live="polite"></p>`;
+        <p class="bn-say" aria-live="polite"></p>`;
       document.body.append(root);
-      for (const q of ['hearts', 'combo', 'score', 'rail', 'stage', 'stack', 'tray', 'front', 'lid', 'hand', 'note', 'trays', 'banner', 'say', 'drink', 'fries']) E[q] = root.querySelector('.bn-' + q);
+      for (const q of ['hearts', 'goal', 'score', 'rail', 'stage', 'stack', 'tray', 'front', 'lid', 'hand', 'note', 'grill', 'trays', 'banner', 'bubble', 'coach', 'power', 'say', 'drink', 'fries']) E[q] = root.querySelector('.bn-' + q);
+      if (HAVE.includes('grill')) E.grill.style.backgroundImage = `url(${pic('grill')})`;
+      // the grill: raw meat first, the hot places next to it. It answers at once, on the way down
+      for (const k of Object.keys(GRILLED)) {
+        const b = el('button', 'bn-item bn-raw'); b.type = 'button'; b.dataset.k = k;
+        const f = el('span', 'bn-face');
+        for (const name of k === 'smash' ? ['meat-ball', 'meat-ball'] : [k + '-raw']) { const p = el('img'); p.alt = ''; p.draggable = false; p.dataset.pic = name; p.src = look(name); f.append(p); }
+        b.append(f, el('span', 'bn-name', k === 'smash' ? 'סמאש' : 'קציצה')); E.grill.append(b); quick(b, () => tap(k));
+      }
+      E.slots = [0, 1, 2].map(i => {
+        const b = el('button', 'bn-slot'); b.type = 'button'; const meat = '<span class="m"><img class="c" alt=""><img class="w" alt=""><img class="l" alt=""><img class="b" alt=""><img class="o" alt=""></span>';
+        b.innerHTML = `<svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="t" cx="32" cy="32" r="27" pathLength="360" stroke-dasharray="240 120"/><circle class="g" cx="32" cy="32" r="27" pathLength="360" stroke-dasharray="96 264" stroke-dashoffset="-96"/><circle class="r" cx="32" cy="32" r="27" pathLength="360" stroke-dasharray="48 312" stroke-dashoffset="-192"/><path class="n" d="M32 13V-2"/></svg><span class="bn-meat">${meat}${meat}</span><span class="bn-press">${HAVE.includes('press') ? `<img alt="" src="${pic('press')}">` : PRESS}</span><span class="bn-smoke"><i></i><i></i><i></i></span><b></b>`;
+        E.grill.append(b); let from = null;
+        // on the meat balls: the one under the finger; a finger that slides on presses the other one too
+        const ball = e => { const r = b.getBoundingClientRect(); return e.clientX > r.left + r.width / 2 ? 0 : 1; };
+        const hit = n => { S.init(); idle = 0; R.tap(i, n); flush(); };
+        b.addEventListener('pointerdown', e => { if (e.button) return; const p = R.state().grill[i]; from = p && !p.side ? { x: e.clientX, y: e.clientY } : null; hit(ball(e)); });
+        b.addEventListener('pointermove', e => { if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 22) { from = null; const p = R.state().grill[i]; if (p && !p.side) hit(); } });
+        for (const q of ['pointerup', 'pointercancel']) b.addEventListener(q, () => { from = null; });
+        b.addEventListener('click', e => { if (!e.detail) hit(); });
+        return b;
+      });
+      quick(E.power, () => { S.init(); R.use(); flush(); });
       for (const [key, it] of Object.entries(ITEMS)) {
+        if (!it.row) continue;
         const b = el('button', 'bn-item'); b.type = 'button'; b.dataset.k = key;
-        b.style.gridRow = String(5 - it.row); b.style.gridColumn = String(Object.keys(ITEMS).filter(q => ITEMS[q].row === it.row).indexOf(key) + 1);
+        b.style.gridColumn = String(Object.keys(ITEMS).filter(q => ITEMS[q].row === it.row).indexOf(key) + 1);
         const face = el('span', 'bn-face');
         if (it.sauce) { face.innerHTML = '<i class="bn-bottle"><i></i></i>'; face.firstChild.style.setProperty('--sauce', it.sauce); }
         else { const p = el('img'); p.alt = ''; p.draggable = false; p.src = pic(key === 'bun' ? 'top' : key); face.append(p); }
@@ -214,7 +481,7 @@
         });
         const drop = (e, cancel) => {
           const d = dragged; if (!d || d.id !== e.pointerId) return; dragged = null; d.ghost?.remove();
-          if (cancel || (d.ghost && e.clientY > E.stage.getBoundingClientRect().bottom + 6)) return;       // dragged back to the trays
+          if (cancel || (d.ghost && e.clientY > E.trays.getBoundingClientRect().top)) return;       // dragged back to the trays
           tap(d.key);
         };
         b.addEventListener('pointerup', e => drop(e)); b.addEventListener('pointercancel', e => drop(e, true));
@@ -225,42 +492,53 @@
       addEventListener('keydown', e => { if (on && /^[123]$/.test(e.key)) { const b = R.state().bons[+e.key - 1]; if (b) { R.select(b.no); flush(); } } });
       addEventListener('resize', () => { if (on) { fit(); stack(true); } });
     }
+    /* answers on the way down; the keyboard and a screen reader send only a click */
+    function quick(b, f) { b.addEventListener('pointerdown', e => { if (!e.button) f(); }); b.addEventListener('click', e => { if (!e.detail) f(); }); }
+    const button = k => root.querySelector(`.bn-item[data-k="${k}"]`);
 
     function tap(key) {
       if (!on) return; S.init(); idle = 0;
-      if (ITEMS[key].sauce) anim(E.trays.querySelector(`[data-k="${key}"]`), 'squeeze');
+      if (ITEMS[key].sauce) anim(button(key), 'squeeze');
       R.press(key); flush();
     }
 
-    /* ---- the rail ---- */
-        function rail() {
-      const s = R.state(), had = document.activeElement?.closest?.('.bn-bon')?.dataset.no;
+    /* ---- the window: the guests and their slips ---- */
+    const SHORT = { avishai: 'אבישי', smash: 'סמאש', special: 'ספיישל', chicken: 'קריספי' };
+    const TAG = { grandma: 'סבתא', soldier: 'חייל', reg: 'קבוע' };
+    function rail() {
+      const s = R.state(), slim = s.bons.length > 2, had = document.activeElement?.closest?.('.bn-bon')?.dataset.no;
       E.rail.textContent = '';
       for (const b of s.bons) {
-        const a = b === s.active, card = el(a ? 'div' : 'button', 'bn-bon' + (a ? ' on' : '') + (b.printed ? '' : ' in')); b.printed = true;
+        const a = b === s.active, card = el(a ? 'div' : 'button', 'bn-bon' + (a ? slim ? ' on slim' : ' on' : '') + (b.printed ? '' : ' in')); b.printed = true;
         card.dataset.no = b.no;
-        const head = el('p', 'bn-head'); head.append(el('b', '', b.name), el('small', 'bn-who', b.who + ' · #' + b.no));
+        const guest = el('span', 'bn-guest ' + b.face); guest.innerHTML = portrait(b, b.face);
         const time = el('i', 'bn-time'); time.append(el('u'));
+        const talking = b.talk > 0, hidden = b.secret && !(b.peek > 0), dish = b.secret ? 'הקבוע' : b.name;
+        const title = b.secret ? 'הקבוע' : slim && SHORT[b.id] ? b.name.replace(DISHES[b.id].name, SHORT[b.id]) : b.name, tag = b.copies > 1 ? `קבוצה ${b.copy}/${b.copies}` : b.notes.length && slim && !b.secret ? '' : TAG[b.kind];
         if (a) {
-          card.setAttribute('role', 'group'); card.setAttribute('aria-label', `בון ${b.no}, ${b.who}, ${b.name}`);
-          const list = el('ul'), groups = new Map();
-          const line = (key, name, have, need) => { const li = el('li', have >= need ? 'ok' : ''); if (need > 1) name = need + ' ' + name; li.append(el('i'), el('span', '', name)); if (need > 1 && have && have < need) li.append(el('small', '', `${have}/${need}`)); li.setAttribute('aria-label', `${name}, ${have >= need ? 'הונח' : 'חסר'}`); list.append(li); return li; };
-          line('bun', ITEMS.bun.name, +b.bun, 1);
-          b.fills.forEach((f, n) => { const q = groups.get(f) || [0, 0]; q[0] += +b.placed[n]; q[1]++; groups.set(f, q); });
-          // the filling first (what tells the dishes apart), then the vegetables
-          for (const [f, [have, need]] of [...groups].sort((x, y) => VEG.includes(x[0]) - VEG.includes(y[0]))) { const li = line(f, (need > 1 && ITEMS[f].many) || ITEMS[f].full || ITEMS[f].name, have, need); if (b.notes.some(q => q.k === f && !q.off)) li.classList.add('red'); }
-          for (const [key, v] of Object.entries(b.sides)) line(key, ITEMS[key].name, +v, 1);
-          card.append(head);
-          for (const q of b.notes) card.append(el('p', 'bn-change', q.text));
-          if (list.children.length + 2 * b.notes.length > 10) list.className = 'long';
-          card.append(list, time);
+          card.setAttribute('role', 'group'); card.setAttribute('aria-label', `הבון של ${b.who}, ${dish}`);
+          const head = el('div', 'bn-head'), id = el('div'), who = el('p', 'bn-who', b.who); if (tag) who.append(el('i', 'bn-tag', tag));
+          if (!talking) id.append(el('b', '', title)); id.append(who); head.append(guest, id); card.append(head);
+          if (talking) card.append(el('p', 'bn-quote', b.say), time);
+          else if (hidden) {
+            const u = el('div', 'bn-usual'); u.append(el('p', '', b.peeked ? 'הפנקס נסגר. ממשיכים מהזיכרון' : b.f ? 'מה היא מזמינה תמיד?' : 'מה הוא מזמין תמיד?'));
+            if (!b.peeked) { const q = el('button', '', 'להציץ בפנקס'); q.type = 'button'; q.append(el('small', '', 'בלי בונוס')); quick(q, () => { R.peek(); flush(); }); u.append(q); }
+            card.append(u, time);
+          } else {
+            const list = el('ul'), groups = new Map();
+            const line = (name, have, need) => { const li = el('li', have >= need ? 'ok' : ''); if (need > 1) name = need + ' ' + name; li.append(el('i'), el('span', '', name)); if (need > 1 && have && have < need) li.append(el('small', '', `${have}/${need}`)); li.setAttribute('aria-label', `${name}, ${have >= need ? 'הונח' : 'חסר'}`); list.append(li); return li; };
+            b.fills.forEach((f, n) => { const q = groups.get(f) || [0, 0]; q[0] += +b.placed[n]; q[1]++; groups.set(f, q); });
+            // the filling first (what tells the dishes apart), then the vegetables
+            for (const [f, [have, need]] of [...groups].sort((x, y) => VEG.includes(x[0]) - VEG.includes(y[0]))) { const li = line((need > 1 && ITEMS[f].many) || ITEMS[f].name, have, need); if (b.notes.some(q => q.k === f && !q.off)) li.classList.add('red'); }
+            for (const [key, v] of Object.entries(b.sides)) line(ITEMS[key].name, +v, 1);
+            for (const q of b.notes) who.append(el('i', 'bn-change', q.text));
+            if (list.children.length > 8) list.className = 'long';
+            card.append(list, time);
+          }
         } else {
-          card.type = 'button'; card.setAttribute('aria-label', `לעבור לבון ${b.no}, ${b.who}, ${b.name}`);
-          const thumb = el('span', 'bn-thumb'), main = DISHES[b.id].rest.filter(q => q !== DISHES[b.id].rest[0]).pop() || DISHES[b.id].rest[0];
-          const p = el('img'); p.alt = ''; p.src = pic(main); thumb.append(p);
-          if (Object.keys(b.sides).length) { const f = el('img', 'bn-meal'); f.alt = ''; f.src = pic('fries'); thumb.append(f); }
-          card.append(el('small', '', '#' + b.no), el('span', 'bn-who', b.who), thumb, el('b', '', DISHES[b.id].name));
-          if (b.notes.length) card.append(el('em', '', 'שינוי!'));
+          card.type = 'button'; card.setAttribute('aria-label', `לעבור לבון של ${b.who}, ${dish}${b.notes.length && !b.secret ? ', ' + b.notes.map(q => q.text).join(', ') : ''}`);
+          card.append(guest, el('span', 'bn-who', b.who), el('b', '', b.secret ? 'הקבוע' : DISHES[b.id].name));
+          if (b.copies > 1) card.append(el('em', '', '×' + (b.copies - b.copy + 1))); else if (b.notes.length && !b.secret) card.append(el('em', '', 'שינוי!'));
           card.append(time);
           card.addEventListener('click', () => { R.select(b.no); flush(); });
         }
@@ -273,18 +551,65 @@
       const s = R.state();
       [...E.rail.children].forEach((c, i) => {
         const b = s.bons[i]; if (!b) return; const q = Math.max(0, b.left / b.total), u = c.querySelector('.bn-time u');
-        u.style.transform = `scaleX(${q})`; u.style.background = q > .5 ? '#3f9b3a' : q > .25 ? '#e8890c' : '#d8261c';
+        u.style.transform = `scaleX(${q})`; const m = q > .4 ? 'calm' : q > .18 ? 'wait' : 'mad'; if (u.className !== m) u.className = m;
         c.classList.toggle('hurry', b.left < 5);
       });
+    }
+    /* what a guest says: under his slip, and with his face once he has left the window */
+    function bubble(b, text, mood, gone) {
+      if (!text) return; const p = E.bubble; p.textContent = ''; p.className = 'bn-bubble ' + mood + (gone ? ' gone' : '');
+      if (gone) { const f = el('span'); f.innerHTML = portrait(b, mood); p.append(f); }
+      p.append(el('span', '', text)); p.hidden = false; p.style.left = '0'; E.coach.hidden = true; bubbleT = 2.1;
+      const c = gone ? null : E.rail.querySelector(`[data-no="${b.no}"]`), w = E.stage.clientWidth;
+      const x = c ? c.offsetLeft + c.offsetWidth / 2 : w / 2, half = p.offsetWidth / 2, left = Math.max(2, Math.min(w - 2 * half - 2, x - half));
+      p.style.left = left + 'px'; p.style.setProperty('--tip', Math.max(16, Math.min(2 * half - 16, x - left)) + 'px'); anim(p, 'pop');
+    }
+
+    /* ---- the grill ---- */
+    const PLACE = { cook: ['', '', ''], ready: ['למעוך!', 'להפוך!', 'להוריד!'], late: ['למעוך!', 'מהר!', 'מהר!'], burnt: ['', 'לפח', 'לפח'] };
+    function grill(i, turn) {
+      const s = R.state();
+      E.slots.forEach((b, n) => {
+        const p = s.grill[n]; b.hidden = n >= s.grill.length; if (b.hidden || (i != null && i !== n)) return;
+        const text = p ? PLACE[p.state][p.side] : '', name = p && (ITEMS[p.k].full || ITEMS[p.k].name); b._q = '';
+        b.className = 'bn-slot' + (p ? ` ${p.k} s${p.side} ${p.state}${p.crisp === false ? ' thick' : ''}` : '') + (b.classList.contains('hint') ? ' hint' : '');
+        b.querySelector('b').textContent = text;
+        b.setAttribute('aria-label', `מקום ${n + 1} על הפלטה, ` + (!p ? 'פנוי' : !p.side ? (p.flat[0] || p.flat[1] ? 'כדור בשר אחד, למעוך' : 'שני כדורי בשר, למעוך') : `${p.k === 'smash' ? 'שתי קציצות סמאש' : name}, ${p.state === 'cook' ? (p.side === 1 ? 'נצלה' : 'נצלה מהצד השני') : p.state === 'burnt' ? 'שרוף, לזרוק לפח' : text}`));
+        if (!p) return;
+        b.querySelectorAll('.m').forEach((m, q) => {
+          m.className = 'm' + (p.flat && !p.side && !p.flat[q] ? ' ball' : '');
+          m.querySelectorAll('img').forEach((e, j) => { const want = [p.k, p.k + '-raw', p.k + '-late', p.k + '-burnt', 'meat-ball'][j]; if (e.dataset.pic !== want) { e.dataset.pic = want; e.src = look(want); } });
+        });
+        b.style.setProperty('--ball', p.flat && p.flat[0] ? 1 : 0);
+        if (turn && !calm) anim(b.querySelector('.bn-meat'), turn);
+      });
+      heatUp();
+    }
+    /* every frame: the needles, and how brown it is */
+    function heatUp() {
+      R.state().grill.forEach((p, n) => {
+        if (!p) return; const b = E.slots[n], q = R.ring(p), key = Math.round(q * 200) + p.state + p.side; if (b._q === key) return; b._q = key;
+        b.querySelector('.n').style.transform = `rotate(${q * 240 - 120}deg)`;
+        const raw = p.side === 2 || p.state === 'burnt' ? 0 : 1 - Math.min(.42, p.side * q * .6), late = p.side && p.state !== 'burnt' ? Math.max(0, Math.min(1, (q - .7) * 3.4)) : 0;
+        for (const m of b.querySelectorAll('.m')) { const c = m.children; c[1].style.opacity = raw; c[2].style.opacity = late; c[3].style.opacity = p.state === 'burnt' ? 1 : 0; }
+      });
+    }
+    /* the patty flies from the grill to the burger */
+    function fly(i, k) {
+      if (calm) return; const a = E.slots[i].getBoundingClientRect(), z = E.stack.getBoundingClientRect(), r = root.getBoundingClientRect();
+      for (const d of k === 'smash' ? [-18, 18] : [0]) {
+        const p = el('img', 'bn-fly'); p.src = pic(k); p.alt = ''; p.style.left = a.left - r.left + a.width / 2 - 40 + d + 'px'; p.style.top = a.top - r.top + 14 + 'px';
+        p.style.setProperty('--x', z.left - a.left - a.width / 2 - d + 'px'); p.style.setProperty('--y', z.top - a.top - 60 * k_ - 20 + 'px'); root.append(p); setTimeout(() => p.remove(), 330);
+      }
     }
 
     /* ---- the burger in the box ---- */
     function fit() {
       const h = E.stage.clientHeight, w = E.stage.clientWidth, b = R.state().active;
-      // the height of the whole burger when it is closed, so it does not shrink while it is built
-      const tall = b ? b.fills.reduce((a, f) => a + LAYERS[f][0], LAYERS.bot[0]) + 92 : 220;
+      // the height of the whole burger when it is closed, so it does not shrink while it is built ("the usual" says nothing)
+      const tall = b && !b.secret ? b.fills.reduce((a, f) => a + LAYERS[f][0], LAYERS.bot[0]) + 86 : 245;
       const side = b && Object.keys(b.sides).length;
-      k_ = Math.max(.3, Math.min(1.15, (h - 22) / Math.max(215, tall), w * (side ? .47 : .7) / 230));
+      k_ = Math.max(.3, Math.min(1.35, (h - 18) / Math.max(200, tall), w * (side ? .5 : .74) / 230));
       E.stage.style.setProperty('--k', k_);
     }
     function piece(key, y, z, fall) {
@@ -296,7 +621,8 @@
     function stack(all, newKey, newAt) {
       const b = R.state().active;
       if (!b) { E.stack.textContent = ''; stackNo = 0; E.fries.hidden = E.drink.hidden = true; return; }
-      if (stackNo !== b.no) { all = true; stackNo = b.no; fit(); }
+      const no = b.no + '-' + b.copy;
+      if (stackNo !== no) { all = true; stackNo = no; fit(); }
       if (all) E.stack.textContent = '';
       const parts = [...(b.bun ? [['bot', 'bot']] : []), ...b.fills.map((f, i) => b.placed[i] ? [f, 'f' + i] : null).filter(Boolean), ...(b.top ? [['top', 'top']] : [])];
       let y = 0, z = 1; const old = new Map([...E.stack.children].map(c => [c.dataset.id, c]));
@@ -306,7 +632,7 @@
         else { p = piece(key, y, z, !all && (id === newAt || key === newKey)); p.dataset.id = id; E.stack.append(p); }
         p.style.zIndex = z++; y += LAYERS[key][0];
       }
-      for (const q of ['fries', 'drink']) { E[q].hidden = !(q in b.sides); E[q].classList.toggle('got', !!b.sides[q]); }
+      for (const q of ['fries', 'drink']) { E[q].hidden = !(q in b.sides) || b.talk > 0; E[q].classList.toggle('got', !!b.sides[q]); }
     }
     function hand(key) {
       if (calm) return;
@@ -314,51 +640,70 @@
       E.hand.style.width = w + 'px'; E.hand.style.left = E.stage.clientWidth / 2 - 105 * k_ - w * .75 + 'px'; E.hand.style.top = Math.max(0, E.stage.clientHeight - up - w) + 'px'; anim(E.hand, 'go');
     }
     /* a finished dish: the box closes and leaves for the pass, while the next one is already open below */
-    function send(b, gain, combo) {
-      if (calm) return note(`הוגש! +${gain}`, true);
+    function send(b, gain, extra) {
+      note(`\u200e+${gain}\u200e  ${extra}`, true); if (calm) return;
       const out = el('div', 'bn-out'); out.style.setProperty('--k', k_); out.setAttribute('aria-hidden', 'true');
       const burger = el('div', 'bn-stack'); let y = 0, z = 1;
       for (const key of ['bot', ...b.fills, 'top']) { burger.append(piece(key, y, z++)); y += LAYERS[key][0]; }
       const lid = el('div', 'bn-cover'); lid.innerHTML = '<img alt="" src="logo.webp">';
       lid.style.height = Math.min(E.stage.clientHeight - 6, (y + 40) * k_) + 'px';
       out.append(burger, lid); E.stage.append(out); setTimeout(() => out.remove(), 1150);
-      note(`+${gain}${combo > 1 ? '  קומבו ' + combo : ''}`, true);
     }
     function note(text, good) { E.note.textContent = text; E.note.classList.toggle('good', !!good); anim(E.note, 'show'); noteT = 1.2; }
     function say(text) { E.say.textContent = ''; E.say.textContent = text; }
 
     /* ---- the trays: only what the game has brought so far ---- */
     function unlock(b) {
-      const want = ['bun', ...b.fills, ...Object.keys(b.sides), ...b.notes.map(q => q.k)];
-      for (const k of want) if (!unlocked.has(k)) { unlocked.add(k); if (b !== null && R.state().t > 3) fresh.add(k); }
-      trays();
+      const want = ['bun', ...b.fills, ...Object.keys(b.sides), ...b.notes.map(q => q.k)]; let more = false;
+      for (const k of want) if (!unlocked.has(k)) { unlocked.add(k); more = true; if (R.state().t > 3) fresh.add(k); }
+      if (more) { trays(); grill(); }
     }
     function trays() {
-      let rows = 1; for (const k of unlocked) rows = Math.max(rows, ITEMS[k].row);
-      E.trays.style.setProperty('--rows', rows);
-      for (const c of E.trays.children) {
-        const k = c.dataset.k; c.style.display = ITEMS[k].row > rows ? 'none' : ''; c.classList.toggle('off', !unlocked.has(k)); c.disabled = !unlocked.has(k);
-        c.classList.toggle('new', fresh.has(k));
-        c.setAttribute('aria-label', (ITEMS[k].full || ITEMS[k].name) + (fresh.has(k) ? ', חדש' : ''));
+      let rows = 1; for (const k of unlocked) rows = Math.max(rows, ITEMS[k].row || 1);
+      const was = E.trays.style.getPropertyValue('--rows'); E.trays.style.setProperty('--rows', rows);
+      for (const c of root.querySelectorAll('.bn-item')) {
+        // rows are placed from the bottom: the first row is always under the thumb, new rows open above it
+        const k = c.dataset.k, row = ITEMS[k].row; if (row) { c.style.display = row > rows ? 'none' : ''; c.style.gridRow = String(Math.max(1, rows + 1 - row)); }
+        c.classList.toggle('off', !unlocked.has(k)); c.disabled = !unlocked.has(k); if (!row) c.hidden = c.disabled; c.classList.toggle('new', fresh.has(k));
+        c.setAttribute('aria-label', (k === 'smash' ? 'סמאש, לשים שני כדורים על הפלטה' : k === 'patty' ? 'קציצת בקר, לשים על הפלטה' : ITEMS[k].full || ITEMS[k].name) + (fresh.has(k) ? ', חדש' : ''));
       }
-      // rows are placed from the bottom: the first row is always under the thumb, new rows open above it
-      for (const c of E.trays.children) c.style.gridRow = String(Math.max(1, rows + 1 - ITEMS[c.dataset.k].row));
+      if (on && was !== String(rows)) { fit(); stack(true); }
     }
-    /* the bun tray shows which half comes next, and while the game is young the next tray is marked */
+    /* the bun tray shows which half comes next, and while the game is young the next thing to touch is marked */
     function mark() {
-      const s = R.state(), b = s.active, bunB = E.trays.querySelector('[data-k="bun"]');
+      const s = R.state(), b = s.active, bunB = button('bun');
       const half = !b || !b.bun ? 'bot' : 'top', p = bunB.querySelector('img');
       if (p.getAttribute('src') !== pic(half)) p.src = pic(half);
       bunB.querySelector('.bn-name').textContent = half === 'bot' ? 'לחמנייה' : 'לסגור';
-      const next = b && (s.served < 2 || (s.t < 50 && idle > 3.5) || idle > 9) ? R.nextFor(b) : null;
-      for (const c of E.trays.children) c.classList.toggle('hint', c.dataset.k === next);
+      // the lessons: the first two dishes of the first shift, and the first smash
+      const smash = !!b && b.id === 'smash' && !s.made.smash && (s.shift.id === 'mon' || !s.goal), learn = smash || (s.shift.id === 'sun' || (!s.goal && !starsOf('sun'))) && s.served < 2;
+      const n = b && !b.secret && !s.ending && (learn || (s.served < 4 && idle > 4) || idle > 9) ? R.step(b) : null;
+      for (const c of root.querySelectorAll('.bn-item')) c.classList.toggle('hint', !!n && c.dataset.k === n.press);
+      E.slots.forEach((c, i) => c.classList.toggle('hint', !!n && n.tap === i));
+      let text = '';
+      if (learn && b && !s.ending) {
+        const q = n && n.tap != null && s.grill[n.tap], raw = b.fills.some((f, i) => isMeat(f) && !b.placed[i]);
+        text = !n ? 'רגע, זה נצלה' : q ? [q.k === 'smash' && q.flat[0] !== q.flat[1] ? 'ועוד אחד!' : 'מועכים כל כדור', 'עכשיו להפוך!', 'מוכן! לוחצים להוריד'][q.side] : n.press === 'smash' ? 'שני כדורים לפלטה' : n.press === 'patty' ? 'קודם הקציצה: לפלטה' : n.press === 'bun' ? (b.bun ? 'סוגרים ומגישים' : raw ? 'בינתיים: לחמנייה' : 'לחמנייה') : 'ומה שכתוב בבון';
+      }
+      E.coach.hidden = !text || bubbleT > 0 || bannerT > 0; if (E.coach.textContent !== text) E.coach.textContent = text;
     }
+    const HAND = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 22V10a2.600 2.600 0 0 1 5 0v8V7a2.600 2.600 0 0 1 5 0v11V8.500a2.600 2.600 0 0 1 5 0V20v-5a2.600 2.600 0 0 1 5 0v10c0 7-4 11-10 11-7 0-9-4-14-12-1.500-3 2-5 4-2z" fill="#f3cda6" stroke="#3a1d02" stroke-width="2" stroke-linejoin="round"/></svg>';
+    const SNOW = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4v32M6 12l28 16M34 12L6 28M15 7l5 4 5-4M15 33l5-4 5 4M6 18l6-3-1-6M34 22l-6 3 1 6M34 18l-6-3 1-6M6 22l6 3-1 6" fill="none" stroke="#0b5d8f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     function hud() {
       const s = R.state();
       E.hearts.textContent = ''; E.hearts.setAttribute('aria-label', `${s.hearts} לבבות`);
       for (let i = 0; i < 3; i++) E.hearts.append(el('i', i < s.hearts ? '' : 'lost'));
       E.score.firstChild.textContent = s.points.toLocaleString('he-IL');
-      E.combo.hidden = s.combo < 2; E.combo.textContent = 'קומבו ' + s.combo;
+      E.goal.textContent = s.goal ? `מנות ${s.served}/${s.goal}` : `מנות ${s.served}`;
+      power();
+    }
+    /* three clean dishes in a row bring a bonus: the same round button counts them, and then waits to be tapped */
+    function power() {
+      const s = R.state(), b = E.power, run = s.freeze > 0 ? 'freeze' : s.hands > 0 ? 'hands' : '', k = run || s.power, pips = s.combo % 3;
+      b.hidden = !s.shift.power || (!k && !pips); b.disabled = !s.power || !!run; const key = k + run + pips; if (b._k === key) return; b._k = key;
+      b.className = 'bn-power ' + (run ? 'run ' : '') + (k || 'pips');
+      b.innerHTML = k ? (k === 'hands' ? HAND + '<span>ידיים נוספות</span>' : SNOW + '<span>להקפיא זמן</span>') : `<i>${'●'.repeat(pips)}${'○'.repeat(3 - pips)}</i><span>קומבו</span>`;
+      b.setAttribute('aria-label', !k ? `קומבו ${pips} מתוך 3` : k === 'hands' ? 'בונוס: ידיים נוספות מרכיבות לבד' : 'בונוס: המטבח קפא, הזמן נעצר');
     }
 
     function flush() {
@@ -367,74 +712,147 @@
       for (const e of s.events.splice(0)) {
         if (e.type === 'bon') {
           printer(); unlock(e.bon); redraw = true;
-          say(`בון חדש: ${e.bon.who}, ${e.bon.name}. ${e.bon.notes.map(q => q.text).join(', ')}`);
+          if (e.bon !== s.active) { rail(); bubble(e.bon, e.bon.say, e.bon.face); }
+          say(`${e.bon.who}: ${e.bon.say}`);
+        } else if (e.type === 'told' || e.type === 'look') {
+          redraw = true; if (e.open) { S.tone(700, 900, .08, .08, 'triangle'); say(`הפנקס: ${e.bon.name}, ${e.bon.notes.map(q => q.text).join(', ')}`); }
+        } else if (e.type === 'met') { if (!mem.regs.includes(e.reg)) { mem.regs.push(e.reg); save(); }
+        } else if (e.type === 'mood') {
+          redraw = true; if (e.mood === 'mad') S.tone(260, 200, .16, .14, 'square');
+          if (e.mood === 'mad' || bubbleT <= 0) bubble(e.bon, e.say, e.mood); say(`${e.bon.who}: ${e.say}`);
+        } else if (e.type === 'raw') { sizzle(1.3, .16); S.tone(130, 70, .1, .25); grill(e.i, 'land');
+        } else if (e.type === 'press') {
+          S.tone(110, 40, .16, .5); sizzle(e.both ? 1.6 : .8, .22); grill(e.i); if (!calm) { const b = E.slots[e.i], c = e.n ? 'hit1' : 'hit0'; anim(b, c); setTimeout(() => b.classList.remove(c), 290); anim(E.grill, 'thud'); }
+          if (e.bonus) { note('קריספי! \u200e+20', true); S.bell(1480, .1); hudIt = true; } else if (e.both) { note('יצא קצת עבה'); say('נמעך מאוחר, יצא קצת עבה'); }
+        } else if (e.type === 'flip') { sizzle(1, .18); grill(e.i, 'flip'); if (e.exact) S.tone(700, 1000, .07, .08, 'triangle');
+        } else if (e.type === 'heat') {
+          grill(e.i); if (e.state === 'ready') { S.bell(e.side === 1 ? 990 : 1320, .1); say(e.side === 1 ? 'אפשר להפוך' : 'מוכן, אפשר להוריד'); }
+          if (e.state === 'burnt') { S.tone(300, 60, .4, .2, 'sawtooth'); note('נשרף!'); say('נשרף. לוחצים כדי לזרוק'); }
+        } else if (e.type === 'trash') { S.tone(200, 60, .18, .2); grill(e.i);
+        } else if (e.type === 'wait') { if (!calm) anim(E.slots[e.i], 'back'); note(e.msg); say(e.msg); S.tone(240, 190, .1, .1, 'triangle');
         } else if (e.type === 'put') {
           const key = e.k; fresh.delete(key); redraw = true;
           if (e.bon === s.active) { newKey = key === 'fries' || key === 'drink' ? null : key; newAt = e.i != null ? 'f' + e.i : key; }
           if (ITEMS[key]?.sauce) squeeze(); else plop(e.bon.placed.filter(Boolean).length);
-          hand(key); trays(); if (e.bon === s.active) say(`${ITEMS[key]?.name || 'לחמנייה'} הונח`);
+          if (e.slot != null) { grill(e.slot); fly(e.slot, key); if (e.exact) { note('בדיוק בזמן! \u200e+15', true); S.bell(1760, .1); } } else hand(key);
+          trays(); if (e.bon === s.active) say(`${ITEMS[key]?.name || 'לחמנייה'} הונח`);
         } else if (e.type === 'wrong') {
           anim(E.stage, 'shake'); anim(E.rail, 'shake'); if (!e.again) S.tone(170, 70, .25, .25, 'square');
-          note(e.msg + (e.again ? '' : ' - ירד זמן')); say(e.msg);
-          const back = E.trays.querySelector(`[data-k="${e.k}"]`); anim(back, 'back');
+          if (e.bon.reg && !e.bon.first) bubble(e.bon, e.msg, 'mad'); else note(e.msg + (e.again ? '' : ' - ירד זמן')); say(e.msg); hudIt = true;
+          anim(button(e.k), 'back');
         } else if (e.type === 'soft') {
-          anim(E.trays.querySelector(`[data-k="${e.k}"]`), 'back'); note(e.msg); say(e.msg); S.tone(240, 190, .1, .12, 'triangle');
+          anim(button(e.k), 'back'); note(e.msg); say(e.msg); S.tone(240, 190, .1, .12, 'triangle');
+        } else if (e.type === 'power') { [1047, 1319, 1568].forEach((f, i) => later(() => S.bell(f, .1), 250 + i * 70)); say(e.k === 'hands' ? 'קיבלת בונוס: ידיים נוספות' : 'קיבלת בונוס: להקפיא את הזמן'); hudIt = true;
+        } else if (e.type === 'use') { note(e.k === 'hands' ? 'ידיים נוספות!' : 'המטבח קפא!', true); S.tone(e.k === 'hands' ? 400 : 1600, e.k === 'hands' ? 900 : 500, .3, .12, 'triangle'); hudIt = true;
         } else if (e.type === 'served') {
           ding(); if (e.combo > 2) later(() => S.bell(2637, .12), 190);
-          send(e.bon, e.gain, e.combo); stackNo = 0; redraw = hudIt = true; say(`המנה הוגשה. ${e.gain} נקודות`);
+          send(e.bon, e.gain, e.recall ? 'זכרת!' : e.combo > 1 ? 'קומבו ' + e.combo : ''); stackNo = 0; redraw = hudIt = true; if (!e.more) bubble(e.bon, e.say, 'happy', true); say(`המנה הוגשה. ${e.gain} נקודות. ${e.say}`);
         } else if (e.type === 'late') {
           S.tone(150, 55, .5, .35, 'sawtooth'); anim(root, 'red'); stackNo = 0; redraw = hudIt = true;
-          note('נגמר הזמן!'); say(`נגמר הזמן לבון ${e.bon.no}, ${e.bon.who}. נשארו ${s.hearts} לבבות`);
-        } else if (e.type === 'select') { redraw = true; S.tone(620, 760, .06, .1, 'triangle'); say(`בון ${e.bon.no}, ${e.bon.who}, ${e.bon.name}`); }
+          note('נגמר הזמן!'); bubble(e.bon, e.say, 'mad', true); say(`נגמר הזמן לבון של ${e.bon.who}. נשארו ${s.hearts} לבבות`);
+        } else if (e.type === 'select') { redraw = true; S.tone(620, 760, .06, .1, 'triangle'); say(`הבון של ${e.bon.who}, ${e.bon.secret ? 'הקבוע' : e.bon.name}`); }
         else if (e.type === 'news') {
-          E.banner.textContent = e.say; E.banner.hidden = false; E.banner.classList.toggle('rush', e.rush); anim(E.banner, 'show'); bannerT = 2.6; say(e.say);
+          E.banner.textContent = e.say; E.banner.hidden = false; E.banner.classList.toggle('rush', e.rush); anim(E.banner, 'show'); bannerT = 2.6; say(e.say); grill();
           if (e.rush) [0, 140, 280].forEach(d => later(() => S.bell(880, .14), d));
         } else if (e.type === 'over') { A.finish(s.served); return; }
       }
-      if (redraw) { rail(); stack(false, newKey, newAt); mark(); }
+      if (redraw) { rail(); stack(false, newKey, newAt); }
       if (hudIt) hud();
+      mark();
     }
 
     function begin() {
       if (!built) build();
       ALL.forEach(img);
-      R.start(); unlocked = new Set(['bun', 'patty', 'leaf', 'tomato', 'onion', 'pickle', 'aioli']); fresh = new Set(); shown = 0; idle = 0; stackNo = 0; bannerT = noteT = 0; dragged = null;
-      root.querySelectorAll('.bn-ghost,.bn-out').forEach(q => q.remove());
-      E.rail.textContent = E.stack.textContent = E.say.textContent = ''; E.note.textContent = ''; E.note.classList.remove('show'); E.banner.hidden = true; E.fries.hidden = E.drink.hidden = true;
-      trays(); hud(); mark();
+      if (!shiftOf(chosen) || !open(shiftOf(chosen))) chosen = upNext().id;
+      const s = R.start({ shift: chosen, known: mem.regs }); unlocked = new Set(['bun', 'aioli', 'leaf', 'tomato', 'onion', 'pickle']); for (const d of s.dishes) for (const k of DISHES[d].rest) unlocked.add(k);
+      if (s.meal) unlocked.add('fries').add('drink');
+      fresh = new Set(); shown = 0; idle = 0; stackNo = 0; bannerT = noteT = bubbleT = 0; dragged = null; E.power._k = null;
+      root.querySelectorAll('.bn-ghost,.bn-out,.bn-fly').forEach(q => q.remove());
+      E.rail.textContent = E.stack.textContent = E.say.textContent = ''; E.note.textContent = ''; E.note.classList.remove('show'); E.banner.hidden = E.bubble.hidden = E.coach.hidden = true; E.fries.hidden = E.drink.hidden = true;
+      root.classList.remove('cold', 'rush'); trays(); grill(); hud(); mark();
     }
     function tick(dt) {
       const s = R.state();
-      idle += dt; if (bannerT > 0 && (bannerT -= dt) <= 0) E.banner.hidden = true;
+      idle += dt; if (bannerT > 0 && (bannerT -= dt) <= 0) E.banner.hidden = true; if (bubbleT > 0 && (bubbleT -= dt) <= 0) E.bubble.hidden = true;
       R.tick(dt); flush();
       if (s.over) return;
-      root.classList.toggle('rush', s.t < s.rushTo);
-      times();
-      if ((shown += dt) > .5) { shown = 0; mark(); }
-      const q = s.active; if (q && q.left < 4 && Math.ceil(q.left) !== q.beep) { q.beep = Math.ceil(q.left); S.tone(1200, 1200, .05, .07, 'square'); }
+      root.classList.toggle('rush', s.t < s.rushTo); root.classList.toggle('cold', s.freeze > 0);
+      times(); heatUp();
+      if ((shown += dt) > .25) { shown = 0; mark(); power(); }
+      const q = s.active; if (q && !(q.talk > 0) && !s.ending && q.left < 4 && Math.ceil(q.left) !== q.beep) { q.beep = Math.ceil(q.left); S.tone(1200, 1200, .05, .07, 'square'); }
     }
     /* called when the page moves between screens: the board is on the screen only while this game is played */
     function show(yes) {
       if (!built) return;
       const was = on; on = yes; root.hidden = !yes; document.body.classList.toggle('bn-on', yes);
-      if (yes) { fit(); stack(true); if (!was) E.trays.querySelector('[data-k="bun"]').focus({ preventScroll: true }); }
+      if (yes) { fit(); stack(true); if (!was) button('bun').focus({ preventScroll: true }); }
     }
-    /* what is behind the start and end screens: the walnut counter with a finished burger waiting */
+
+    /* ---- before and after a shift ---- */
+    const star = n => `<span class="bn-stars" role="img" aria-label="${n} כוכבים מתוך 3">` + [1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}" aria-hidden="true"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9z"/></svg>`).join('') + '</span>';
+    const click = id => document.getElementById(id).click();
+    /* the map of the shifts, and how it went. `mode` is the page's; false when it shows another game */
+    function screen(mode) {
+      if (!built) return; const before = mode === 'idle', done = mode === 'done';
+      document.body.classList.toggle('bn-map', before); document.body.classList.toggle('bn-end', done);
+      if (before) drawMap(); if (map) map.hidden = !before;
+      if (done) { if (!end || end.hidden) drawEnd(); end.querySelector('.bn-real button').hidden = document.getElementById('eat').hidden; } else if (end) end.hidden = true;      // with an order on its way, no invitation to order
+    }
+    function drawMap() {
+      if (!map) { map = el('section'); map.id = 'bonmap'; map.setAttribute('aria-label', 'המשמרות'); document.body.append(map); }
+      const now = upNext(), key = JSON.stringify(mem.stars) + best_[1]; chosen = now.id; if (map._k === key) return; map._k = key;
+      map.innerHTML = `<div class="bn-door" aria-hidden="true">${['ruti', 'yossi', 'mika'].map(k => portrait({ kind: 'reg', reg: k }, 'calm')).join('')}</div><h2>הבונים נכנסים</h2><div class="bn-week"></div>`;
+      const week = map.querySelector('.bn-week'); let best = 0; try { best = +localStorage.getItem('habikta-best-bon') || 0; } catch {}
+      for (const c of SHIFTS) {
+        const ok = open(c), b = el('button', 'bn-shift' + (c === now ? ' now' : '') + (c.goal ? '' : ' free')); b.type = 'button'; b.disabled = !ok;
+        b.append(el('b', '', c.name), el('span', '', c.goal || !best ? c.what : 'השיא שלך: ' + best.toLocaleString('he-IL')));
+        if (c.goal) { const x = el('i'); x.innerHTML = ok ? star(starsOf(c.id)) : '<svg viewBox="0 0 24 24" class="bn-lock" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.500"/><rect x="4.500" y="10" width="15" height="11" rx="2.500" fill="currentColor"/></svg>'; b.append(x); if (!ok) b.setAttribute('aria-label', `${c.name}, נעולה. נפתחת אחרי כוכב במשמרת הקודמת`); }
+        b.onclick = () => { chosen = c.id; click('go'); }; week.append(b);
+      }
+    }
+    const LOST = ['המטבח קרס', 'הבונים ניצחו', 'הפלטה הרימה ידיים'];
+    /* the burger of a dish, as a picture of its layers */
+    function burgerBox(id, most) {
+      const d = DISHES[id], box = el('div', 'bn-dish'), keys = ['bot', ...layersOf(id, q => d.veg.includes(q)), 'top'], tall = keys.reduce((a, q) => a + LAYERS[q][0], 0) + 20, k = Math.min(.52, most / tall); let y = 0;
+      box.style.cssText = `width:${222 * k}px;height:${tall * k}px`; box.setAttribute('aria-hidden', 'true');
+      for (const q of keys) { const [add, x, py, w, h] = LAYERS[q], p = el('img'); p.alt = ''; p.src = pic(q); p.style.cssText = `left:${(111 + x) * k}px;bottom:${(y - py - h + 4) * k}px;width:${w * k}px;height:${h * k}px`; box.append(p); y += add; }
+      return box;
+    }
+    /* the last heart was lost: a pile of slips, smoke, a blinking lamp and the guests at the counter */
+    function crash() {
+      if (HAVE.includes('collapse')) return `<div class="bn-crash" aria-hidden="true"><img class="all" alt="" src="${pic('collapse')}"></div>`;
+      const slips = [[2, 4, -24], [16, 0, 9], [30, 8, -8], [44, 0, 17], [58, 7, -15], [71, 0, 6], [84, 6, 26], [23, 26, 14], [51, 27, -11], [66, 24, 12]];
+      return `<div class="bn-crash" aria-hidden="true"><i class="lamp"></i><div class="crowd">${['ruti', 'dudu', 'grandma', 'yossi'].map(k => face(LOOKS[k], 'mad')).join('')}</div><i class="counter"></i>
+        ${slips.map(([x, y, r]) => `<i class="slip" style="left:${x}%;bottom:${y}px;transform:rotate(${r}deg)"><u></u><u></u><u></u></i>`).join('')}
+        <img alt="" class="p1" src="${look('patty-burnt')}"><img alt="" class="p2" src="${pic('top')}"><img alt="" class="p3" src="${pic('tomato')}"><span class="bn-smoke"><i></i><i></i><i></i></span></div>`;
+    }
+    function drawEnd() {
+      const s = R.state(), c = s.shift, n = R.stars(), next = s.won && WEEK[WEEK.indexOf(c) + 1], num = v => v.toLocaleString('he-IL'), miss = s.goal - s.served;
+      if (!end) { end = el('section'); end.id = 'bonend'; end.setAttribute('aria-label', 'סוף המשמרת'); document.body.append(end); }
+      const title = s.won ? (n === 3 ? 'משמרת מושלמת!' : 'המשמרת עברה!') : Math.random() < .5 ? 'קרס הסרוויס' : LOST[Math.random() * LOST.length | 0];
+      const top = Object.keys(s.made).reduce((a, k) => !a || s.made[k] > s.made[a] ? k : a, ''), count = s.made[top] || 0, dish = top || 'classic', name = SHORT[dish] || DISHES[dish].name, [old, now] = best_;
+      const more = !c.goal ? (now > old ? 'שיא חדש!' : old ? 'השיא שלך: ' + num(old) : '') : !s.won ? `חסרו עוד ${miss === 1 ? 'מנה אחת' : miss + ' מנות'}` : n === 3 ? '' : s.points >= c.stars[1] ? 'לשלושה כוכבים: בלי לאבד לב' : `לעוד כוכב: ${num(c.stars[n - 1])} נקודות`;
+      end.innerHTML = `<h2 tabindex="-1">${title}</h2>${s.won ? star(n) : crash()}<p class="bn-sum"><b>${s.served}</b> ${s.served === 1 ? 'מנה הוגשה' : 'מנות הוגשו'}, <b>${num(s.points)}</b> נקודות<br>${more}</p>
+        <div class="bn-real"><div><p>${count > 2 ? `הכנת ${count} פעמים ${name}` : count === 2 ? `הכנת פעמיים ${name}` : count ? `הכנת ${name}` : name}</p><button type="button">רוצה אחד אמיתי?</button></div></div><div class="bn-go"></div>`;
+      end.querySelector('.bn-real').prepend(burgerBox(dish, innerHeight < 720 ? 96 : 128)); end.querySelector('.bn-real button').onclick = () => order(MENU_ID[dish]);
+      const go = end.querySelector('.bn-go'), put = (text, cls, f) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = f; go.append(b); };
+      if (next) put('הבאה: ' + next.name, 'main', () => { chosen = next.id; click('again'); });
+      put('עוד פעם', next ? '' : 'main', () => { chosen = c.id; click('again'); }); put('למפה', '', () => click('mBon'));
+      end.hidden = false; end.querySelector('h2').focus({ preventScroll: true });
+      if (s.won) [523, 659, 784, 1047].slice(0, 1 + n).forEach((f, q) => setTimeout(() => S.bell(f, .16), 150 + q * 160)); else { S.tone(220, 50, .9, .3, 'sawtooth'); sizzle(1.4, .12); }
+    }
+    /* to this very dish on the ordering site (src/pages/Index.tsx reads ?dish) */
+    function order(dish) {
+      if (parent !== window) parent.postMessage({ type: 'habikta-game-close', order: 'bon', dish }, location.origin);
+      else location.href = '/?dish=' + dish;
+    }
+    /* what is behind the map and the end screen: the walnut counter */
     function draw(mode) {
       if (mode === 'play') return;
       const { W, H } = A.view();
       g.fillStyle = '#2b1a0e'; g.fillRect(0, 0, W, H);
       for (let y = 0, i = 0; y < H; y += 58, i++) { g.fillStyle = i % 2 ? '#342011' : '#2f1c0f'; g.fillRect(0, y, W, 56); g.fillStyle = '#ffffff0d'; g.fillRect((i * 137) % W, y + 18, W * .4, 2); g.fillRect((i * 291 + 60) % W, y + 40, W * .3, 1); }
-      if (mode !== 'idle') return;
-      // the slip with the rules, and a burger on the honey counter
-      const top = 96, mid = H - 150, k = Math.min(1.05, W / 380, (H - top - 300) / 250);
-      g.fillStyle = '#d99a3d'; g.fillRect(0, mid, W, 14); g.fillStyle = '#8a5520'; g.fillRect(0, mid + 14, W, H);
-      g.fillStyle = '#c9cdd1'; g.fillRect(16, top, W - 32, 9);
-      g.fillStyle = '#fff7e6'; g.beginPath(); const x = W / 2 - 130; g.moveTo(x, top + 6); g.lineTo(x + 260, top + 6); g.lineTo(x + 260, top + 140); for (let i = 26; i >= 0; i--) g.lineTo(x + i * 10, top + 140 + (i % 2 ? 7 : 0)); g.fill();
-      g.fillStyle = '#1a0d02'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
-      g.font = '400 30px "Secular One",Heebo,sans-serif'; g.fillText('הבונים נכנסים', W / 2, top + 36);
-      g.font = '400 17px Heebo,sans-serif'; ['מרכיבים כל מנה לפי הבון', 'לפני שנגמר לה הזמן', 'שלושה לבבות'].forEach((t, i) => g.fillText(t, W / 2, top + 70 + i * 24));
-      if (k > .3) burger(g, W / 2, mid - 2, k, DEMO);
     }
     const DEMO = ['bot', 'aioli', 'leaf', 'tomato', 'onion', 'pickle', 'patty', 'ched', 'top'];
     function burger(q, x, y, k, keys) {
@@ -449,128 +867,279 @@
       for (const [x, y, a] of [[300, 18, -.04], [400, 18, .05]]) { q.save(); q.translate(x, y); q.rotate(a); q.fillStyle = '#fff7e6'; q.fillRect(0, 0, 84, 120); q.fillStyle = '#1a0d02'; q.fillRect(12, 16, 60, 9); q.fillStyle = '#8a7a63'; for (let i = 0; i < 4; i++) q.fillRect(14, 40 + i * 18, 56 - i * 7, 6); q.restore(); }
       burger(q, 150, 270, 1.15, DEMO);
     }
-    /* the words of the end screen; the best result stays on this phone */
+    /* the end of a game: the stars and the best result stay on this phone */
     function result() {
-      const s = R.state(); let old = 0;
-      try { old = +localStorage.getItem('habikta-best-bon') || 0; if (s.points > old) localStorage.setItem('habikta-best-bon', s.points); } catch {}
-      const n = s.served, p = s.points.toLocaleString('he-IL');
-      result_ = ['הגשת', n, `${n === 1 ? 'מנה אחת' : 'מנות'} · ${p} נקודות${s.points > old && s.points ? '. שיא חדש!' : old ? `. השיא שלך: ${old.toLocaleString('he-IL')}` : ''}`];
+      const s = R.state(), id = s.shift.id; let old = 0;
+      if (s.goal) { mem.stars[id] = Math.max(starsOf(id), R.stars()); save(); }
+      else try { old = +localStorage.getItem('habikta-best-bon') || 0; if (s.points > old) localStorage.setItem('habikta-best-bon', s.points); } catch {}
+      best_ = [old, s.goal ? 0 : s.points];
+      result_ = ['הגשת', s.served, `${s.served === 1 ? 'מנה אחת' : 'מנות'} · ${s.points.toLocaleString('he-IL')} נקודות`];
       return result_;
     }
 
     ['bot', 'aioli', 'leaf', 'tomato', 'onion', 'pickle', 'patty', 'ched', 'top'].forEach(img);
-    return { begin, tick, draw, show, card, result, down() {}, up() {}, move() {}, score: () => (built ? R.state().served : 0), hint: 'מקישים או גוררים מרכיבים אל הקופסה',
+    return { begin, tick, draw, show, screen, card, result, down() {}, up() {}, move() {}, score: () => (built ? R.state().served : 0), hint: 'הכפתור פותח את המשמרת הבאה שלך',
       info: () => ({ ...R.state(), next: R.nextFor(R.state().active) }), rules: R };
   };
 
   const CSS = `
-#bon{position:fixed;inset:76px 0 0;max-width:480px;margin:auto;display:flex;flex-direction:column;padding:0 8px 8px;background:repeating-linear-gradient(#342011 0 56px,#2b1a0e 56px 58px);color:#fff7ec}
+#bon{position:fixed;inset:66px 0 0;max-width:480px;margin:auto;display:flex;flex-direction:column;padding:0 8px 8px;background:repeating-linear-gradient(#342011 0 56px,#2b1a0e 56px 58px);color:#fff7ec}
 .bn-on #num{display:none}
-#bon p,#bon ul{margin:0;padding:0}
-.bn-hud{display:flex;align-items:center;justify-content:space-between;height:28px;flex:none;gap:8px;font-size:15px}
-.bn-hearts{display:flex;gap:5px}
+#bon p,#bon ul,#bonmap h2,#bonend h2,#bonend p{margin:0;padding:0}
+/* the hearts, the dishes and the score sit in the page's header, unless it announces that an order is ready */
+.bn-on header:not(.ready) p,.bn-on header:not(.ready) #logo{visibility:hidden}
+.bn-hud{display:flex;align-items:center;justify-content:space-between;height:28px;flex:none;gap:6px;font-size:15px;white-space:nowrap}
+header:not(.ready)~#bon .bn-hud{position:fixed;top:14px;left:68px;right:68px;max-width:340px;margin:auto;height:48px}
+header.ready~#bon{top:76px}
+.bn-hearts{display:flex;gap:3px}
 .bn-hearts i{width:20px;height:18px;background:#ff3b22;clip-path:path("M10 18C-4 8 0 0 5.5 0 8 0 9.5 1.500 10 3c.5-1.500 2-3 4.500-3C20 0 24 8 10 18z")}
 .bn-hearts i.lost{background:#ffffff2e}
-.bn-score b{font:400 22px/1 "Secular One",Heebo,sans-serif;color:#ffd23c;font-variant-numeric:tabular-nums}
-.bn-combo{background:#ff8a1f;color:#1a0d02;border-radius:10px;padding:1px 10px;font-size:14px}
-.bn-rail{position:relative;display:flex;gap:6px;align-items:flex-start;height:184px;flex:none;padding-top:8px}
-.bn-rail::before{content:"";position:absolute;inset:2px -8px auto;height:9px;background:linear-gradient(#eef1f3,#8b9298);box-shadow:0 3px 6px #0008}
+.bn-goal{background:#fff7e6;color:#1a0d02;font-weight:700;border-radius:9px;padding:1px 9px}
+.bn-score b{font:400 20px/1 "Secular One",Heebo,sans-serif;color:#ffd23c;font-variant-numeric:tabular-nums}
+/* the window of the truck: guests on top, their slips under the counter */
+.bn-rail{position:relative;display:flex;gap:6px;align-items:flex-start;height:160px;flex:none;padding-top:8px;z-index:6;clip-path:inset(0 -8px -8px)}
+.bn-rail::before{content:"";position:absolute;inset:1px -8px auto;height:9px;background:linear-gradient(#eef1f3,#8b9298);box-shadow:0 3px 6px #0008}
 .bn-bon{position:relative;background:#fff7e6;color:#1a0d02;border-radius:3px 3px 0 0;box-shadow:0 6px 14px #0007;min-width:0}
-.bn-bon::before{content:"";position:absolute;inset:-7px 0 auto;margin:auto;width:26px;height:13px;border-radius:4px;background:#1c1714}
 .bn-bon::after{content:"";position:absolute;inset:100% 0 auto;height:7px;background:linear-gradient(135deg,#fff7e6 25%,transparent 26%) 0 0/10px 14px,linear-gradient(225deg,#fff7e6 25%,transparent 26%) 0 0/10px 14px}
-.bn-bon.on{flex:1;min-height:167px;z-index:5;display:flex;flex-direction:column;padding:8px 9px 5px;gap:2px}
-button.bn-bon{width:74px;flex:none;height:128px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px 5px;font-size:13px;line-height:1.1;text-align:center}
+.bn-bon.on{flex:1;height:145px;z-index:5;display:flex;flex-direction:column;padding:6px 8px 5px;gap:3px}
+button.bn-bon{width:78px;flex:none;height:132px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 4px;font-size:13px;line-height:1.1;text-align:center}
 .bn-bon.in{animation:bn-print .45s cubic-bezier(.3,1.35,.5,1)}
-.bn-bon.hurry{animation:bn-hurry .5s linear infinite}
-.bn-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;border-bottom:2px dashed #1a0d0255;padding-bottom:2px!important}
-.bn-head b{font:400 18px/1.15 "Secular One",Heebo,sans-serif;text-wrap:balance}
-.bn-head small{color:#6d5c45;font-size:13px}
-.bn-head .bn-who{color:#1a0d02;font-size:15px;font-weight:700;white-space:nowrap}
-.bn-bon .bn-who{display:block;font-size:12px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
-.bn-change{background:#d8261c;color:#fff;font-weight:700;font-size:15px;line-height:1.35;padding:0 7px!important;align-self:flex-start;border-radius:4px}
-.bn-bon ul{list-style:none;flex:1 0 auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;align-content:start;column-gap:6px;font-size:14px;font-weight:700;line-height:1.3}
-.bn-bon ul.long{font-size:13px;line-height:1.2}
-.bn-bon li{display:flex;align-items:center;gap:4px;min-width:0;line-height:1.15;padding-block:1px}
+.bn-bon.hurry .bn-guest{animation:bn-hurry .4s linear infinite}
+.bn-guest{position:relative;flex:none;width:50px;height:46px;border-radius:12px;background:#f0c987;overflow:hidden;display:block}
+.bn-guest.wait{background:#f3a94a}.bn-guest.mad{background:#e8604c}
+.bn-guest svg,.bn-guest img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bn-guest .bn-trio svg{width:62%;height:62%;inset:auto;bottom:0}
+.bn-trio svg:nth-child(1){left:-6%}.bn-trio svg:nth-child(2){right:-6%}.bn-trio svg:nth-child(3){left:19%;bottom:-6%!important}
+.bn-steam{animation:bn-steam 1s ease-in-out infinite}
+.bn-head{display:flex;align-items:center;gap:7px;border-bottom:2px dashed #1a0d0255;padding-bottom:3px}
+.bn-head b{display:block;font:400 18px/1.1 "Secular One",Heebo,sans-serif;text-wrap:balance}
+.bn-who{font-size:13px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.bn-head .bn-who{font-size:14px}
+.bn-who i{font-style:normal;margin-inline-start:5px;border-radius:5px;padding:0 6px;white-space:nowrap;display:inline-block}
+.bn-tag{background:#ffd88a}
+.bn-change{background:#d8261c;color:#fff}
+.bn-quote{flex:1;display:grid;align-content:center;font:400 19px/1.2 "Secular One",Heebo,sans-serif;text-align:center;text-wrap:balance}
+.bn-usual{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:700;text-align:center;line-height:1.2}
+.bn-usual button{background:#1a0d02;color:#fff7e6;border-radius:12px;padding:0 14px;font-size:15px;display:flex;align-items:center;gap:7px}
+.bn-usual small{color:#ffcf70;font-weight:400;font-size:13px}
+.bn-bon ul{list-style:none;flex:1;display:grid;grid-template-columns:1fr 1fr;align-content:start;column-gap:6px;font-size:14px;font-weight:700}
+.bn-bon ul.long,.bn-bon.slim ul{font-size:13px}.bn-bon ul.long li{line-height:1.05;padding:0}.bn-bon .long{row-gap:0}.bn-bon.slim .bn-head b{font-size:17px;white-space:nowrap}.bn-bon.slim{padding-inline:6px}
+.bn-bon li{display:flex;align-items:center;gap:4px;min-width:0;line-height:1.1;padding-block:1px}
 .bn-bon li i{width:13px;height:13px;border:2px solid #6d5c45;border-radius:3px;flex:none}
 .bn-bon li.ok{color:#2c7a28;font-weight:400}
 .bn-bon li.ok i{border-color:#2c7a28;background:#2c7a28;position:relative}
 .bn-bon li.ok i::after{content:"";position:absolute;left:2.500px;top:0;width:3px;height:6px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .bn-bon li.red:not(.ok){color:#c11c12}
 .bn-bon li small{color:#6d5c45}
-.bn-time{display:block;height:7px;border-radius:4px;background:#1a0d0222;overflow:hidden;flex:none;align-self:stretch}
-.bn-time u{display:block;height:100%;transform-origin:100% 50%}
-.bn-thumb{display:grid;place-items:center;height:38px;width:100%}
-.bn-thumb img{max-width:100%;max-height:38px;min-width:0}
-.bn-thumb img.bn-meal{max-width:42%}
-button.bn-bon b{font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-button.bn-bon em{position:absolute;top:22px;inset-inline-start:-3px;background:#d8261c;color:#fff;font:700 12px/1.3 Heebo,sans-serif;padding:0 5px;border-radius:4px;transform:rotate(8deg)}
-.bn-stage{position:relative;flex:1;min-height:0;margin-top:4px}
-.bn-lid{position:absolute;left:11%;right:11%;bottom:30px;height:min(74%,215px);background:radial-gradient(#0000 60%,#0002),linear-gradient(#e2b777,#b98448);border:2px solid #8a5a2b;border-bottom:0;border-radius:14px 14px 2px 2px;transform:perspective(500px) rotateX(14deg);transform-origin:50% 100%;box-shadow:0 -2px 16px #0007;display:flex;justify-content:space-between;align-items:flex-start;padding:8px 11px;overflow:hidden}
+.bn-time{display:block;height:7px;border-radius:4px;background:#1a0d0222;overflow:hidden;flex:none;align-self:stretch;margin-top:auto}
+.bn-time u{display:block;height:100%;transform-origin:100% 50%;background:#3f9b3a}
+.bn-time u.wait{background:#e8890c}.bn-time u.mad{background:#d8261c}
+button.bn-bon b{font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+button.bn-bon em{position:absolute;top:-3px;inset-inline-start:-3px;background:#d8261c;color:#fff;font:700 12px/1.4 Heebo,sans-serif;padding:0 5px;border-radius:4px;transform:rotate(6deg)}
+.bn-stage{position:relative;flex:1;min-height:0;margin-top:2px}
+.bn-lid{position:absolute;left:9%;right:9%;bottom:28px;height:min(86%,330px);background:radial-gradient(#0000 60%,#0002),linear-gradient(#e2b777,#b98448);border:2px solid #8a5a2b;border-bottom:0;border-radius:14px 14px 2px 2px;transform:perspective(500px) rotateX(12deg);transform-origin:50% 100%;box-shadow:0 -2px 16px #0007;display:flex;justify-content:space-between;align-items:flex-start;padding:8px 11px;overflow:hidden}
 .bn-lid::after{content:"";position:absolute;inset:6px;border:2px dashed #7a4a1f66;border-radius:9px}
-.bn-lid img{width:36px;height:36px;border-radius:50%}
-.bn-lid span{font:400 18px/2 "Secular One",Heebo,sans-serif;color:#5a3312}
-.bn-tray{position:absolute;left:4%;right:4%;bottom:4px;height:42px;border-radius:44% 44% 12px 12px/34% 34% 12px 12px;background:linear-gradient(#8a5a2b,#c99152 45%,#dcab6b);box-shadow:0 7px 14px #0008}
-.bn-front{position:absolute;left:4%;right:4%;bottom:0;height:15px;border-radius:2px 2px 12px 12px;background:linear-gradient(#f0c88a,#a9713a);border-top:2px solid #ffe0ae;z-index:3}
-.bn-stack{position:absolute;left:50%;bottom:17px;width:0;height:0;z-index:2}
+.bn-lid img{width:34px;height:34px;border-radius:50%}
+.bn-lid span{font:400 17px/2 "Secular One",Heebo,sans-serif;color:#5a3312}
+.bn-tray{position:absolute;left:3%;right:3%;bottom:2px;height:40px;border-radius:44% 44% 12px 12px/34% 34% 12px 12px;background:linear-gradient(#8a5a2b,#c99152 45%,#dcab6b);box-shadow:0 5px 10px #0008}
+.bn-front{position:absolute;left:3%;right:3%;bottom:0;height:12px;border-radius:2px 2px 12px 12px;background:linear-gradient(#f0c88a,#a9713a);border-top:2px solid #ffe0ae;z-index:3}
+.bn-stack{position:absolute;left:50%;bottom:14px;width:0;height:0;z-index:2}
 .bn-stack img{position:absolute;max-width:none;transition:top .18s ease-out}
 .bn-stack img.bn-fall{animation:bn-fall .3s cubic-bezier(.45,0,.7,1.450)}
-.bn-side{position:absolute;bottom:10px;z-index:4;opacity:.28;filter:grayscale(1);transition:opacity .2s}
+.bn-side{position:absolute;bottom:8px;z-index:4;opacity:.28;filter:grayscale(1);transition:opacity .2s}
 .bn-side.got{opacity:1;filter:drop-shadow(0 4px 5px #0008);animation:bn-pop .3s cubic-bezier(.3,1.600,.5,1)}
 .bn-fries{right:1%;width:calc(var(--k)*150px)}
 .bn-drink{left:1%;width:calc(var(--k)*170px)}
 .bn-hand{position:absolute;z-index:6;opacity:0;pointer-events:none}
 .bn-hand.go{animation:bn-hand .45s ease-out}
-.bn-note{position:absolute;inset:2px 0 auto;z-index:8;text-align:center;font:400 22px/1.2 "Secular One",Heebo,sans-serif;color:#ffd23c;text-shadow:0 0 6px #000,0 2px 3px #000,0 0 3px #000;opacity:0;pointer-events:none;white-space:pre}
-.bn-note.good{color:#8dff7a;font-size:28px}
+.bn-note{position:absolute;inset:auto 0 34%;z-index:10;text-align:center;font:400 22px/1.2 "Secular One",Heebo,sans-serif;color:#ffd23c;text-shadow:0 0 6px #000,0 2px 3px #000,0 0 3px #000,0 0 10px #000;opacity:0;pointer-events:none;white-space:pre}
+.bn-note.good{color:#8dff7a;font-size:27px;bottom:52%}
 .bn-note.show{animation:bn-note 1.2s ease-out}
+.bn-bubble{position:absolute;top:6px;z-index:9;max-width:min(270px,78%);display:flex;align-items:center;gap:7px;background:#fff;color:#1a0d02;font-weight:700;font-size:16px;line-height:1.2;padding:7px 12px!important;border-radius:16px;box-shadow:0 4px 12px #0008;pointer-events:none}
+.bn-bubble::before{content:"";position:absolute;top:-8px;left:calc(var(--tip) - 8px);border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+.bn-bubble.gone::before{display:none}
+.bn-bubble.mad{background:#ffe0d9}.bn-bubble.mad::before{border-bottom-color:#ffe0d9}
+.bn-bubble.gone.happy{background:#e6ffd9}
+.bn-bubble span:first-child:not(:last-child){position:relative;width:46px;height:44px;flex:none;margin-block:-4px}
+.bn-bubble svg,.bn-bubble img{width:46px;height:46px}
+.bn-bubble .bn-trio svg{position:absolute;width:30px;height:30px;bottom:0}
+.bn-bubble.pop{animation:bn-pop .25s cubic-bezier(.3,1.600,.5,1)}
+.bn-coach{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:8;background:#ffd23c;color:#1a0d02;font:400 19px/1.2 "Secular One",Heebo,sans-serif;padding:6px 16px!important;border-radius:14px;white-space:nowrap;box-shadow:0 4px 10px #0007;pointer-events:none}
+.bn-power{position:absolute;right:0;top:min(44px,calc(100% - 68px));z-index:7;width:64px;height:64px;padding:3px;border-radius:50%;background:#ffd23c;color:#1a0d02;border:3px solid #fff7ec;box-shadow:0 4px 12px #0009;font:700 10.500px/1.05 Heebo,sans-serif;display:grid;place-items:center;align-content:center}
+.bn-power svg{width:32px;height:32px}
+.bn-power.hands,.bn-power.freeze{animation:bn-call 1s ease-in-out infinite}
+.bn-power.freeze{background:#c7ecff}
+.bn-power.run{animation:none;opacity:.75}
+.bn-power.pips{background:#1a0d02cc;color:#ffd23c;border-color:#ffd23c66;width:58px;height:58px;font-size:12px;cursor:default}
+.bn-power i{font-style:normal;font-size:13px;letter-spacing:1px}
 .bn-out{position:absolute;inset:0;z-index:7;pointer-events:none;animation:bn-away 1.100s ease-in forwards}
 .bn-cover{position:absolute;left:11%;right:11%;bottom:8px;background:linear-gradient(#e2b777,#b98448);border:2px solid #8a5a2b;box-shadow:0 8px 18px #0009;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transform-origin:50% 0;animation:bn-close .55s ease-in both;z-index:40;overflow:hidden}
 .bn-cover img{width:min(72px,55%);border-radius:50%}
-.bn-trays{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(var(--rows,2),62px);gap:5px;background:#120c09;border-radius:16px;padding:6px;margin-top:4px;border-top:3px solid #d99a3d}
-/* a short phone: the hearts and the score move up into the page's header (unless it is announcing an order), and the box gets their room */
-@media (max-height:720px){
-.bn-trays{grid-template-rows:repeat(var(--rows,2),56px);gap:3px;padding:4px}
-.bn-on header:not(.ready) p,.bn-on header:not(.ready) #logo{visibility:hidden}
-header:not(.ready)~#bon{top:66px}
-header:not(.ready)~#bon .bn-hud{position:fixed;top:16px;left:64px;right:64px;max-width:300px;margin:auto;height:44px;gap:4px;white-space:nowrap;font-size:13px}
-header:not(.ready)~#bon .bn-score b{font-size:19px}
-header:not(.ready)~#bon .bn-hearts{gap:2px}
-header:not(.ready)~#bon .bn-combo{font-size:12px;padding:1px 6px}
-}
-.bn-item{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;padding:2px 1px 3px;border-radius:12px;background:linear-gradient(#f7e2bd,#e6bd80);color:#1a0d02;min-height:56px;box-shadow:0 3px 0 #7d5324;touch-action:none}
+/* the grill */
+.bn-grill{position:relative;flex:none;display:flex;gap:5px;height:84px;margin-top:4px;padding:6px;border-radius:12px;background:linear-gradient(100deg,#fff0 30%,#ffffff1c 42%,#fff0 55%),linear-gradient(#43474b,#25282b);background-size:cover;border:2px solid #6d747b;box-shadow:inset 0 0 18px #000a,0 0 14px #ff6a1f33;z-index:5}
+.bn-grill .bn-raw{width:60px;flex:none}
+.bn-raw[data-k=smash] .bn-face img{inset:auto;width:27px;height:27px;top:calc(50% - 14px);left:2px}
+.bn-raw[data-k=smash] .bn-face img+img{left:auto;right:2px}
+.bn-slot{position:relative;flex:1;min-width:56px;border-radius:10px;padding:0;background:#0003;box-shadow:inset 0 0 0 1.500px #ffffff2b;touch-action:none}
+.bn-slot:not(.patty):not(.smash)::before{content:"";position:absolute;inset:0;margin:auto;width:38px;height:12px;border-radius:50%;border:2px dashed #ffffff3d}
+.bn-slot>*{pointer-events:none}
+.ring{position:absolute;inset:3px 0 0;margin:0 auto;height:66px;width:66px;overflow:visible;visibility:hidden}
+.bn-slot.s1 .ring,.bn-slot.s2 .ring{visibility:visible}
+.bn-slot.burnt .ring{visibility:hidden}
+.ring circle{fill:none;stroke-width:7;stroke:#ffffff30;transform:rotate(150deg);transform-origin:50% 50%}
+.ring .g{stroke:#53c944}.ring .r{stroke:#e0402c}
+.ring .n{stroke:#fff;stroke-width:5;stroke-linecap:round;transform-origin:32px 32px;filter:drop-shadow(0 0 2px #000)}
+.bn-meat{position:absolute;inset:0;display:none}
+.bn-slot.patty .bn-meat,.bn-slot.smash .bn-meat{display:block}
+.bn-meat .m{position:absolute;left:50%;top:24px;width:66px;height:23.500px;margin-left:-33px;filter:drop-shadow(0 3px 2px #0009)}
+.bn-slot.patty .m+.m{display:none}
+.bn-slot.smash .m{width:56px;height:12.500px;top:23px;margin-left:-28px;transform:translate(6px)}
+.bn-slot.smash .m+.m{transform:translate(-6px,11px)}
+.bn-slot.thick .m:not(.ball){height:19px;margin-top:-4px}
+.m img{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.m .c{opacity:1}.m .o{display:none}
+/* two meat balls side by side, the press over the one that is next */
+.bn-slot.s0 .m,.bn-slot.s0 .m+.m{width:50%;max-width:56px;height:14px;top:auto;bottom:22px;left:50%;margin:0;transform:none}
+.bn-slot.s0 .m+.m{left:max(0%,calc(50% - 56px))}
+.m.ball{filter:none}
+.m.ball img{display:none}
+.m.ball .o{display:block;opacity:1;inset:auto;width:32px;height:32px;left:calc(50% - 16px);bottom:-2px;filter:drop-shadow(0 3px 2px #000a)}
+.bn-slot.late .m.ball .o{filter:brightness(.62) saturate(.7) drop-shadow(0 3px 2px #000a)}
+.bn-press{position:absolute;width:52px;height:46px;bottom:52px;left:50%;margin-left:-26px;transform:translateX(calc((1 - 2*var(--ball,0))*min(25cqw,28px)));display:none;transition:transform .12s;filter:drop-shadow(0 4px 3px #0008);z-index:3}
+.bn-slot{container-type:size}
+.bn-slot.s0 .bn-press{display:block;animation:bn-hover 1s ease-in-out infinite}
+.bn-press svg,.bn-press img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block}
+.bn-slot.hit0 .m:first-child,.bn-slot.hit1 .m+.m{animation:bn-squash .28s ease-out}
+.bn-slot.hit0 .bn-press,.bn-slot.hit1 .bn-press{display:block;transition:none;animation:bn-slam .28s ease-in}
+.bn-slot.hit0 .bn-press{transform:translateX(min(25cqw,28px))}.bn-slot.hit1 .bn-press{transform:translateX(max(-25cqw,-28px))}
+.bn-slot b{position:absolute;inset:auto 2px 3px;font:700 13px/1.3 Heebo,sans-serif;border-radius:7px;background:#53c944;color:#0c2a08;text-align:center;white-space:nowrap;margin:auto;width:fit-content;padding:0 7px}
+.bn-slot b:empty{display:none}
+.bn-slot.late b{background:#ffb52e;color:#2b1400}
+.bn-slot.s0 b{background:#fff7ec;color:#1a0d02;bottom:2px}
+.bn-slot.burnt b{background:#1a0d02;color:#fff}
+.bn-slot.ready:not(.s0) b{animation:bn-call .8s ease-in-out infinite}
+.bn-slot.hint{outline:4px solid #fff7ec;animation:bn-ring .9s ease-in-out infinite}
+.bn-meat.land{animation:bn-land .22s ease-in}
+.bn-meat.flip{animation:bn-flip .34s ease-out}
+.bn-smoke{position:absolute;left:50%;top:14px;display:none}
+.burnt .bn-smoke,.bn-crash .bn-smoke{display:block}
+.bn-smoke i{position:absolute;width:20px;height:20px;border-radius:50%;background:radial-gradient(#d8d8d8e0,#aaa0 70%);animation:bn-smoke 1.500s ease-out infinite}
+.bn-smoke i:nth-child(2){left:-16px;animation-delay:.5s}.bn-smoke i:nth-child(3){left:-26px;animation-delay:1s}
+.bn-fly{position:absolute;width:80px;z-index:12;pointer-events:none;animation:bn-fly .33s ease-in forwards}
+.thud{animation:bn-thud .2s linear}
+/* the trays: six in a row, so that all of them are three rows */
+.bn-trays{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(var(--rows,2),64px);gap:4px;background:#120c09;border-radius:14px;padding:5px;margin-top:5px;border-top:3px solid #d99a3d}
+.bn-item{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;padding:2px 1px 3px;border-radius:11px;background:linear-gradient(#f7e2bd,#e6bd80);color:#1a0d02;min-height:56px;box-shadow:0 3px 0 #7d5324;touch-action:none}
 .bn-item:active{transform:translateY(2px);box-shadow:0 1px 0 #7d5324}
 .bn-item.off{visibility:hidden}
 .bn-face{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;pointer-events:none}
 .bn-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .bn-name{font:700 11.5px/1 Heebo,sans-serif;text-align:center;text-wrap:balance;pointer-events:none}
-.bn-bottle{position:absolute;bottom:0;width:21px;height:calc(100% - 11px);border-radius:7px 7px 5px 5px;background:var(--sauce);box-shadow:inset -4px 0 0 #0002,inset 3px 0 0 #fff5,0 0 0 1.500px #0005}
-.bn-bottle::before{content:"";position:absolute;left:5px;top:-9px;width:11px;height:9px;background:#1c1714;clip-path:polygon(35% 0,65% 0,75% 55%,100% 55%,100% 100%,0 100%,0 55%,25% 55%)}
+.bn-bottle{position:absolute;bottom:2px;width:20px;height:calc(100% - 13px);border-radius:7px 7px 5px 5px;background:var(--sauce);box-shadow:inset -4px 0 0 #0002,inset 3px 0 0 #fff5,0 0 0 1.500px #0005}
+.bn-bottle::before{content:"";position:absolute;left:4.500px;top:-9px;width:11px;height:9px;background:#1c1714;clip-path:polygon(35% 0,65% 0,75% 55%,100% 55%,100% 100%,0 100%,0 55%,25% 55%)}
 .bn-bottle i{position:absolute;left:0;right:0;top:36%;height:30%;background:#fff7ec;border-block:2px solid #ff8a1f}
 .bn-item.squeeze .bn-bottle{animation:bn-squeeze .3s ease-out}
-.bn-item.hint{outline:4px solid #fff7ec;outline-offset:0;animation:bn-hint .9s ease-in-out infinite}
+.bn-item.hint{outline:4px solid #fff7ec;outline-offset:0;z-index:2;animation:bn-hint .9s ease-in-out infinite}
 .bn-item.new::after{content:"חדש";position:absolute;top:-6px;inset-inline-start:-3px;background:#d8261c;color:#fff;font:700 11px/1.3 Heebo,sans-serif;padding:0 5px;border-radius:6px;z-index:2}
-.bn-item.back{animation:bn-shake .35s}
+.back{animation:bn-shake .35s}
 .bn-ghost{position:fixed;width:74px;height:60px;margin:-60px 0 0 -37px;z-index:20}
 .bn-ghost .bn-bottle{height:48px}
 .shake{animation:bn-shake .35s}
-.bn-banner{position:absolute;inset:196px 14px auto;z-index:9;text-align:center;background:#ffd23c;color:#1a0d02;font:400 21px/1.2 "Secular One",Heebo,sans-serif;padding:9px 12px!important;border-radius:14px;box-shadow:0 6px 16px #0008;pointer-events:none}
+.bn-banner{position:absolute;inset:auto 6px 14%;z-index:11;text-align:center;background:#ffd23c;color:#1a0d02;font:400 20px/1.2 "Secular One",Heebo,sans-serif;padding:9px 12px!important;border-radius:14px;box-shadow:0 6px 16px #0008;pointer-events:none}
 .bn-banner.rush{background:#d8261c;color:#fff}
 .bn-banner.show{animation:bn-banner .35s cubic-bezier(.3,1.600,.5,1)}
 #bon.rush{box-shadow:inset 0 0 0 4px #d8261c}
+#bon.cold{box-shadow:inset 0 0 0 5px #9adcff,inset 0 0 60px #9adcff88}
 #bon.red{animation:bn-red .6s}
 .bn-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-height:740px){.bn-trays{grid-template-rows:repeat(var(--rows,2),56px);gap:3px;padding:4px}.bn-grill{height:78px;padding:5px}.ring{height:62px;width:62px}.bn-meat .m{top:22px}.bn-slot.smash .m{top:21px}}
+@media (max-width:365px){#bon{padding-inline:4px}.bn-trays{gap:2px;padding-inline:2px}.bn-name{font-size:10.500px}.bn-grill .bn-raw{width:56px}}
+/* a tall phone: the guests stand in the window itself, over their slips */
+@media (min-height:741px){
+.bn-rail{height:236px;padding-top:86px}
+.bn-rail::before{inset:0 -8px auto;height:82px;background:linear-gradient(#0000 74px,#eef1f3 74px,#8b9298) 0 0/100% 82px no-repeat,radial-gradient(circle at 12px 14px,#e9471f 11px,#0000 11.500px) 0 0/48px 26px repeat-x,radial-gradient(circle at 36px 14px,#fff7ec 11px,#0000 11.500px) 0 0/48px 26px repeat-x,linear-gradient(90deg,#e9471f 50%,#fff7ec 50%) 0 0/48px 14px repeat-x,linear-gradient(#f7b267 14px,#f79d65 40px,#8a9a5b 60px,#5f7a3a)}
+.bn-guest{position:absolute;bottom:calc(100% + 3px);left:0;right:0;margin:auto;width:70px;height:62px;background:none!important;overflow:visible}
+.bn-bon.on .bn-guest{right:14px;left:auto;width:76px;height:66px}
+.bn-guest .bn-trio svg{width:52px;height:52px}
+.bn-guest .bn-trio{position:absolute;inset:0 -8px}
+.bn-bon.hurry .bn-guest{animation:bn-tap .35s ease-in-out infinite}
+button.bn-bon{height:104px;padding-top:9px;gap:3px;font-size:14px}
+.bn-bon .bn-who{font-size:14px}
+.bn-quote{font-size:21px}
+.bn-bon ul{font-size:15px}
+.bn-bon.slim ul{font-size:14px}.bn-bon ul.long{font-size:13px}
+}
+/* the map of the shifts */
+.bn-map #hint,.bn-end #end,.bn-end footer{display:none!important}
+#bonmap{position:fixed;inset:72px 0 92px;max-width:480px;margin:auto;padding:4px 14px 0;display:flex;flex-direction:column;gap:8px;text-align:center}
+#bonmap h2{font:400 27px/1.1 "Secular One",Heebo,sans-serif}
+.bn-door{display:none}
+.bn-week{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr)) minmax(0,.72fr);gap:8px;max-height:560px}
+.bn-shift{background:#fff7e6;color:#1a0d02;border-radius:4px 4px 14px 14px;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-top:7px solid #c9cdd1;line-height:1.2}
+.bn-shift b{font:400 20px/1.1 "Secular One",Heebo,sans-serif}
+.bn-shift span{font-size:14px;color:#5b4a34}
+.bn-shift i{display:block;height:24px}
+.bn-shift.now{background:#ffd23c;border-top-color:#ff8a1f}.bn-shift.now span{color:#3a2408}
+.bn-shift:disabled{background:#6b5a48;color:#f1e4d0;border-top-color:#584a3c;cursor:default}
+.bn-shift:disabled span{color:#e0d0b8}
+.bn-shift.free{grid-column:span 2;background:#d8261c;color:#fff;border-top-color:#ffd23c;border-radius:14px}
+.bn-shift.free span{color:#ffe6d6}
+.bn-stars svg{width:24px;height:24px;fill:#0000;stroke:#8a7556;stroke-width:1.600;stroke-linejoin:round}
+.bn-stars svg.on{fill:#ff8a1f;stroke:#8a3d00}
+.bn-shift .bn-lock{width:22px;height:22px}
+@media (min-height:760px){.bn-door{display:flex;justify-content:center;gap:4px;height:92px;flex:none;border-radius:16px 16px 0 0;background:repeating-linear-gradient(90deg,#e9471f 0 26px,#fff7ec 26px 52px) 50% 0/100% 16px no-repeat,linear-gradient(#f7b267,#8a9a5b);border-bottom:9px solid #c9cdd1;align-items:flex-end}.bn-door svg,.bn-door img{width:74px;height:74px}}
+/* how it went */
+#bonend{position:fixed;inset:70px 0 0;max-width:420px;margin:auto;padding:2px 16px 14px;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center;overflow-y:auto}
+#bonend h2{font:400 clamp(34px,10vw,46px)/1.05 "Secular One",Heebo,sans-serif;color:#ffd23c;outline:0}
+#bonend>.bn-stars svg{width:62px;height:62px;stroke:#fff7ec88;stroke-width:1}
+#bonend>.bn-stars svg.on{stroke:#ffd23c;animation:bn-pop .4s cubic-bezier(.3,1.600,.5,1) backwards}
+#bonend>.bn-stars svg:nth-child(2){animation-delay:.18s;margin:0 4px -4px}#bonend>.bn-stars svg:nth-child(3){animation-delay:.36s}
+.bn-sum{font-size:18px;line-height:1.4}.bn-sum b{font:400 23px/1 "Secular One",Heebo,sans-serif;color:#ffd23c}
+.bn-real{background:#fff7e6;color:#1a0d02;border-radius:20px;padding:10px 12px;display:flex;align-items:center;justify-content:center;gap:12px}
+.bn-real>div:last-child{flex:1;display:grid;gap:8px}
+.bn-real p{font:400 19px/1.15 "Secular One",Heebo,sans-serif;text-wrap:balance}
+.bn-real button{background:#d8261c;color:#fff;font-weight:700;font-size:17px;border-radius:14px;padding:0 10px;min-height:48px}
+.bn-dish{position:relative;flex:none}.bn-dish img{position:absolute;max-width:none}
+.bn-go{display:flex;flex-wrap:wrap;gap:8px}
+.bn-go button{flex:1 1 40%;background:#ffffff26;border-radius:16px;min-height:50px;font-size:17px;padding:0 8px}
+.bn-go .main{flex-basis:100%;background:var(--fire);color:#1a0d02;font:400 22px/1.1 "Secular One",Heebo,sans-serif;min-height:58px}
+.bn-crash{position:relative;height:clamp(150px,26vh,220px);flex:none;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 0,#a8641f,#3a1d0c 62%,#1d0f07)}
+.bn-crash .all{width:100%;height:100%;object-fit:cover}
+.lamp{position:absolute;left:50%;top:0;width:70px;height:26px;margin-left:-35px;background:#c9cdd1;border-radius:0 0 35px 35px;box-shadow:0 12px 40px 16px #ffd98a99;animation:bn-lamp 2.600s linear infinite}
+.crowd{position:absolute;inset:auto 0 44px;display:flex;justify-content:center}
+.crowd svg{width:84px;height:84px;margin:0 -4px;flex:none}
+.counter{position:absolute;inset:auto 0 0;height:50px;background:linear-gradient(#e4e8eb,#8b9298 9px,#5a4632 9px,#3a2a1a)}
+.slip{position:absolute;width:42px;height:54px;background:#fff7e6;box-shadow:0 3px 7px #0008;padding:8px 6px}
+.slip u{display:block;height:4px;background:#8a7a63;margin-bottom:6px}.slip u:first-child{background:#1a0d02;height:6px}.slip u:last-child{width:60%}
+.bn-crash .p1{position:absolute;width:104px;left:50%;margin-left:-46px;bottom:36px;transform:rotate(-7deg)}
+.bn-crash .p2{position:absolute;width:84px;left:8%;bottom:32px;transform:rotate(-28deg)}
+.bn-crash .p3{position:absolute;width:72px;right:7%;bottom:30px;transform:rotate(14deg)}
+.bn-crash .bn-smoke{top:auto;bottom:80px}.bn-crash .bn-smoke i{width:46px;height:46px}
 @keyframes bn-print{from{transform:translateY(-105%)}}
-@keyframes bn-hurry{25%{transform:rotate(1.200deg)}75%{transform:rotate(-1.200deg)}}
+@keyframes bn-hurry{25%{transform:rotate(4deg)}75%{transform:rotate(-4deg)}}
+@keyframes bn-tap{50%{transform:translateY(4px) rotate(2deg)}}
+@keyframes bn-steam{0%{opacity:0;transform:translateY(8px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-10px)}}
 @keyframes bn-fall{from{translate:0 -110px;opacity:0}30%{opacity:1}}
-@keyframes bn-pop{from{transform:scale(.5) translateY(-30px)}}
+@keyframes bn-pop{from{transform:scale(.5) translateY(-20px)}}
 @keyframes bn-hand{0%{opacity:0;transform:translate(-55%,-35%)}35%,60%{opacity:1;transform:none}100%{opacity:0;transform:translate(-40%,-25%)}}
 @keyframes bn-note{0%{opacity:0;transform:translateY(8px)}12%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
 @keyframes bn-close{from{transform:scaleY(0);bottom:70%}}
 @keyframes bn-away{0%,60%{transform:none;opacity:1}100%{transform:translateX(-105%) rotate(-7deg);opacity:0}}
 @keyframes bn-squeeze{40%{transform:scale(1.350,.7) rotate(-12deg)}}
 @keyframes bn-hint{50%{outline-color:#ff5a1f;background:linear-gradient(#fff,#ffe9b0)}}
+@keyframes bn-ring{50%{outline-color:#ff5a1f}}
+@keyframes bn-call{50%{transform:scale(1.080)}}
 @keyframes bn-shake{20%,60%{translate:-7px 0}40%,80%{translate:7px 0}}
+@keyframes bn-thud{30%{translate:0 4px}65%{translate:0 -2px}}
+@keyframes bn-land{from{transform:translateY(-40px)}}
+@keyframes bn-flip{0%{transform:rotateX(180deg)}45%{transform:translateY(-34px) rotateX(80deg)}}
+@keyframes bn-hover{50%{translate:0 -4px}}
+@keyframes bn-slam{45%,65%{translate:0 26px}}
+@keyframes bn-squash{0%{scale:.6 2.300}45%{scale:1.200 .6}}
+@keyframes bn-smoke{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:translateY(-54px) scale(1.900)}}
+@keyframes bn-fly{to{transform:translate(var(--x),var(--y)) rotate(12deg)}}
 @keyframes bn-banner{from{transform:scale(.6);opacity:0}}
 @keyframes bn-red{20%{background-color:#a01b10;box-shadow:inset 0 0 80px #ff2a14}}
+@keyframes bn-lamp{0%,46%,52%,70%,100%{opacity:1}49%,73%{opacity:.35}}
 `;
 })();

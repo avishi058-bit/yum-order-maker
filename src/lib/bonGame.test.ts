@@ -22,26 +22,124 @@ describe("the order slips game", () => {
       expect(burgerLayers(menuId, (i) => has.has(i === "lettuce" ? "leaf" : i === "pickles" ? "pickle" : i), []).map((l) => l.picture).slice(1, -1)).toEqual(site);
     }
   });
-  it("serves a dish that is built as its slip says, and a wrong ingredient costs time only once", () => {
+  // plays like a cook who makes no mistakes and never waits
+  const play = (opts: object, until: (s: any) => boolean, seconds = 600) => {
     const game = BonRules(() => 0.5);
-    const state = game.start();
-    game.tick(1);
-    const bon = state.active;
+    const s = game.start(opts);
+    for (let i = 0; i < seconds * 20 && !s.over && !until(s); i++) {
+      game.tick(0.05);
+      const next = game.step(s.active);
+      if (next && !until(s)) next.tap != null ? game.tap(next.tap) : game.press(next.press);
+    }
+    return { game, s };
+  };
+  it("grills a patty on both sides, and only then puts it in the burger", () => {
+    const game = BonRules(() => 0.5);
+    const s = game.start({ shift: "sun" });
+    for (let i = 0; i < 40; i++) game.tick(0.05);
+    const bon = s.active;
     expect(bon.id).toBe("classic");
-    expect(game.press("patty")).toBe(false); // the bottom bun comes first
+    game.press("patty");
+    expect(game.tap(0)).toBe(false); // still raw
+    for (let i = 0; i < 80; i++) game.tick(0.05);
+    expect(game.tap(0)).toBe(true); // turned over
+    for (let i = 0; i < 80; i++) game.tick(0.05);
+    expect(game.tap(0)).toBe(false); // the bottom bun comes first
     game.press("bun");
-    const before = bon.left;
+    expect(game.tap(0)).toBe(true);
+    expect(bon.placed[bon.fills.indexOf("patty")]).toBe(true);
+    expect(bon.perfect).toBe(1);
+  });
+  it("burns a patty that is forgotten, and a tap throws it away", () => {
+    const game = BonRules(() => 0.5);
+    const s = game.start({ shift: "sat" });
+    game.press("patty");
+    for (let i = 0; i < 400; i++) game.tick(0.05);
+    expect(s.grill[0].state).toBe("burnt");
+    game.tap(0);
+    expect(s.grill[0]).toBeNull();
+  });
+  it("makes smash from two meat balls: pressed soon it is crispy, late is only thicker, and both go up together", () => {
+    for (const wait of [0, 30]) {
+      const game = BonRules(() => 0.5);
+      const s = game.start({ shift: "mon" });
+      for (let i = 0; i < 40; i++) game.tick(0.05);
+      game.press("bun");
+      game.press("smash");
+      for (let i = 0; i < wait * 20; i++) game.tick(0.05);
+      game.tap(0);
+      game.tap(0);
+      expect(s.grill[0].side).toBe(1);
+      expect(s.points).toBe(wait ? 0 : 20);
+      for (let i = 0; i < 50; i++) game.tick(0.05);
+      game.tap(0);
+      for (let i = 0; i < 50; i++) game.tick(0.05);
+      game.tap(0);
+      expect(s.active.fills.every((f: string, i: number) => f !== "smash" || s.active.placed[i])).toBe(true);
+    }
+  });
+  it("a wrong ingredient costs time only once", () => {
+    const game = BonRules(() => 0.5);
+    const s = game.start();
+    game.tick(1);
+    game.press("bun");
+    const before = s.active.left;
     game.press("egg");
     game.press("egg");
-    expect(before - bon.left).toBeCloseTo(1.5);
-    for (let k = game.nextFor(bon); k && state.served === 0; k = game.nextFor(bon)) game.press(k);
-    expect(state.served).toBe(1);
+    expect(before - s.active.left).toBeCloseTo(1.5);
+  });
+  it("every shift can be finished with a star, and the next one brings something new", () => {
+    for (const c of D.SHIFTS.filter((q: any) => q.goal)) {
+      const { game, s } = play({ shift: c.id }, () => false);
+      expect(s.won, c.id).toBe(true);
+      expect(s.served).toBe(c.goal);
+      expect(game.stars(), c.id).toBeGreaterThan(0);
+      for (const n of c.news) expect(n.n).toBeLessThan(c.goal);
+    }
+  });
+  it("starts gently: one guest at a time, and no regulars before the fifth shift or the third minute", () => {
+    const [sun, mon, tue, wed] = D.SHIFTS;
+    expect(sun.news).toEqual([]);
+    for (const c of [sun, mon, tue, wed]) expect(JSON.stringify(c)).not.toContain('"reg"');
+    const free = D.SHIFTS.find((c: any) => c.id === "free");
+    expect(Math.min(...free.news.filter((n: any) => n.reg).map((n: any) => n.at))).toBeGreaterThanOrEqual(180);
+  });
+  it("a regular says all of it the first time and only 'the usual' after that; remembering pays, a mistake never costs a heart", () => {
+    const first = play({ shift: "thu" }, (s) => s.active?.reg === "yossi").s;
+    expect(first.active.first && !first.active.secret).toBe(true);
+    const { game, s } = play({ shift: "thu", known: ["yossi"] }, (q) => q.active?.reg === "yossi");
+    const bon = s.active;
+    expect(bon.secret).toBe(true);
+    expect(bon.say).toContain("הקבוע");
+    expect(bon.say).not.toContain("חמוצים");
+    game.press("bun");
+    s.events.length = 0;
+    game.press("pickle");
+    expect(s.events.find((e: any) => e.type === "wrong").msg).toContain("שכחת");
+    expect(s.hearts).toBe(3);
+    expect(game.peek()).toBe(true);
+    expect(game.peek()).toBe(false); // one look for every slip
+  });
+  it("the regulars order real dishes, and no other guest has their name", () => {
+    for (const r of Object.values<any>(D.REGULARS)) {
+      const d = D.DISHES[r.dish];
+      if (r.off) expect(d.veg).toContain(r.off);
+      if (r.on) expect(d.extra).toContain(r.on);
+      expect(D.NAMES).not.toContain(r.name);
+    }
+    expect(new Set(D.NAMES).size).toBe(D.NAMES.length);
+  });
+  it("the pictures in the folder are the ones the game asks for", () => {
+    const files = Object.keys(import.meta.glob("../../public/games-app/bon/*.webp")).map((f) => f.split("/").pop()!.replace(".webp", ""));
+    expect(D.HAVE.filter((k: string) => !D.EXTRA.includes(k))).toEqual([]);
+    expect(files.filter((f) => D.EXTRA.includes(f)).sort()).toEqual([...D.HAVE].sort());
   });
   it("is over after three slips run out of time", () => {
     const game = BonRules(() => 0.5);
-    const state = game.start();
-    for (let i = 0; i < 20000 && !state.over; i++) game.tick(0.05);
-    expect(state.over).toBe(true);
-    expect(state.hearts).toBe(0);
+    const s = game.start();
+    for (let i = 0; i < 20000 && !s.over; i++) game.tick(0.05);
+    expect(s.over && !s.won).toBe(true);
+    expect(s.hearts).toBe(0);
+    expect(game.stars()).toBe(0);
   });
 });
