@@ -708,6 +708,10 @@ function records(){
 const NEW={field:FieldGame(API),catch:CatchGame(API)};NEW.cow=CowGame(API,NEW.field.art);NEW.bon=BonGame(API);
 
 /* ---------- flow ---------- */
+/* for the site's anonymous count of plays (src/lib/gamePlays.ts): one start and one end for every game */
+let playing=false;
+function playStart(game){if(playing)playEnd();playing=true;tell('habikta-play-start',{game})}
+function playEnd(){playing=false;tell('habikta-play-end')}
 let acc=0,prev=0,shown=null,picked=[];
 const TRACKS={tube:'הצינור',slide:'המגלשות',pins:'הפינים',spat:'המרית'};
 function say(t,big_=false){$('num').textContent=shown=t;$('num').classList.toggle('msg',!big_)}
@@ -728,6 +732,7 @@ function offering(){
   $('inst').hidden=!show;$('top').classList.toggle('offer',show);
 }
 function ui(){
+  if(playing&&mode!=='play'&&mode!=='boom')playEnd();       // over, or left in the middle
   offering();
   NEW.bon.show(scene==='bon'&&mode==='play');
   victory();
@@ -758,7 +763,7 @@ function startPlay(){
   S.init();
   if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){result='';NEW.field.setRivals(contest&&!contest.over?contest.scores:null);NEW.field.setFlags(contest&&!contest.over?contest.top.slice(0,3).map((q,i)=>({rank:i+1,name:q.name,score:q.score,me:contest.me?.rank===i+1})):[]);tell('habikta-tractor-start');PLAY.start()}}
   else if(scene==='tube'){reset();if(track==='spat')for(let i=0;i<n;i++){const a=-1.6+Math.random()*1.2;vx[i]=Math.cos(a)*180;vy[i]=Math.sin(a)*180}mode='play';size()}else{scene='battle';mode='play';size();B.begin(picked)}
-  ui();
+  playStart(scene);ui();
 }
 $('items').innerHTML=Object.entries(ITEMS).map(([i,o])=>`<button data-k="${i}" aria-pressed="false"><canvas></canvas><span>${o.name}</span></button>`).join('');
 for(const b of $('items').children){const c=b.firstChild;c.width=c.height=240;c.getContext('2d').drawImage(sprite(b.dataset.k,240),0,0)}
