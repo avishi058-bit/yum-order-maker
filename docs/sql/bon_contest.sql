@@ -9,7 +9,7 @@
 -- shows no contest. The closing time is only in that row (step 3).
 --
 -- What changes for the tractor's contest:
---   game_contest : answers also when the contest started ('starts'). Nothing else.
+--   game_contest : answers also when the contest started ('starts'). Nothing else (the kitchen's also says if the owner approved the win).
 --   game_start   : the flood limit counts each contest alone, so that one game cannot close the other. The kitchen also has
 --                  a limit for one address (a hash of it is kept, as in the drink gift).
 --   game_finish  : refuses a run of another contest; the kitchen's runs end only in game_bon_finish.
@@ -22,7 +22,7 @@ begin;
 --    on a second run). Otherwise everything stops here and nothing changes.
 do $g$ declare q record; v text; begin
   for q in select * from (values
-    ('public.game_contest(text, uuid)',        '419d5513c9ee5af3b21027a0b2ee4c8c', '718087f4dbd70ced9e733d97c1e6ede7'),
+    ('public.game_contest(text, uuid)',        '419d5513c9ee5af3b21027a0b2ee4c8c', '48b56e8071be342657e5dc279807641e'),
     ('public.game_start(text, uuid)',          'f7dfa315e1f9f4cd74eb99a2e6d8ec7e', '513740a190e7a71cbc0a8b35e2b09dfb'),
     ('public.game_finish(uuid, integer)',      '95f2773b809ecf3cef3b366f686d35d7', '8ff234dba40a5e118cb1ba19f76be715'),
     ('public.game_gift(uuid, text)',           'fd3eba654dc8be13d463461ff3abcc04', 'f0cf7d3b54ba9138a0c6423bf12dd28f')) as t(f, was, own) loop
@@ -35,6 +35,8 @@ end $g$;
 
 -- Why a kitchen run is not in the table. A held score waits in "claimed", as a disqualified one does.
 alter table public.game_runs add column if not exists held text;
+-- The owner looked at this run and its player may take the prize. Of one run only: a later, better one needs its own approval.
+alter table public.game_runs add column if not exists approved boolean not null default false;
 create index if not exists game_runs_contest_started on public.game_runs (contest_id, started_at);
 
 create or replace function public.game_contest(p_game text, p_entry uuid default null)
@@ -55,7 +57,9 @@ begin
   end if;
   return jsonb_build_object('prize', c.prize, 'prize2', c.prize2, 'prize3', c.prize3, 'starts', c.starts_at, 'ends', c.ends_at, 'over', now() >= c.ends_at,
     'top', coalesce(jsonb_path_query_array(v_top, '$[0 to 2]'), '[]'::jsonb), 'leaders', coalesce(v_top, '[]'::jsonb),
-    'me', case when me.id is null then null else jsonb_build_object('name', me.name, 'score', me.best, 'rank', v_rank) end);
+    'me', case when me.id is null then null else jsonb_build_object('name', me.name, 'score', me.best, 'rank', v_rank)
+      || case when c.game = 'bon' then jsonb_build_object('approved', exists (select 1 from public.game_runs r
+           where r.contest_id = c.id and r.approved and r.score = me.best and public.game_entry_of(r.entry_id) = me.id)) else '{}'::jsonb end end);
 end $f$;
 
 create or replace function public.game_start(p_game text, p_entry uuid default null)
@@ -206,15 +210,22 @@ begin
   return found;
 end $f$;
 
--- The owner, through the database: this held score is real, and goes into the table with the time it was made.
+-- The owner, through the database. A held score: it is real, and goes into the table with the time it was made.
+-- A score that is in the table, after the closing time: the win is approved, and its player sees that he may take the prize.
+-- A held score that also wins needs both: once for the table, and once more for the prize.
 create or replace function public.game_bon_approve(p_run uuid)
 returns text language plpgsql security definer set search_path to 'public' as $f$
 declare r public.game_runs;
 begin
-  update public.game_runs g set score = g.claimed, claimed = null, held = null
+  update public.game_runs g set approved = true from public.game_contests c
+   where g.id = p_run and g.score is not null and g.entry_id is not null and c.id = g.contest_id and c.game = 'bon' and c.ends_at <= now()
+     and public.game_entry_of(g.entry_id) = (select id from public.game_entries where contest_id = c.id and best > 0 order by best desc, best_at limit 1)
+     and g.score = (select max(best) from public.game_entries where contest_id = c.id) returning g.* into r;
+  if r.id is not null then return 'הזכייה אושרה'; end if;
+  update public.game_runs g set score = g.claimed, claimed = null, held = null, approved = false
    where g.id = p_run and g.score is null and g.claimed is not null
      and exists (select 1 from public.game_contests c where c.id = g.contest_id and c.game = 'bon') returning * into r;
-  if r.id is null then return 'אין תוצאה כזאת שמחכה'; end if;
+  if r.id is null then return 'אין תוצאה כזאת שמחכה (זכייה מאשרים רק אחרי שהתחרות נגמרה, ורק למקום הראשון)'; end if;
   update public.game_entries set best = r.score, best_at = r.finished_at where id = public.game_entry_of(r.entry_id) and best < r.score;
   return case when r.entry_id is null then 'אושרה, אבל למשחק הזה אין שם' else 'אושרה ונכנסה לטבלה' end;
 end $f$;
@@ -265,6 +276,8 @@ commit;
 --   from public.game_entries e join public.game_contests c on c.id = e.contest_id and c.game = 'bon'
 --   join lateral (select * from public.game_runs where entry_id = e.id and score = e.best order by finished_at limit 1) r on true
 --  order by e.best desc, e.best_at limit 5;
+--      The first line is real, after the closing time (until then he reads that it is being checked):
+--                        select public.game_bon_approve('<id>');      -- answers: הזכייה אושרה
 --
 -- (3) A score that is in the table and should not be (the player's best other game takes its place):
 -- select public.game_void('<run id>');

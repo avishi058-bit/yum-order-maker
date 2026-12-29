@@ -21,7 +21,8 @@ export interface Contest {
   top: { name: string; score: number }[];
   /** The first five, for the table. */
   leaders?: { name: string; score: number }[];
-  me: { name: string; score: number; rank: number | null } | null;
+  /** approved: the kitchen's only, the owner approved this win (game_bon_approve). */
+  me: { name: string; score: number; rank: number | null; approved?: boolean } | null;
   /** Everyone else's best scores, for the live place in the game. No names. */
   scores?: number[] | null;
 }

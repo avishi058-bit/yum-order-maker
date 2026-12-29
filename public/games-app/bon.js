@@ -264,14 +264,14 @@
         if (both) { p.side = 1; p.t = 0; p.state = 'cook'; p.z = zones(p.k); if (p.crisp) s.points += 20; }
         emit('press', { i, n, both, crisp, bonus: both && p.crisp }); return true;
       }
-      if (p.state === 'burnt') { s.grill[i] = null; emit('trash', { i }); return true; }
+      if (p.state === 'burnt') { s.grill[i] = null; emit('trash', { i, k: p.k }); return true; }
       if (p.state === 'cook') { emit('wait', { i, msg: p.side === 1 ? 'עוד רגע להפוך' : 'עוד רגע מוכן' }); return false; }
       if (p.side === 1) { p.exact = p.state === 'ready'; p.side = 2; p.t = 0; p.state = 'cook'; p.z = zones(p.k); emit('flip', { i, exact: p.exact }); return true; }
       const n = b ? b.fills.findIndex((f, q) => f === p.k && !b.placed[q]) : -1;
       if (n < 0) {
         // someone else on the rail may want it; if nobody does, a second tap throws it away
         const wanted = s.bons.some(o => o !== b && o.fills.some((f, q) => f === p.k && !o.placed[q]));
-        if (!wanted && p.asked && s.t - p.asked < 2.5) { s.grill[i] = null; emit('trash', { i }); return true; }
+        if (!wanted && p.asked && s.t - p.asked < 2.5) { s.grill[i] = null; emit('trash', { i, k: p.k }); return true; }
         p.asked = s.t; emit('wait', { i, msg: wanted ? 'מחכה לבון אחר' : b ? 'לא לבון הזה. שוב - לפח' : 'נשארת חמה לבון הבא' }); return false;
       }
       if (!b.bun) { emit('wait', { i, msg: 'קודם לחמנייה', k: 'bun' }); return false; }
@@ -387,7 +387,7 @@
   }
   /* ---- the guests' faces: drawn here, all in one hand. A picture takes over once it is listed in HAVE ---- */
   /* pictures that may come later: put the file in games-app/bon/ and add its name to HAVE (bonGame.test.ts checks that they match) */
-  const EXTRA = ['patty-raw', 'patty-late', 'patty-burnt', 'smash-raw', 'smash-late', 'smash-burnt', 'meat-ball', 'press', 'grill', 'collapse', 'char-boss-angry', ...['soldier', 'grandma', 'group', ...Object.keys(REGULARS), 'm1', 'm2', 'm3', 'm4', 'w1', 'w2', 'w3', 'w4'].flatMap(k => ['char-' + k, 'char-' + k + '-angry'])];
+  const EXTRA = ['patty-raw', 'patty-late', 'patty-burnt', 'smash-raw', 'smash-late', 'smash-burnt', 'meat-ball', 'press', 'grill', 'collapse', 'char-boss-angry', 'boss-half', 'boss-fired', ...['soldier', 'grandma', 'group', ...Object.keys(REGULARS), 'm1', 'm2', 'm3', 'm4', 'w1', 'w2', 'w3', 'w4'].flatMap(k => ['char-' + k, 'char-' + k + '-angry'])];
   const HAVE = EXTRA.filter(k => k !== 'grill');
   const SKIN = ['#f3cda6', '#e6b184', '#cf935f', '#a96c40', '#7d4c2c'], SHADE = ['#dcab7f', '#c98e60', '#ae7343', '#8a5430', '#5f371e'], HAIR = ['#2a1a12', '#4a2d1a', '#7a4a22', '#b9792f', '#1c1a1f'], SHIRT = ['#2f6f8f', '#b8452f', '#4c7a3a', '#6b4a8a', '#c98a1d', '#37424d', '#a8405f'];
   const LOOKS = {
@@ -646,10 +646,10 @@
   window.BonGame = A => {
     const { g, S, calm } = A, M = BonMusic(S), R = BonRules(), pic = k => 'bon/' + k + '.webp', art = {};
     const img = k => { if (!art[k]) { art[k] = new Image(); art[k].src = pic(k); art[k].onload = () => { if (A.redraw && ['bot', 'patty', 'leaf', 'top', 'ched', 'tomato'].includes(k)) A.redraw(); if (k in GRILLED) tint(k); }; } return art[k]; };
-    const ALL = [...new Set([...Object.keys(LAYERS), 'fries', 'drink', 'hand', ...HAVE.filter(k => !/^(char|collapse)/.test(k))])];
+    const ALL = [...new Set([...Object.keys(LAYERS), 'fries', 'drink', 'hand', ...HAVE.filter(k => !/^(char|collapse|boss)/.test(k))])];
     let root, map, end, E = {}, on = false, shown = 0, unlocked = new Set(), fresh = new Set(), bannerT = 0, noteT = 0, bubbleT = 0, idle = 0, stackNo = 0, k_ = .6, dragged = null, built = false, result_ = ['', '', ''], chosen = '', best_ = [0, 0];
     /* the jokes of this game: the reviews that were written, the meat that was thrown, and what was already said. Picked with Math.random, apart from the rules */
-    let reviews = [], binned = 0, reviewT = 0, bossT = 0; const used = { review: new Set(), boss: new Set(), hot: new Set() };
+    let reviews = [], binned = 0, reviewT = 0, bossT = 0, facts = {}; const used = { review: new Set(), boss: new Set(), hot: new Set() };
     /* these two last the whole visit, over all its shifts */
     const praise = praiseRun(), praised = new Set();
     let rankUp = '';
@@ -863,7 +863,7 @@
       bossSays(text, hot);
     }
     function bossSays(text, hot, nice) {
-      E.boss.querySelector('p').textContent = text; E.boss.className = 'bn-boss' + (hot ? ' hot' : '') + (nice ? ' nice' : '') + (calm ? '' : ' move'); E.boss.hidden = true; void E.boss.offsetWidth; E.boss.hidden = false; bossT = nice ? 2.4 : 1.8;
+      E.boss.querySelector('p').textContent = text; E.boss.querySelector('img').src = pic(nice ? 'boss-half' : 'char-boss-angry'); E.boss.className = 'bn-boss' + (hot ? ' hot' : '') + (nice ? ' nice' : '') + (calm ? '' : ' move'); E.boss.hidden = true; void E.boss.offsetWidth; E.boss.hidden = false; bossT = nice ? 2.4 : 1.8;
       E.note.classList.remove('show');
       if (nice) [880, 1175].forEach((f, i) => later(() => S.bell(f, .08), 250 + i * 140));
       else [[230, 150], [190, 110], ...(hot ? [[150, 80]] : [])].forEach(([a, z], i) => later(() => S.tone(a, z, .12, hot ? .2 : .15, 'square'), 120 + i * 130));
@@ -1033,7 +1033,7 @@
         } else if (e.type === 'heat') {
           grill(e.i); if (e.state === 'ready') { S.bell(e.side === 1 ? 990 : 1320, .1); say(e.side === 1 ? 'אפשר להפוך' : 'מוכן, אפשר להוריד'); }
           if (e.state === 'burnt') { S.tone(300, 60, .4, .2, 'sawtooth'); note('נשרף!'); say('נשרף. לוחצים כדי לזרוק'); }
-        } else if (e.type === 'trash') { praise.spoil(); const burnt = E.slots[e.i].classList.contains('burnt'); S.tone(200, 60, .18, .2); grill(e.i); boss(burnt);
+        } else if (e.type === 'trash') { praise.spoil(); facts.meat += e.k === 'smash' ? 2 : 1; const burnt = E.slots[e.i].classList.contains('burnt'); S.tone(200, 60, .18, .2); grill(e.i); boss(burnt);
         } else if (e.type === 'wait') { if (!calm) anim(E.slots[e.i], 'back'); note(e.msg); say(e.msg); S.tone(240, 190, .1, .1, 'triangle');
         } else if (e.type === 'put') {
           const key = e.k; fresh.delete(key); redraw = true;
@@ -1042,6 +1042,7 @@
           if (e.slot != null) { grill(e.slot); fly(e.slot, key); if (e.exact) { note('בדיוק בזמן! \u200e+15', true); S.bell(1760, .1); } } else hand(key);
           trays(); if (e.bon === s.active) say(`${ITEMS[key]?.name || 'לחמנייה'} הונח`);
         } else if (e.type === 'wrong') {
+          if (!e.again) { facts.wrong++; if (e.k === 'onion' && !e.bon.fills.includes('onion')) facts.onion++; }
           anim(E.stage, 'shake'); anim(E.rail, 'shake'); if (!e.again) S.tone(170, 70, .25, .25, 'square');
           if (e.bon.reg && !e.bon.first && reviewT <= 0) bubble(e.bon, e.msg, 'mad'); else note(e.msg + (e.again ? '' : ' - ירד זמן')); say(e.msg); hudIt = true;
           anim(button(e.k), 'back');
@@ -1055,7 +1056,7 @@
           if (praise.served(s)) { const text = fresh1(PRAISE, praised); bossSays(text, false, true); say(`המנה הוגשה. ${e.gain} נקודות. אבישי, הבוס: ${text}`); }
         } else if (e.type === 'boss') { bossSays(e.say);
         } else if (e.type === 'late') {
-          praise.spoil();
+          praise.spoil(); facts.guests += e.bon.copies - e.bon.copy + 1; if (e.bon.f && e.bon.kind !== 'group') facts.woman = true;      // of a group only those who did not eat yet
           S.tone(150, 55, .5, .35, 'sawtooth'); anim(root, 'red'); stackNo = 0; redraw = hudIt = true;
           E.note.classList.remove('show'); const text = review(e.bon); say(`נגמר הזמן לבון של ${e.bon.who}. ביקורת, כוכב אחד: ${text}. נשארו ${s.hearts} לבבות`);
         } else if (e.type === 'select') { redraw = true; S.tone(620, 760, .06, .1, 'triangle'); say(`הבון של ${e.bon.who}, ${e.bon.secret ? 'הקבוע' : e.bon.name}`); }
@@ -1072,11 +1073,11 @@
     function begin() {
       if (!built) build();
       M.reset();
-      ALL.forEach(img); setTimeout(() => HAVE.filter(k => /^(char|collapse)/.test(k)).forEach(img), 300);
+      ALL.forEach(img); setTimeout(() => HAVE.filter(k => /^(char|collapse|boss)/.test(k)).forEach(img), 300);
       if (!shiftOf(chosen) || !open(shiftOf(chosen))) chosen = upNext().id;
       const s = R.start({ shift: chosen, known: mem.regs }); unlocked = new Set(['bun', 'aioli', 'leaf', 'tomato', 'onion', 'pickle']); for (const d of s.dishes) for (const k of DISHES[d].rest) unlocked.add(k);
       if (s.meal) unlocked.add('fries').add('drink');
-      reviews = []; binned = 0; praise.shift(); bossT = 0; unreview(); E.boss.hidden = true; for (const q of Object.values(used)) q.clear();
+      reviews = []; binned = 0; facts = { meat: 0, guests: 0, woman: false, wrong: 0, onion: 0 }; praise.shift(); bossT = 0; unreview(); E.boss.hidden = true; for (const q of Object.values(used)) q.clear();
       fresh = new Set(); shown = 0; idle = 0; stackNo = 0; bannerT = noteT = bubbleT = 0; dragged = null; E.power._k = null;
       root.querySelectorAll('.bn-ghost,.bn-out,.bn-fly').forEach(q => q.remove());
       E.rail.textContent = E.stack.textContent = E.say.textContent = ''; E.note.textContent = ''; E.note.classList.remove('show'); E.banner.hidden = E.bubble.hidden = E.coach.hidden = true; E.fries.hidden = E.drink.hidden = true;
@@ -1116,7 +1117,7 @@
       if (!map) { map = el('section'); map.id = 'bonmap'; map.setAttribute('aria-label', 'המשמרות'); document.body.append(map); }
       const now = upNext(), key = JSON.stringify(mem.stars) + best_[1]; chosen = now.id; if (map._k === key) return; map._k = key;
       const r = myRank(), to = r.next && (r.left === 1 ? 'עוד כוכב אחד לדרגה הבאה' : `עוד ${r.left} כוכבים לדרגה הבאה`);
-      map.innerHTML = `<div class="bn-door" aria-hidden="true">${['ruti', 'yossi', 'mika'].map(k => portrait({ kind: 'reg', reg: k }, 'calm')).join('')}</div><h2>סרוויס בבקתה</h2><div class="bn-rank"><p><b>${r.name}</b>${to ? `<span>${to}</span>` : ''}</p>${to ? `<i aria-hidden="true"><u style="width:${Math.round(r.part * 100)}%"></u></i>` : ''}</div><div class="bn-week"></div>`;
+      map.innerHTML = `<div class="bn-door" aria-hidden="true">${['ruti', 'yossi', 'mika'].map(k => portrait({ kind: 'reg', reg: k }, 'calm')).join('')}</div><h2>סרוויס בבקתה</h2><p class="bn-hook">${BonLetter.HOOK.join(' ')}</p><div class="bn-rank"><p><b>${r.name}</b>${to ? `<span>${to}</span>` : ''}</p>${to ? `<i aria-hidden="true"><u style="width:${Math.round(r.part * 100)}%"></u></i>` : ''}</div><div class="bn-week"></div>`;
       const week = map.querySelector('.bn-week'); let best = 0; try { best = +localStorage.getItem('habikta-best-bon') || 0; } catch {}
       for (const c of SHIFTS) {
         const ok = open(c), b = el('button', 'bn-shift' + (c === now ? ' now' : '') + (c.goal ? c.hard ? ' hard' : '' : ' free')); b.type = 'button'; b.disabled = !ok;
@@ -1128,7 +1129,6 @@
     }
     /* the flame in the corner of the two hardest days */
     const FLAME = '<svg viewBox="0 0 24 24" class="bn-flame" aria-hidden="true" focusable="false"><path d="M13 1c1 5 7 7 7 14a8 8 0 0 1-16 0c0-4 2-6 3.500-8 .3 2 1.200 3 2.500 3.500C9 7 11 4 13 1z" fill="#ff8a1f"/><path d="M12.500 12c.5 3 3.500 3.500 3.500 6.500a4 4 0 0 1-8 0c0-2.500 2.500-3.500 4.500-6.500z" fill="#ffd23c"/></svg>';
-    const LOST = ['המטבח קרס', 'הבונים ניצחו', 'הפלטה הרימה ידיים'];
     /* the burger of a dish, as a picture of its layers */
     function burgerBox(id, most) {
       const d = DISHES[id], box = el('div', 'bn-dish'), keys = ['bot', ...layersOf(id, q => d.veg.includes(q)), 'top'], tall = keys.reduce((a, q) => a + LAYERS[q][0], 0) + 20, k = Math.min(.52, most / tall); let y = 0;
@@ -1136,7 +1136,7 @@
       for (const q of keys) { const [add, x, py, w, h] = LAYERS[q], p = el('img'); p.alt = ''; p.src = pic(q); p.style.cssText = `left:${(111 + x) * k}px;bottom:${(y - py - h + 4) * k}px;width:${w * k}px;height:${h * k}px`; box.append(p); y += add; }
       return box;
     }
-    /* the last heart was lost: a pile of slips, smoke, a blinking lamp and the guests at the counter */
+    /* the last heart was lost: the collapse of the kitchen (without its picture: a pile of slips, smoke, a blinking lamp and the guests at the counter) */
     function crash() {
       if (HAVE.includes('collapse')) return `<div class="bn-crash" aria-hidden="true"><img class="all" alt="" src="${pic('collapse')}"></div>`;
       const slips = [[2, 4, -24], [16, 0, 9], [30, 8, -8], [44, 0, 17], [58, 7, -15], [71, 0, 6], [84, 6, 26], [23, 26, 14], [51, 27, -11], [66, 24, 12]];
@@ -1147,19 +1147,36 @@
     function drawEnd() {
       const s = R.state(), c = s.shift, n = R.stars(), next = s.won && WEEK[WEEK.indexOf(c) + 1], num = v => v.toLocaleString('he-IL'), miss = s.goal - s.served;
       if (!end) { end = el('section'); end.id = 'bonend'; end.setAttribute('aria-label', 'סוף המשמרת'); document.body.append(end); }
-      const title = s.won ? (n === 3 ? 'משמרת מושלמת!' : 'המשמרת עברה!') : Math.random() < .5 ? 'קרס הסרוויס' : LOST[Math.random() * LOST.length | 0];
       const top = Object.keys(s.made).reduce((a, k) => !a || s.made[k] > s.made[a] ? k : a, ''), count = s.made[top] || 0, dish = top || 'classic', name = SHORT[dish] || DISHES[dish].name, [old, now] = best_;
       const more = !c.goal ? (now > old ? 'שיא חדש!' : old ? 'השיא שלך: ' + num(old) : '') : !s.won ? `חסרו עוד ${miss === 1 ? 'מנה אחת' : miss + ' מנות'}` : n === 3 ? '' : s.points >= c.stars[1] ? 'לשלושה כוכבים: בלי לאבד לב' : `לעוד כוכב: ${num(c.stars[n - 1])} נקודות`;
-      end.classList.remove('tight'); end.innerHTML = `<h2 tabindex="-1">${title}</h2>${rankUp ? `<p class="bn-rankup${calm ? '' : ' move'}" id="bn-rankup">עלית בדרגה: ${rankUp}!</p>` : ''}${s.won ? star(n) : crash()}<p class="bn-sum"><b>${s.served}</b> ${s.served === 1 ? 'מנה הוגשה' : 'מנות הוגשו'}, <b>${num(s.points)}</b> נקודות<br><span class="bn-more">${more}</span>${binned ? `<small>אבישי ספר: ${binned === 1 ? 'אחת הלכה' : binned + ' הלכו'} לפח</small>` : ''}</p>
-        <div class="bn-real"><div><p>${count > 2 ? `הכנת ${count} פעמים ${name}` : count === 2 ? `הכנת פעמיים ${name}` : count ? `הכנת ${name}` : name}</p><button type="button">רוצה אחד אמיתי?</button></div></div><div class="bn-go"></div>`;
+      end.classList.remove('tight', ...STEPS); end.classList.toggle('lost', !s.won);
+      end.innerHTML = (s.won ? `<h2 tabindex="-1">${n === 3 ? 'משמרת מושלמת!' : 'המשמרת עברה!'}</h2>${rankUp ? `<p class="bn-rankup${calm ? '' : ' move'}" id="bn-rankup">עלית בדרגה: ${rankUp}!</p>` : ''}${star(n)}<p class="bn-sum"><b>${s.served}</b> ${s.served === 1 ? 'מנה הוגשה' : 'מנות הוגשו'}, <b>${num(s.points)}</b> נקודות<br><span class="bn-more">${more}</span>${binned ? `<small>אבישי ספר: ${binned === 1 ? 'אחת הלכה' : binned + ' הלכו'} לפח</small>` : ''}</p>`
+        : `<p class="bn-sum"><b>${num(s.points)}</b> נקודות${more ? `<span class="bn-more"> · ${more}</span>` : ''}</p>`) + `<div class="bn-real"><div><p>${count > 2 ? `הכנת ${count} פעמים ${name}` : count === 2 ? `הכנת פעמיים ${name}` : count ? `הכנת ${name}` : name}</p><button type="button">רוצה אחד אמיתי?</button></div></div><div class="bn-go"></div>`;
       end.querySelector('.bn-real').prepend(burgerBox(dish, innerHeight < 720 ? 96 : 128)); end.querySelector('.bn-real button').onclick = () => order(MENU_ID[dish]);
       const go = end.querySelector('.bn-go'), put = (text, cls, f) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = f; go.append(b); };
+      if (!s.won) {
+        const letter = BonLetter.write({ served: s.served, t: s.t, ...facts });
+        end.prepend(BonLetter.card(letter)); BonLetter.prepare(letter); fired();
+      }
       if (next) put('הבאה: ' + next.name, 'main', () => { chosen = next.id; click('again'); });
-      put('עוד פעם', next ? '' : 'main', () => { chosen = c.id; click('again'); }); put('למפה', '', () => click('mBon'));
+      put('עוד פעם', next ? '' : 'main', () => { chosen = c.id; click('again'); }); if (!s.won) put('לשתף את המכתב', 'share', () => BonLetter.share(end)); put('למפה', '', () => click('mBon'));
       end.hidden = false; if (rankUp) end.querySelector('h2').setAttribute('aria-describedby', 'bn-rankup');
       if (rankUp) [1047, 1319, 1568].forEach((f, q) => setTimeout(() => S.bell(f, .12), 950 + q * 90));
       if (s.won) [523, 659, 784, 1047].slice(0, 1 + n).forEach((f, q) => setTimeout(() => S.bell(f, .16), 150 + q * 160)); else { S.tone(220, 50, .9, .3, 'sawtooth'); sizzle(1.4, .12); }
     }
+    /* the moment itself: over the end screen for two seconds, or until a tap */
+    function fired() {
+      const over = el('div', 'bn-fired' + (calm ? '' : ' move')); over.setAttribute('aria-hidden', 'true');
+      over.innerHTML = `${crash()}<b>פוטרת!</b><img class="boss" alt="" src="${pic('boss-fired')}">`; over.onclick = () => over.remove(); end.append(over); setTimeout(() => over.remove(), 2000);
+    }
+    /* a lost shift on one screen: every step gives up a little more, and the letter stays. Also called when a card changes (bon-contest.js, bon-gift.js) */
+    const STEPS = ['real-off', 'snug', 'small', 'tiny'];
+    function fitEnd() {
+      if (!end || end.hidden || !end.classList.contains('lost')) return;
+      const over = () => end.scrollHeight > end.clientHeight + 1;
+      end.classList.remove(...STEPS); for (const c of STEPS) { if (!over()) break; end.classList.add(c); }
+    }
+    window.BonFit = fitEnd; addEventListener('resize', fitEnd); document.fonts?.ready.then(fitEnd);
     /* the rest of the end screen, once it is known whether the drink card is there: the gift comes first, with no "almost" */
     function endRest() {
       const go = end.querySelector('.bn-go'), h = end.querySelector('h2');
@@ -1172,11 +1189,11 @@
           if (s.shift.goal) end.querySelector('.bn-more').remove();
           if (a.again) { const [next, again] = go.children; if (next && again && next.classList.contains('main')) { next.classList.remove('main'); again.classList.add('main'); go.prepend(again); } }
         }
-        if (reviews.length) lastReview(go);
+        if (s.won && reviews.length) lastReview(go);
       }
-      h.focus({ preventScroll: true });
+      fitEnd(); h.focus({ preventScroll: true });
     }
-    /* the last review of the game, if it fits without scrolling: first with a lower picture of the collapse, else not at all */
+    /* the last review of the game, if it fits without scrolling: first with smaller gaps, else not at all */
     function lastReview(go) {
       const box = el('div', 'bn-kept'), n = reviews.length - 1; box.append(reviewCard(reviews[n])); if (n) box.append(el('small', '', n === 1 ? 'ועוד ביקורת אחת כזאת' : `ועוד ${n} ביקורות כאלה`));
       end.querySelector('.bn-real').before(box);
@@ -1431,7 +1448,7 @@ button.bn-bon em{position:absolute;top:-3px;inset-inline-start:-3px;background:#
 .bn-boss.hot figure{width:118px}.bn-boss.hot img{height:118px}
 .bn-boss.hot p{background:#d8261c;color:#fff;font-size:21px}.bn-boss.hot p::before{border-right-color:#d8261c}
 /* a good word: the same picture without its steam, on a quiet cream bubble */
-.bn-boss.nice img{clip-path:polygon(0 0,100% 0,100% 30%,76% 30%,76% 53%,100% 53%,100% 100%,0 100%,0 53%,25% 53%,25% 30%,0 30%);filter:saturate(.75) drop-shadow(0 4px 6px #000a)}
+.bn-boss.nice figure{width:100px}.bn-boss.nice img{height:128px}
 .bn-boss.nice figcaption{background:#2c7a28}
 .bn-boss.nice p{background:#fff7e6;font-size:17px}.bn-boss.nice p::before{border-right-color:#fff7e6}
 .bn-boss.move{animation:bn-peek .25s cubic-bezier(.3,1.500,.5,1)}
@@ -1468,6 +1485,7 @@ button.bn-bon{height:104px;padding-top:9px;gap:3px;font-size:14px}
 #bonmap{position:fixed;inset:72px 0 92px;max-width:480px;margin:auto;padding:4px 14px 0;display:flex;flex-direction:column;gap:8px;text-align:center}
 #bonmap h2{font:400 27px/1.1 "Secular One",Heebo,sans-serif}
 .bn-door{display:none}
+#bonmap .bn-hook{flex:none;font-size:16px;line-height:1.2;font-weight:700;margin:-4px 0 0;white-space:nowrap}
 .bn-rank{flex:none;display:grid;gap:3px;font-size:14px;line-height:1.2}
 .bn-rank p{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap}
 .bn-rank p:only-child{justify-content:center}
@@ -1513,7 +1531,19 @@ button.bn-bon{height:104px;padding-top:9px;gap:3px;font-size:14px}
 .bn-sum small{display:block;font-size:15px;color:#ffb8a8}
 .bn-kept{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none}
 .bn-kept small{font-size:14px;color:#e8d6bd}
-#bonend.tight{gap:7px}#bonend.tight .bn-crash{height:108px}#bonend.tight .bn-review{padding-block:5px}
+#bonend.tight{gap:7px}#bonend.tight .bn-review{padding-block:5px}
+/* a lost shift: the letter, and what is given up on a short screen (fitEnd) */
+#bonend.lost{justify-content:safe center}#bonend.lost .bn-sum{font-size:17px}#bonend.lost .bn-sum span{text-wrap:nowrap}
+.bn-go .share{flex:2 1 50%;background:#fff7e6;color:#1a0d02;font-weight:700}.lost .bn-go button:last-child{flex:1 1 25%}
+#bonend.real-off .bn-real{display:none}
+#bonend.snug{gap:7px;padding-bottom:10px}#bonend.snug .main{min-height:52px}#bonend.snug .bn-go{gap:7px}#bonend.snug .bn-almost{font-size:18px}
+/* the moment of the firing */
+.bn-fired{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#7c1710;overflow:hidden}
+.bn-fired .bn-crash{position:absolute;inset:0;height:auto;border-radius:0;opacity:.75}.bn-fired .all{object-position:100% 50%}
+.bn-fired::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#0000 30%,#4a0b08 95%)}
+.bn-fired b{position:relative;z-index:2;margin-bottom:46vh;font:400 clamp(72px,24vw,112px)/1 "Secular One",Heebo,sans-serif;color:#ffd23c;-webkit-text-stroke:10px #1a0d02;paint-order:stroke fill}
+.bn-fired .boss{position:absolute;z-index:1;bottom:-2px;width:min(100vw,60vh,520px);filter:drop-shadow(0 10px 18px #000b)}
+.bn-fired.move{animation:bn-shake .4s 2}.bn-fired.move b{animation:bn-pop .35s cubic-bezier(.3,1.600,.5,1) backwards}.bn-fired.move .boss{animation:bn-pop .4s .12s cubic-bezier(.3,1.600,.5,1) backwards}
 .bn-real{background:#fff7e6;color:#1a0d02;border-radius:20px;padding:10px 12px;display:flex;align-items:center;justify-content:center;gap:12px}
 .bn-real>div:last-child{flex:1;display:grid;gap:8px}
 .bn-real p{font:400 19px/1.15 "Secular One",Heebo,sans-serif;text-wrap:balance}

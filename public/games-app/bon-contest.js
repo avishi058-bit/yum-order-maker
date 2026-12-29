@@ -32,8 +32,9 @@
     const had = map.querySelector('.bcon'), focus = had && had === document.activeElement, c = contest; had?.remove(); map.classList.toggle('contest', !!c);
     if (!c) return;
     const b = button('', 'bcon' + (c.over ? ' over' : ''), () => tell('habikta-bon-table')), first = c.top[0];
+    // the first place is told to come only after the owner approved the win (game_bon_approve in docs/sql/bon_contest.sql)
     b.append(el('span', '', !c.over ? `תחרות: התוצאה הכי טובה במשמרת האינסופית זוכה ב${c.prize}. עד ${c.until}`
-      : c.me?.rank === 1 ? `ניצחת! מראים את המסך הזה בהבקתה ומקבלים ${c.prize}` : 'התחרות נגמרה' + (first ? `. מקום ראשון: ${first.name}` : '')));
+      : c.me?.rank === 1 ? (c.me.approved ? `ניצחת! מראים את המסך הזה בהבקתה ומקבלים ${c.prize}` : `מקום ראשון! הבקתה בודקת את התוצאה, ואז ה${c.prize} שלך`) : 'התחרות נגמרה' + (first ? `. מקום ראשון: ${first.name}` : '')));
     b.append(el('i', '', c.me?.rank ? 'מקום ' + num(c.me.rank) : 'לטבלה'));
     map.querySelector('.bn-week').before(b); if (focus) b.focus({ preventScroll: true });
   }
@@ -55,20 +56,13 @@
   }
   function card() {
     if (!end) return;
-    const had = end.querySelector('.bcard'); had?.remove(); end.classList.toggle('contest', !!contest); if (!contest) return;
+    const had = end.querySelector('.bcard'); had?.remove(); end.classList.toggle('contest', !!contest); if (!contest) return void window.BonFit?.();
     const [big, small, join] = words(), box = el('section', 'bcard'), go = el('div', 'row'); box.setAttribute('aria-live', 'polite');
     box.append(el('h3', '', big)); if (small) box.append(el('p', '', small));
     if (join) go.append(button('להיכנס לתחרות', 'main', () => tell('habikta-bon-join')));
     go.append(button('לכל הטבלה', 'all', () => tell('habikta-bon-table'))); box.append(go);
-    end.querySelector('.bn-sum').after(box); fit();
+    end.querySelector('.bn-sum').after(box); window.BonFit?.();
   }
-  /* everything on one screen: the picture of the collapse gets lower, then it leaves, and only then the last review */
-  function fit() {
-    const over = () => end.scrollHeight > end.clientHeight + 1;
-    end.classList.remove('bare'); if (over()) end.classList.add('tight'); if (over()) end.classList.add('bare'); if (over()) end.querySelector('.bn-kept')?.remove();
-  }
-  addEventListener('resize', () => { if (end && !end.hidden && contest) fit(); });
-
   addEventListener('message', e => {
     if (e.origin !== location.origin || e.source !== parent || parent === window) return;
     if (e.data?.type === 'habikta-table-closed' && e.data.game === 'bon') return void document.querySelector('#bonend:not([hidden]) .bcard .all, #bonmap:not([hidden]) .bcon')?.focus({ preventScroll: true });
@@ -85,7 +79,7 @@
     dish(t, gain) { run?.dishes.push([Math.round(t * 10) / 10, gain]); },
     finish(s) { if (!run) return; last = s.points; result = 'wait'; const play = record(s); run = null; tell('habikta-bon-run-finish', { score: s.points, play }); },
     map(at) { map = at; end = null; tell('habikta-bon-contest-ask'); banner(); },
-    end(at, shift) { end = shift === SHIFT ? at : null; at.classList.remove('contest', 'bare'); card(); },
+    end(at, shift) { end = shift === SHIFT ? at : null; at.classList.remove('contest'); card(); },
   };
   const css = el('style'); css.textContent = `
 .bcon{display:flex;align-items:center;gap:10px;flex:none;order:1;min-height:48px;padding:5px 8px 5px 12px;border-radius:14px;background:linear-gradient(135deg,#ffe27a,#ffb52e);color:#1a0d02;text-align:start;font-weight:700;font-size:15px;line-height:1.25}
@@ -99,7 +93,8 @@
 .bcard .row{display:flex;gap:8px;margin-top:3px}
 .bcard button{flex:1;border-radius:14px;min-height:44px;padding:0 8px;font-size:16px;font-weight:700;background:#1a0d021f;color:#1a0d02}
 .bcard .main{flex:1.500;background:#1a0d02;color:#ffe9b8}
-#bonend.bare .bn-crash{display:none}
-@media (max-height:759px){#bonmap.contest h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bcon{font-size:14px;min-height:46px}#bonend.contest h2{font-size:32px}#bonend.contest{gap:7px}#bonend.contest.gifted{gap:5px}#bonend.contest.gifted h2{font-size:27px}.bcard{padding:8px 12px}.bcard h3{font-size:20px}}`;
+/* on a short screen: the words and the table's button on one line, and with a button for joining, two */
+#bonend.small .bcard{padding:7px 10px;gap:3px}#bonend.small .bcard h3{font-size:18px}#bonend.small .bcard p{font-size:14px}#bonend.tiny .bcard p{display:none}
+@media (max-height:759px){#bonmap.contest h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bcon{font-size:13px;gap:6px;padding:4px 6px 4px 9px;min-height:44px}.bcon i{padding:6px 8px;font-size:13px}#bonmap.contest.gifted .bn-rank i{display:none}.bcard{padding:8px 12px}.bcard h3{font-size:20px}}`;
   document.head.append(css);
 })();

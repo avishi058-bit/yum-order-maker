@@ -55,7 +55,7 @@
   const offered = () => { try { return localStorage.getItem(OFFERED) === '1'; } catch { return true; } };
   const offer = () => { try { localStorage.setItem(OFFERED, '1'); } catch {} };
   function draw() {
-    if (card) fill(card, null);
+    if (card) { fill(card, null); window.BonFit?.(); }
     if (sheet) { const body = sheet.querySelector('.body'), had = body.contains(document.activeElement); fill(body, shut); if (had) (body.querySelector('.main') || sheet.querySelector('.x')).focus({ preventScroll: true }); }
     if (!map) return;
     map.querySelector('.bgift-chip')?.remove(); map.classList.toggle('gifted', due());
@@ -101,9 +101,11 @@
 .bgift-chip{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;align-self:center;min-height:44px;padding:2px 16px;border-radius:22px;background:#fff7e6;color:#1a0d02;font-size:16px;box-shadow:inset 0 0 0 2px #ff8a1f}
 .bgift-chip img{height:34px;width:auto}.bgift-chip b{font-size:18px;letter-spacing:.04em}
 #bonmap.gifted h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#bonmap.gifted .bn-hook{display:none}
 #bonend.gifted .bn-real{display:none}
 @media (max-width:400px){.bgift small{font-size:11.500px}}
 @media (max-height:720px){#bonend.gifted{gap:7px}#bonend.gifted h2{font-size:32px}#bonend.gifted>.bn-stars svg{width:46px;height:46px}#bonend .bgift{padding:7px 12px 7px;gap:4px 10px}#bonend .bgift img{height:44px}#bonend .bgift h3{font-size:23px}}
+#bonend.small .bgift{border-top-width:4px;padding:5px 10px;gap:3px 8px}#bonend.small .bgift img{height:36px}#bonend.small .bgift h3{font-size:20px}#bonend.small .bgift p{font-size:14px}
 @media (prefers-reduced-motion:reduce){.bgift-over .bgift{animation:none}}`;
   document.head.append(css);
 })();
