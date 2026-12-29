@@ -1,4 +1,4 @@
-/* "הבונים נכנסים". The player is the cook: order slips come in from the kitchen printer with real dishes from the menu,
+/* "סרוויס בבקתה". The player is the cook: order slips come in from the kitchen printer with real dishes from the menu,
    and he builds each burger by its slip before the time on it runs out.
    BonRules is the whole game without a screen (so bots can play it in the tests); BonGame draws it. */
 (() => {
@@ -612,7 +612,7 @@
     function build() {
       built = true;
       const css = el('style'); css.textContent = CSS; document.head.append(css);
-      root = el('section'); root.id = 'bon'; root.hidden = true; root.setAttribute('aria-label', 'הבונים נכנסים');
+      root = el('section'); root.id = 'bon'; root.hidden = true; root.setAttribute('aria-label', 'סרוויס בבקתה');
       root.innerHTML = `<div class="bn-hud"><span class="bn-hearts" role="img"></span><span class="bn-goal"></span><span class="bn-score"><b>0</b> נק׳</span></div>
         <div class="bn-rail"></div>
         <div class="bn-stage"><div class="bn-lid"><img alt="" src="logo.webp"><span>הבקתה</span></div><div class="bn-tray"></div><img class="bn-side bn-drink" alt="" src="${pic('drink')}"><div class="bn-stack"></div><img class="bn-side bn-fries" alt="" src="${pic('fries')}"><div class="bn-front"></div><img class="bn-hand" alt="" src="${pic('hand')}"><button type="button" class="bn-power" hidden></button><p class="bn-bubble" aria-hidden="true" hidden></p><p class="bn-coach" aria-hidden="true" hidden></p><p class="bn-note" aria-hidden="true"></p><p class="bn-banner" aria-hidden="true" hidden></p><div class="bn-reviews" aria-hidden="true" hidden></div><div class="bn-boss" aria-hidden="true" hidden><figure><img alt="" src="${pic('char-boss-angry')}"><figcaption>אבישי, הבוס</figcaption></figure><p></p></div></div>
@@ -1016,7 +1016,7 @@
     function drawMap() {
       if (!map) { map = el('section'); map.id = 'bonmap'; map.setAttribute('aria-label', 'המשמרות'); document.body.append(map); }
       const now = upNext(), key = JSON.stringify(mem.stars) + best_[1]; chosen = now.id; if (map._k === key) return; map._k = key;
-      map.innerHTML = `<div class="bn-door" aria-hidden="true">${['ruti', 'yossi', 'mika'].map(k => portrait({ kind: 'reg', reg: k }, 'calm')).join('')}</div><h2>הבונים נכנסים</h2><div class="bn-week"></div>`;
+      map.innerHTML = `<div class="bn-door" aria-hidden="true">${['ruti', 'yossi', 'mika'].map(k => portrait({ kind: 'reg', reg: k }, 'calm')).join('')}</div><h2>סרוויס בבקתה</h2><div class="bn-week"></div>`;
       const week = map.querySelector('.bn-week'); let best = 0; try { best = +localStorage.getItem('habikta-best-bon') || 0; } catch {}
       for (const c of SHIFTS) {
         const ok = open(c), b = el('button', 'bn-shift' + (c === now ? ' now' : '') + (c.goal ? '' : ' free')); b.type = 'button'; b.disabled = !ok;

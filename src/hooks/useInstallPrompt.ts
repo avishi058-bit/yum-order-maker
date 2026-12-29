@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
-import { tractorDocument } from "@/lib/tractorInstall";
+import { gameDocument } from "@/lib/tractorInstall";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -37,8 +37,8 @@ export const useInstallPrompt = () => {
       setDeferredPrompt(null);
       const w = window as unknown as { __deferredInstallPrompt?: Event };
       delete w.__deferredInstallPrompt;
-      // The tractor game is not the ordering app: nothing to remember for the site, nothing to pop up.
-      if (tractorDocument()) return;
+      // A game's app is not the ordering app: nothing to remember for the site, nothing to pop up.
+      if (gameDocument()) return;
       try { localStorage.setItem("habakta_pwa_installed", "1"); } catch {}
       // Open the post-install instructions modal (notifications guidance)
       window.dispatchEvent(new CustomEvent("open-post-install-instructions"));

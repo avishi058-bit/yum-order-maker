@@ -1,0 +1,20 @@
+{
+  "name": "סרוויס בבקתה",
+  "short_name": "סרוויס בבקתה",
+  "description": "משחק המטבח של המבורגר הבקתה",
+  "start_url": "/service",
+  "scope": "/service",
+  "id": "/service",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b1a0e",
+  "theme_color": "#2b1a0e",
+  "lang": "he",
+  "dir": "rtl",
+  "icons": [
+    { "src": "/icons/service/android-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/service/android-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/service/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/service/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

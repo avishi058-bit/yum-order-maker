@@ -1,12 +1,10 @@
-// How to put the tractor game on the phone's home screen (src/pages/Games.tsx).
+// How to put a game (the tractor, "סרוויס בבקתה") on the phone's home screen (src/pages/Games.tsx).
 import { useEffect, useState, type ReactNode } from "react";
 import { Copy } from "lucide-react";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton } from "@/components/auth/SignInSheet";
 import { contestEntry } from "@/lib/gameContest";
-import { carryInAddress, packCarry, type Os } from "@/lib/tractorInstall";
+import { carryInAddress, GAME_APPS, packCarry, type GameId, type Os } from "@/lib/tractorInstall";
 import { ConfirmWindow, DownloadBadge, MenuRow, SafariBar, TopBar } from "@/components/TractorInstallPictures";
-
-const LINK = "https://habikta-burger.com/tractor";
 
 /** One step: its number, what to do, and a big drawing of what to look for. */
 const Step = ({ n, title, hint, picture }: { n: number; title: string; hint?: string; picture: ReactNode }) => (
@@ -24,25 +22,28 @@ const Step = ({ n, title, hint, picture }: { n: number; title: string; hint?: st
 const Steps = ({ children }: { children: ReactNode }) => <ol className="mt-3 space-y-2">{children}</ol>;
 const Note = ({ children }: { children: ReactNode }) => <p className="mt-3 text-center text-[0.875rem] leading-snug text-[#57534e]">{children}</p>;
 
-const TractorInstallSheet = ({ os, inApp, canPrompt, onInstall, onClose }: {
-  os: Os; inApp: boolean; canPrompt: boolean; onInstall: () => void; onClose: () => void;
+const TractorInstallSheet = ({ game, os, inApp, canPrompt, onInstall, onClose }: {
+  game: GameId; os: Os; inApp: boolean; canPrompt: boolean; onInstall: () => void; onClose: () => void;
 }) => {
   const [copied, setCopied] = useState(false);
   const [carries, setCarries] = useState(false);
   const iphone = os === "ios" && !inApp;
-  // only while this explanation is open: the player's secret rides in the address, into the home-screen icon
+  const app = GAME_APPS[game];
+  const link = `https://habikta-burger.com${app.path}`;
+  const contest = game === "field" && !!contestEntry();
+  // only while this explanation is open: the player's secret (or the stars) rides in the address, into the home-screen icon
   useEffect(() => {
-    const hash = iphone ? packCarry(localStorage) : null;
+    const hash = iphone ? packCarry(localStorage, Date.now(), game) : null;
     if (!hash) return;
     setCarries(true);
     return carryInAddress(hash);
-  }, [iphone]);
+  }, [iphone, game]);
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(LINK); setCopied(true); } catch { /* the link is on the screen */ }
+    try { await navigator.clipboard.writeText(link); setCopied(true); } catch { /* the link is on the screen */ }
   };
   const chrome = /CriOS/.test(navigator.userAgent);
-  const icon = os === "ios" ? "/icons/tractor/icon-180.png" : "/icons/tractor/android-192.png";
+  const icon = `${app.icons}/${os === "ios" ? "icon-180.png" : "android-192.png"}`;
 
   return (
     <SignInSheet labelledBy="install-title" onClose={onClose}>
@@ -52,18 +53,18 @@ const TractorInstallSheet = ({ os, inApp, canPrompt, onInstall, onClose }: {
           <img src={icon} alt="" width={48} height={48} className={os === "ios" ? "rounded-xl" : ""} />
           <DownloadBadge className="absolute -bottom-2 -left-3 ring-2 ring-[#faf8f5]" />
         </span>
-        <SheetTitle id="install-title">{inApp ? "קודם פותחים בדפדפן" : "הטרקטור על מסך הבית"}</SheetTitle>
+        <SheetTitle id="install-title">{inApp ? "קודם פותחים בדפדפן" : `${app.title} על מסך הבית`}</SheetTitle>
       </div>
       {inApp ? (
         <>
           <SheetSub>מתוך האפליקציה הזאת אי אפשר להוסיף למסך הבית.</SheetSub>
           <Steps>
             <Step n={1} title="לוחצים על שלוש הנקודות" hint="בפינה של המסך" picture={<TopBar mark="app" />} />
-            <Step n={2} title={'בוחרים "פתיחה בדפדפן"'} hint="ושם לוחצים שוב על הכפתור של הטרקטור" picture={<MenuRow icon="open" label="פתיחה בדפדפן" />} />
+            <Step n={2} title={'בוחרים "פתיחה בדפדפן"'} hint={`ושם לוחצים שוב על הכפתור ${app.button}`} picture={<MenuRow icon="open" label="פתיחה בדפדפן" />} />
           </Steps>
           <SheetButton onClick={copy}><Copy size={18} className="ml-2 inline" />{copied ? "הקישור הועתק" : "להעתיק את הקישור"}</SheetButton>
-          <p role="status" className="mt-2 select-all text-center text-[0.8125rem] text-[#78716c]" dir="ltr">{LINK}</p>
-          {contestEntry() && <Note><b>כבר נרשמתם לתחרות כאן?</b> ההרשמה והשיא נשארים כאן ולא עוברים לדפדפן. כדי לשפר את השיא ממשיכים לשחק כאן.</Note>}
+          <p role="status" className="mt-2 select-all text-center text-[0.8125rem] text-[#78716c]" dir="ltr">{link}</p>
+          {contest && <Note><b>כבר נרשמתם לתחרות כאן?</b> ההרשמה והשיא נשארים כאן ולא עוברים לדפדפן. כדי לשפר את השיא ממשיכים לשחק כאן.</Note>}
         </>
       ) : os === "ios" ? (
         <>
@@ -77,7 +78,7 @@ const TractorInstallSheet = ({ os, inApp, canPrompt, onInstall, onClose }: {
             <Step n={chrome ? 2 : 3} title={'בוחרים "הוספה למסך הבית"'} hint="גוללים קצת למטה" picture={<MenuRow icon="add" label="הוספה למסך הבית" />} />
             <Step n={chrome ? 3 : 4} title={'לוחצים "הוספה"'} hint="למעלה, ומסיימים" picture={<ConfirmWindow icon={icon} label="הוספה" />} />
           </Steps>
-          {carries && <Note>{contestEntry() ? "ההרשמה והשיא עוברים" : "השיא עובר"} לאייקון - פותחים אותו פעם אחת מיד אחרי ההוספה.<br /><b>לא לשלוח את הדף הזה לאף אחד, הקישור שלו אישי.</b></Note>}
+          {carries && <Note>{game === "bon" ? "הכוכבים והשיא עוברים" : contest ? "ההרשמה והשיא עוברים" : "השיא עובר"} לאייקון - פותחים אותו פעם אחת מיד אחרי ההוספה.{game === "field" && <><br /><b>לא לשלוח את הדף הזה לאף אחד, הקישור שלו אישי.</b></>}</Note>}
         </>
       ) : canPrompt ? (
         <>

@@ -65,19 +65,28 @@
         var isStaff = window.location.pathname.indexOf('/staff') === 0;
         // The courier app installs as its own app that opens on /courier.
         var isCourier = window.location.pathname.indexOf('/courier') === 0;
-        // The tractor game installs as its own app that opens on /tractor. On an iPhone it gets no manifest:
+        // Two games install as their own apps, opening on /tractor and /service. On an iPhone they get no manifest:
         // the home-screen icon then keeps the address it was added from (src/lib/tractorInstall.ts).
-        var isTractor = /^\/tractor\/?$/.test(window.location.pathname);
+        var games = {
+          tractor: { id: 'field', hash: '#me=', name: 'הטרקטור' },
+          service: { id: 'bon', hash: '#bon=', name: 'סרוויס בבקתה' }
+        };
+        var slug = (/^\/(tractor|service)\/?$/.exec(window.location.pathname) || [])[1];
+        var game = slug && games[slug];
         var isIPhone = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && 'ontouchend' in document);
-        if (isTractor && window.location.hash.indexOf('#me=') === 0) {
-          // A player's secret: kept aside for the app's first opening, and out of the address before anything reads it.
-          window.__HABAKTA_TRACTOR_CARRY__ = window.location.hash;
+        if (game && window.location.hash.indexOf(game.hash) === 0) {
+          // A player's secret or stars: kept aside for the app's first opening, and out of the address before anything reads it.
+          window.__HABAKTA_GAME_CARRY__ = window.location.hash;
           history.replaceState(history.state, '', window.location.pathname + window.location.search);
         }
         var manifest = isKitchen ? '/kitchen.webmanifest' : (isInventory ? '/inventory.webmanifest' : (isStaff ? '/staff.webmanifest' : (isCourier ? '/courier.webmanifest' : '/manifest.webmanifest')));
-        if (isTractor) manifest = isIPhone ? '' : '/tractor.webmanifest';
+        if (game) manifest = isIPhone ? '' : '/' + slug + '.webmanifest';
         if (manifest) document.write('<link rel="manifest" href="' + manifest + '" />');
-        if (isTractor) window.__HABAKTA_TRACTOR_INSTALL__ = true;
+        if (game) {
+          window.__HABAKTA_GAME_APP__ = game.id;
+          window.__HABAKTA_GAME_NAME__ = game.name;
+          window.__HABAKTA_GAME_ICON__ = '/icons/' + slug + '/icon-180.png';
+        }
         if (isKitchen) {
           document.title = 'מטבח - הבקתה';
           window.__HABAKTA_KITCHEN_INSTALL__ = true;
@@ -125,11 +134,11 @@
           document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function (l) {
             l.setAttribute('href', '/icons/courier/icon-180.png');
           });
-        } else if (window.__HABAKTA_TRACTOR_INSTALL__) {
-          if (appleTitle) appleTitle.setAttribute('content', 'הטרקטור');
-          if (appName) appName.setAttribute('content', 'הטרקטור');
+        } else if (window.__HABAKTA_GAME_APP__) {
+          if (appleTitle) appleTitle.setAttribute('content', window.__HABAKTA_GAME_NAME__);
+          if (appName) appName.setAttribute('content', window.__HABAKTA_GAME_NAME__);
           document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function (l) {
-            l.setAttribute('href', '/icons/tractor/icon-180.png');
+            l.setAttribute('href', window.__HABAKTA_GAME_ICON__);
           });
         } else if (window.__HABAKTA_STAFF_INSTALL__) {
           if (appleTitle) appleTitle.setAttribute('content', 'הבקתה עובדים');

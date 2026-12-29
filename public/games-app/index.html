@@ -38,6 +38,10 @@ header.ready span{color:#3a1d02}
 /* the download sign: the same drawing and colours as in src/components/TractorInstallSheet.tsx */
 .dl{width:32px;height:32px;border-radius:50%;background:#1a0d02;display:grid;place-items:center;flex:none}
 .dl svg{width:24px;height:24px;fill:none;stroke:#ffd23c;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+/* in the kitchen game: a cream bon with the pass's red */
+#inst.bon #instgo{background:#fff7e6;box-shadow:inset 0 4px 0 #ff8a1f}
+#inst.bon .dl{background:#d8261c}
+#inst.bon .dl svg{stroke:#fff}
 @media (max-width:374px){#instgo{gap:5px}#instgo span{font-size:13px}#instgo img{width:26px;height:26px}}
 #instx{width:30px;flex:none;background:none;color:var(--ink);font-size:24px;line-height:1;padding:0;border-radius:50%}
 #top.offer p,#top.offer #logo{display:none}
@@ -146,7 +150,7 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 </style>
 <main id="menu">
   <button id="mField"><canvas width="720" height="300"></canvas><b>הטרקטור</b><span>קופצים ואוספים המבורגרים</span></button>
-  <button id="mBon"><canvas width="720" height="300"></canvas><b>הבונים נכנסים</b><span>מרכיבים המבורגרים לפי הבון</span></button>
+  <button id="mBon"><canvas width="720" height="300"></canvas><b>סרוויס בבקתה</b><span>מרכיבים המבורגרים לפי הבון</span></button>
   <button id="mCow"><canvas width="720" height="300"></canvas><b>הפרה המשוגעת</b><span>מנווטים באצבע ואוכלים הכול</span></button>
   <button id="mCatch"><canvas width="720" height="300"></canvas><b>תופסים את ההזמנה</b><span>תופסים רק מה שברשימה</span></button>
   <button id="mBattle"><canvas width="720" height="300"></canvas><b>הקרב</b><span>בוחרים מי נלחם</span></button>
@@ -724,12 +728,14 @@ function tick(dt){
   const v=mode==='boom'?top_:n;if(v!==shown)say(v,true);
 }
 function loop(t){if(play_){play_.frames++;if(t-prev>41)play_.slow++}tick(Math.min((t-prev)/1000,.04));prev=t;draw();requestAnimationFrame(loop)}
-/* "add to the home screen": the site says whether to offer it; here it shows only before and after a tractor game */
-let offer=false;
+/* "add to the home screen": the site says whether to offer it, for the tractor and for the kitchen game; here it shows
+   before and after a tractor game, and on the kitchen's map of shifts */
+const offer={field:false,bon:false};
 function offering(){
-  const show=offer&&scene==='field'&&mode!=='play'&&!status;   // an order on its way keeps the header
-  if(show&&!$('instgo').firstChild.getAttribute('src')){const im=$('instgo').firstChild,ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&'ontouchend' in document);im.src=ios?'/icons/tractor/icon-180.png':'/icons/tractor/android-192.png';im.style.borderRadius=ios?'9px':'50%'}
-  $('inst').hidden=!show;$('top').classList.toggle('offer',show);
+  const show=(scene==='field'&&offer.field&&mode!=='play'||scene==='bon'&&offer.bon&&mode==='idle')&&!status;   // an order on its way keeps the header
+  if(show){const im=$('instgo').firstChild,ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&'ontouchend' in document),src=`/icons/${scene==='bon'?'service':'tractor'}/${ios?'icon-180':'android-192'}.png`;
+    if(im.getAttribute('src')!==src){im.src=src;im.style.borderRadius=ios?'9px':'50%'}}
+  $('inst').hidden=!show;$('inst').classList.toggle('bon',scene==='bon');$('top').classList.toggle('offer',show);
 }
 function ui(){
   if(playing&&mode!=='play'&&mode!=='boom')playEnd();       // over, or left in the middle
@@ -787,7 +793,7 @@ $('items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b
 $('trk').innerHTML=Object.entries(TRACKS).map(([i,o])=>`<button data-k="${i}">${o}</button>`).join('');
 $('trk').onclick=e=>{const b=e.target.closest('button');if(b){track=b.dataset.k;S.init();S.pop(9);show('tube')}};
 $('other').onclick=()=>scene==='field'?tell('habikta-friends'):show(NEW[scene]?'menu':scene==='battle'?'pick':'tube');
-// the games screen is this same page: the address stays, so the home-screen app (scope /tractor) is not left
+// the games screen is this same page: the address stays, so the home-screen app (scope /tractor or /service) is not left
 $('all').onclick=()=>{show('menu');$('mField').focus({preventScroll:true})};
 $('run').onclick=e=>{const b=e.target.closest('button');if(b){runner=b.dataset.k;size();ui()}};
 $('mField').onclick=()=>show('field');$('mBon').onclick=()=>show('bon');$('mCatch').onclick=()=>show('catch');$('mCow').onclick=()=>show('cow');$('mBattle').onclick=()=>show('pick');$('mTube').onclick=()=>show('tube');
@@ -800,15 +806,16 @@ let site=null,status=null;
 const tell=(type,more)=>{if(parent!==window)parent.postMessage({type,...more},location.origin)};
 $('mine').onclick=()=>tell('habikta-contest-join');
 addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='habikta-table-closed')$('more')?.focus({preventScroll:true})});
-$('instgo').onclick=()=>tell('habikta-install');
-$('instx').onclick=()=>{offer=false;ui();tell('habikta-install-closed');$('snd').focus({preventScroll:true})};
+$('instgo').onclick=()=>tell('habikta-install',{game:scene});
+$('instx').onclick=()=>{const game=scene;offer[game]=false;ui();tell('habikta-install-closed',{game});$('snd').focus({preventScroll:true})};
 addEventListener('message',e=>{
   if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='habikta-install-offer')return;
-  offer=!!e.data.show;$('instgo').classList.toggle('dance',!e.data.still);offering();
+  offer.field=!!e.data.show;offer.bon=!!e.data.bon;$('instgo').classList.toggle('dance',!e.data.still);offering();
 });
 addEventListener('message',e=>{
   if(e.origin!==location.origin||e.source!==parent)return;
   if(e.data?.type==='habikta-open-tractor'&&scene==='menu')return show('field');
+  if(e.data?.type==='habikta-open-service'&&scene==='menu')return show('bon');
   if(e.data?.type!=='habikta-contest')return;
   if(e.data.contest!==undefined)contest=e.data.contest;
   if(contest?.scores)NEW.field.setRivals(contest.over?null:contest.scores);   // read again every 20 seconds, also while playing

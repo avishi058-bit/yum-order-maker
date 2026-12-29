@@ -666,6 +666,13 @@ export const SEO_PAGES = {
     description: "קופצים מעל פרות ובורות, אוספים המבורגרים ועולים שלבים. מי שובר את השיא?",
     image: "/games-app/share-tractor.jpg",
   },
+  service: {
+    path: "/service",
+    lang: "he",
+    title: "סרוויס בבקתה - המשחק של הבקתה",
+    description: "הלקוחות רעבים, הבשר על הפלטה ואבישי עצבני. כמה מנות תספיקו להוציא?",
+    image: "/games-app/share-service.jpg",
+  },
   about: {
     path: "/about",
     lang: "he",

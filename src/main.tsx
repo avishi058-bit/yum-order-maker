@@ -13,13 +13,13 @@ import { isStandalonePwa } from "./lib/push";
 
 applyLook();
 
-// The tractor's first opening from an iPhone home screen: the player comes along (lib/tractorInstall).
+// A game app's first opening from an iPhone home screen: the player, or the stars, come along (lib/tractorInstall).
 // Before React, so that the game never sees him as new.
-(function adoptTractorPlayer() {
-  const w = window as unknown as { __HABAKTA_TRACTOR_CARRY__?: string };
-  if (!w.__HABAKTA_TRACTOR_CARRY__) return;
-  try { adoptCarry(w.__HABAKTA_TRACTOR_CARRY__, localStorage, isStandalonePwa()); } catch { /* storage blocked */ }
-  delete w.__HABAKTA_TRACTOR_CARRY__;
+(function adoptGamePlayer() {
+  const w = window as unknown as { __HABAKTA_GAME_CARRY__?: string };
+  if (!w.__HABAKTA_GAME_CARRY__) return;
+  try { adoptCarry(w.__HABAKTA_GAME_CARRY__, localStorage, isStandalonePwa()); } catch { /* storage blocked */ }
+  delete w.__HABAKTA_GAME_CARRY__;
 })();
 
 // A file of the old version is gone after a deploy: reload to the new one
