@@ -43,7 +43,9 @@
   /* `n` counts served dishes, `at` counts seconds. pace: seconds the guest allows for one tap; grill: the green zone, how long a
      finished patty stays warm, and the last seconds before it burns */
   const SHIFTS = [
-    { id: 'sun', name: 'ראשון רגוע', what: 'מכירים את הגריל', goal: 4, pace: 5, slack: 14, grill: [14, 40, 20], stars: [820, 915], dishes: ['classic'], news: [] },
+    { id: 'sun', name: 'ראשון רגוע', what: 'מכירים את הגריל', goal: 3, pace: 5, slack: 14, grill: [14, 40, 20], stars: [607, 669], dishes: ['classic'], news: [],
+      /* the joke of the last dish: once `after` dishes are out the boss looks in, and the next guest has a line of his own (he talks longer, his time does not run) */
+      surprise: { after: 2, boss: 'מה זה החיוך הזה? יש לקוחות!', line: 'אמרו לי שיש פה מישהו חדש. נראה: {d}', talk: 2.6, hold: 1.2 } },
     { id: 'mon', name: 'שני רגוע', what: 'מועכים סמאש', goal: 5, pace: 3.7, slack: 12, flow: 0.5, grill: [10, 26, 10], stars: [1050, 1240], dishes: ['smash'],
       news: [{ n: 0, dish: 'smash', say: 'סמאש: שני כדורים, ומועכים' }, { n: 2, dish: 'cheese', say: 'מנה חדשה: סמאש דאבל צ׳יז' }, { n: 3, dish: 'classic', max: 2, say: 'שני לקוחות ביחד' }] },
     { id: 'tue', name: 'שלישי ארוחות', what: 'ארוחות ושינויים', goal: 6, pace: 2.8, slack: 8, flow: 0.55, grill: [8, 22, 8], stars: [1250, 1500], dishes: ['classic', 'smash', 'cheese'], power: true,
@@ -171,6 +173,7 @@
       // on a special day most plain guests talk about it
       if (!reg && !kind && s.shift.lines && rnd() < .6) { const q = any(s.shift.lines); b.say = (Array.isArray(q) ? q[f ? 1 : 0] : q).replace('{d}', said); }
       b.talk = first ? 4 : secret ? 1.6 : s.served < 2 ? 2 : 1.4;       // while he talks his time does not run
+      const joke = s.shift.surprise; if (joke && s.served === joke.after) { b.say = joke.line.replace('{d}', said); b.talk = joke.talk; }
       const taps = left(b), queued = s.bons.reduce((n, o) => n + left(o) * (1 + (o.copies - o.copy) * .8), 0);
       const slack = s.goal ? s.shift.slack : Math.max(6, s.shift.slack - s.t / 40), easy = { grumpy: .75, soldier: .72, grandma: 1.35 }[kind] || 1;
       b.total = b.left = (slack + cooking(b) + speed() * (taps * (b.copies > 1 ? 2.5 : 1) + queued * .85)) * easy;
@@ -289,6 +292,8 @@
       if (last) drop(b); else { b.copy++; b.placed = b.fills.map(() => false); b.bun = b.top = false; b.clean = true; b.perfect = 0; }
       emit('served', { bon: sent, gain, combo: s.combo, recall, more: !last, say: recall ? line(b.f ? 'rememberedF' : 'remembered') : line(b.mood === 'mad' ? 'calmed' : 'thanks', b.f) });
       if (s.goal && s.served >= s.goal) { s.won = true; s.ending = 1.5; }
+      // the next guest waits until the boss has left
+      const joke = s.shift.surprise; if (joke && s.served === joke.after) { s.hold = joke.hold; emit('boss', { say: joke.boss }); }
     }
     function press(k) {
       const b = s.active; if (s.over || s.ending) return false;
@@ -777,6 +782,9 @@
     function boss(burnt) {
       const hot = ++binned >= 3; let text;
       do text = fresh1(hot ? BOSS_HOT : BOSS, hot ? used.hot : used.boss); while (!burnt && text.includes('שרף'));
+      bossSays(text, hot);
+    }
+    function bossSays(text, hot) {
       E.boss.querySelector('p').textContent = text; E.boss.className = 'bn-boss' + (hot ? ' hot' : '') + (calm ? '' : ' move'); E.boss.hidden = true; void E.boss.offsetWidth; E.boss.hidden = false; bossT = 1.8;
       E.note.classList.remove('show');
       [[230, 150], [190, 110], ...(hot ? [[150, 80]] : [])].forEach(([a, z], i) => later(() => S.tone(a, z, .12, hot ? .2 : .15, 'square'), 120 + i * 130));
@@ -965,6 +973,7 @@
         } else if (e.type === 'served') {
           ding(); if (e.combo > 2) later(() => S.bell(2637, .12), 190);
           send(e.bon, e.gain, e.recall ? 'זכרת!' : e.combo > 1 ? 'קומבו ' + e.combo : ''); stackNo = 0; redraw = hudIt = true; if (!e.more) bubble(e.bon, e.say, 'happy', true); say(`המנה הוגשה. ${e.gain} נקודות. ${e.say}`);
+        } else if (e.type === 'boss') { bossSays(e.say);
         } else if (e.type === 'late') {
           S.tone(150, 55, .5, .35, 'sawtooth'); anim(root, 'red'); stackNo = 0; redraw = hudIt = true;
           E.note.classList.remove('show'); const text = review(e.bon); say(`נגמר הזמן לבון של ${e.bon.who}. ביקורת, כוכב אחד: ${text}. נשארו ${s.hearts} לבבות`);

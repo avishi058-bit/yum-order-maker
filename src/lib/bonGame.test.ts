@@ -111,6 +111,34 @@ describe("the order slips game", () => {
       for (const n of c.news) expect(n.n).toBeLessThan(c.goal);
     }
   });
+  it("makes the first shift three dishes, with the boss and a talking guest as a joke in the last one", () => {
+    const sun = D.SHIFTS[0];
+    expect(sun.goal).toBe(3);
+    const game = BonRules(() => 0.5);
+    const s = game.start({ shift: "sun" });
+    const bosses: number[] = [], guests: any[] = [];
+    let gone = 0;
+    for (let i = 0; i < 4000 && !s.over; i++) {
+      game.tick(0.05);
+      for (const e of s.events.splice(0)) {
+        if (e.type === "boss") { expect(e.say).toBe("מה זה החיוך הזה? יש לקוחות!"); bosses.push(s.served); gone = s.t; }
+        if (e.type === "bon") guests.push({ ...e.bon, at: s.t });
+      }
+      const next = game.step(s.active);
+      if (next) next.tap != null ? game.tap(next.tap) : game.press(next.press);
+    }
+    expect(s.won).toBe(true);
+    expect(s.hearts).toBe(3);
+    expect(bosses).toEqual([2]);
+    expect(guests).toHaveLength(3);
+    expect(guests[2].say).toBe("אמרו לי שיש פה מישהו חדש. נראה: קלאסי");
+    expect(guests[0].say).not.toContain("מישהו חדש");
+    expect(guests[1].say).not.toContain("מישהו חדש");
+    // the guest comes only after the boss has left (1.8 seconds on the screen), and waits as long as any other
+    expect(guests[2].at - gone).toBeGreaterThan(1.8);
+    expect(guests[2].total).toBeCloseTo(guests[1].total, 0);
+    expect(D.SHIFTS.filter((c: any) => c.surprise).map((c: any) => c.id)).toEqual(["sun"]);
+  });
   it("starts gently: one guest at a time, and no regulars before the fifth shift or the third minute", () => {
     const [sun, mon, tue, wed] = D.SHIFTS;
     expect(sun.news).toEqual([]);
