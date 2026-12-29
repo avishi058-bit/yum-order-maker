@@ -47,6 +47,9 @@ const HeroTileLink = ({ to, icon, title, note }: { to: string; icon: ReactNode; 
   </Link>
 );
 
+/** The group order page is a separate download; fetching it early makes the big group button open at once. */
+const loadGroupPage = () => import("@/pages/GroupOrder").catch(() => undefined);
+
 const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, showGroupsLink = false, showGroupOrder = false, showDelivery, dineIn, soldierFundEnabled = true, onSoldierContinueOrder, onSoldierDonateOnly }: HeroSectionProps) => {
   const [showKosher, setShowKosher] = useState(false);
   const [dance, setDance] = useState(false);
@@ -62,6 +65,12 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
     const t = window.setTimeout(() => setDance(true), 5000);
     return () => window.clearTimeout(t);
   }, [dineIn]);
+  // Fetch the group order page quietly once the home page has settled, so the tap does not wait for it.
+  useEffect(() => {
+    if (!showGroupOrder) return;
+    const t = window.setTimeout(() => void loadGroupPage(), 1500);
+    return () => window.clearTimeout(t);
+  }, [showGroupOrder]);
   const heroRef = useRef<HTMLElement>(null);
   const reduceMotion = useStillMotion();
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
@@ -235,6 +244,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
           <Link
             to="/group"
             dir="rtl"
+            onPointerDown={() => void loadGroupPage()}
             className="mx-auto mt-5 flex w-[min(340px,86vw)] max-w-full items-center gap-3 rounded-2xl border-2 border-primary bg-background/60 px-4 py-3 text-right shadow-xl backdrop-blur-sm transition hover:bg-primary/15 active:scale-[0.98]"
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">

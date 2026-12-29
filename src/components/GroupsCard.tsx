@@ -11,7 +11,7 @@ const GroupsCard = () => (
       <img src={table} alt="" width={900} height={600} loading="lazy" decoding="async" className="h-32 w-full object-cover object-[50%_88%] sm:h-40" />
       <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-[16px] py-3">
         <span className="min-w-0 flex-[1_1_min(100%,11rem)]">
-          <span className="block leading-tight" style={{ fontSize: "min(1.25rem, 7vw)", fontFamily: '"Suez One", Heebo, serif' }}>מגיעים בקבוצה או בסיור?</span>
+          <span className="block leading-tight" style={{ fontSize: "min(1.25rem, 7vw)", fontFamily: '"Suez One", Heebo, serif' }}>מגיעים לסיור בעוטף?</span>
           <span className="mt-1 block text-sm text-foreground/80 [text-wrap:balance]">שולחן שוק מוכן, החל&nbsp;מ-20 איש, בתיאום מראש</span>
         </span>
         <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground transition-transform duration-200 group-hover:-translate-x-1">←</span>
