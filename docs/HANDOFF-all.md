@@ -42,6 +42,7 @@ Owner decisions (25.11): no number confirmation on the "ready" SMS opt-in and ke
 ## Built, not live (waiting for the owner)
 - LIVE since 29.12 14:40 with the owner's OK (`main` at 52282f2; before it: branch `backup-live-2912-a`): "add to the home screen" for the tractor game (`tractor.webmanifest`, button in the game header, `lib/tractorInstall.ts`; on iPhone the player moves to the app through a #hash while the explanation is open - check on a real iPhone), "לכל הטבלה" (places 1-50, `docs/sql/game_table.sql` runs in production; `/tractor?table=1` opens it), and the tractor app icons.
 - On `tractor-install`, NOT live: "לכל המשחקים" on the tractor's start and end screens. It opens the games menu inside the same page (no address change), so the home-screen app stays open.
+- On `tractor-install`, NOT live: a download sign on the "add to the home screen" button (yellow to orange), and the explanation redrawn with a big picture for every step (`TractorInstallPictures.tsx`; Safari on iPhone starts from the three lines). Not checked on a real phone; the Chrome, Android and Instagram drawings are from memory of those menus.
 - Group order - merged into branch `release` (see `docs/HANDOFF-group-order.md`); never tested end-to-end with two phones in opening hours.
 - Compact home redesign - branch `compact-home` (flag `COMPACT_HOME`), preview https://compact-home.habikta-burger.pages.dev . The owner said not to put it live.
 

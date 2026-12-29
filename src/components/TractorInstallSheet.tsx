@@ -1,24 +1,27 @@
 // How to put the tractor game on the phone's home screen (src/pages/Games.tsx).
 import { useEffect, useState, type ReactNode } from "react";
-import { Copy, Download, Ellipsis, EllipsisVertical, ExternalLink, Share, SquarePlus } from "lucide-react";
+import { Copy } from "lucide-react";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton } from "@/components/auth/SignInSheet";
 import { contestEntry } from "@/lib/gameContest";
 import { carryInAddress, packCarry, type Os } from "@/lib/tractorInstall";
+import { ConfirmWindow, DownloadBadge, MenuRow, SafariBar, TopBar } from "@/components/TractorInstallPictures";
 
 const LINK = "https://habikta-burger.com/tractor";
 
-/** One step: its number, what to do, and a picture of what to look for. */
+/** One step: its number, what to do, and a big drawing of what to look for. */
 const Step = ({ n, title, hint, picture }: { n: number; title: string; hint?: string; picture: ReactNode }) => (
-  <li className="flex items-center gap-3 rounded-2xl border border-[#e7e2dc] bg-white px-3 py-2.5">
-    <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-[#1c1917] text-[0.875rem] font-bold text-white">{n}</span>
-    <span className="min-w-0 flex-1">
-      <span className="block text-[1rem] font-bold leading-snug">{title}</span>
-      {hint && <span className="block text-[0.8125rem] leading-snug text-[#78716c]">{hint}</span>}
+  <li className="rounded-2xl border border-[#e7e2dc] bg-white px-2.5 py-2 [@media(max-height:700px)]:py-1.5">
+    <span className="flex items-center gap-2.5">
+      <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-[#1c1917] text-[0.875rem] font-bold text-white">{n}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[1rem] font-bold leading-snug">{title}</span>
+        {hint && <span className="block text-[0.8125rem] leading-snug text-[#57534e]">{hint}</span>}
+      </span>
     </span>
-    <span aria-hidden className="flex h-12 w-[4.5rem] flex-none items-center justify-center gap-1 rounded-xl bg-[#f1ede8] text-[#007aff]">{picture}</span>
+    {picture}
   </li>
 );
-const Steps = ({ children }: { children: ReactNode }) => <ol className="mt-4 space-y-2">{children}</ol>;
+const Steps = ({ children }: { children: ReactNode }) => <ol className="mt-3 space-y-2">{children}</ol>;
 const Note = ({ children }: { children: ReactNode }) => <p className="mt-3 text-center text-[0.875rem] leading-snug text-[#57534e]">{children}</p>;
 
 const TractorInstallSheet = ({ os, inApp, canPrompt, onInstall, onClose }: {
@@ -39,19 +42,24 @@ const TractorInstallSheet = ({ os, inApp, canPrompt, onInstall, onClose }: {
     try { await navigator.clipboard.writeText(LINK); setCopied(true); } catch { /* the link is on the screen */ }
   };
   const chrome = /CriOS/.test(navigator.userAgent);
+  const icon = os === "ios" ? "/icons/tractor/icon-180.png" : "/icons/tractor/android-192.png";
 
   return (
     <SignInSheet labelledBy="install-title" onClose={onClose}>
-      {os === "ios"
-        ? <img src="/icons/tractor/icon-180.png" alt="" width={56} height={56} className="mx-auto mb-3 rounded-2xl" />
-        : <img src="/icons/tractor/android-192.png" alt="" width={56} height={56} className="mx-auto mb-3" />}
-      <SheetTitle id="install-title">{inApp ? "קודם פותחים בדפדפן" : "הטרקטור על מסך הבית"}</SheetTitle>
+      {/* the icon beside the title, so that all the steps fit on one screen; the left side is the X's */}
+      <div className="flex items-center justify-center gap-4 px-6 [&_h2]:text-[1.3rem]">
+        <span className="relative flex-none">
+          <img src={icon} alt="" width={48} height={48} className={os === "ios" ? "rounded-xl" : ""} />
+          <DownloadBadge className="absolute -bottom-2 -left-3 ring-2 ring-[#faf8f5]" />
+        </span>
+        <SheetTitle id="install-title">{inApp ? "קודם פותחים בדפדפן" : "הטרקטור על מסך הבית"}</SheetTitle>
+      </div>
       {inApp ? (
         <>
           <SheetSub>מתוך האפליקציה הזאת אי אפשר להוסיף למסך הבית.</SheetSub>
           <Steps>
-            <Step n={1} title="לוחצים על שלוש הנקודות" hint="בפינה של המסך" picture={<><Ellipsis size={24} /><EllipsisVertical size={24} /></>} />
-            <Step n={2} title={'בוחרים "פתיחה בדפדפן"'} hint="ושם לוחצים שוב על הכפתור של הטרקטור" picture={<ExternalLink size={26} />} />
+            <Step n={1} title="לוחצים על שלוש הנקודות" hint="בפינה של המסך" picture={<TopBar mark="app" />} />
+            <Step n={2} title={'בוחרים "פתיחה בדפדפן"'} hint="ושם לוחצים שוב על הכפתור של הטרקטור" picture={<MenuRow icon="open" label="פתיחה בדפדפן" />} />
           </Steps>
           <SheetButton onClick={copy}><Copy size={18} className="ml-2 inline" />{copied ? "הקישור הועתק" : "להעתיק את הקישור"}</SheetButton>
           <p role="status" className="mt-2 select-all text-center text-[0.8125rem] text-[#78716c]" dir="ltr">{LINK}</p>
@@ -60,24 +68,33 @@ const TractorInstallSheet = ({ os, inApp, canPrompt, onInstall, onClose }: {
       ) : os === "ios" ? (
         <>
           <Steps>
-            <Step n={1} title="לוחצים על כפתור השיתוף" hint={chrome ? "למעלה, ליד הכתובת" : "בתחתית המסך. לא רואים? קודם על שלוש הנקודות"} picture={<Share size={26} />} />
-            <Step n={2} title={'בוחרים "הוספה למסך הבית"'} hint="גוללים קצת למטה" picture={<SquarePlus size={26} />} />
-            <Step n={3} title={'לוחצים "הוספה"'} hint="בפינה למעלה" picture={<span className="text-[1rem] font-bold">הוספה</span>} />
+            {chrome
+              ? <Step n={1} title="לוחצים על שיתוף" hint="למעלה, ליד הכתובת" picture={<TopBar mark="share" />} />
+              : <>
+                <Step n={1} title="לוחצים על שלושת הפסים" hint="למטה, ליד הכתובת. אצל חלק זה שלוש נקודות" picture={<SafariBar />} />
+                <Step n={2} title="לוחצים על שיתוף" hint="רואים את הסימן הזה כבר למטה? לוחצים עליו ישר" picture={<MenuRow icon="share" label="שיתוף" />} />
+              </>}
+            <Step n={chrome ? 2 : 3} title={'בוחרים "הוספה למסך הבית"'} hint="גוללים קצת למטה" picture={<MenuRow icon="add" label="הוספה למסך הבית" />} />
+            <Step n={chrome ? 3 : 4} title={'לוחצים "הוספה"'} hint="למעלה, ומסיימים" picture={<ConfirmWindow icon={icon} label="הוספה" />} />
           </Steps>
           {carries && <Note>{contestEntry() ? "ההרשמה והשיא עוברים" : "השיא עובר"} לאייקון - פותחים אותו פעם אחת מיד אחרי ההוספה.<br /><b>לא לשלוח את הדף הזה לאף אחד, הקישור שלו אישי.</b></Note>}
         </>
       ) : canPrompt ? (
         <>
           <SheetSub>לוחצים, מאשרים, והמשחק מחכה לכם על מסך הבית.</SheetSub>
-          <SheetButton onClick={onInstall}><Download size={18} className="ml-2 inline" />להוסיף</SheetButton>
+          <button type="button" onClick={onInstall} className="mt-6 flex w-full items-center justify-center gap-3 rounded-full bg-gradient-to-br from-[#ffd23c] to-[#ff8a1f] py-3 text-[1.0625rem] font-bold text-[#1a0d02] transition active:scale-[0.98]">
+            להוסיף<DownloadBadge />
+          </button>
         </>
       ) : (
         <Steps>
-          <Step n={1} title="פותחים את תפריט הדפדפן" hint="שלוש נקודות או שלושה פסים" picture={<EllipsisVertical size={26} />} />
-          <Step n={2} title={'בוחרים "הוספה למסך הבית"'} hint={'או "התקנת האפליקציה"'} picture={<SquarePlus size={26} />} />
-          <Step n={3} title="מאשרים" picture={<span className="text-[1rem] font-bold">התקנה</span>} />
+          <Step n={1} title="פותחים את תפריט הדפדפן" hint="שלוש נקודות או שלושה פסים" picture={<TopBar mark="menu" />} />
+          <Step n={2} title={'בוחרים "הוספה למסך הבית"'} hint={'או "התקנת האפליקציה"'} picture={<MenuRow icon="add" label="הוספה למסך הבית" />} />
+          <Step n={3} title="מאשרים" picture={<ConfirmWindow icon={icon} label="התקנה" />} />
         </Steps>
       )}
+      {/* the browser's own bar lies over the bottom of the page: the last line scrolls above it */}
+      <div aria-hidden className="h-[calc(env(safe-area-inset-bottom)+3.5rem)]" />
     </SignInSheet>
   );
 };
