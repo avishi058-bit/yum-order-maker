@@ -160,6 +160,20 @@ describe("the order slips game", () => {
     expect(at(200)).toBeGreaterThan(at(60));
     expect(at(2000)).toBe(1);
   });
+  it("ends the week with the two hard days, each with what its guests say", () => {
+    const days = D.SHIFTS.filter((c: any) => c.goal);
+    expect(days.map((c: any) => c.id)).toEqual(["sun", "mon", "tue", "wed", "thu", "sat", "fast", "pesach"]);
+    expect(days.filter((c: any) => c.hard).map((c: any) => c.id)).toEqual(["fast", "pesach"]);
+    expect(D.SHIFTS[D.SHIFTS.length - 1].id).toBe("free");
+    for (const c of days.slice(-2)) {
+      expect(c.max).toBe(3);
+      expect(c.slots).toBe(3);
+      for (const text of [...c.lines.flat(), ...c.news.map((n: any) => n.say ?? "")]) expect(text).not.toMatch(/[\u2013\u2014]/);
+      const { s } = play({ shift: c.id }, (q) => !!q.active && c.lines.flat().some((l: string) => q.active.say.includes(l.replace("{d}", "").trim())));
+      expect(s.over, c.id).toBe(false);
+    }
+    expect(new Set(days[7].dishes)).toEqual(new Set(Object.keys(D.DISHES)));       // Passover eve has every dish
+  });
   it("is over after three slips run out of time", () => {
     const game = BonRules(() => 0.5);
     const s = game.start();

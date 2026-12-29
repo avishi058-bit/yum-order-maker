@@ -66,7 +66,7 @@ const encode = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replac
 const decode = (v: string) => object(atob(v.replace(/-/g, "+").replace(/_/g, "/")));
 
 // The kitchen game keeps the stars of its shifts, the regulars it has met and the endless shift's best (bon.js).
-export const BON_SHIFTS = ["sun", "mon", "tue", "wed", "thu", "sat"];
+export const BON_SHIFTS = ["sun", "mon", "tue", "wed", "thu", "sat", "fast", "pesach"];
 export const BON_REGULARS = ["yossi", "ruti", "dudu", "mika", "shimi"];
 /** The free can's code, the finished game it asks with, and this phone's id: they move to the app as they are. */
 const BON_KEPT: Record<string, { key: string; good: (v: string) => boolean }> = {
@@ -91,7 +91,7 @@ const packBon = (store: Store, now: number): string | null => {
 
 const adoptBon = (data: Record<string, unknown>, store: Store): boolean => {
   let took = false;
-  const s = typeof data.s === "string" && /^[0-3]{6}$/.test(data.s) ? data.s : "";
+  const s = typeof data.s === "string" && /^[0-3]{6}(?:[0-3]{2})?$/.test(data.s) /* six: a link from before the two hard days */ ? data.s : "";
   const stars = Object.fromEntries(BON_SHIFTS.flatMap((id, i) => (Number(s[i]) ? [[id, Number(s[i])]] : [])));
   const regs = regularsOf(data.r), best = clamp(data.b, 999999);
   if (!store.getItem(BON_KEY) && (Object.keys(stars).length || regs.length)) { store.setItem(BON_KEY, JSON.stringify({ stars, regs })); took = true; }

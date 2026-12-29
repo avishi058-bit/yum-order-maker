@@ -98,6 +98,15 @@ describe("the kitchen game's app, /service", () => {
     expect(adoptCarry(packCarry(cook(), 0, "bon")!, store(), false, 1)).toBe(false);
     expect(adoptCarry(packCarry(cook(), 0, "bon")!, store(), true, 8 * 86400000)).toBe(false);
   });
+  it("carries the two hard days, and still reads a link with six shifts", () => {
+    const mine = store({ "habikta-bon": JSON.stringify({ stars: { sat: 2, fast: 3, pesach: 1 }, regs: [] }) }), to = store();
+    expect(adoptCarry(packCarry(mine, 0, "bon")!, to, true, 1)).toBe(true);
+    expect(JSON.parse(to.all()["habikta-bon"]).stars).toEqual({ sat: 2, fast: 3, pesach: 1 });
+    const old = store();
+    adoptCarry("#bon=" + btoa(JSON.stringify({ s: "320001", x: 9e15 })), old, true);
+    expect(JSON.parse(old.all()["habikta-bon"]).stars).toEqual({ sun: 3, mon: 2, sat: 1 });
+    for (const s of ["1111111", "111111111", "11111111 "]) expect(adoptCarry("#bon=" + btoa(JSON.stringify({ s, x: 9e15 })), store(), true)).toBe(false);
+  });
   it("takes only good values, clamped", () => {
     const to = store();
     const bad = "#bon=" + btoa(JSON.stringify({ s: "999999", r: ["constructor", 5], b: -4, x: 9e15 }));
