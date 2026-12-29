@@ -1,4 +1,8 @@
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import Seo from "@/components/Seo";
+import { closingDate, getBonContest, type Contest } from "@/lib/gameContest";
+import { RULES_PATH } from "@/lib/gameTerms";
 import { SEO_PAGES } from "@/seo/pages";
 
 // When the text changes, change TERMS_VERSION in src/lib/gameTerms.ts.
@@ -42,14 +46,45 @@ const RULES: [string, string[]][] = [
   ]],
 ];
 
-const GameRules = () => (
+// The kitchen contest. When the text changes, change BON_TERMS_VERSION in src/lib/gameTerms.ts. The prize and the closing time
+// are the contest's own (its row in the database), so they are written in one place only.
+const same = (title: string) => RULES.find(([t]) => t === title)!;
+const bonRules = (contest: Contest | null): [string, string[]][] => [
+  ["מי עורך את התחרות", [same("מי עורך את התחרות")[1][0], "ההשתתפות בחינם ואינה דורשת קנייה. מי שנרשם בשם מאשר את התקנון."]],
+  ["איך זוכים", [
+    "זו תחרות של מיומנות במשחק \"סרוויס בבקתה\", ולא הגרלה. כולם משחקים את אותה משמרת, \"משמרת אינסופית\", והיא פתוחה מההתחלה.",
+    "קובע מספר הנקודות הגבוה ביותר במשחק אחד, מתוך המשחקים שנשמרו אצל העסק לכל משתתף מפתיחת התחרות. שיאים מלפני כן לא נספרים.",
+    contest ? `התחרות מסתיימת ב${closingDate(contest.ends)}. בתוצאה שווה זוכה מי שהגיע אליה קודם.` : "מועד הסיום מופיע במשחק, ליד טבלת התחרות. בתוצאה שווה זוכה מי שהגיע אליה קודם.",
+    contest ? `הפרס למקום הראשון: ${contest.prize}.` : "הפרס למקום הראשון מופיע במשחק, ליד טבלת התחרות.",
+    "פרס אחד לכל אדם, גם אם נרשם בכמה שמות או מכמה מכשירים.",
+  ]],
+  ["הפרס", [
+    "הפרס אינו ניתן להמרה בכסף, להחלפה או להעברה. מקבלים אותו בתיאום עם העסק ובשעות הפעילות.",
+    "העסק בודק את התוצאה ומאשר את הזכייה לפני מסירת הפרס, ורשאי לבקש הזדהות וסיבוב משחק במקום.",
+  ]],
+  same("פרסום השם"),
+  ["רמאות ופסילה", [
+    ...same("רמאות ופסילה")[1].slice(0, 2),
+    "תוצאה חריגה מחכה לבדיקה של העסק לפני שהיא נכנסת לטבלה.",
+    "העסק רשאי לפסול תוצאה או משתתף אם יש חשש סביר לרמאות או להפרה של התקנון.",
+  ]],
+  ["שינוי והפסקה", ["העסק רשאי לשנות, לקצר, להאריך, להשהות או להפסיק את התחרות בכל עת, גם בלי הודעה מראש. העדכון יפורסם בעמוד הזה."]],
+  same("אחריות"),
+];
+
+const GameRules = () => {
+  const bon = new URLSearchParams(useLocation().search).get("game") === "service";
+  const [contest, setContest] = useState<Contest | null>(null);
+  useEffect(() => { void getBonContest().then((c) => setContest(c ?? null)); }, []);
+  return (
   <div className="min-h-screen bg-background py-12 px-4" dir="rtl">
     <Seo page={SEO_PAGES.gameRules} />
     <div className="max-w-3xl mx-auto">
-      <h1 className="text-3xl font-black text-foreground mb-4">תקנון התחרות במשחק הטרקטור</h1>
-      <p className="text-muted-foreground text-sm mb-8">עדכון אחרון: 25.12.2026</p>
+      <h1 className="text-3xl font-black text-foreground mb-4">{bon ? "תקנון התחרות במשחק סרוויס בבקתה" : "תקנון התחרות במשחק הטרקטור"}</h1>
+      <p className="text-muted-foreground text-sm mb-8">עדכון אחרון: {bon ? "30.12.2026" : "25.12.2026"}</p>
+      {(bon || contest) && <p className="mb-8"><a href={RULES_PATH[bon ? "field" : "bon"]} className="underline">{bon ? "לתקנון התחרות במשחק הטרקטור" : "לתקנון התחרות במשחק סרוויס בבקתה"}</a></p>}
       <section className="space-y-4 text-foreground/90 leading-relaxed">
-        {RULES.map(([title, lines], i) => (
+        {(bon ? bonRules(contest) : RULES).map(([title, lines], i) => (
           <div key={title}>
             <h2 className="text-xl font-bold text-foreground pt-2">{i + 1}. {title}</h2>
             <ul className="mt-2 list-disc pr-6 space-y-1.5">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
@@ -62,6 +97,7 @@ const GameRules = () => (
       </section>
     </div>
   </div>
-);
+  );
+};
 
 export default GameRules;

@@ -971,7 +971,7 @@
         } else if (e.type === 'power') { [1047, 1319, 1568].forEach((f, i) => later(() => S.bell(f, .1), 250 + i * 70)); say(e.k === 'hands' ? 'קיבלת בונוס: ידיים נוספות' : 'קיבלת בונוס: להקפיא את הזמן'); hudIt = true;
         } else if (e.type === 'use') { note(e.k === 'hands' ? 'ידיים נוספות!' : 'המטבח קפא!', true); S.tone(e.k === 'hands' ? 400 : 1600, e.k === 'hands' ? 900 : 500, .3, .12, 'triangle'); hudIt = true;
         } else if (e.type === 'served') {
-          ding(); if (e.combo > 2) later(() => S.bell(2637, .12), 190);
+          window.BonContest?.dish(s.t, e.gain); ding(); if (e.combo > 2) later(() => S.bell(2637, .12), 190);
           send(e.bon, e.gain, e.recall ? 'זכרת!' : e.combo > 1 ? 'קומבו ' + e.combo : ''); stackNo = 0; redraw = hudIt = true; if (!e.more) bubble(e.bon, e.say, 'happy', true); say(`המנה הוגשה. ${e.gain} נקודות. ${e.say}`);
         } else if (e.type === 'boss') { bossSays(e.say);
         } else if (e.type === 'late') {
@@ -1028,8 +1028,8 @@
     function screen(mode) {
       if (!built) return; const before = mode === 'idle', done = mode === 'done';
       document.body.classList.toggle('bn-map', before); document.body.classList.toggle('bn-end', done);
-      if (before) drawMap(); if (map) map.hidden = !before; if (before) window.BonGift?.map(map, starsOf(BonGift.SHIFT) > 0);
-      if (done) { if (!end || end.hidden) { drawEnd(); window.BonGift?.end(end, starsOf(BonGift.SHIFT) > 0); } end.querySelector('.bn-real button').hidden = document.getElementById('eat').hidden; } else if (end) end.hidden = true;      // with an order on its way, no invitation to order
+      if (before) drawMap(); if (map) map.hidden = !before; if (before) window.BonGift?.map(map, starsOf(BonGift.SHIFT) > 0); if (before) window.BonContest?.map(map);
+      if (done) { if (!end || end.hidden) { drawEnd(); window.BonGift?.end(end, starsOf(BonGift.SHIFT) > 0); window.BonContest?.end(end, R.state().shift.id); } end.querySelector('.bn-real button').hidden = document.getElementById('eat').hidden; } else if (end) end.hidden = true;      // with an order on its way, no invitation to order
     }
     function drawMap() {
       if (!map) { map = el('section'); map.id = 'bonmap'; map.setAttribute('aria-label', 'המשמרות'); document.body.append(map); }
@@ -1116,14 +1116,14 @@
       const s = R.state(), id = s.shift.id; let old = 0;
       if (s.goal) { mem.stars[id] = Math.max(starsOf(id), R.stars()); save(); }
       else try { old = +localStorage.getItem('habikta-best-bon') || 0; if (s.points > old) localStorage.setItem('habikta-best-bon', s.points); } catch {}
-      best_ = [old, s.goal ? 0 : s.points];
+      best_ = [old, s.goal ? 0 : s.points]; window.BonContest?.finish(s);
       result_ = ['הגשת', s.served, `${s.served === 1 ? 'מנה אחת' : 'מנות'} · ${s.points.toLocaleString('he-IL')} נקודות`];
       return result_;
     }
 
     /* for the site's anonymous count (src/lib/gamePlays.ts): which shift this is, and how it went */
     function started() {
-      const c = R.state().shift; let played = c.id in mem.stars;
+      const c = R.state().shift; let played = c.id in mem.stars; window.BonContest?.start(c.id);
       if (!c.goal) try { played = !!localStorage.getItem('habikta-best-bon'); } catch {}
       return { shift: c.id, played };
     }

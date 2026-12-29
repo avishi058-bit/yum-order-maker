@@ -10,6 +10,7 @@ import { endGamePlay, leaveGamePlay, startGamePlay, type ShiftEnd } from "@/lib/
 import { claimGift, getGroup, GIFT_SCORE, groupCode, joinGroup, keepGroup, openGroup, showCode, type Gift, type Group } from "@/lib/gameFriends";
 import { claimDrink, drinkState, drinkUntil, keepPlay, PLAY_LEAST, refreshDrink, type DrinkState } from "@/lib/drinkGift";
 import { contestEntry } from "@/lib/gameContest";
+import { useBonContest } from "@/hooks/useBonContest";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { isStandalonePwa } from "@/lib/push";
 import { stillMotion } from "@/lib/stillMotion";
@@ -67,6 +68,7 @@ const Games = () => {
       window.location.origin,
     );
   }, []);
+  const { hear: hearBon, sheets: bonSheets } = useBonContest(frame);       // the kitchen's contest, beside the tractor's
   // A table of friends (/tractor?g=...), and the gift for reaching 400.
   const [friends, setFriends] = useState<{ group: Group | null } | null>(null);
   const [gift, setGift] = useState<{ gift: Gift | "full" | null; run: string } | null>(null);
@@ -165,6 +167,7 @@ const Games = () => {
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
+      hearBon(e.data);
       if (e.data?.type === "habikta-game-loaded") {
         send();
         sendOffer();
@@ -208,7 +211,7 @@ const Games = () => {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [home, send, sendOffer, install, refresh, opened, showFriends, sendDrink]);
+  }, [home, send, sendOffer, install, refresh, opened, showFriends, sendDrink, hearBon]);
 
   // A name for the contest, with the best game so far. Asked once, wherever the player joins from.
   const enter = async (name: string, played_: string | null) => {
@@ -246,6 +249,7 @@ const Games = () => {
         />
       </Suspense>
     )}
+    {bonSheets}
     {friends && (
       <Suspense fallback={null}>
         <FriendsSheet

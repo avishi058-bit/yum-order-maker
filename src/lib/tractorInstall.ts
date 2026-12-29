@@ -73,6 +73,9 @@ const BON_KEPT: Record<string, { key: string; good: (v: string) => boolean }> = 
   d: KEPT.d,
   k: { key: "habikta_drink_gift", good: (v) => { const o = object(v); return /^\d{8}$/.test(String(o.code)) && !Number.isNaN(Date.parse(String(o.until))); } },
   l: { key: "habikta_drink_play", good: (v) => { const o = object(v); return UUID.test(String(o.id)) && Number.isInteger(o.at); } },
+  // the kitchen's contest: who he is in it, and the best run of someone who has not joined yet
+  e: { key: "habikta_contest_entry_bon", good: KEPT.e.good },
+  c: { key: "habikta_contest_best_bon", good: KEPT.b.good },
 };
 const BON_KEY = "habikta-bon", BON_BEST_KEY = "habikta-best-bon";
 const clamp = (v: unknown, most: number) => Math.min(most, Math.max(0, Math.floor(Number(v)) || 0));
@@ -84,9 +87,10 @@ const packBon = (store: Store, now: number): string | null => {
   const stars = (mem.stars && typeof mem.stars === "object" ? mem.stars : {}) as Record<string, unknown>;
   const s = BON_SHIFTS.map((id) => clamp(stars[id], 3)).join("");
   const r = regularsOf(mem.regs), b = clamp(store.getItem(BON_BEST_KEY), 999999);
-  if (!/[1-3]/.test(s) && !r.length && !b) return null;
-  const gift = Object.fromEntries(Object.entries(BON_KEPT).flatMap(([short, { key, good }]) => { const v = store.getItem(key); return v && good(v) ? [[short, v]] : []; }));
-  return GAME_APPS.bon.hash + encode({ s, r, b, ...(gift.k || gift.l ? gift : {}), x: now + CARRY_MS });
+  const kept = Object.fromEntries(Object.entries(BON_KEPT).flatMap(([short, { key, good }]) => { const v = store.getItem(key); return v && good(v) ? [[short, v]] : []; }));
+  if (!/[1-3]/.test(s) && !r.length && !b && !kept.e && !kept.c) return null;
+  if (!kept.k && !kept.l) delete kept.d;      // the phone's id matters only to the gift
+  return GAME_APPS.bon.hash + encode({ s, r, b, ...kept, x: now + CARRY_MS });
 };
 
 const adoptBon = (data: Record<string, unknown>, store: Store): boolean => {
