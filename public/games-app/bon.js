@@ -44,16 +44,23 @@
      finished patty stays warm, and the last seconds before it burns */
   const SHIFTS = [
     { id: 'sun', name: 'ראשון רגוע', what: 'מכירים את הגריל', goal: 4, pace: 5, slack: 14, grill: [14, 40, 20], stars: [820, 915], dishes: ['classic'], news: [] },
-    { id: 'mon', name: 'שני סמאש', what: 'מועכים סמאש', goal: 5, pace: 3.7, slack: 12, flow: 0.5, grill: [10, 26, 10], stars: [1050, 1240], dishes: ['smash'],
+    { id: 'mon', name: 'שני רגוע', what: 'מועכים סמאש', goal: 5, pace: 3.7, slack: 12, flow: 0.5, grill: [10, 26, 10], stars: [1050, 1240], dishes: ['smash'],
       news: [{ n: 0, dish: 'smash', say: 'סמאש: שני כדורים, ומועכים' }, { n: 2, dish: 'cheese', say: 'מנה חדשה: סמאש דאבל צ׳יז' }, { n: 3, dish: 'classic', max: 2, say: 'שני לקוחות ביחד' }] },
     { id: 'tue', name: 'שלישי ארוחות', what: 'ארוחות ושינויים', goal: 6, pace: 2.8, slack: 8, flow: 0.55, grill: [8, 22, 8], stars: [1250, 1500], dishes: ['classic', 'smash', 'cheese'], power: true,
       news: [{ n: 0, dish: 'classic', meal: .4, say: 'ארוחות: צ׳יפס ושתייה' }, { n: 2, change: .35, max: 2, say: 'שינויים במנה: קוראים את האדום' }, { n: 4, who: { grandma: .3 } }] },
     { id: 'wed', name: 'רביעי קבוצות', what: 'קבוצות ולקוחות עצבניים', goal: 8, pace: 2.0, slack: 7, flow: 0.5, grill: [7, 19, 6], stars: [1850, 2350], max: 2, dishes: ['classic', 'smash', 'double'], power: true, meal: .25, change: .3,
       news: [{ n: 1, who: { grumpy: .35 }, guest: 'grumpy', say: 'יש גם לקוחות שמגיעים עצבניים' }, { n: 3, who: { group: .2 }, guest: 'group', say: 'קבוצה: אותה מנה לכולם' }, { n: 5, dish: 'crazy', say: 'מנה חדשה: קרייזי סמאש' }] },
-    { id: 'thu', name: 'חמישי עמוס', what: 'זוכרים את הקבוע', goal: 10, pace: 1.6, slack: 6, flow: 0.46, grill: [6, 17, 5], slots: 3, stars: [2200, 3050], max: 2, dishes: ['classic', 'cheese', 'smash'], power: true, meal: .25, change: .28, who: { grumpy: .15, grandma: .08, soldier: .15 },
+    { id: 'thu', name: 'חמישי חזק', what: 'זוכרים את הקבוע', goal: 10, pace: 1.6, slack: 6, flow: 0.46, grill: [6, 17, 5], slots: 3, stars: [2200, 3050], max: 2, dishes: ['classic', 'cheese', 'smash'], power: true, meal: .25, change: .28, who: { grumpy: .15, grandma: .08, soldier: .15 },
       news: [{ n: 1, reg: 'yossi', say: 'לקוח קבוע: זוכרים מה הוא מזמין' }, { n: 4, max: 3, say: 'שלושה לקוחות ביחד' }, { n: 6, dish: 'avishai', say: 'מנה חדשה: אבישי שחוט לי פרה!' }, { n: 8, rush: true, say: 'לחץ של חמישי!' }] },
-    { id: 'sat', name: 'מוצאי שבת', what: 'הכול ביחד', goal: 12, pace: 1.35, slack: 5, flow: 0.45, grill: [5, 15, 5], slots: 3, stars: [2500, 3600], max: 3, dishes: ['classic', 'cheese', 'crazy', 'avishai'], power: true, meal: .3, change: .3, who: { grumpy: .15, grandma: .08, soldier: .1, group: .08 },
-      news: [{ n: 1, reg: 'yossi' }, { n: 2, dish: 'special', say: 'מנה חדשה: ספיישל הדגל' }, { n: 4, reg: 'ruti', say: 'עוד לקוחה קבועה' }, { n: 6, dish: 'chicken', say: 'מנה חדשה: קריספי צ׳יקן' }, { n: 8, dish: 'haf', say: 'מנה חדשה: חף מפשע' }, { n: 10, rush: true, say: 'לחץ של מוצאי שבת!' }] },
+    { id: 'sat', name: 'מוצ״ש קרנבל', what: 'הכול ביחד', goal: 12, pace: 1.35, slack: 5, flow: 0.45, grill: [5, 15, 5], slots: 3, stars: [2500, 3600], max: 3, dishes: ['classic', 'cheese', 'crazy', 'avishai'], power: true, meal: .3, change: .3, who: { grumpy: .15, grandma: .08, soldier: .1, group: .08 },
+      news: [{ n: 0, say: 'קרנבל!' }, { n: 1, reg: 'yossi' }, { n: 2, dish: 'special', say: 'מנה חדשה: ספיישל הדגל' }, { n: 4, reg: 'ruti', say: 'עוד לקוחה קבועה' }, { n: 6, dish: 'chicken', say: 'מנה חדשה: קריספי צ׳יקן' }, { n: 8, dish: 'haf', say: 'מנה חדשה: חף מפשע' }, { n: 10, rush: true, say: 'לחץ של מוצ״ש!' }] },
+    /* the two hardest days (`hard`: their own look on the map; `lines`: what guests say on that day, [for a man, for a woman] where the words differ) */
+    { id: 'fast', name: 'יום לפני צום', what: 'כולם באים להתמלא', hard: true, goal: 13, pace: 1.04, slack: 3.8, flow: 0.42, grill: [5, 15, 5], slots: 3, stars: [2550, 3250], max: 3, dishes: ['classic', 'double', 'special', 'avishai'], power: true, meal: .55, change: .2, who: { grumpy: .3, soldier: .15, grandma: .06 },
+      lines: [['{d}. ממלא מצברים למחר', '{d}. ממלאה מצברים למחר'], ['עוד אחת, מחר אני לא אוכל: {d}', 'עוד אחת, מחר אני לא אוכלת: {d}'], '{d}, ושתהיה גדולה. מחר צום'],
+      news: [{ n: 0, say: 'ערב צום: כולם באים רעבים' }, { n: 3, reg: 'dudu', say: 'לקוח קבוע שאוהב בגדול' }, { n: 8, rush: true, say: 'לחץ של ערב צום!' }] },
+    { id: 'pesach', name: 'יום לפני פסח', what: 'הלחמנייה האחרונה לפני המצות', hard: true, goal: 15, pace: 0.87, slack: 2.8, flow: 0.4, grill: [5, 14, 5], slots: 3, stars: [3050, 3800], max: 3, dishes: ['classic', 'smash', 'cheese', 'double', 'crazy', 'avishai', 'special', 'chicken', 'haf'], power: true, meal: .3, change: .35, who: { grumpy: .18, grandma: .08, soldier: .12, group: .08 },
+      lines: ['{d}. מהר, לפני שזה חמץ!', '{d}. מחר כבר מצות', 'תן לי {d}, זה צריך להחזיק שבוע'],
+      news: [{ n: 0, say: 'ערב פסח: הלחמניות האחרונות' }, { n: 1, reg: 'yossi' }, { n: 3, reg: 'ruti' }, { n: 4, rush: true, say: 'לחץ של ערב פסח!' }, { n: 6, reg: 'dudu' }, { n: 8, reg: 'mika', say: 'עוד לקוחה קבועה' }, { n: 11, rush: true, say: 'הגל האחרון לפני המצות!' }] },
     /* the endless one starts as easy as the first shift and climbs in the same order */
     { id: 'free', name: 'משמרת אינסופית', what: 'עד שנגמרים הלבבות', slack: 12, grill: [14, 34, 14], grillTo: [5, 14, 4], dishes: ['classic'], power: true,
       news: [{ at: 30, dish: 'smash', say: 'מנה חדשה: סמאש של מושבניקים' }, { at: 55, dish: 'cheese', say: 'מנה חדשה: סמאש דאבל צ׳יז' }, { at: 75, max: 2, say: 'שני לקוחות ביחד' }, { at: 95, dish: 'classic', meal: .3, say: 'ארוחות: צ׳יפס ושתייה' },
@@ -161,6 +168,8 @@
       for (let i = 0; i < 3 && s.bons.some(o => o.f === f && o.look % 4 === b.look % 4); i++) b.look++;       // two guests with one face never stand together
       const said = name.replace(/!$/, '') + (notes.length ? ' ' + notes.map(q => q.text).join(' ו') : '');
       b.say = line(secret ? 'usual' : first ? 'learn' : SAY[kind] ? kind : 'order', f, said);
+      // on a special day most plain guests talk about it
+      if (!reg && !kind && s.shift.lines && rnd() < .6) { const q = any(s.shift.lines); b.say = (Array.isArray(q) ? q[f ? 1 : 0] : q).replace('{d}', said); }
       b.talk = first ? 4 : secret ? 1.6 : s.served < 2 ? 2 : 1.4;       // while he talks his time does not run
       const taps = left(b), queued = s.bons.reduce((n, o) => n + left(o) * (1 + (o.copies - o.copy) * .8), 0);
       const slack = s.goal ? s.shift.slack : Math.max(6, s.shift.slack - s.t / 40), easy = { grumpy: .75, soldier: .72, grandma: 1.35 }[kind] || 1;
@@ -981,7 +990,7 @@
       fresh = new Set(); shown = 0; idle = 0; stackNo = 0; bannerT = noteT = bubbleT = 0; dragged = null; E.power._k = null;
       root.querySelectorAll('.bn-ghost,.bn-out,.bn-fly').forEach(q => q.remove());
       E.rail.textContent = E.stack.textContent = E.say.textContent = ''; E.note.textContent = ''; E.note.classList.remove('show'); E.banner.hidden = E.bubble.hidden = E.coach.hidden = true; E.fries.hidden = E.drink.hidden = true;
-      root.classList.remove('cold', 'rush'); trays(); grill(); hud(); mark();
+      root.classList.remove('cold', 'rush'); root.classList.toggle('carnival', s.shift.id === 'sat'); trays(); grill(); hud(); mark();
     }
     function tick(dt) {
       const s = R.state();
@@ -1019,12 +1028,15 @@
       map.innerHTML = `<div class="bn-door" aria-hidden="true">${['ruti', 'yossi', 'mika'].map(k => portrait({ kind: 'reg', reg: k }, 'calm')).join('')}</div><h2>סרוויס בבקתה</h2><div class="bn-week"></div>`;
       const week = map.querySelector('.bn-week'); let best = 0; try { best = +localStorage.getItem('habikta-best-bon') || 0; } catch {}
       for (const c of SHIFTS) {
-        const ok = open(c), b = el('button', 'bn-shift' + (c === now ? ' now' : '') + (c.goal ? '' : ' free')); b.type = 'button'; b.disabled = !ok;
+        const ok = open(c), b = el('button', 'bn-shift' + (c === now ? ' now' : '') + (c.goal ? c.hard ? ' hard' : '' : ' free')); b.type = 'button'; b.disabled = !ok;
         b.append(el('b', '', c.name), el('span', '', c.goal || !best ? c.what : 'השיא שלך: ' + best.toLocaleString('he-IL')));
+        if (c.hard) b.insertAdjacentHTML('beforeend', FLAME);
         if (c.goal) { const x = el('i'); x.innerHTML = ok ? star(starsOf(c.id)) : '<svg viewBox="0 0 24 24" class="bn-lock" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.500"/><rect x="4.500" y="10" width="15" height="11" rx="2.500" fill="currentColor"/></svg>'; b.append(x); if (!ok) b.setAttribute('aria-label', `${c.name}, נעולה. נפתחת אחרי כוכב במשמרת הקודמת`); }
         b.onclick = () => { chosen = c.id; click('go'); }; week.append(b);
       }
     }
+    /* the flame in the corner of the two hardest days */
+    const FLAME = '<svg viewBox="0 0 24 24" class="bn-flame" aria-hidden="true" focusable="false"><path d="M13 1c1 5 7 7 7 14a8 8 0 0 1-16 0c0-4 2-6 3.500-8 .3 2 1.200 3 2.500 3.500C9 7 11 4 13 1z" fill="#ff8a1f"/><path d="M12.500 12c.5 3 3.500 3.500 3.500 6.500a4 4 0 0 1-8 0c0-2.500 2.500-3.500 4.500-6.500z" fill="#ffd23c"/></svg>';
     const LOST = ['המטבח קרס', 'הבונים ניצחו', 'הפלטה הרימה ידיים'];
     /* the burger of a dish, as a picture of its layers */
     function burgerBox(id, most) {
@@ -1309,6 +1321,7 @@ button.bn-bon em{position:absolute;top:-3px;inset-inline-start:-3px;background:#
 @media (min-height:741px){
 .bn-rail{height:236px;padding-top:86px}
 .bn-rail::before{inset:0 -8px auto;height:82px;background:linear-gradient(#0000 74px,#eef1f3 74px,#8b9298) 0 0/100% 82px no-repeat,radial-gradient(circle at 12px 14px,#e9471f 11px,#0000 11.500px) 0 0/48px 26px repeat-x,radial-gradient(circle at 36px 14px,#fff7ec 11px,#0000 11.500px) 0 0/48px 26px repeat-x,linear-gradient(90deg,#e9471f 50%,#fff7ec 50%) 0 0/48px 14px repeat-x,linear-gradient(#f7b267 14px,#f79d65 40px,#8a9a5b 60px,#5f7a3a)}
+#bon.carnival .bn-rail::before{background:radial-gradient(circle at 8px 33px,#ffd23c 3.500px,#ffd23c55 5px,#0000 7px) 0 0/64px 82px repeat-x,radial-gradient(circle at 24px 36px,#ff4fa0 3.500px,#ff4fa055 5px,#0000 7px) 0 0/64px 82px repeat-x,radial-gradient(circle at 40px 36px,#4fd8ff 3.500px,#4fd8ff55 5px,#0000 7px) 0 0/64px 82px repeat-x,radial-gradient(circle at 56px 33px,#8dff7a 3.500px,#8dff7a55 5px,#0000 7px) 0 0/64px 82px repeat-x,linear-gradient(#0000 29px,#2b1a0e 29px 31px,#0000 31px),linear-gradient(#0000 74px,#eef1f3 74px,#8b9298) 0 0/100% 82px no-repeat,radial-gradient(circle at 12px 14px,#e9471f 11px,#0000 11.500px) 0 0/48px 26px repeat-x,radial-gradient(circle at 36px 14px,#fff7ec 11px,#0000 11.500px) 0 0/48px 26px repeat-x,linear-gradient(90deg,#e9471f 50%,#fff7ec 50%) 0 0/48px 14px repeat-x,linear-gradient(#4a2a6a 14px,#7a3f7a 40px,#8a9a5b 60px,#5f7a3a)}
 .bn-guest{position:absolute;bottom:calc(100% + 3px);left:0;right:0;margin:auto;width:72px;height:66px;background:none!important;overflow:visible}
 .bn-bon.on .bn-guest{right:10px;left:auto;width:84px;height:76px}
 .bn-bon.on .bn-think{position:absolute;bottom:calc(100% + 30px);right:98px;width:66px;height:50px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:50%/52%;box-shadow:-13px 5px 0 -8px #fff,12px 6px 0 -9px #fff,0 3px 7px #0004;animation:bn-dream 2.4s ease-in-out infinite}
@@ -1331,8 +1344,8 @@ button.bn-bon{height:104px;padding-top:9px;gap:3px;font-size:14px}
 #bonmap{position:fixed;inset:72px 0 92px;max-width:480px;margin:auto;padding:4px 14px 0;display:flex;flex-direction:column;gap:8px;text-align:center}
 #bonmap h2{font:400 27px/1.1 "Secular One",Heebo,sans-serif}
 .bn-door{display:none}
-.bn-week{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr)) minmax(0,.72fr);gap:8px;max-height:560px}
-.bn-shift{background:#fff7e6;color:#1a0d02;border-radius:4px 4px 14px 14px;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-top:7px solid #c9cdd1;line-height:1.2}
+.bn-week{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,minmax(0,1fr)) minmax(0,.72fr);gap:8px;max-height:640px}
+.bn-shift{position:relative;min-height:44px;background:#fff7e6;color:#1a0d02;border-radius:4px 4px 14px 14px;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-top:7px solid #c9cdd1;line-height:1.2}
 .bn-shift b{font:400 20px/1.1 "Secular One",Heebo,sans-serif}
 .bn-shift span{font-size:14px;color:#5b4a34}
 .bn-shift i{display:block;height:24px}
@@ -1341,6 +1354,17 @@ button.bn-bon{height:104px;padding-top:9px;gap:3px;font-size:14px}
 .bn-shift:disabled span{color:#e0d0b8}
 .bn-shift.free{grid-column:span 2;background:#d8261c;color:#fff;border-top-color:#ffd23c;border-radius:14px}
 .bn-shift.free span{color:#ffe6d6}
+.bn-shift.hard{background:linear-gradient(#7c1710,#4a0b08);color:#ffd98a;border:2px solid #d9a42e;border-top-width:7px}
+.bn-shift.hard span{color:#ffe9c2}
+.bn-shift.hard.now{box-shadow:0 0 0 3px #ffd23c,0 0 14px #ffb52e}
+.bn-shift.hard:disabled{background:#4b302a;color:#e3cda6;border-color:#8d713c}
+.bn-shift.hard:disabled span{color:#d3bfa0}
+.bn-flame{position:absolute;top:3px;left:4px;width:17px;height:17px}
+.bn-shift:disabled .bn-flame{opacity:.55}
+/* shorter phones: five rows without scrolling, the names and what is under them on one line */
+@media (max-height:759px){#bonmap{gap:6px}#bonmap h2{font-size:23px}.bn-week{gap:6px}.bn-shift{gap:0;padding:2px 3px;border-top-width:5px}.bn-shift.hard{border-top-width:5px}.bn-shift b{font-size:18px}.bn-shift span{font-size:12.500px}.bn-shift i{height:20px}.bn-stars svg{width:20px;height:20px}.bn-shift .bn-lock{width:18px;height:18px}.bn-flame{width:14px;height:14px}}
+@media (max-width:400px){.bn-shift.hard span{font-size:11.500px}}
+@media (max-width:374px){#bonmap{padding-inline:10px}.bn-shift span{font-size:11.500px}}
 .bn-stars svg{width:24px;height:24px;fill:#0000;stroke:#8a7556;stroke-width:1.600;stroke-linejoin:round}
 .bn-stars svg.on{fill:#ff8a1f;stroke:#8a3d00}
 .bn-shift .bn-lock{width:22px;height:22px}
