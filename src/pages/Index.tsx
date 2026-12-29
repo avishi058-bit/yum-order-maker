@@ -851,7 +851,7 @@ const Index = () => {
           onDineInChoice={isClosed ? undefined : handleDineInChoice}
           onBuildOrderAhead={isClosed && !isStation ? buildOrderAhead : undefined}
           showGroupsLink={!isStation}
-          showGroupOrder={!isStation && !isClosed}
+          showGroupOrder={!isStation}
           onDeliveryChoice={isClosed ? undefined : handleDeliveryChoice}
           showDelivery={restaurantStatus.delivery_enabled}
           dineIn={dineIn}
