@@ -7,7 +7,8 @@ import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
 import { bestRun, closing, enterContest, finishRun, getContest, getTable, keepBestRun, ownScore, startRun, type Contest } from "@/lib/gameContest";
 import { cameFromGame } from "@/lib/gameOrderMark";
 import { endGamePlay, startGamePlay } from "@/lib/gamePlays";
-import { claimGift, getGroup, GIFT_SCORE, groupCode, joinGroup, keepGroup, openGroup, type Gift, type Group } from "@/lib/gameFriends";
+import { claimGift, getGroup, GIFT_SCORE, groupCode, joinGroup, keepGroup, openGroup, showCode, type Gift, type Group } from "@/lib/gameFriends";
+import { claimDrink, drinkState, drinkUntil, keepPlay, PLAY_LEAST, refreshDrink, type DrinkState } from "@/lib/drinkGift";
 import { contestEntry } from "@/lib/gameContest";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { isStandalonePwa } from "@/lib/push";
@@ -140,6 +141,14 @@ const Games = () => {
     else navigate(to);
   }, [navigate]);
 
+  // The free can from the kitchen game: the game shows it (public/games-app/bon-gift.js), the phone and the server know about it.
+  const bonAt = useRef(0);
+  const bonEnd = useRef<Promise<unknown>>(Promise.resolve());
+  const sendDrink = useCallback((s: DrinkState, claimed = false) => {
+    const code = s.state === "code" ? { code: showCode(s.code), until: drinkUntil(s.until), demo: !!s.demo } : {};
+    frame.current?.contentWindow?.postMessage({ type: "habikta-drink", claimed, state: s.state, ...code }, window.location.origin);
+  }, []);
+
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
@@ -148,6 +157,8 @@ const Games = () => {
         sendOffer();
         if (opened) frame.current?.contentWindow?.postMessage({ type: opened === "bon" ? "habikta-open-service" : "habikta-open-tractor" }, window.location.origin);
         void refresh();
+        sendDrink(drinkState());
+        void refreshDrink().then((s) => sendDrink(s));
       }
       if (e.data?.type === "habikta-tractor-start") { started.current = true; run.current = startRun(); }
       if (e.data?.type === "habikta-tractor-finish") {
@@ -162,8 +173,14 @@ const Games = () => {
           }
         });
       }
-      if (e.data?.type === "habikta-play-start") startGamePlay(e.data.game);
-      if (e.data?.type === "habikta-play-end") endGamePlay();
+      if (e.data?.type === "habikta-play-start") { startGamePlay(e.data.game); bonAt.current = e.data.game === "bon" ? Date.now() : 0; }
+      if (e.data?.type === "habikta-play-end") {
+        const long = !!bonAt.current && Date.now() - bonAt.current >= PLAY_LEAST;
+        bonAt.current = 0;
+        const ended = endGamePlay();
+        if (long) bonEnd.current = ended.then((id) => { if (id) keepPlay(id); });
+      }
+      if (e.data?.type === "habikta-drink-claim") void bonEnd.current.then(() => claimDrink()).then((s) => sendDrink(s, true));
       if (e.data?.type === "habikta-contest-join") setJoining(true);
       if (e.data?.type === "habikta-friends") void showFriends(groupCode());
       if (e.data?.type === "habikta-game-close") { if (e.data.order) cameFromGame(e.data.order); home(typeof e.data.dish === "string" ? e.data.dish : ""); }
@@ -178,7 +195,7 @@ const Games = () => {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [home, send, sendOffer, install, refresh, opened, showFriends]);
+  }, [home, send, sendOffer, install, refresh, opened, showFriends, sendDrink]);
 
   // A name for the contest, with the best game so far. Asked once, wherever the player joins from.
   const enter = async (name: string, played_: string | null) => {

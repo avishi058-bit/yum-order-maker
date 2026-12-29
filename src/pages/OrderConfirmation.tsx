@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { OPEN_TRACKER_KEY, setTrackedOrder } from "@/components/OrderTopBar";
 import { confirmLocalOrder } from "@/lib/localOrderHistory";
 import { sendGameMark } from "@/lib/gameOrderMark";
+import { drinkPaid } from "@/lib/drinkGift";
 import { giftPaid } from "@/lib/gameFriends";
 import OrderClock from "@/components/OrderClock";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
@@ -67,6 +68,7 @@ const OrderConfirmation = () => {
         confirmLocalOrder(orderId, data.orderNumber ?? null);
         void sendGameMark();
         giftPaid(orderId);
+        drinkPaid(orderId);
         setState("paid");
         return;
       }

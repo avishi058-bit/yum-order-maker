@@ -27,8 +27,11 @@ export const startGamePlay = (game: unknown, host = window.location.hostname) =>
     });
 };
 
-export const endGamePlay = () => {
+/** Answers with the id of the play once the server knows that it ended (the drink gift asks with it), or null. */
+export const endGamePlay = async (): Promise<string | null> => {
   const play = current;
   current = null;
-  void play?.then((id) => { if (id) void contestRpc("game_play_end", { p_id: id }); });
+  const id = await play;
+  if (!id) return null;
+  return await contestRpc("game_play_end", { p_id: id }) === undefined ? null : id;
 };

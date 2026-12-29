@@ -16,7 +16,8 @@ import { useCustomerAuth, rememberLastOrderCustomer, takePendingMarketingConsent
 import { addLocalOrder } from "@/lib/localOrderHistory";
 import { markGameOrder } from "@/lib/gameOrderMark";
 import { GiftCode, type GiftChoice } from "@/components/GiftCode";
-import { forgetGift, giftDone, giftHolder, giftNote, giftWaitsFor, hasBurger, holdGift } from "@/lib/gameFriends";
+import { forgetGift, giftDone, giftHolder, giftNote, giftWaitsFor, hasBurger } from "@/lib/gameFriends";
+import { DRINK_NEEDS_BURGER, drinkNote, drinkProblem, giftOrdered, holdAnyGift, isDrinkCode, savedDrink } from "@/lib/drinkGift";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { validateIsraeliPhone } from "@/lib/utils";
 import { Banknote, CreditCard, Store, ArrowRight, ArrowUp, Smartphone } from "lucide-react";
@@ -92,7 +93,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
   // donating; logged server-side in consent_events via create-order.
   const [soldierTermsAt, setSoldierTermsAt] = useState<string | null>(() => pendingDonation?.termsAt ?? null);
   const total = Math.round((cartTotal + soldierDonation) * 100) / 100;
-  // A free topping won in the game. It is a note for the kitchen: the price of the order never changes.
+  // A free topping, or a free can, won in the games. It is a note for the kitchen: the price of the order never changes.
   const [giftChoice, setGiftChoice] = useState<GiftChoice | null>(null);
   const [giftBy] = useState(giftHolder);
   const { trigger: triggerSkibidi } = useSkibidiGuard();
@@ -109,7 +110,8 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
   const [nameTouched, setNameTouched] = useState(false);
   const [nameShake, setNameShake] = useState(0);
 
-  const giftAllowed = !isKiosk && !donationOnly && localStorage.getItem("habakta_station") !== "true" && hasBurger(items);
+  const giftHere = !isKiosk && !donationOnly && localStorage.getItem("habakta_station") !== "true";
+  const giftAllowed = giftHere && hasBurger(items);
   // Half a choice (a code with no topping, or the other way round) waits for the rest. A saved code alone never blocks.
   const giftHalf = giftAllowed && !!giftChoice && !!giftChoice.code.trim() !== !!giftChoice.topping;
 
@@ -576,7 +578,8 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
 
     const gift = giftAllowed && giftChoice?.code.trim() && giftChoice.topping ? giftChoice : null;
     if (gift) {
-      const problem = await holdGift(gift.code, gift.topping, giftBy);
+      const problem = await holdAnyGift(gift.code, gift.topping, giftBy)
+        ?? (isDrinkCode(gift.code) ? await drinkProblem(gift.code, gift.topping, giftBy, form.phone) : null);
       if (problem) throw new Error(problem);
     }
 
@@ -585,7 +588,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
         customerName: cleanCustomerName(form.name),
         // Kiosk skip-phone flow: send empty string; server normalizes to placeholder.
         customerPhone: (isKioskPath && RUNTIME_FLAGS.KIOSK_SKIP_PHONE) ? "" : form.phone,
-        notes: (gift ? giftNote(gift.topping, form.notes) : form.notes) || null,
+        notes: (!gift ? form.notes : isDrinkCode(gift.code) ? drinkNote(gift.topping, gift.code, form.notes) : giftNote(gift.topping, form.notes)) || null,
         paymentMethod,
         orderSource,
         dineIn: dineIn ?? null,
@@ -667,7 +670,7 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
     noteReadySms(data.orderId, smsOn && !isKioskPath && !isStation && !donationOnly && !group && validateIsraeliPhone(form.phone).valid && (dineIn !== true || (showSmsOptIn && smsReady)));
     clearPendingMarketingConsent();
     // Device-only order history (never on shared kiosk/station screens).
-    if (gift) { void giftDone(gift.code, giftBy, data.orderId); if (paymentMethod === "credit") giftWaitsFor(data.orderId); else forgetGift(); }
+    if (gift) { void giftDone(gift.code, giftBy, data.orderId); giftOrdered(gift.code, data.orderId, paymentMethod === "credit", () => paymentMethod === "credit" ? giftWaitsFor(data.orderId) : forgetGift()); }
     if (!isKioskPath && !isStation && !donationOnly) {
       markGameOrder(data.orderId);
       addLocalOrder({
@@ -1300,8 +1303,9 @@ const CheckoutForm = forwardRef<HTMLDivElement, CheckoutFormProps>(({ items, tot
         {/* Step 4: Payment Method */}
         {step === "payment" && (
           <div className="space-y-4">
-            {giftAllowed && <GiftCode value={giftChoice} by={giftBy} onChange={setGiftChoice} />}
-            {giftHalf && <p role="alert" className="text-sm font-semibold text-destructive">{giftChoice?.topping ? "חסר קוד המתנה" : giftChoice?.ok ? "בוחרים תוספת במתנה, או מוחקים את הקוד" : "כדי להמשיך, מתקנים את קוד המתנה או מוחקים אותו"}</p>}
+            {giftAllowed && <GiftCode value={giftChoice} by={giftBy} onChange={setGiftChoice} paidCan={items.some((i) => (i.menuItemId ?? i.id) === "can")} />}
+            {giftHere && !giftAllowed && savedDrink() && <p role="status" className="rounded-xl border border-primary/50 bg-primary/5 p-3 text-center text-base font-bold text-foreground">🎁 {DRINK_NEEDS_BURGER}</p>}
+            {giftHalf && <p role="alert" className="text-sm font-semibold text-destructive">{giftChoice?.topping ? "חסר קוד המתנה" : giftChoice?.ok ? isDrinkCode(giftChoice.code) ? "בוחרים פחית, או מוחקים את הקוד" : "בוחרים תוספת במתנה, או מוחקים את הקוד" : "כדי להמשיך, מתקנים את קוד המתנה או מוחקים אותו"}</p>}
             {(soldierFundOn || donationOnly) && <SoldierDonation
               donationOnly={donationOnly}
               value={soldierDonation}

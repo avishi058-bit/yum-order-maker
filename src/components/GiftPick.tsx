@@ -1,6 +1,7 @@
 // Picking the gift topping ahead: in the winner window and on the home page. The checkout takes it from here.
 import { useState } from "react";
 import { useAvailability } from "@/hooks/useAvailability";
+import { drinkUntil, savedDrink } from "@/lib/drinkGift";
 import { giftDeadline, giftPick, giftToppings, pickGift, plainName, savedGift } from "@/lib/gameFriends";
 
 export const GiftPicker = ({ value, onChange, light }: { value: string; onChange: (topping: string) => void; light?: boolean }) => {
@@ -32,6 +33,19 @@ export const GiftWaiting = () => {
       {open
         ? <GiftPicker value={pick} onChange={(t) => { setPick(t); setOpen(false); }} />
         : <button type="button" onClick={() => setOpen(true)} className={pick ? "min-h-[44px] px-3 text-sm font-bold underline underline-offset-4" : "mt-2 min-h-[48px] w-full rounded-xl bg-primary px-3 text-base font-black text-primary-foreground"}>{pick ? "להחליף תוספת" : "לבחור את התוספת"}</button>}
+    </div>
+  );
+};
+
+/** Home page: a free can from the kitchen game that is still waiting on this phone. It is picked at the checkout. */
+export const DrinkWaiting = () => {
+  const [drink] = useState(savedDrink);
+  if (!drink) return null;
+  return (
+    <div dir="rtl" className="mx-auto mt-6 w-full max-w-md rounded-2xl border-2 border-primary bg-card px-4 py-3 text-center text-foreground">
+      <p className="text-lg font-black">🎁 מחכה לך שתייה חינם!</p>
+      <p className="mt-0.5 text-base font-bold text-primary">בקניית המבורגר, בתוקף עד {drinkUntil(drink.until)}</p>
+      <p className="text-[15px] [text-wrap:balance]">מזמינים המבורגר, והפחית מחכה במסך התשלום.</p>
     </div>
   );
 };

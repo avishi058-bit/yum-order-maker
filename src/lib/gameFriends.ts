@@ -29,7 +29,7 @@ export const giftToppings = (all: Topping[] = getAllToppings()) =>
 export const plainName = (t: Topping) => t.name.replace(/\p{Extended_Pictographic}|\uFE0F/gu, "").trim();
 
 /** A random id of this phone: one gift for a phone. */
-const device = () => {
+export const device = () => {
   const KEY = "habikta_game_device";
   const made = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
   try { const had = localStorage.getItem(KEY); if (had) return had; localStorage.setItem(KEY, made); } catch { /* storage blocked */ }
@@ -76,9 +76,12 @@ export const giftHolder = (): string => {
     return kept ?? fresh;
   } catch { return fresh; }
 };
+/** The codes the server said are for a free can (src/lib/drinkGift.ts), not for a topping. */
+export const drinkCodes = new Set<string>();
 /** Keeps the code for this checkout. Returns what is wrong, or null. */
 export const holdGift = async (code: string, topping: string, by: string): Promise<string | null> => {
   const r = await contestRpc<string>("game_gift_hold", { p_code: code, p_topping: topping, p_by: by });
+  if (r === "drink") { drinkCodes.add(code.replace(/\D/g, "")); return null; }
   return r === "ok" ? null : WHY[r ?? ""] ?? GIFT_UNCHECKED;
 };
 export const giftDone = async (code: string, by: string, order: string) => {

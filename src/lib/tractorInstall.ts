@@ -68,6 +68,12 @@ const decode = (v: string) => object(atob(v.replace(/-/g, "+").replace(/_/g, "/"
 // The kitchen game keeps the stars of its shifts, the regulars it has met and the endless shift's best (bon.js).
 export const BON_SHIFTS = ["sun", "mon", "tue", "wed", "thu", "sat"];
 export const BON_REGULARS = ["yossi", "ruti", "dudu", "mika", "shimi"];
+/** The free can's code, the finished game it asks with, and this phone's id: they move to the app as they are. */
+const BON_KEPT: Record<string, { key: string; good: (v: string) => boolean }> = {
+  d: KEPT.d,
+  k: { key: "habikta_drink_gift", good: (v) => { const o = object(v); return /^\d{8}$/.test(String(o.code)) && !Number.isNaN(Date.parse(String(o.until))); } },
+  l: { key: "habikta_drink_play", good: (v) => { const o = object(v); return UUID.test(String(o.id)) && Number.isInteger(o.at); } },
+};
 const BON_KEY = "habikta-bon", BON_BEST_KEY = "habikta-best-bon";
 const clamp = (v: unknown, most: number) => Math.min(most, Math.max(0, Math.floor(Number(v)) || 0));
 const regularsOf = (v: unknown) => BON_REGULARS.filter((k) => Array.isArray(v) && v.includes(k));
@@ -79,7 +85,8 @@ const packBon = (store: Store, now: number): string | null => {
   const s = BON_SHIFTS.map((id) => clamp(stars[id], 3)).join("");
   const r = regularsOf(mem.regs), b = clamp(store.getItem(BON_BEST_KEY), 999999);
   if (!/[1-3]/.test(s) && !r.length && !b) return null;
-  return GAME_APPS.bon.hash + encode({ s, r, b, x: now + CARRY_MS });
+  const gift = Object.fromEntries(Object.entries(BON_KEPT).flatMap(([short, { key, good }]) => { const v = store.getItem(key); return v && good(v) ? [[short, v]] : []; }));
+  return GAME_APPS.bon.hash + encode({ s, r, b, ...(gift.k || gift.l ? gift : {}), x: now + CARRY_MS });
 };
 
 const adoptBon = (data: Record<string, unknown>, store: Store): boolean => {
@@ -89,6 +96,10 @@ const adoptBon = (data: Record<string, unknown>, store: Store): boolean => {
   const regs = regularsOf(data.r), best = clamp(data.b, 999999);
   if (!store.getItem(BON_KEY) && (Object.keys(stars).length || regs.length)) { store.setItem(BON_KEY, JSON.stringify({ stars, regs })); took = true; }
   if (!store.getItem(BON_BEST_KEY) && best) { store.setItem(BON_BEST_KEY, String(best)); took = true; }
+  for (const [short, { key, good }] of Object.entries(BON_KEPT)) {
+    const v = data[short];
+    if (typeof v === "string" && good(v) && !store.getItem(key)) { store.setItem(key, v); took = true; }
+  }
   return took;
 };
 

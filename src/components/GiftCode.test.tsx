@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const hold = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/gameFriends", async (load) => ({ ...(await load<typeof import("@/lib/gameFriends")>()), holdGift: hold }));
 vi.mock("@/hooks/useAvailability", () => ({ useAvailability: () => ({ isAvailable: () => true }) }));
-import { GIFT_UNCHECKED, pickGift } from "@/lib/gameFriends";
+import { drinkCodes, GIFT_UNCHECKED, pickGift } from "@/lib/gameFriends";
 import { GiftCode, type GiftChoice } from "./GiftCode";
 
 const Box = () => { const [v, set] = useState<GiftChoice | null>(null); return <><GiftCode value={v} by="me" onChange={set} /><output>{JSON.stringify(v)}</output></>; };
@@ -40,5 +40,26 @@ describe("a gift picked ahead", () => {
   it("is left open when nothing was picked, or when the code is no longer good", async () => {
     await act(async () => { render(<Box />); }); expect(out()).toBeNull(); cleanup();
     pickGift("ביצת עין"); hold.mockResolvedValue("הקוד הזה כבר נוצל"); await act(async () => { render(<Box />); }); expect(out()).toBeNull();
+  });
+});
+
+describe("a free can from the kitchen game", () => {
+  const until = new Date(Date.now() + 5 * 864e5).toISOString();
+  const out = () => JSON.parse(document.querySelector("output")!.textContent!);
+  beforeEach(() => { localStorage.clear(); drinkCodes.clear(); hold.mockReset().mockResolvedValue(null); localStorage.setItem("habikta_drink_gift", JSON.stringify({ code: "11112222", until })); });
+  it("goes in by itself with a can, and giving it up does not hold the order", async () => {
+    await act(async () => { render(<Box />); });
+    expect(out()).toMatchObject({ code: "1111 2222", topping: "פחית קולה", ok: true }); expect(toppings()).toBeNull();
+    fireEvent.click(screen.getByText("זירו")); expect(out().topping).toBe("פחית זירו");
+    fireEvent.click(screen.getByText("זירו")); expect(out()).toBeNull();
+  });
+  it("used or over: says so and offers nothing", async () => {
+    hold.mockResolvedValue("הקוד הזה כבר נוצל"); await act(async () => { render(<Box />); });
+    expect(out()).toBeNull(); expect(screen.queryByText("זירו")).toBeNull(); expect(screen.getByText("הקוד הזה כבר נוצל")).toBeTruthy();
+  });
+  it("with a topping on the same phone: one for an order, the topping first as before", async () => {
+    localStorage.setItem("habikta_game_gift", JSON.stringify({ code: "12345678", until })); pickGift("ביצת עין");
+    await act(async () => { render(<Box />); }); expect(out()).toMatchObject({ code: "1234 5678", topping: "ביצת עין" });
+    await act(async () => { fireEvent.click(screen.getByText(/יש לך גם שתייה חינם/)); }); expect(out()).toMatchObject({ code: "1111 2222", topping: "פחית קולה" });
   });
 });

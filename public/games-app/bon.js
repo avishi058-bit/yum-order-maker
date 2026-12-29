@@ -1010,8 +1010,8 @@
     function screen(mode) {
       if (!built) return; const before = mode === 'idle', done = mode === 'done';
       document.body.classList.toggle('bn-map', before); document.body.classList.toggle('bn-end', done);
-      if (before) drawMap(); if (map) map.hidden = !before;
-      if (done) { if (!end || end.hidden) drawEnd(); end.querySelector('.bn-real button').hidden = document.getElementById('eat').hidden; } else if (end) end.hidden = true;      // with an order on its way, no invitation to order
+      if (before) drawMap(); if (map) map.hidden = !before; if (before) window.BonGift?.map(map, starsOf(BonGift.SHIFT) > 0);
+      if (done) { if (!end || end.hidden) { drawEnd(); window.BonGift?.end(end, starsOf(BonGift.SHIFT) > 0); } end.querySelector('.bn-real button').hidden = document.getElementById('eat').hidden; } else if (end) end.hidden = true;      // with an order on its way, no invitation to order
     }
     function drawMap() {
       if (!map) { map = el('section'); map.id = 'bonmap'; map.setAttribute('aria-label', 'המשמרות'); document.body.append(map); }

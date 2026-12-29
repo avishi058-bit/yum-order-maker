@@ -106,6 +106,12 @@ describe("the kitchen game's app, /service", () => {
     adoptCarry("#bon=" + btoa(JSON.stringify({ b: 1e12, x: 9e15 })), to, true);
     expect(to.all()).toEqual({ "habikta-best-bon": "999999" });
   });
+  it("takes the free can's code and the phone's id along", () => {
+    const gift = JSON.stringify({ code: "12345678", until: "2027-01-12T22:00:00Z" }), to = store();
+    const from = store({ "habikta-bon": JSON.stringify({ stars: { wed: 1 }, regs: [] }), habikta_drink_gift: gift, habikta_game_device: "abc123def456" });
+    adoptCarry(packCarry(from, 0, "bon")!, to, true, 1);
+    expect(to.all()).toMatchObject({ habikta_drink_gift: gift, habikta_game_device: "abc123def456" });
+  });
   it("leaves the address alone when there is nothing to lose", () => {
     expect(packCarry(store({ "habikta-bon": JSON.stringify({ stars: {}, regs: [] }) }), 0, "bon")).toBeNull();
   });

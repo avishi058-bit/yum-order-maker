@@ -10,7 +10,7 @@ import { Phone, Users, Bus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { look } from "@/lib/look";
-import { GiftWaiting } from "@/components/GiftPick";
+import { DrinkWaiting, GiftWaiting } from "@/components/GiftPick";
 import SoldierFundHowItWorks from "@/components/SoldierFundHowItWorks";
 
 const FUND_TERMS_KEY = "soldier-fund-terms-approved-v1";
@@ -230,6 +230,7 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
         )}
 
         <GiftWaiting />
+        <DrinkWaiting />
         {look && showGroupOrder && (
           <Link
             to="/group"
