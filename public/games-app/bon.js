@@ -1076,7 +1076,7 @@
       g.fillStyle = '#2b1a0e'; g.fillRect(0, 0, W, H);
       for (let y = 0, i = 0; y < H; y += 58, i++) { g.fillStyle = i % 2 ? '#342011' : '#2f1c0f'; g.fillRect(0, y, W, 56); g.fillStyle = '#ffffff0d'; g.fillRect((i * 137) % W, y + 18, W * .4, 2); g.fillRect((i * 291 + 60) % W, y + 40, W * .3, 1); }
     }
-    const DEMO = ['bot', 'aioli', 'leaf', 'tomato', 'onion', 'pickle', 'patty', 'ched', 'top'];
+    const DEMO = ['bot', 'aioli', 'leaf', 'tomato', 'onion', 'pickle', 'patty', 'top'];
     function burger(q, x, y, k, keys) {
       let up = 0;
       for (const key of keys) { const [add, px, py, w, h] = LAYERS[key], p = img(key); if (p.complete && p.naturalWidth) q.drawImage(p, x + px * k, y + (py - up) * k, w * k, h * k); up += add; }
@@ -1086,8 +1086,9 @@
       q.fillStyle = '#2b1a0e'; q.fillRect(0, 0, 720, 300); q.fillStyle = '#342011'; for (let i = 0; i < 6; i += 2) q.fillRect(0, i * 52, 720, 50);
       q.fillStyle = '#d99a3d'; q.fillRect(0, 262, 720, 10); q.fillStyle = '#8a5520'; q.fillRect(0, 272, 720, 30);
       q.fillStyle = '#c9cdd1'; q.fillRect(0, 14, 720, 8);
-      for (const [x, y, a] of [[300, 18, -.04], [400, 18, .05]]) { q.save(); q.translate(x, y); q.rotate(a); q.fillStyle = '#fff7e6'; q.fillRect(0, 0, 84, 120); q.fillStyle = '#1a0d02'; q.fillRect(12, 16, 60, 9); q.fillStyle = '#8a7a63'; for (let i = 0; i < 4; i++) q.fillRect(14, 40 + i * 18, 56 - i * 7, 6); q.restore(); }
+      for (const [x, y, a] of [[440, 18, -.04], [545, 18, .05]]) { q.save(); q.translate(x, y); q.rotate(a); q.fillStyle = '#fff7e6'; q.fillRect(0, 0, 84, 120); q.fillStyle = '#1a0d02'; q.fillRect(12, 16, 60, 9); q.fillStyle = '#8a7a63'; for (let i = 0; i < 4; i++) q.fillRect(14, 40 + i * 18, 56 - i * 7, 6); q.restore(); }
       burger(q, 150, 270, 1.15, DEMO);
+      const p = document.getElementById('logo'); if (p?.complete && p.naturalWidth) { q.save(); q.beginPath(); q.arc(352, 92, 58, 0, 7); q.fillStyle = '#080808'; q.fill(); q.clip(); q.drawImage(p, 294, 34, 116, 116); q.restore(); }
     }
     /* the end of a game: the stars and the best result stay on this phone */
     function result() {
