@@ -210,4 +210,52 @@ describe("the order slips game", () => {
     expect(s.hearts).toBe(0);
     expect(game.stars()).toBe(0);
   });
+  it("gives a rank by the stars of the week together", () => {
+    const names = [0, 2, 3, 6, 7, 11, 12, 17, 18, 23, 24].map((n) => D.rankOf(n).name);
+    expect(names).toEqual(["על הכלים", "על הכלים", "על הצ׳יפסר", "על הצ׳יפסר", "על הסמאש", "על הסמאש", "על הפלנצ׳ה", "על הפלנצ׳ה", "אחמ״ש", "אחמ״ש", "אבישי מפחד ממך"]);
+    expect(D.rankOf(0)).toMatchObject({ next: "על הצ׳יפסר", left: 3, part: 0 });
+    expect(D.rankOf(11)).toMatchObject({ next: "על הפלנצ׳ה", left: 1 });
+    expect(D.rankOf(24)).toMatchObject({ next: "", left: 0 });
+    expect(D.SHIFTS.filter((c: any) => c.goal).length * 3).toBe(D.RANKS[D.RANKS.length - 1][0]);
+  });
+  it("says 'almost' only when it was close", () => {
+    const shift = { goal: 8, stars: [1000, 2000] };
+    const of = (o: object) => D.almostOf({ shift, won: true, stars: 1, hearts: 3, served: 8, points: 0, old: 0, ...o });
+    expect(of({ points: 850 })).toEqual({ text: "כמעט! עוד 150 נקודות והיה לך עוד כוכב", again: true });
+    expect(of({ points: 999 })).toEqual({ text: "כמעט! עוד נקודה אחת והיה לך עוד כוכב", again: true });
+    expect(of({ points: 849 })).toBeNull();
+    expect(of({ stars: 2, points: 1700 })?.text).toBe("כמעט! עוד 300 נקודות והיה לך עוד כוכב");
+    expect(of({ stars: 2, points: 1699 })).toBeNull();
+    expect(of({ stars: 2, points: 1900, hearts: 2 })).toBeNull(); // the third star needs every heart too
+    expect(of({ stars: 3, points: 2500 })).toBeNull();
+    expect(of({ won: false, stars: 0, served: 7 })).toEqual({ text: "כמעט! עוד מנה אחת והמשמרת שלך", again: false });
+    expect(of({ won: false, stars: 0, served: 6 })?.text).toBe("כמעט! עוד 2 מנות והמשמרת שלך");
+    expect(of({ won: false, stars: 0, served: 5 })).toBeNull();
+    const free = (points: number, old: number) => D.almostOf({ shift: {}, won: false, stars: 0, hearts: 0, served: 20, points, old })?.text ?? null;
+    expect(free(850, 1000)).toBe("כמעט! עוד 151 נקודות והיה לך שיא");
+    expect(free(999, 1000)).toBe("כמעט! עוד 2 נקודות והיה לך שיא");
+    expect(free(1000, 1000)).toBe("כמעט! עוד נקודה אחת והיה לך שיא");
+    expect(free(849, 1000)).toBeNull();
+    expect(free(1001, 1000)).toBeNull();
+    expect(free(0, 0)).toBeNull();
+  });
+  it("has Avishai praise after ten dishes in a row, once in a shift, over shifts", () => {
+    const run = D.praiseRun();
+    const out = (n: number, s: object = { shift: {}, served: 5, won: false }) => Array.from({ length: n }, () => run.served(s)).filter(Boolean).length;
+    expect(out(9)).toBe(0);
+    run.shift(); // the row goes on in the next shift
+    expect(out(1)).toBe(1);
+    expect(out(30)).toBe(0); // once in a shift
+    run.shift();
+    run.spoil(); // binned, or a guest lost
+    expect(out(9)).toBe(0);
+    expect(out(1)).toBe(1);
+    run.shift();
+    expect(out(12, { shift: {}, served: 5, won: true })).toBe(0); // not on the last dish
+    expect(out(1, { shift: { surprise: { after: 2 } }, served: 2, won: false })).toBe(0); // not on the joke
+    expect(out(1)).toBe(1);
+    expect(D.PRAISE).toHaveLength(3);
+    for (const text of D.PRAISE) expect(text).not.toMatch(/[\u2013\u2014]/);
+  });
+
 });
