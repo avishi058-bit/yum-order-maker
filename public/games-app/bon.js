@@ -141,12 +141,12 @@
      Near means: points at most 15% of the next star's threshold, one or two dishes, or at most 15% under the endless record (`old`) */
   const NEAR = .15;
   function almostOf({ shift, won, stars, hearts, served, points, old }) {
-    if (!shift.goal) return old > 0 && points <= old && old - points <= old * NEAR ? { text: `כמעט! עוד ${(old - points + 1).toLocaleString('he-IL')} והיה לך שיא`, again: false } : null;
+    if (!shift.goal) { const n = old - points + 1; return old > 0 && points <= old && old - points <= old * NEAR ? { text: n === 1 ? 'כמעט! עוד נקודה אחת והיה לך שיא' : `כמעט! עוד ${n.toLocaleString('he-IL')} נקודות והיה לך שיא`, again: false } : null; }
     if (!won) { const miss = shift.goal - served; return miss === 1 || miss === 2 ? { text: miss === 1 ? 'כמעט! עוד מנה אחת והמשמרת שלך' : `כמעט! עוד ${miss} מנות והמשמרת שלך`, again: false } : null; }
     // the third star also asks for all three hearts: without them no number of points would have brought it
     if (stars !== 1 && !(stars === 2 && hearts === 3)) return null;
     const need = shift.stars[stars - 1], miss = need - points;
-    return miss > 0 && miss <= need * NEAR ? { text: `כמעט! עוד ${miss.toLocaleString('he-IL')} נקודות והיה לך עוד כוכב`, again: true } : null;
+    return miss > 0 && miss <= need * NEAR ? { text: miss === 1 ? 'כמעט! עוד נקודה אחת והיה לך עוד כוכב' : `כמעט! עוד ${miss.toLocaleString('he-IL')} נקודות והיה לך עוד כוכב`, again: true } : null;
   }
   /* Avishai praises, rarely: after ten dishes out in a row with nothing binned and no guest lost. The row goes on from shift to shift */
   const PRAISE = ['טוב, לא רע. לא להתרגל.', 'מי זה פה? מגיעה לך העלאה. בצחוק.', 'ככה! לא לספר שאמרתי.'], PRAISE_AFTER = 10;
@@ -1077,7 +1077,7 @@
     function drawMap() {
       if (!map) { map = el('section'); map.id = 'bonmap'; map.setAttribute('aria-label', 'המשמרות'); document.body.append(map); }
       const now = upNext(), key = JSON.stringify(mem.stars) + best_[1]; chosen = now.id; if (map._k === key) return; map._k = key;
-      const r = myRank(), to = r.next && (r.left === 1 ? `עוד כוכב אחד ל${r.next}` : `עוד ${r.left} כוכבים ל${r.next}`);
+      const r = myRank(), to = r.next && (r.left === 1 ? 'עוד כוכב אחד לדרגה הבאה' : `עוד ${r.left} כוכבים לדרגה הבאה`);
       map.innerHTML = `<div class="bn-door" aria-hidden="true">${['ruti', 'yossi', 'mika'].map(k => portrait({ kind: 'reg', reg: k }, 'calm')).join('')}</div><h2>סרוויס בבקתה</h2><div class="bn-rank"><p><b>${r.name}</b>${to ? `<span>${to}</span>` : ''}</p>${to ? `<i aria-hidden="true"><u style="width:${Math.round(r.part * 100)}%"></u></i>` : ''}</div><div class="bn-week"></div>`;
       const week = map.querySelector('.bn-week'); let best = 0; try { best = +localStorage.getItem('habikta-best-bon') || 0; } catch {}
       for (const c of SHIFTS) {

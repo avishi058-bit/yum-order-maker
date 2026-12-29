@@ -222,6 +222,7 @@ describe("the order slips game", () => {
     const shift = { goal: 8, stars: [1000, 2000] };
     const of = (o: object) => D.almostOf({ shift, won: true, stars: 1, hearts: 3, served: 8, points: 0, old: 0, ...o });
     expect(of({ points: 850 })).toEqual({ text: "כמעט! עוד 150 נקודות והיה לך עוד כוכב", again: true });
+    expect(of({ points: 999 })).toEqual({ text: "כמעט! עוד נקודה אחת והיה לך עוד כוכב", again: true });
     expect(of({ points: 849 })).toBeNull();
     expect(of({ stars: 2, points: 1700 })?.text).toBe("כמעט! עוד 300 נקודות והיה לך עוד כוכב");
     expect(of({ stars: 2, points: 1699 })).toBeNull();
@@ -231,8 +232,9 @@ describe("the order slips game", () => {
     expect(of({ won: false, stars: 0, served: 6 })?.text).toBe("כמעט! עוד 2 מנות והמשמרת שלך");
     expect(of({ won: false, stars: 0, served: 5 })).toBeNull();
     const free = (points: number, old: number) => D.almostOf({ shift: {}, won: false, stars: 0, hearts: 0, served: 20, points, old })?.text ?? null;
-    expect(free(850, 1000)).toBe("כמעט! עוד 151 והיה לך שיא");
-    expect(free(1000, 1000)).toBe("כמעט! עוד 1 והיה לך שיא");
+    expect(free(850, 1000)).toBe("כמעט! עוד 151 נקודות והיה לך שיא");
+    expect(free(999, 1000)).toBe("כמעט! עוד 2 נקודות והיה לך שיא");
+    expect(free(1000, 1000)).toBe("כמעט! עוד נקודה אחת והיה לך שיא");
     expect(free(849, 1000)).toBeNull();
     expect(free(1001, 1000)).toBeNull();
     expect(free(0, 0)).toBeNull();
