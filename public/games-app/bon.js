@@ -381,9 +381,120 @@
   window.BonRules = BonRules;
   window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, SHIFTS, REGULARS, NAMES, layersOf, pace, EXTRA, HAVE };
 
+  /* ---- the music: the kitchen's own tune, made here with WebAudio (no sound file). A plucked bouzouki over a round bass and a
+     light darbuka, in eighths: A (8 bars), B (8, the minor side), a bridge (4), A again with its own ending (8).
+     It grows with the rail (a strummed guitar with 2 slips, claps, a shaker and a low second string with 3), is a bit
+     faster in the Friday rush, and changes only on a bar line. step() is called only while the game is played. ---- */
+  /* the numbers are notes (60 = C), 0 is a rest */
+  const TUNE_A = [[76,0,79,77,76,0,72,0], [76,74,72,0,67,0,0,0], [77,0,81,79,77,0,72,0], [74,76,74,0,71,0,67,0], [76,0,81,83,81,0,76,0], [77,76,77,0,81,0,77,0]];
+  const TUNE = [...TUNE_A, [79,0,74,76,74,0,71,74], [72,0,0,0,0,0,67,71],
+    [69,71,72,0,76,0,72,71], [69,0,0,0,76,77,76,0], [74,0,77,76,74,0,69,0], [71,0,68,69,71,0,76,0], [81,0,76,0,81,83,84,0], [81,0,77,79,77,0,74,0], [76,77,76,0,80,0,83,0], [81,0,0,0,76,0,72,0],
+    [0,72,77,0,0,72,81,0], [0,74,79,0,0,74,83,0], [84,0,81,0,76,0,81,0], [79,0,74,0,71,72,74,0],
+    ...TUNE_A, [79,81,79,0,74,0,71,74], [72,0,76,0,72,0,0,0]];
+  const CHORDS = 'C C F G Am F G C Am Am Dm E Am Dm E Am F G Am G C C F G Am F G C'.split(' ');
+  /* [the bass note, its fifth, the three notes of the guitar] */
+  const CHORD = { C: [48,43,[60,64,67]], F: [41,48,[60,65,69]], G: [43,50,[59,62,67]], Am: [45,40,[60,64,69]], Dm: [50,45,[62,65,69]], E: [40,47,[59,64,68]] };
+  const MUSIC_VOL = .7;          // under the sounds of the game
+  function BonMusic(S) {
+    let bus = null, at = 0, pos = 0, level = 1, low = 0, bpm = 100, cache = {}, hiss = null, seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const live = () => S.on && S.ac && S.ac.state === 'running' && !document.hidden ? S.ac : null;
+    const hz = n => 440 * 2 ** ((n - 69) / 12);
+    /* everything goes through one knob of its own, so that it can be silenced at once, with no click */
+    function out() { if (!bus) { bus = S.ac.createGain(); bus.gain.value = MUSIC_VOL; bus.connect(S.ac.destination); } return bus; }
+    function cut(fade = .04) {
+      at = 0; if (!bus) return; const b = bus, a = S.ac; bus = null;
+      b.gain.setValueAtTime(MUSIC_VOL, a.currentTime); b.gain.linearRampToValueAtTime(0, a.currentTime + fade); setTimeout(() => b.disconnect(), fade * 1000 + 60);
+    }
+    /* a plucked double string (Karplus-Strong), worked out once for every note and kept */
+    function string(n) {
+      if (cache[n]) return cache[n];
+      const a = S.ac, sr = a.sampleRate, buf = a.createBuffer(1, sr * 1.1 | 0, sr), d = buf.getChannelData(0), N = sr / hz(n) | 0, soft = .12, lag = soft / (1 - soft);
+      for (const detune of [1, 1.004]) {
+        const ring = new Float32Array(N), keep = .001 ** ((N + lag) / (sr * 2.4)); let last = 0, mean = 0;
+        for (let i = 0; i < N; i++) { last += (rnd() * 2 - 1 - last) * .55; ring[i] = last; mean += last / N; }
+        for (let i = 0; i < N; i++) ring[i] -= mean;
+        for (let i = 0, j = 0, pos_ = 0; i < d.length; i++, pos_ += detune) {
+          while (j + 1 <= pos_) { const q = j % N; ring[q] = keep * ((1 - soft) * ring[q] + soft * ring[(q + N - 1) % N]); j++; }
+          const q = (j + N) % N, u = pos_ - j; d[i] += ring[q] * (1 - u) + ring[(q + 1) % N] * u;
+        }
+      }
+      let peak = 0; for (const v of d) peak = Math.max(peak, Math.abs(v));
+      const up = sr * .003, down = sr * .12;
+      for (let i = 0; i < d.length; i++) d[i] *= Math.min(1, i / up, (d.length - 1 - i) / down) / peak;
+      return cache[n] = { buf, rate: hz(n) * (N + lag) / sr };
+    }
+    function pluck(n, t, vol, len = .5) {
+      const a = S.ac, x = string(n), o = a.createBufferSource(), q = a.createGain(); o.buffer = x.buf; o.playbackRate.value = x.rate; q.gain.value = 0;
+      q.gain.setValueAtTime(vol, t); q.gain.setTargetAtTime(0, t + len, .14); o.connect(q).connect(out()); o.start(t); o.stop(t + len + .7);
+    }
+    function tone(f, f2, t, len, vol, type = 'sine') {
+      const a = S.ac, o = a.createOscillator(), q = a.createGain(); o.type = type; q.gain.value = 0;          // a gain node is 1 until its first event: a click
+      o.frequency.setValueAtTime(f, t); if (f2 !== f) o.frequency.exponentialRampToValueAtTime(f2, t + len);
+      q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(vol, t + .012); q.gain.exponentialRampToValueAtTime(vol * .01, t + len); q.gain.linearRampToValueAtTime(0, t + len + .02);
+      o.connect(q).connect(out()); o.start(t); o.stop(t + len + .03);
+    }
+    function noise(t, len, vol, freq, width = 1, type = 'bandpass') {
+      const a = S.ac; if (!hiss) { hiss = a.createBuffer(1, a.sampleRate * .3 | 0, a.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; }
+      const o = a.createBufferSource(), f = a.createBiquadFilter(), q = a.createGain(); o.buffer = hiss; f.type = type; f.frequency.value = freq; f.Q.value = width; q.gain.value = 0;
+      q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(vol, t + .004); q.gain.exponentialRampToValueAtTime(vol * .01, t + len); q.gain.linearRampToValueAtTime(0, t + len + .01);
+      o.connect(f).connect(q).connect(out()); o.start(t); o.stop(t + len + .02);
+    }
+    const bass = (n, t, len) => { tone(hz(n), hz(n), t, len, .075); tone(hz(n + 12), hz(n + 12), t, len * .7, .022, 'triangle'); };
+    const doum = (t, v = 1) => tone(140, 72, t, .2, .085 * v);
+    const tek = (t, v = 1) => { noise(t, .045, .07 * v, 3200, 1.4); tone(430, 380, t, .04, .012 * v); };
+    const clap = t => { for (const d of [0, .012, .026]) noise(t + d, d > .02 ? .09 : .012, .055, 1500, 1.1); };
+    const strum = (notes, t, vol, len) => notes.forEach((n, i) => pluck(n, t + i * .014, vol, len));
+    function eighth(t, len) {
+      const b = Math.floor(pos / 8) % TUNE.length, i = pos % 8, m = TUNE[b][i], [root, fifth, three] = CHORD[CHORDS[b]];
+      if (m) {
+        let k = 1; while (i + k < 8 && !TUNE[b][i + k]) k++;           // a note rings until the next one
+        pluck(m, t, i % 2 ? .048 : .06, len * Math.min(k, 3));
+        if (level > 2) pluck(m - 12, t + .008, .022, len * Math.min(k, 2));
+      }
+      if (i === 0) bass(root, t, len * 4.2); if (i === 4) bass(fifth, t, len * 4.4); if (i === 7 && level > 1) bass(root, t, len * .8);
+      if (i === 0) doum(t); if (i === 4) doum(t, level > 1 ? 1 : .65);
+      if (level === 1) { if (i === 6) tek(t, .55); if (i === 2 || i === 6) strum(three, t, .012, len); }
+      else {
+        if (i === 1 || i === 3 || i === 6) tek(t);                      // maqsum
+        if (i === 2 || i === 6) strum(three, t, .022, len * 1.2); if (i === 3 || i === 7) strum(three, t, .012, len * .7);
+      }
+      if (level > 2) { if (i === 2 || i === 6) clap(t); noise(t, .035, i % 2 ? .02 : .011, 7500, .7, 'highpass'); if (i === 5) tek(t, .5); }
+    }
+    return {
+      /* a new game: silence, and back to the top of the tune */
+      reset() { cut(); pos = 0; level = 1; low = 0; bpm = 100; },
+      stop: () => cut(),
+      step(s) {
+        const a = live(); if (!a) { cut(); return; }
+        // after a stop (a hidden page, a muted phone) the bar begins again
+        if (at < a.currentTime - .05) { at = a.currentTime + .05; pos -= pos % 8; }
+        while (at < a.currentTime + .2) {
+          if (pos % 8 === 0) {
+            const want = Math.max(1, Math.min(3, s.bons.length));
+            // up at the next bar, down only after two quieter bars, so it does not flicker with every dish
+            if (want >= level) { level = want; low = 0; } else if (++low > 1) { level = want; low = 0; }
+            bpm = s.t < s.rushTo ? 114 : 100;
+          }
+          const len = 30 / bpm; eighth(at, len); at += len; pos++;
+        }
+      },
+      /* the last bon was lost: the old sound fades and a short closing is played, after the sound of the loss */
+      end() {
+        cut(.15); const a = live(); if (!a) return; const t = a.currentTime + .6;
+        strum([59, 62, 67], t, .025, .4); bass(43, t, .5);
+        [74, 71, 74].forEach((n, i) => pluck(n, t + i * .17, .055, .2));
+        const e = t + .58; strum([60, 64, 67], e, .028, 1); pluck(72, e, .065, 1); bass(36, e, 1); bass(48, e, .9); doum(e);
+      },
+      info: () => ({ pos, level, bpm, playing: !!bus }),
+    };
+  }
+  window.BonMusic = BonMusic;
+  window.BonTune = { TUNE, CHORDS, CHORD };
+
   /* ---- the screen ---- */
   window.BonGame = A => {
-    const { g, S, calm } = A, R = BonRules(), pic = k => 'bon/' + k + '.webp', art = {};
+    const { g, S, calm } = A, M = BonMusic(S), R = BonRules(), pic = k => 'bon/' + k + '.webp', art = {};
     const img = k => { if (!art[k]) { art[k] = new Image(); art[k].src = pic(k); art[k].onload = () => { if (A.redraw && ['bot', 'patty', 'leaf', 'top', 'ched', 'tomato'].includes(k)) A.redraw(); if (k in GRILLED) tint(k); }; } return art[k]; };
     const ALL = [...new Set([...Object.keys(LAYERS), 'fries', 'drink', 'hand', ...HAVE.filter(k => !/^(char|collapse)/.test(k))])];
     let root, map, end, E = {}, on = false, shown = 0, unlocked = new Set(), fresh = new Set(), bannerT = 0, noteT = 0, bubbleT = 0, idle = 0, stackNo = 0, k_ = .6, dragged = null, built = false, result_ = ['', '', ''], chosen = '', best_ = [0, 0];
@@ -489,6 +600,9 @@
       }
       // the page keeps Space for jumping; on these buttons it has to press them
       root.addEventListener('keydown', e => { if (e.code === 'Space') e.stopPropagation(); });
+      // the music is silent at once when the page is hidden, the sound button is turned off, or the player leaves the end screen
+      document.addEventListener('visibilitychange', () => { if (document.hidden) M.stop(); });
+      addEventListener('click', e => { if (!S.on || e.target.closest?.('#home, #other')) M.stop(); });
       addEventListener('keydown', e => { if (on && /^[123]$/.test(e.key)) { const b = R.state().bons[+e.key - 1]; if (b) { R.select(b.no); flush(); } } });
       addEventListener('resize', () => { if (on) { fit(); stack(true); } });
     }
@@ -754,7 +868,7 @@
         else if (e.type === 'news') {
           E.banner.textContent = e.say; E.banner.hidden = false; E.banner.classList.toggle('rush', e.rush); anim(E.banner, 'show'); bannerT = 2.6; say(e.say); grill();
           if (e.rush) [0, 140, 280].forEach(d => later(() => S.bell(880, .14), d));
-        } else if (e.type === 'over') { A.finish(s.served); return; }
+        } else if (e.type === 'over') { if (s.won) M.stop(); else M.end(); A.finish(s.served); return; }
       }
       if (redraw) { rail(); stack(false, newKey, newAt); }
       if (hudIt) hud();
@@ -763,6 +877,7 @@
 
     function begin() {
       if (!built) build();
+      M.reset();
       ALL.forEach(img);
       if (!shiftOf(chosen) || !open(shiftOf(chosen))) chosen = upNext().id;
       const s = R.start({ shift: chosen, known: mem.regs }); unlocked = new Set(['bun', 'aioli', 'leaf', 'tomato', 'onion', 'pickle']); for (const d of s.dishes) for (const k of DISHES[d].rest) unlocked.add(k);
@@ -777,6 +892,7 @@
       idle += dt; if (bannerT > 0 && (bannerT -= dt) <= 0) E.banner.hidden = true; if (bubbleT > 0 && (bubbleT -= dt) <= 0) E.bubble.hidden = true;
       R.tick(dt); flush();
       if (s.over) return;
+      M.step(s);
       root.classList.toggle('rush', s.t < s.rushTo); root.classList.toggle('cold', s.freeze > 0);
       times(); heatUp();
       if ((shown += dt) > .25) { shown = 0; mark(); power(); }
@@ -786,6 +902,7 @@
     function show(yes) {
       if (!built) return;
       const was = on; on = yes; root.hidden = !yes; document.body.classList.toggle('bn-on', yes);
+      if (was && !yes && !R.state().over) M.stop();       // left in the middle; after a loss the closing is left to finish
       if (yes) { fit(); stack(true); if (!was) button('bun').focus({ preventScroll: true }); }
     }
 
