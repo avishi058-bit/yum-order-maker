@@ -186,7 +186,7 @@ const CreateGroup = () => {
         {[
           ["👥", "פותחים קבוצה ושולחים קישור לחברים"],
           ["🍔", "כל אחד בוחר לעצמו ומשלם באשראי"],
-          ["🔥", "כשכולם שילמו - ההזמנה יוצאת למטבח ביחד"],
+          ["🔥", "כשכולם ישלמו, ההזמנה של כולנו תצא יחד"],
         ].map(([icon, text]) => (
           <li key={text} className="flex items-center gap-3 font-bold">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xl">{icon}</span>
