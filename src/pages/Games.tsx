@@ -4,7 +4,7 @@ import { getTrackedOrder } from "@/components/OrderTopBar";
 import { useOrderPoll } from "@/hooks/useOrderPoll";
 import { getLocalOrders } from "@/lib/localOrderHistory";
 import { currentGameOrder, menuRecipes } from "@/lib/gameOrder";
-import { bestRun, closing, enterContest, finishRun, getContest, keepBestRun, ownScore, startRun, type Contest } from "@/lib/gameContest";
+import { bestRun, closing, enterContest, finishRun, getContest, getTable, keepBestRun, ownScore, startRun, type Contest } from "@/lib/gameContest";
 import { cameFromGame } from "@/lib/gameOrderMark";
 import { claimGift, getGroup, GIFT_SCORE, groupCode, joinGroup, keepGroup, openGroup, type Gift, type Group } from "@/lib/gameFriends";
 import { contestEntry } from "@/lib/gameContest";
@@ -17,6 +17,7 @@ const ContestSheet = lazy(() => import("@/components/ContestSheet"));
 const FriendsSheet = lazy(() => import("@/components/GameSheets").then((m) => ({ default: m.FriendsSheet })));
 const GiftSheet = lazy(() => import("@/components/GameSheets").then((m) => ({ default: m.GiftSheet })));
 const TractorInstallSheet = lazy(() => import("@/components/TractorInstallSheet"));
+const TractorTableSheet = lazy(() => import("@/components/TractorTableSheet"));
 
 /**
  * The waiting games. The games themselves are one static file
@@ -49,6 +50,7 @@ const Games = () => {
   const direct = place.pathname === "/tractor";
   const [contest, setContest] = useState<Contest | null>(null);
   const [joining, setJoining] = useState(false);
+  const [table, setTable] = useState(false);
   const run = useRef<Promise<string | null | undefined>>(Promise.resolve(null));
   const saving = useRef<Promise<unknown>>(Promise.resolve());
   const played = useRef<{ id: string; score: number } | null>(null); // saved, the contest not read again yet
@@ -73,6 +75,22 @@ const Games = () => {
   }, []);
   const invited = useMemo(() => new URLSearchParams(place.search).get("g"), [place.search]);
   useEffect(() => { if (direct && invited) void showFriends(invited); }, [direct, invited, showFriends]);
+
+  // /tractor?table=1 (the owner's story link): the full table opens over the game, once. No table, just the game;
+  // and never over a game that has already started.
+  const [wantsTable] = useState(() => direct && new URLSearchParams(place.search).get("table") === "1");
+  const started = useRef(false);
+  useEffect(() => {
+    if (!wantsTable) return;
+    const rest = new URLSearchParams(window.location.search);
+    rest.delete("table");
+    navigate({ search: rest.toString() }, { replace: true });
+    void Promise.all([getTable(), getContest()]).then(([t, c]) => {
+      if (!t?.rows.length || !c || started.current) return;
+      setContest(c);
+      setTable(true);
+    });
+  }, [wantsTable, navigate]);
 
   useEffect(() => { const t = setInterval(() => void refresh(), 20000); return () => clearInterval(t); }, [refresh]);
 
@@ -123,7 +141,7 @@ const Games = () => {
         if (direct) frame.current?.contentWindow?.postMessage({ type: "habikta-open-tractor" }, window.location.origin);
         void refresh();
       }
-      if (e.data?.type === "habikta-tractor-start") run.current = startRun();
+      if (e.data?.type === "habikta-tractor-start") { started.current = true; run.current = startRun(); }
       if (e.data?.type === "habikta-tractor-finish") {
         const score = Math.floor(Number(e.data.score) || 0);
         saving.current = run.current.then(async (id) => {
@@ -139,6 +157,7 @@ const Games = () => {
       if (e.data?.type === "habikta-contest-join") setJoining(true);
       if (e.data?.type === "habikta-friends") void showFriends(groupCode());
       if (e.data?.type === "habikta-game-close") { if (e.data.order) cameFromGame(e.data.order); home(); }
+      if (e.data?.type === "habikta-table") setTable(true);
       if (e.data?.type === "habikta-install") void install();
       if (e.data?.type === "habikta-install-closed") {
         try { localStorage.setItem(INSTALL_CLOSED_KEY, "1"); } catch { /* storage blocked */ }
@@ -174,6 +193,14 @@ const Games = () => {
           until={closing(contest.ends)}
           onEnter={(name) => enter(name, bestRun(contest)?.id ?? null)}
           onClose={() => setJoining(false)}
+        />
+      </Suspense>
+    )}
+    {table && contest && (
+      <Suspense fallback={null}>
+        <TractorTableSheet
+          prizes={[contest.prize, contest.prize2, contest.prize3]}
+          onClose={() => { setTable(false); frame.current?.contentWindow?.postMessage({ type: "habikta-table-closed" }, window.location.origin); }}
         />
       </Suspense>
     )}

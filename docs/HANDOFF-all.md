@@ -41,6 +41,7 @@ Owner decisions (25.11): no number confirmation on the "ready" SMS opt-in and ke
 
 ## Built, not live (waiting for the owner)
 - On `tractor-install`, NOT live: "add to the home screen" for the tractor game (`tractor.webmanifest`, button in the game header, `lib/tractorInstall.ts`; on iPhone the player moves to the app through a #hash while the explanation is open - check on a real iPhone).
+- On `tractor-install`, NOT live: "לכל הטבלה" (places 1-50). Run `docs/sql/game_table.sql` (needs the owner's OK) before it goes live; without it the window says the table is not available. `/tractor?table=1` opens it directly.
 - Group order - merged into branch `release` (see `docs/HANDOFF-group-order.md`); never tested end-to-end with two phones in opening hours.
 - Compact home redesign - branch `compact-home` (flag `COMPACT_HOME`), preview https://compact-home.habikta-burger.pages.dev . The owner said not to put it live.
 

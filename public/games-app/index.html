@@ -127,6 +127,10 @@ footer{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:grid;gap:12px;j
 #rec li i{font-style:normal;font-size:14px;font-weight:700;background:#ffd23c;color:#1a0d02;border-radius:8px;padding:1px 9px}
 #rec li.me{background:#ff8a1f33}
 #rec small{display:block;margin-top:8px;font-size:15px}
+/* "לכל הטבלה" shares a line with the personal score, so the table hardly grows */
+#rec .foot{justify-content:space-between;align-items:center;margin-top:4px}
+#rec .foot small{margin:0;text-align:start}
+#more{flex:none;min-height:40px;background:#ffffff26;border-radius:12px;padding:0 12px;font-size:15px;font-weight:700}
 #mine{background:#ffd23c;color:#1a0d02;font-weight:700;border-radius:16px;padding:0 22px;width:min(100%,360px);min-height:50px}
 #hint{font-size:16px;text-align:center;margin:0;padding:6px 14px;border-radius:14px;background:#0b0908a6}
 #pick{bottom:92px}
@@ -685,7 +689,9 @@ function records(){
     R.append(l);
   }
   const bad=mode==='done'&&{late:'נגמר הזמן, התוצאה הזאת לא נספרה',offline:'אין חיבור, התוצאה הזאת לא נרשמה',refused:'התוצאה הזאת לא נרשמה',fake:'התוצאה לא נכנסה לתחרות - אסור להשתמש ב-AI'}[result];
-  R.append(add('small',bad||(c&&!c.over&&!c.me&&own?mode==='done'?`התוצאה הכי טובה שלך: ${own}`:`התוצאה שלך: ${own}. נכנסים לתחרות כדי שתיספר`:`השיא האישי שלך: ${own}`)));
+  const mineLine=add('small',bad||(c&&!c.over&&!c.me&&own?mode==='done'?`התוצאה הכי טובה שלך: ${own}`:`התוצאה שלך: ${own}. נכנסים לתחרות כדי שתיספר`:`השיא האישי שלך: ${own}`));
+  if(!c?.top.length){R.append(mineLine);return}
+  const foot=add('div','','foot'),more=add('button','לכל הטבלה');more.id='more';more.onclick=()=>tell('habikta-table');foot.append(mineLine,more);R.append(foot);
 }
 const NEW={field:FieldGame(API),catch:CatchGame(API)};NEW.cow=CowGame(API,NEW.field.art);
 
@@ -771,6 +777,7 @@ $('plus').onclick=()=>setOrder(order+1);$('minus').onclick=()=>setOrder(order-1)
 let site=null,status=null;
 const tell=(type,more)=>{if(parent!==window)parent.postMessage({type,...more},location.origin)};
 $('mine').onclick=()=>tell('habikta-contest-join');
+addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='habikta-table-closed')$('more')?.focus({preventScroll:true})});
 $('instgo').onclick=()=>tell('habikta-install');
 $('instx').onclick=()=>{offer=false;ui();tell('habikta-install-closed');$('snd').focus({preventScroll:true})};
 addEventListener('message',e=>{

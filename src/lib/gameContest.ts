@@ -60,6 +60,16 @@ export const getContest = async () => {
   const [contest, scores] = await Promise.all([rpc<Contest>("game_contest", who), rpc<number[]>("game_scores", who)]);
   return contest ? { ...contest, scores } : contest;
 };
+/** The table down to place 50, read only when it is opened (docs/sql/game_table.sql). Names and scores, never ids. */
+export interface Table {
+  rows: { rank: number; name: string; score: number; me: boolean }[];
+  me: { rank: number; name: string; score: number } | null;
+}
+/** null: no answer, or the database does not have it yet. */
+export const getTable = async (): Promise<Table | null> => {
+  const t = await rpc<Table>("game_table", { p_game: "tractor", p_entry: contestEntry() });
+  return t && Array.isArray(t.rows) ? t : null;
+};
 export const startRun = () => rpc<string>("game_start", { p_game: "tractor", p_entry: contestEntry() });
 
 /** The score, with how the game was played (tap times and places, screen size): when most taps
