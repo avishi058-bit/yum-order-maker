@@ -230,9 +230,23 @@ const HeroSection = ({ onDineInChoice, onDeliveryChoice, onBuildOrderAhead, show
         )}
 
         <GiftWaiting />
+        {look && showGroupOrder && (
+          <Link
+            to="/group"
+            dir="rtl"
+            className="mx-auto mt-5 flex w-[min(340px,86vw)] max-w-full items-center gap-3 rounded-2xl border-2 border-primary bg-background/60 px-4 py-3 text-right shadow-xl backdrop-blur-sm transition hover:bg-primary/15 active:scale-[0.98]"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
+              <Users size={26} aria-hidden />
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-[0.9375rem] font-bold leading-snug text-foreground/85">לא בא לכם לשלם על הכל?</span>
+              <span className="text-2xl font-black leading-tight text-primary">להזמנה בקבוצה</span>
+            </span>
+          </Link>
+        )}
         {look && (
           <div dir="rtl" className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[0.9375rem] font-bold text-foreground/85">
-            {showGroupOrder && <Link to="/group" className="py-2 underline decoration-primary/70 underline-offset-[6px]">הזמנה עם חברים</Link>}
             {soldierFundEnabled && <button type="button" onClick={() => setFundOpen(true)} className="py-2 underline decoration-primary/70 underline-offset-[6px]">הזמן חייל/ת</button>}
           </div>
         )}
