@@ -1273,7 +1273,7 @@
 
     /* ---- software does not play (bon-touch.js): a screen over everything, with the way back to the map. Nothing is kept ---- */
     let ban = null;
-    const refused = () => !!window.BonTouch?.bot({ auto: !!navigator.webdriver });
+    const refused = () => !!window.BonTouch?.bot({ auto: !!window.BonTouch?.auto() });
     const unblock = () => { ban?.remove(); ban = null; };
     function block() {
       unblock(); ban = el('section'); ban.id = 'bonban'; ban.setAttribute('role', 'alertdialog'); ban.setAttribute('aria-modal', 'true'); ban.setAttribute('aria-labelledby', 'bonban-title'); ban.setAttribute('aria-describedby', 'bonban-line');
