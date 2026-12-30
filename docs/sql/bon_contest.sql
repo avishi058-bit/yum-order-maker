@@ -21,13 +21,14 @@ begin;
 -- 1. Before anything: the four functions that are replaced must be the ones this file was written from (or this file's own,
 --    on a second run). Otherwise everything stops here and nothing changes.
 do $g$ declare q record; v text; begin
+  -- production has game_start and game_finish without one comment line each; the code is the same, so their md5 is the live one.
   for q in select * from (values
-    ('public.game_contest(text, uuid)',        '419d5513c9ee5af3b21027a0b2ee4c8c', '78ef27859287301ab4ce09b7aaa60eb6'),
-    ('public.game_start(text, uuid)',          'f7dfa315e1f9f4cd74eb99a2e6d8ec7e', '513740a190e7a71cbc0a8b35e2b09dfb'),
-    ('public.game_finish(uuid, integer)',      '95f2773b809ecf3cef3b366f686d35d7', '8ff234dba40a5e118cb1ba19f76be715'),
-    ('public.game_gift(uuid, text)',           'fd3eba654dc8be13d463461ff3abcc04', 'f0cf7d3b54ba9138a0c6423bf12dd28f')) as t(f, was, own) loop
+    ('public.game_contest(text, uuid)',        '419d5513c9ee5af3b21027a0b2ee4c8c', '78ef27859287301ab4ce09b7aaa60eb6', '419d5513c9ee5af3b21027a0b2ee4c8c'),
+    ('public.game_start(text, uuid)',          'f7dfa315e1f9f4cd74eb99a2e6d8ec7e', '513740a190e7a71cbc0a8b35e2b09dfb', '034b59ddc9c3bd0a532d8fca2b73c45c'),
+    ('public.game_finish(uuid, integer)',      '95f2773b809ecf3cef3b366f686d35d7', '8ff234dba40a5e118cb1ba19f76be715', '61dba67ed8a7e13d610f469be3768436'),
+    ('public.game_gift(uuid, text)',           'fd3eba654dc8be13d463461ff3abcc04', 'f0cf7d3b54ba9138a0c6423bf12dd28f', 'fd3eba654dc8be13d463461ff3abcc04')) as t(f, was, own, live) loop
     select md5(regexp_replace(prosrc, '\s+', '', 'g')) into v from pg_proc where oid = to_regprocedure(q.f);
-    if v is null or v not in (q.was, q.own) then raise exception 'bon_contest: % is not the version this file knows (%)', q.f, v; end if;
+    if v is null or v not in (q.was, q.own, q.live) then raise exception 'bon_contest: % is not the version this file knows (%)', q.f, v; end if;
   end loop;
   if to_regprocedure('public.game_bon_bot(jsonb)') is null then raise exception 'bon_contest: run bon_ai_block.sql first'; end if;
 end $g$;
