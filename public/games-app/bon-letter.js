@@ -14,7 +14,7 @@
     if (g.meat) facts.push(['meat', g.meat === 1 ? 'קציצה אחת שהלכה לפח' : `${g.meat} קציצות שהלכו לפח`]);
     if (g.wrong > 2 && g.odd) facts.push(['odd', g.odd + ' במקום שאף אחד לא ביקש']);
     if (g.guests) facts.push(['guests', g.guests === 1 ? 'לקוח אחד שהלך רעב' : `${g.guests} לקוחות שהלכו רעבים`]);
-    const spice = ['חיוך מיותר', 'הסתכלות ממושכת על הטיימר'];
+    const spice = ['חיוך מיותר'];
     if (g.woman) spice.push('לקוחה שביקשה את הכוכב בחזרה');
     if (g.meat > 1) spice.push('הפח הגיש תלונה על עומס');
     const order = ['guests', 'odd', 'meat'], told = facts.slice(0, fast ? 1 : 2).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(q => q[1]);
