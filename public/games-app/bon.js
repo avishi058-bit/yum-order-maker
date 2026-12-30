@@ -176,8 +176,8 @@
     guard: ['תעזבו אותו, הוא עובד!', 'סבלנות! יש לו רק שתי ידיים', 'מי שלוחץ עליו, לוחץ עליי!', 'מי הזמין את כולם עכשיו?!'],
   };
   /* his picture for each of them. A new picture: put the file in games-app/bon/ and change the name here, nothing else.
-     Still to come: owed boss-proud, shock boss-shock, relief boss-relief, kiss boss-kiss, guard boss-guard, count (the last chance) boss-count */
-  const BOSS_PICS = { shout: 'char-boss-angry', hot: 'char-boss-angry', guard: 'char-boss-angry', praise: 'boss-half', owed: 'boss-half', shock: 'boss-half', relief: 'boss-half', kiss: 'boss-half', order: 'boss-half', count: 'char-boss-angry' };
+     A `boss-` picture is a cut-out 420 high, all with his head in one size, each as wide as it needs (`.bn-boss.cut`) */
+  const BOSS_PICS = { shout: 'char-boss-angry', hot: 'char-boss-angry', guard: 'boss-guard', praise: 'boss-half', owed: 'boss-proud', shock: 'boss-shock', relief: 'boss-relief', kiss: 'boss-kiss', order: 'boss-proud', count: 'boss-count' };
   /* when he speaks, and in what mood: shouts and kind words in balance. Only words: the game itself never hears of it. Seconds of the shift */
   const BOSS_GAP = 8, SHOUT_GAP = 20, GUARD_GAP = 60, GIFT_GAP = 240, KISS_EVERY = 20;
   function bossMood() {
@@ -1047,7 +1047,8 @@
     /* with no text only his face looks in, for a moment */
     function bossSays(text, kind) {
       const hot = kind === 'hot', nice = BOSS_PICS[kind] && !['shout', 'hot', 'guard', 'count'].includes(kind);
-      E.boss.querySelector('p').textContent = text; E.boss.querySelector('img').src = pic(BOSS_PICS[kind] || BOSS_PICS.shout); E.boss.className = 'bn-boss' + (hot ? ' hot' : '') + (nice ? ' nice' : '') + (kind === 'count' ? ' count' : '') + (text ? '' : ' face') + (calm ? '' : ' move'); E.boss.hidden = true; void E.boss.offsetWidth; E.boss.hidden = false; bossT = !text ? .9 : nice ? 2.4 : 1.8;
+      E.boss.querySelector('p').textContent = text; const who = BOSS_PICS[kind] || BOSS_PICS.shout;
+      E.boss.querySelector('img').src = pic(who); E.boss.className = 'bn-boss' + (who.startsWith('boss-') ? ' cut' : '') + (hot ? ' hot' : '') + (nice ? ' nice' : '') + (kind === 'count' ? ' count' : '') + (text ? '' : ' face') + (calm ? '' : ' move'); E.boss.hidden = true; void E.boss.offsetWidth; E.boss.hidden = false; bossT = !text ? .9 : nice ? 2.4 : 1.8;
       if (!text) return;
       E.note.classList.remove('show');
       if (nice) [880, 1175].forEach((f, i) => later(() => S.bell(f, .08), 250 + i * 140));
@@ -1679,10 +1680,12 @@ button.bn-bon em{position:absolute;top:-3px;inset-inline-start:-3px;background:#
 .bn-boss.nice figure{width:100px}.bn-boss.nice img{height:128px}
 .bn-boss.nice figcaption{background:#2c7a28}
 .bn-boss.nice p{background:#fff7e6;font-size:17px}.bn-boss.nice p::before{border-right-color:#fff7e6}
+/* the cut-outs: one height, so that his head is one size; the width is the picture's own, and no hand is cut by the screen */
+.bn-boss.cut{left:0}.bn-boss.cut figure{width:auto}.bn-boss.cut img{width:auto;height:128px}
 .bn-boss.move{animation:bn-peek .25s cubic-bezier(.3,1.500,.5,1)}
 .bn-boss.hot.move{animation:bn-peek .25s cubic-bezier(.3,1.500,.5,1),bn-shake .35s .25s 2}
 /* a short screen with a review up: the boss ducks under it */
-@media (max-height:740px){.bn-stage.reviewing .bn-boss{left:2px}.bn-stage.reviewing .bn-boss figure{width:62px}.bn-stage.reviewing .bn-boss img{height:60px}.bn-stage.reviewing .bn-boss p{font-size:15px;max-width:230px;padding:4px 9px!important}}
+@media (max-height:740px){.bn-stage.reviewing .bn-boss{left:2px}.bn-stage.reviewing .bn-boss figure{width:62px}.bn-stage.reviewing .bn-boss img{height:60px}.bn-stage.reviewing .bn-boss p{font-size:15px;max-width:230px;padding:4px 9px!important}.bn-stage.reviewing .bn-boss.cut figure{width:auto}.bn-stage.reviewing .bn-boss.cut img{height:76px}}
 .bn-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-height:740px){.bn-trays{grid-template-rows:repeat(var(--rows,2),56px);gap:3px;padding:4px}.bn-grill{height:78px;padding:5px}.ring{height:62px;width:62px}.bn-meat .m{top:22px}.bn-slot.smash .m{top:21px}}
 @media (max-width:365px){#bon{padding-inline:4px}.bn-trays{gap:2px;padding-inline:2px}.bn-name{font-size:10.500px}.bn-grill .bn-raw{width:56px}}
@@ -1698,6 +1701,9 @@ button.bn-bon em{position:absolute;top:-3px;inset-inline-start:-3px;background:#
 .bn-last.tick b{animation:bn-call .3s}
 #bon.last .bn-time{visibility:hidden}
 @media (max-height:740px){.bn-boss.count{left:2px}.bn-boss.count figure{width:58px}.bn-boss.count img{height:56px}.bn-boss.count p{font-size:16px;max-width:200px;padding:5px 9px!important}}
+.bn-boss.count.cut figure{width:auto}.bn-boss.count.cut img{height:112px}
+/* a short screen has less room under the clock: the foot of the apron goes behind his name, and his head stays large */
+@media (max-height:740px){.bn-boss.count.cut img{width:72px;height:70px;object-fit:cover;object-position:50% 0}}
 /* the soldiers' order: the dishes of it as a row of marks, what is left out on one line, and the word to who waits */
 .bn-pips{display:flex;gap:2px;height:6px;flex:none}
 .bn-pips i{flex:1;border-radius:3px;background:#1a0d022e}
