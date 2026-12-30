@@ -32,15 +32,17 @@
   };
   const MENU_ID = { classic: 'classic', smash: 'smash-moshavnikim', cheese: 'smash-double-cheese', double: 'double', crazy: 'crazy-smash', avishai: 'avishai', special: 'special-hadegel', chicken: 'crispy-chicken', haf: 'haf-mifsha' };
   /* the egg lies on top of everything, and in "אבישי" the roast beef right under it */
-  function layersOf(id, has) {
+  function layersOf(id, has, more = []) {
     const d = DISHES[id], h = k => k === 'egg' ? 2 : k === 'strips' && id === 'avishai' ? 1 : 0;
-    const fill = [...VEG.filter(has), ...d.rest];
+    const fill = [...VEG.filter(has), ...d.rest, ...more];
     return [0, 1, 2].flatMap(n => fill.filter(k => h(k) === n));
   }
 
   /* ---- the kitchen: the shifts, the guests and the grill. One new thing in every shift ---- */
   const GRILLED = { patty: 3.2, smash: 2 };               // seconds on every side
-  /* `n` counts served dishes, `at` counts seconds. pace: seconds the guest allows for one tap; grill: the green zone, how long a
+  /* `order`: the soldiers' order (ORDERS, one of `from`) comes once `at` dishes are out. ease: how much time it has, against the pace of the shift;
+     calm: how much of that a guest who was told waits; then: from here on the pace and the slack are this much of what they were.
+     `n` counts served dishes, `at` counts seconds. pace: seconds the guest allows for one tap; grill: the green zone, how long a
      finished patty stays warm, and the last seconds before it burns */
   const SHIFTS = [
     { id: 'sun', name: 'ראשון רגוע', what: 'מכירים את הגריל', goal: 3, pace: 5, slack: 14, grill: [14, 40, 20], stars: [607, 669], dishes: ['classic'], news: [],
@@ -54,15 +56,18 @@
       news: [{ n: 1, who: { grumpy: .35 }, guest: 'grumpy', say: 'יש גם לקוחות שמגיעים עצבניים' }, { n: 3, who: { group: .2 }, guest: 'group', say: 'קבוצה: אותה מנה לכולם' }, { n: 5, dish: 'crazy', say: 'מנה חדשה: קרייזי סמאש' }] },
     { id: 'thu', name: 'חמישי חזק', what: 'זוכרים את הקבוע', goal: 10, pace: 1.6, slack: 6, flow: 0.46, grill: [6, 17, 5], slots: 3, stars: [2200, 3050], max: 2, dishes: ['classic', 'cheese', 'smash'], power: true, meal: .25, change: .28, who: { grumpy: .15, grandma: .08, soldier: .15 },
       news: [{ n: 1, reg: 'yossi', say: 'לקוח קבוע: זוכרים מה הוא מזמין' }, { n: 4, max: 3, say: 'שלושה לקוחות ביחד' }, { n: 6, dish: 'avishai', say: 'מנה חדשה: אבישי שחוט לי פרה!' }, { n: 8, rush: true, say: 'לחץ של חמישי!' }] },
-    { id: 'sat', name: 'מוצ״ש קרנבל', what: 'הכול ביחד', goal: 12, pace: 1.35, slack: 5, flow: 0.45, grill: [5, 15, 5], slots: 3, stars: [2500, 3600], max: 3, dishes: ['classic', 'cheese', 'crazy', 'avishai'], power: true, meal: .3, change: .3, who: { grumpy: .15, grandma: .08, soldier: .1, group: .08 },
-      news: [{ n: 0, say: 'קרנבל!' }, { n: 1, reg: 'yossi' }, { n: 2, dish: 'special', say: 'מנה חדשה: ספיישל הדגל' }, { n: 4, reg: 'ruti', say: 'עוד לקוחה קבועה' }, { n: 6, dish: 'chicken', say: 'מנה חדשה: קריספי צ׳יקן' }, { n: 8, dish: 'haf', say: 'מנה חדשה: חף מפשע' }, { n: 10, rush: true, say: 'לחץ של מוצ״ש!' }] },
+    { id: 'sat', name: 'מוצ״ש קרנבל', what: 'הכול ביחד', goal: 16, pace: 1.35, slack: 5, flow: 0.45, grill: [5, 15, 5], slots: 3, stars: [3700, 4700], max: 3, dishes: ['classic', 'cheese', 'crazy', 'avishai'], power: true, meal: .3, change: .3, who: { grumpy: .15, grandma: .08, soldier: .1, group: .08 },
+      order: { at: 4, from: ['C', 'D', 'E'], ease: .95, calm: .8, then: .8 },
+      news: [{ n: 0, say: 'קרנבל!' }, { n: 1, reg: 'yossi' }, { n: 2, dish: 'special', say: 'מנה חדשה: ספיישל הדגל' }, { n: 3, reg: 'ruti', say: 'עוד לקוחה קבועה' }, { n: 11, dish: 'chicken', say: 'מנה חדשה: קריספי צ׳יקן' }, { n: 12, dish: 'haf', say: 'מנה חדשה: חף מפשע' }, { n: 13, rush: true, say: 'לחץ של מוצ״ש!' }] },
     /* the two hardest days (`hard`: their own look on the map; `lines`: what guests say on that day, [for a man, for a woman] where the words differ) */
-    { id: 'fast', name: 'יום לפני צום', what: 'כולם באים להתמלא', hard: true, goal: 13, pace: 1.04, slack: 3.8, flow: 0.42, grill: [5, 15, 5], slots: 3, stars: [2550, 3250], max: 3, dishes: ['classic', 'double', 'special', 'avishai'], power: true, meal: .55, change: .2, who: { grumpy: .3, soldier: .15, grandma: .06 },
+    { id: 'fast', name: 'יום לפני צום', what: 'כולם באים להתמלא', hard: true, goal: 17, pace: 1.04, slack: 3.8, flow: 0.42, grill: [5, 15, 5], slots: 3, stars: [3600, 4400], max: 3, dishes: ['classic', 'double', 'special', 'avishai'], power: true, meal: .55, change: .2, who: { grumpy: .3, soldier: .15, grandma: .06 },
       lines: [['{d}. ממלא מצברים למחר', '{d}. ממלאה מצברים למחר'], ['עוד אחת, מחר אני לא אוכל: {d}', 'עוד אחת, מחר אני לא אוכלת: {d}'], '{d}, ושתהיה גדולה. מחר צום'],
-      news: [{ n: 0, say: 'ערב צום: כולם באים רעבים' }, { n: 3, reg: 'dudu', say: 'לקוח קבוע שאוהב בגדול' }, { n: 8, rush: true, say: 'לחץ של ערב צום!' }] },
-    { id: 'pesach', name: 'יום לפני פסח', what: 'הלחמנייה האחרונה לפני המצות', hard: true, goal: 15, pace: 0.87, slack: 2.8, flow: 0.4, grill: [5, 14, 5], slots: 3, stars: [3050, 3800], max: 3, dishes: ['classic', 'smash', 'cheese', 'double', 'crazy', 'avishai', 'special', 'chicken', 'haf'], power: true, meal: .3, change: .35, who: { grumpy: .18, grandma: .08, soldier: .12, group: .08 },
+      order: { at: 4, from: ['D', 'B8'], ease: 1.3, calm: .7, then: .6 },
+      news: [{ n: 0, say: 'ערב צום: כולם באים רעבים' }, { n: 2, reg: 'dudu', say: 'לקוח קבוע שאוהב בגדול' }, { n: 13, rush: true, say: 'לחץ של ערב צום!' }] },
+    { id: 'pesach', name: 'יום לפני פסח', what: 'הלחמנייה האחרונה לפני המצות', hard: true, goal: 20, pace: 0.87, slack: 2.8, flow: 0.4, grill: [5, 14, 5], slots: 3, stars: [4250, 5100], max: 3, dishes: ['classic', 'smash', 'cheese', 'double', 'crazy', 'avishai', 'special', 'chicken', 'haf'], power: true, meal: .3, change: .35, who: { grumpy: .18, grandma: .08, soldier: .12, group: .08 },
       lines: ['{d}. מהר, לפני שזה חמץ!', '{d}. מחר כבר מצות', 'תן לי {d}, זה צריך להחזיק שבוע'],
-      news: [{ n: 0, say: 'ערב פסח: הלחמניות האחרונות' }, { n: 1, reg: 'yossi' }, { n: 3, reg: 'ruti' }, { n: 4, rush: true, say: 'לחץ של ערב פסח!' }, { n: 6, reg: 'dudu' }, { n: 8, reg: 'mika', say: 'עוד לקוחה קבועה' }, { n: 11, rush: true, say: 'הגל האחרון לפני המצות!' }] },
+      order: { at: 5, from: ['A', 'B'], ease: 1.95, calm: .8, then: .38 },
+      news: [{ n: 0, say: 'ערב פסח: הלחמניות האחרונות' }, { n: 1, reg: 'yossi' }, { n: 2, rush: true, say: 'לחץ של ערב פסח!' }, { n: 3, reg: 'ruti' }, { n: 4, reg: 'dudu' }, { n: 15, reg: 'mika', say: 'עוד לקוחה קבועה' }, { n: 16, rush: true, say: 'הגל האחרון לפני המצות!' }] },
     /* the endless one starts as easy as the first shift and climbs in the same order */
     { id: 'free', name: 'משמרת אינסופית', what: 'עד שנגמרים הלבבות', slack: 12, grill: [14, 34, 14], grillTo: [5, 14, 4], dishes: ['classic'], power: true,
       news: [{ at: 30, dish: 'smash', say: 'מנה חדשה: סמאש של מושבניקים' }, { at: 55, dish: 'cheese', say: 'מנה חדשה: סמאש דאבל צ׳יז' }, { at: 75, max: 2, say: 'שני לקוחות ביחד' }, { at: 95, dish: 'classic', meal: .3, say: 'ארוחות: צ׳יפס ושתייה' },
@@ -76,6 +81,30 @@
     for (let i = 1; i < PACE.length; i++) { const [b, y] = PACE[i], [a, x] = PACE[i - 1]; if (t < b) return x + (y - x) * (t - a) / (b - a); }
     return PACE[PACE.length - 1][1];
   };
+  /* ---- the soldiers' order, once in each of the three hardest shifts (`order` in SHIFTS): one guest with a slip of many dishes, every one
+     different. They are taken from real orders, with no name and no other detail. A dish and its changes, + and - ; * is a meal.
+     What is added is written in the order it lies on the burger ---- */
+  const ORDERS = {
+    A: ['smash +onion +tomato *', 'cheese *', 'smash +onion +tomato +ched +strips +egg *', 'avishai +ched *', 'smash -aioli -leaf +jam', 'smash -aioli -leaf +egg *', 'smash +onion +tomato +jam *', 'classic *', 'smash +onion +tomato', 'chicken'],
+    B: ['classic -aioli -tomato *', 'classic +ched *', 'classic -leaf -pickle *', 'classic -onion +egg *', 'classic', 'classic -aioli -tomato -pickle *', 'classic -aioli -leaf -tomato -onion -pickle *', 'classic -tomato -pickle *', 'classic +garlic *', 'classic -leaf -tomato -onion *'],
+    C: ['double -leaf -onion +ched +ched +jam', 'double -tomato -onion', 'smash +ched', 'cheese +tomato', 'double -leaf -onion +ched +pepper', 'double -aioli -onion *', 'double *'],
+    D: ['classic -tomato -pickle', 'classic -aioli -leaf -tomato -pickle', 'classic', 'classic -aioli -leaf -tomato -onion +egg', 'avishai', 'classic -aioli', 'classic +jam'],
+    E: ['smash +onion +tomato +garlic *', 'smash -pickle +onion +tomato +garlic', 'cheese +onion +tomato', 'smash -leaf +onion *', 'classic -onion -pickle *', 'classic +jam *', 'special'],
+  };
+  ORDERS.B8 = ORDERS.B.filter(q => q !== 'classic' && !q.includes('ched'));       // for the shift that has no cheddar
+  function orderDish(text) {
+    const [id, ...rest] = text.split(' '), d = DISHES[id], veg = new Set(d.veg), more = [], notes = [];
+    for (const q of rest) if (q !== '*') {
+      const k = q.slice(1), off = q[0] === '-'; notes.push({ k, text: (off ? 'בלי ' : 'עם ') + ITEMS[k].name, ...(off ? { off } : {}) });
+      if (off) veg.delete(k); else if (VEG.includes(k)) veg.add(k); else more.push(k);
+    }
+    const meal = rest.includes('*');
+    return { id, name: (meal ? 'ארוחת ' : '') + d.name, notes, fills: layersOf(id, k => veg.has(k), more), sides: meal ? ['fries', 'drink'] : [] };
+  }
+  /* what he says: when he comes, and by the number of the dish that is next (`half`, `last`) */
+  const ORDER_SAY = { open: 'אחי, הזמנה קטנה. {n} מנות', second: 'כולם אמרו "כמו שלו", ואז שינו הכול', half: 'חצי בפנים. הם כבר מריחים', last: 'אחרונה! זאת שלי', done: 'תודה אחי, הצלת מחלקה', boss: 'חיילים! כולם לפלטה!' };
+  /* who came while it is made: `ask` seconds to tell him that it takes time. Told, he waits for the whole order; not told, his time runs `rate` times faster */
+  const WAITING = { ask: 7, rate: 1.8, most: 3, button: 'ייקח כמה דקות', hint: 'יש הזמנה גדולה. תגידו למי שמחכה שזה ייקח זמן', told: ['סבבה, תודה שאמרת', 'טוב לדעת. אני פה', ['אז אני יושב בינתיים', 'אז אני יושבת בינתיים']], angry: ['אף אחד לא אמר לי כלום!', ['מה, אני שקוף פה?', 'מה, אני שקופה פה?'], 'אפשר היה להגיד, לא?'] };
   const RUSH_EVERY = 60, RUSH_FOR = 18, PENALTY = 1.5, FREEZE = 7, HANDS = 6;
   /* the regulars: made up for the game. Each one always orders the same dish, with the same change */
   const REGULARS = {
@@ -168,16 +197,19 @@
     let s;
     const any = l => l[rnd() * l.length | 0];
     const emit = (type, more) => s.events.push({ type, ...more });
+    const said = (list, f) => { const q = any(list); return Array.isArray(q) ? q[f ? 1 : 0] : q; };
     const line = (key, f, d = '') => { const q = any(SAY[key]); return (Array.isArray(q) ? q[f ? 1 : 0] : q).replace('{d}', d); };
-    /* opts.shift: one of SHIFTS (the endless one without it); opts.known: the regulars this phone has already met */
+    /* opts.shift: one of SHIFTS (the endless one without it); opts.known: the regulars this phone has already met; opts.lastOrder: the soldiers' order of the last time */
     function start(opts = {}) {
       const c = SHIFTS.find(q => q.id === opts.shift) || SHIFTS[SHIFTS.length - 1];
       s = { t: 0, shift: c, goal: c.goal || 0, hearts: 3, served: 0, points: 0, combo: 0, best: 0, perfect: 0, bons: [], active: null, events: [], since: 0, lastTaps: 0, max: c.max || 1, meal: c.meal || 0, change: c.change || 0, who: { ...c.who },
         dishes: [...c.dishes], made: {}, names: [], next: 0, queue: [], rushTo: 0, rushAt: 1e9, over: false, won: false, ending: 0, no: 12 + (rnd() * 60 | 0), hold: .5, bad: { k: '', t: -9 }, put: { k: '', t: -9 },
-        grill: Array(c.slots || 2).fill(null), known: new Set(opts.known || []), regs: {}, met: [], power: null, freeze: 0, hands: 0, handAt: 0 };
+        grill: Array(c.slots || 2).fill(null), big: null, bigs: c.order ? 1 : 0, came: 0, lastOrder: opts.lastOrder || '', known: new Set(opts.known || []), regs: {}, met: [], power: null, freeze: 0, hands: 0, handAt: 0 };
       return s;
     }
-    const speed = () => s.shift.pace || pace(s.t);
+    /* the shift gets harder from the soldiers' order on */
+    const then = () => s.shift.order && !s.bigs ? s.shift.order.then : 1;
+    const speed = () => (s.shift.pace || pace(s.t)) * then();
     /* how soon the next guest comes, against the time the last one needs */
     const flow = () => s.shift.flow || Math.max(.45, .85 - s.t / 700);
     /* taps left to finish a bon; a patty is three (on the grill, over, and to the burger), a pair of smash is five (two balls, a press on each, over, and off) */
@@ -190,7 +222,7 @@
       // who comes: a regular, a guest with a character, or anyone
       let kind = reg ? 'reg' : want.guest || '';
       if (!kind && s.served) { let q = rnd(); for (const [k, p] of Object.entries(s.who)) if ((q -= p) < 0) { kind = k; break; } }
-      if (kind === 'group' && (want.meal || want.change || s.bons.some(b => b.kind === 'group'))) kind = '';
+      if (kind === 'group' && (want.meal || want.change || s.big || s.bons.some(b => b.kind === 'group'))) kind = '';
       const d = DISHES[id], notes = [], veg = new Set(d.veg);
       const off = k => { veg.delete(k); notes.push({ k, text: 'בלי ' + ITEMS[k].name, off: true }); }, add = k => { veg.add(k); notes.push({ k, text: 'עם ' + ITEMS[k].name }); };
       if (reg) reg.off ? off(reg.off) : add(reg.on);
@@ -210,25 +242,53 @@
       if (!reg && !kind && s.shift.lines && rnd() < .6) { const q = any(s.shift.lines); b.say = (Array.isArray(q) ? q[f ? 1 : 0] : q).replace('{d}', said); }
       b.talk = first ? 4 : secret ? 1.6 : s.served < 2 ? 2 : 1.4;       // while he talks his time does not run
       const joke = s.shift.surprise; if (joke && s.served === joke.after) { b.say = joke.line.replace('{d}', said); b.talk = joke.talk; }
-      const taps = left(b), queued = s.bons.reduce((n, o) => n + left(o) * (1 + (o.copies - o.copy) * .8), 0);
-      const slack = s.goal ? s.shift.slack : Math.max(6, s.shift.slack - s.t / 40), easy = { grumpy: .75, soldier: .72, grandma: 1.35 }[kind] || 1;
+      const taps = left(b), queued = s.bons.reduce((n, o) => n + (o === s.big ? 0 : left(o)) * (1 + (o.copies - o.copy) * .8), 0);
+      const slack = s.goal ? s.shift.slack * then() : Math.max(6, s.shift.slack - s.t / 40), easy = { grumpy: .75, soldier: .72, grandma: 1.35 }[kind] || 1;
       b.total = b.left = (slack + cooking(b) + speed() * (taps * (b.copies > 1 ? 2.5 : 1) + queued * .85)) * easy;
+      if (s.big) { b.ask = WAITING.ask; s.came++; }
       s.lastTaps = taps; s.since = 0; s.bons.push(b);
       if (!s.active) s.active = b;
       if (reg) { s.known.add(want.reg); if (first) emit('met', { reg: want.reg }); }
       emit('bon', { bon: b });
     }
+    /* ---- the soldiers' order ---- */
+    const work = d => speed() * (2 + d.fills.reduce((n, f) => n + (f === 'smash' ? 2.5 : isMeat(f) ? 3 : 1), 0) + d.sides.length) + Math.max(0, ...d.fills.map(f => (GRILLED[f] || 0) * 2)) * .6;
+    /* the time that what is left of it still takes, for a cook at the pace of the shift */
+    const bigLeft = () => s.big ? s.big.list.slice(s.big.copy - 1).reduce((n, d) => n + work(d), 0) : 0;
+    function deal(b) { const d = b.list[b.copy - 1]; Object.assign(b, { id: d.id, name: d.name, notes: d.notes, fills: d.fills, placed: d.fills.map(() => false), sides: Object.fromEntries(d.sides.map(k => [k, false])), bun: false, top: false, clean: true, perfect: 0 }); }
+    function makeBig() {
+      const o = s.shift.order, from = o.from.filter(k => k !== s.lastOrder), key = any(from.length ? from : o.from), list = ORDERS[key].map(orderDish), pool = MEN.filter(n => !s.names.slice(-10).includes(n)), who = any(pool); s.names.push(who);
+      const b = { no: ++s.no, who, f: false, look: rnd() * 1e6 | 0, kind: 'soldier', reg: '', first: false, secret: false, peeked: false, peek: 0, slips: 0, order: key, list, copies: list.length, copy: 1, mood: 'calm', face: 'calm' };
+      s.bigs = 0; deal(b); b.say = ORDER_SAY.open.replace('{n}', list.length); b.talk = 2.4;
+      // his time is of the whole order: a part of it at once, and the rest comes back with every dish
+      const all = list.reduce((n, d) => n + work(d), 0) * o.ease; b.total = b.left = 10 + all * .6; b.relief = all * .4 / (list.length - 1);
+      s.big = b; s.lastOrder = key; s.lastTaps = left(b); s.since = 0; s.hold = b.talk + 1.6; s.bons.push(b); s.active = b; emit('bon', { bon: b }); emit('boss', { say: ORDER_SAY.boss });
+    }
+    /* "it will take a few minutes": once for a guest, and only while he waits for an answer */
+    function tell(no) {
+      const b = s.bons.find(o => o.no === no); if (!b || !(b.ask > 0) || !s.big || s.over || s.ending) return false;
+      b.ask = 0; b.told = true; b.left = b.total = Math.max(b.total, b.left) + bigLeft() * s.shift.order.calm + 6; b.mood = b.face = 'calm'; emit('calm', { bon: b, say: said(WAITING.told, b.f) }); return true;
+    }
+    /* true while he looks for an answer: his own time does not run yet */
+    function asks(b, dt) {
+      if (!(b.ask > 0) || b === s.active) return false;       // the one whose burger is being made needs no word
+      if ((b.ask -= dt) > 0) return true;
+      b.ask = 0; b.rate = WAITING.rate; b.mood = b.face = 'mad'; emit('angry', { bon: b, say: said(WAITING.angry, b.f) }); return true;
+    }
     const urgent = () => s.bons.reduce((m, b) => !m || b.left < m.left ? b : m, null);
     function drop(b) {
-      s.bons = s.bons.filter(o => o !== b); if (s.active === b) s.active = urgent();
+      s.bons = s.bons.filter(o => o !== b);
+      if (b === s.big) { s.big = null; s.quiet = s.t + 1.5; s.hold = 2; for (const o of s.bons) o.ask = 0; }       // the way is clear, nothing to tell any more
+      if (s.active === b) s.active = s.big || urgent();
       // a regular is back: soon after his first order, later on not so often
       if (b.reg) s.regs[b.reg] = { at: s.t + (b.first ? 7 : 26 + rnd() * 16 + 10 * s.met.length), was: b.first ? 1 : 2 };
     }
     function rush(say) { s.rushTo = s.t + RUSH_FOR; s.rushAt = s.goal ? 1e9 : s.t + RUSH_EVERY; emit('news', { say, rush: true }); }
     function news() {
+      if (s.big || s.t < s.quiet) return;       // nothing new during the soldiers' order
       const n = s.shift.news[s.next];
       if (n && (n.n != null ? s.served >= n.n : s.t >= n.at)) {
-        s.next++;
+        s.next++; if (s.shift.order) s.quiet = s.t + 2.7;       // after it some may wait together: one by one
         if (n.dish && !s.dishes.includes(n.dish)) s.dishes.push(n.dish);
         if (n.change) s.change = n.change; if (n.meal) s.meal = n.meal; if (n.max) s.max = n.max; if (n.who) Object.assign(s.who, n.who);
         while (n.slots > s.grill.length) s.grill.push(null);
@@ -292,7 +352,7 @@
         if (b.peek > 0 && (b.peek -= dt) <= 0) emit('look', { bon: b });
         if (b.talk > 0) { if ((b.talk -= dt) <= 0) emit('told', { bon: b }); continue; }
         if (cold) continue;
-        b.left -= dt; moods(b); if (b.left > 0) continue;
+        if (asks(b, dt)) continue; b.left -= dt * (b.rate || 1); moods(b); if (b.left > 0) continue;
         b.left = 0; drop(b); s.hearts--; s.combo = 0; emit('late', { bon: b, say: line('bye', b.f) });
         if (s.hearts <= 0) { s.over = true; emit('over'); return; }
         // a breath after a lost heart, so one slip does not take all three
@@ -301,6 +361,9 @@
       if (cold || s.hold > 0) return;
       const rushing = s.t < s.rushTo, max = s.max + (rushing && s.max > 1 && s.max < 3 ? 1 : 0);
       if (s.goal && s.served + s.bons.reduce((n, b) => n + b.copies - b.copy + 1, 0) >= s.goal) return;       // the last guests are already here
+      if (s.big && s.came >= WAITING.most) return;
+      // before the soldiers the window empties, so that they find it free
+      if (s.bigs && s.served + s.bons.reduce((n, b) => n + b.copies - b.copy + 1, 0) >= s.shift.order.at) { if (!s.bons.length && (s.empty = (s.empty || 0) + dt) > .7) { s.empty = 0; makeBig(); } return; }
       const back = Object.keys(s.regs).find(k => s.t >= s.regs[k].at && !s.bons.some(b => b.reg === k));
       const come = () => { if (back) { delete s.regs[back]; s.queue.unshift({ reg: back }); } makeBon(); };
       if (!s.bons.length) { s.empty = (s.empty || 0) + dt; if (s.empty > .7) { s.empty = 0; come(); } }
@@ -320,13 +383,15 @@
       if (!b.top || Object.values(b.sides).some(p => !p)) return;
       const recall = !!b.reg && !b.first && b.clean && !b.peeked, last = b.copy >= b.copies;
       s.combo = b.clean ? s.combo + 1 : 0; s.best = Math.max(s.best, s.combo);
-      let gain = (100 + 100 * b.left / b.total) * (1 + Math.min(10, Math.max(0, s.combo - 1)) * .1) * (b.kind === 'grumpy' || b.kind === 'soldier' ? 1.5 : 1) + 15 * b.perfect;
-      if (recall) gain += 200; if (b.copies > 1 && last) gain += 150;
+      let gain = (100 + 100 * b.left / b.total) * (1 + Math.min(10, Math.max(0, s.combo - 1)) * .1) * (b.kind === 'grumpy' || b.kind === 'soldier' && !b.list ? 1.5 : 1) + 15 * b.perfect;
+      if (recall) gain += 200; if (b.copies > 1 && last) gain += b.list ? 300 : 150;
       gain = Math.round(gain); s.served++; s.points += gain; s.made[b.id] = (s.made[b.id] || 0) + 1;
       if (s.shift.power && !s.power && !s.hands && s.freeze <= 0 && s.combo && s.combo % 3 === 0) { s.power = s.lastPower === 'hands' ? 'freeze' : 'hands'; s.lastPower = s.power; emit('power', { k: s.power }); }
       const sent = { ...b };
-      if (last) drop(b); else { b.copy++; b.placed = b.fills.map(() => false); b.bun = b.top = false; b.clean = true; b.perfect = 0; }
-      emit('served', { bon: sent, gain, combo: s.combo, recall, more: !last, say: recall ? line(b.f ? 'rememberedF' : 'remembered') : line(b.mood === 'mad' ? 'calmed' : 'thanks', b.f) });
+      if (last) drop(b); else if (b.list) {
+        b.copy++; deal(b); b.left = Math.min(b.total, b.left + b.relief); const q = b.left / b.total; b.mood = b.face = q < .18 ? 'mad' : q < .4 ? 'wait' : 'calm';
+      } else { b.copy++; b.placed = b.fills.map(() => false); b.bun = b.top = false; b.clean = true; b.perfect = 0; }
+      emit('served', { bon: sent, gain, combo: s.combo, recall, more: !last, say: b.list ? last ? ORDER_SAY.done : b.copy === 2 ? ORDER_SAY.second : b.copy === b.copies ? ORDER_SAY.last : b.copy === Math.ceil(b.copies / 2) + 1 ? ORDER_SAY.half : '' : recall ? line(b.f ? 'rememberedF' : 'remembered') : line(b.mood === 'mad' ? 'calmed' : 'thanks', b.f) });
       if (s.goal && s.served >= s.goal) { s.won = true; s.ending = 1.5; }
       // the next guest waits until the boss has left
       const joke = s.shift.surprise; if (joke && s.served === joke.after) { s.hold = joke.hold; emit('boss', { say: joke.boss }); }
@@ -383,7 +448,7 @@
     function help() { const n = step(s.active); if (!n) return; if (n.tap != null) tap(n.tap); else press(n.press); }
     const nextFor = b => { const n = step(b); return n ? n.press || (n.tap != null ? 'slot' + n.tap : null) : null; };
     const stars = () => !s.won ? 0 : 1 + (s.points >= s.shift.stars[0] ? 1 : 0) + (s.points >= s.shift.stars[1] && s.hearts === 3 ? 1 : 0);
-    return { start, tick, press, tap, peek, use, select, step, nextFor, left, ring, stars, state: () => s };
+    return { start, tick, press, tap, peek, use, select, tell, step, nextFor, left, ring, stars, state: () => s };
   }
   /* ---- the guests' faces: drawn here, all in one hand. A picture takes over once it is listed in HAVE ---- */
   /* pictures that may come later: put the file in games-app/bon/ and add its name to HAVE (bonGame.test.ts checks that they match) */
@@ -454,7 +519,7 @@
   const PRESS = '<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M36 14h8v34h-8z" fill="#6d747b"/><rect x="18" y="4" width="44" height="13" rx="6.500" fill="#3a1d0c"/><rect x="21" y="6" width="38" height="4" rx="2" fill="#8a5a2b"/><path d="M12 46h56l4 8H8z" fill="#c3c9ce"/><rect x="6" y="53" width="68" height="9" rx="3" fill="#7d858c"/><path d="M8 54.500h64" stroke="#eef1f3" stroke-width="1.500"/></svg>';
 
   window.BonRules = BonRules;
-  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, SHIFTS, REGULARS, NAMES, layersOf, pace, EXTRA, HAVE, REVIEWS, BOSS, BOSS_HOT, RANKS, rankOf, almostOf, PRAISE, praiseRun };
+  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, SHIFTS, REGULARS, NAMES, layersOf, pace, EXTRA, HAVE, REVIEWS, BOSS, BOSS_HOT, RANKS, rankOf, almostOf, PRAISE, praiseRun, ORDERS, orderDish, ORDER_SAY, WAITING };
 
   /* ---- the music: the kitchen's own tune, made here with WebAudio (no sound file). A soft plucked bouzouki over a round bass
      and a light darbuka, in eighths, all through one low-pass so that it stays warm. Eight parts of 8 bars make the form:
@@ -652,7 +717,7 @@
     let reviews = [], binned = 0, reviewT = 0, bossT = 0, facts = {}; const used = { review: new Set(), boss: new Set(), hot: new Set() };
     /* these two last the whole visit, over all its shifts */
     const praise = praiseRun(), praised = new Set();
-    let rankUp = '';
+    let rankUp = '', hinted = false;
     const fresh1 = (list, seen) => {
       let free = list.map((_, i) => i).filter(i => !seen.has(i)); if (!free.length) { seen.clear(); free = list.map((_, i) => i); }
       const i = free[Math.random() * free.length | 0]; seen.add(i); return list[i];
@@ -662,8 +727,8 @@
     const anim = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 
     /* what the phone remembers: the stars, and which regulars it has met. Without storage it is kept until the page closes */
-    let mem = { stars: {}, regs: [] };
-    try { const q = JSON.parse(localStorage.getItem('habikta-bon')); if (q && typeof q === 'object') mem = { stars: q.stars && typeof q.stars === 'object' ? q.stars : {}, regs: Array.isArray(q.regs) ? q.regs.filter(k => REGULARS[k]) : [] }; } catch {}
+    let mem = { stars: {}, regs: [], order: '', told: false };
+    try { const q = JSON.parse(localStorage.getItem('habikta-bon')); if (q && typeof q === 'object') mem = { stars: q.stars && typeof q.stars === 'object' ? q.stars : {}, regs: Array.isArray(q.regs) ? q.regs.filter(k => REGULARS[k]) : [], order: ORDERS[q.order] ? q.order : '', told: q.told === true }; } catch {}
     const save = () => { try { localStorage.setItem('habikta-bon', JSON.stringify(mem)); } catch {} };
     const starsOf = id => Math.max(0, Math.min(3, mem.stars[id] | 0)), WEEK = SHIFTS.filter(c => c.goal);
     const open = c => !c.goal || WEEK.indexOf(c) === 0 || starsOf(WEEK[WEEK.indexOf(c) - 1].id) > 0;
@@ -764,7 +829,9 @@
       // the music is silent at once when the page is hidden, the sound button is turned off, or the player leaves the end screen
       document.addEventListener('visibilitychange', () => { if (document.hidden) M.stop(); });
       addEventListener('click', e => { if (!S.on || e.target.closest?.('#home, #other')) M.stop(); });
-      addEventListener('keydown', e => { if (on && /^[123]$/.test(e.key)) { const b = R.state().bons[+e.key - 1]; if (b) { R.select(b.no); flush(); } } });
+      addEventListener('keydown', e => { if (!on) return;
+        const n = e.shiftKey && /^Digit[123]$/.exec(e.code); if (n) { const b = R.state().bons[+e.code[5] - 1]; if (b && R.tell(b.no)) flush(); return; }       // Shift and the number: "it will take a few minutes"
+        if (/^[123]$/.test(e.key)) { const b = R.state().bons[+e.key - 1]; if (b) { R.select(b.no); flush(); } } });
       addEventListener('resize', () => { if (on) { fit(); stack(true); } });
     }
     /* answers on the way down; the keyboard and a screen reader send only a click */
@@ -782,7 +849,8 @@
     const TAG = { grandma: 'סבתא', soldier: 'חייל', reg: 'קבוע' };
     function rail() {
       const s = R.state(), slim = s.bons.length > 2, had = document.activeElement?.closest?.('.bn-bon')?.dataset.no;
-      E.rail.textContent = '';
+      const asked = document.activeElement?.closest?.('.bn-tell')?.dataset.no;
+      E.rail.textContent = ''; if (root.classList.contains('big') !== !!s.big) { root.classList.toggle('big', !!s.big); fit(); stack(true); }
       for (const b of s.bons) {
         const a = b === s.active, card = el(a ? 'div' : 'button', 'bn-bon' + (a ? slim ? ' on slim' : ' on' : '') + (b.printed ? '' : ' in')); b.printed = true;
         card.dataset.no = b.no;
@@ -792,12 +860,12 @@
         // a guest who has had enough is already typing (seen on tall screens, where the cloud of thought was)
         if (a && b.face === 'mad') { const t = el('span', 'bn-typing' + (calm ? '' : ' move'), b.kind === 'group' ? 'כותבים ביקורת' : b.f ? 'כותבת ביקורת' : 'כותב ביקורת'); t.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 3; i++) t.append(el('i', '', '.')); card.append(t); }
         const time = el('i', 'bn-time'); time.append(el('u'));
-        const talking = b.talk > 0, hidden = b.secret && !(b.peek > 0), dish = b.secret ? 'הקבוע' : b.name;
-        const title = b.secret ? 'הקבוע' : slim && SHORT[b.id] ? b.name.replace(DISHES[b.id].name, SHORT[b.id]) : b.name, tag = b.copies > 1 ? `קבוצה ${b.copy}/${b.copies}` : b.notes.length && slim && !b.secret ? '' : TAG[b.kind];
+        const talking = b.talk > 0, hidden = b.secret && !(b.peek > 0), dish = b.secret ? 'הקבוע' : b.list ? `מנה ${b.copy} מתוך ${b.copies}, ${b.name}` : b.name;
+        const title = b.secret ? 'הקבוע' : slim && (SHORT[b.id] || b.list && b.id === 'cheese') ? b.name.replace(DISHES[b.id].name, SHORT[b.id] || 'דאבל צ׳יז') : b.name, tag = b.list ? '' : b.copies > 1 ? `קבוצה ${b.copy}/${b.copies}` : b.notes.length && slim && !b.secret ? '' : TAG[b.kind];
         if (a) {
           card.setAttribute('role', 'group'); card.setAttribute('aria-label', `הבון של ${b.who}, ${dish}`);
-          const head = el('div', 'bn-head'), id = el('div'), who = el('p', 'bn-who', b.who); if (tag) who.append(el('i', 'bn-tag', tag));
-          if (!talking) id.append(el('b', '', title)); id.append(who); head.append(guest, id); card.append(head);
+          const head = el('div', 'bn-head'), id = el('div'), who = el('p', 'bn-who', b.list && !talking ? null : b.who); if (b.list) who.append(el('i', 'bn-tag' + (talking ? '' : ' no'), talking ? TAG.soldier : `מנה ${b.copy} מתוך ${b.copies}`)); if (tag) who.append(el('i', 'bn-tag', tag));
+          if (!talking) id.append(el('b', '', title)); id.append(who); head.append(guest, id); card.append(head); if (b.list) { card.classList.add('order'); const p = el('span', 'bn-pips'); p.setAttribute('aria-hidden', 'true'); for (let i = 1; i <= b.copies; i++) p.append(el('i', talking ? '' : i < b.copy ? 'ok' : i === b.copy ? 'at' : '')); head.after(p); }
           if (talking) card.append(el('p', 'bn-quote', b.say), time);
           else if (hidden) {
             const u = el('div', 'bn-usual'); u.append(el('p', '', b.peeked ? 'הפנקס נסגר. ממשיכים מהזיכרון' : b.f ? 'מה היא מזמינה תמיד?' : 'מה הוא מזמין תמיד?'));
@@ -808,21 +876,27 @@
             const line = (name, have, need) => { const li = el('li', have >= need ? 'ok' : ''); if (need > 1) name = need + ' ' + name; li.append(el('i'), el('span', '', name)); if (need > 1 && have && have < need) li.append(el('small', '', `${have}/${need}`)); li.setAttribute('aria-label', `${name}, ${have >= need ? 'הונח' : 'חסר'}`); list.append(li); return li; };
             b.fills.forEach((f, n) => { const q = groups.get(f) || [0, 0]; q[0] += +b.placed[n]; q[1]++; groups.set(f, q); });
             // the filling first (what tells the dishes apart), then the vegetables
-            for (const [f, [have, need]] of [...groups].sort((x, y) => VEG.includes(x[0]) - VEG.includes(y[0]))) { const li = line((need > 1 && ITEMS[f].many) || ITEMS[f].name, have, need); if (b.notes.some(q => q.k === f && !q.off)) li.classList.add('red'); }
+            for (const [f, [have, need]] of [...groups].sort((x, y) => VEG.includes(x[0]) - VEG.includes(y[0]))) { const li = line((need > 1 && ITEMS[f].many) || (b.list && f === 'ched' ? 'צ׳דר' : ITEMS[f].name), have, need); if (b.notes.some(q => q.k === f && !q.off)) li.classList.add('red'); }
             for (const [key, v] of Object.entries(b.sides)) line(ITEMS[key].name, +v, 1);
-            for (const q of b.notes) who.append(el('i', 'bn-change', q.text));
+            if (b.list) { const off = b.notes.filter(q => q.off); if (off.length) list.prepend(el('li', 'no', off.length === VEG.length ? 'בלי ירקות ורטבים' : 'בלי ' + off.map(q => ITEMS[q.k].name).join(', '))); }
+            else for (const q of b.notes) who.append(el('i', 'bn-change', q.text));
             if (list.children.length > 8) list.className = 'long';
             card.append(list, time);
           }
         } else {
           card.type = 'button'; card.setAttribute('aria-label', `לעבור לבון של ${b.who}, ${dish}${b.notes.length && !b.secret ? ', ' + b.notes.map(q => q.text).join(', ') : ''}`);
-          card.append(guest, el('span', 'bn-who', b.who), el('b', '', b.secret ? 'הקבוע' : DISHES[b.id].name));
+          card.append(guest, el('span', 'bn-who', b.who), el('b', '', b.secret ? 'הקבוע' : b.list ? 'הזמנה גדולה' : DISHES[b.id].name));
           if (b.copies > 1) card.append(el('em', '', '×' + (b.copies - b.copy + 1))); else if (b.notes.length && !b.secret) card.append(el('em', '', 'שינוי!'));
           card.append(time);
           card.addEventListener('click', () => { R.select(b.no); flush(); });
         }
-        E.rail.append(card);
-        if (had === String(b.no) && card.tagName === 'BUTTON') card.focus({ preventScroll: true });
+        if (!a && b.ask > 0) {
+          // a word to the one who waits, under his slip. A click and not a touch: his slip opens in its place, and must not get the end of the tap
+          const box = el('div', 'bn-asks'), t = el('button', 'bn-tell', WAITING.button); t.type = 'button'; t.dataset.no = b.no; t.setAttribute('aria-label', `להגיד ל${b.who}: ${WAITING.button}`);
+          t.addEventListener('click', () => { S.init(); idle = 0; R.tell(b.no); flush(); }); box.append(card, t); E.rail.append(box);
+          if (asked === String(b.no)) t.focus({ preventScroll: true });
+        } else E.rail.append(card);
+        if ((had === String(b.no) || asked === String(b.no) && !(b.ask > 0)) && card.tagName === 'BUTTON') card.focus({ preventScroll: true });
       }
       times();
     }
@@ -831,7 +905,7 @@
       [...E.rail.children].forEach((c, i) => {
         const b = s.bons[i]; if (!b) return; const q = Math.max(0, b.left / b.total), u = c.querySelector('.bn-time u');
         u.style.transform = `scaleX(${q})`; const m = q > .4 ? 'calm' : q > .18 ? 'wait' : 'mad'; if (u.className !== m) u.className = m;
-        c.classList.toggle('hurry', b.left < 5);
+        (c.classList.contains('bn-asks') ? c.firstChild : c).classList.toggle('hurry', b.left < 5);
       });
     }
     /* what a guest says: under his slip, and with his face once he has left the window */
@@ -946,7 +1020,7 @@
     }
     /* a finished dish: the box closes and leaves for the pass, while the next one is already open below */
     function send(b, gain, extra) {
-      note(`\u200e+${gain}\u200e  ${extra}`, true); if (calm) return;
+      note(`\u200e+${gain}\u200e  ${extra}`, true, !!b.list && b.copy === b.copies); if (calm) return;
       const out = el('div', 'bn-out'); out.style.setProperty('--k', k_); out.setAttribute('aria-hidden', 'true');
       const burger = el('div', 'bn-stack'); let y = 0, z = 1;
       for (const key of ['bot', ...b.fills, 'top']) { burger.append(piece(key, y, z++)); y += LAYERS[key][0]; }
@@ -954,12 +1028,12 @@
       lid.style.height = Math.min(E.stage.clientHeight - 6, (y + 40) * k_) + 'px';
       out.append(burger, lid); E.stage.append(out); setTimeout(() => out.remove(), 1150);
     }
-    function note(text, good) { E.note.textContent = text; E.note.classList.toggle('good', !!good); anim(E.note, 'show'); noteT = 1.2; }
+    function note(text, good, low) { E.note.textContent = text; E.note.classList.toggle('low', !!low); E.note.classList.toggle('good', !!good); anim(E.note, 'show'); noteT = 1.2; }
     function say(text) { E.say.textContent = ''; E.say.textContent = text; }
 
     /* ---- the trays: only what the game has brought so far ---- */
     function unlock(b) {
-      const want = ['bun', ...b.fills, ...Object.keys(b.sides), ...b.notes.map(q => q.k)]; let more = false;
+      const want = ['bun', ...(b.list || [b]).flatMap(d => [...d.fills, ...(b.list ? d.sides : Object.keys(d.sides)), ...d.notes.map(q => q.k)])]; let more = false;
       for (const k of want) if (!unlocked.has(k)) { unlocked.add(k); more = true; if (R.state().t > 3) fresh.add(k); }
       if (more) { trays(); grill(); }
     }
@@ -1018,7 +1092,14 @@
         if (e.type === 'bon') {
           printer(); unlock(e.bon); redraw = true;
           if (e.bon !== s.active) { rail(); bubble(e.bon, e.bon.say, e.bon.face); }
+          if (e.bon.list) { mem.order = e.bon.order; save(); }
           say(`${e.bon.who}: ${e.bon.say}`);
+          if (e.bon.ask > 0 && !mem.told && !hinted) { hinted = true; E.banner.textContent = WAITING.hint; E.banner.hidden = false; E.banner.classList.remove('rush'); anim(E.banner, 'show'); bannerT = 3.6; say(`${e.bon.who}: ${e.bon.say}. ${WAITING.hint}`); }
+        } else if (e.type === 'calm') {
+          redraw = true; if (!mem.told) { mem.told = true; save(); } if (E.banner.textContent === WAITING.hint) { bannerT = 0; E.banner.hidden = true; }
+          S.tone(620, 880, .1, .12, 'triangle'); bubble(e.bon, e.say, 'happy'); say(`${e.bon.who}: ${e.say}`);
+        } else if (e.type === 'angry') {
+          redraw = true; S.tone(260, 200, .16, .14, 'square'); bubble(e.bon, e.say, 'mad'); say(`${e.bon.who}: ${e.say}`);
         } else if (e.type === 'told' || e.type === 'look') {
           redraw = true; if (e.open) { S.tone(700, 900, .08, .08, 'triangle'); say(`הפנקס: ${e.bon.name}, ${e.bon.notes.map(q => q.text).join(', ')}`); }
         } else if (e.type === 'met') { if (!mem.regs.includes(e.reg)) { mem.regs.push(e.reg); save(); }
@@ -1052,14 +1133,14 @@
         } else if (e.type === 'use') { note(e.k === 'hands' ? 'ידיים נוספות!' : 'המטבח קפא!', true); S.tone(e.k === 'hands' ? 400 : 1600, e.k === 'hands' ? 900 : 500, .3, .12, 'triangle'); hudIt = true;
         } else if (e.type === 'served') {
           window.BonContest?.dish(s.t, e.gain); ding(); if (e.combo > 2) later(() => S.bell(2637, .12), 190);
-          send(e.bon, e.gain, e.recall ? 'זכרת!' : e.combo > 1 ? 'קומבו ' + e.combo : ''); stackNo = 0; redraw = hudIt = true; if (!e.more) bubble(e.bon, e.say, 'happy', true); say(`המנה הוגשה. ${e.gain} נקודות. ${e.say}`);
+          send(e.bon, e.gain, e.bon.list && !e.more ? 'כל ההזמנה!' : e.recall ? 'זכרת!' : e.combo > 1 ? 'קומבו ' + e.combo : ''); stackNo = 0; redraw = hudIt = true; if (!e.more) bubble(e.bon, e.say, 'happy', true); else if (e.bon.list && e.say && s.active?.no === e.bon.no) later(() => { if (s.active?.no === e.bon.no) bubble(s.active, e.say, 'happy'); }, 900); say(`המנה הוגשה. ${e.gain} נקודות. ${e.say}`);
           if (praise.served(s)) { const text = fresh1(PRAISE, praised); bossSays(text, false, true); say(`המנה הוגשה. ${e.gain} נקודות. אבישי, הבוס: ${text}`); }
         } else if (e.type === 'boss') { bossSays(e.say);
         } else if (e.type === 'late') {
-          praise.spoil(); facts.guests += e.bon.copies - e.bon.copy + 1; if (e.bon.f && e.bon.kind !== 'group') facts.woman = true;      // of a group only those who did not eat yet
+          praise.spoil(); facts.guests += e.bon.list ? 1 : e.bon.copies - e.bon.copy + 1; if (e.bon.f && e.bon.kind !== 'group') facts.woman = true;      // of a group only those who did not eat yet
           S.tone(150, 55, .5, .35, 'sawtooth'); anim(root, 'red'); stackNo = 0; redraw = hudIt = true;
           E.note.classList.remove('show'); const text = review(e.bon); say(`נגמר הזמן לבון של ${e.bon.who}. ביקורת, כוכב אחד: ${text}. נשארו ${s.hearts} לבבות`);
-        } else if (e.type === 'select') { redraw = true; S.tone(620, 760, .06, .1, 'triangle'); say(`הבון של ${e.bon.who}, ${e.bon.secret ? 'הקבוע' : e.bon.name}`); }
+        } else if (e.type === 'select') { redraw = true; S.tone(620, 760, .06, .1, 'triangle'); say(`הבון של ${e.bon.who}, ${e.bon.secret ? 'הקבוע' : e.bon.list ? `מנה ${e.bon.copy} מתוך ${e.bon.copies}, ${e.bon.name}` : e.bon.name}`); }
         else if (e.type === 'news') {
           E.banner.textContent = e.say; E.banner.hidden = false; E.banner.classList.toggle('rush', e.rush); anim(E.banner, 'show'); bannerT = 2.6; say(e.say); grill();
           if (e.rush) [0, 140, 280].forEach(d => later(() => S.bell(880, .14), d));
@@ -1089,13 +1170,13 @@
       M.reset();
       ALL.forEach(img); setTimeout(() => HAVE.filter(k => /^(char|collapse|boss)/.test(k)).forEach(img), 300);
       if (!shiftOf(chosen) || !open(shiftOf(chosen))) chosen = upNext().id;
-      const s = R.start({ shift: chosen, known: mem.regs }); unlocked = new Set(['bun', 'aioli', 'leaf', 'tomato', 'onion', 'pickle']); for (const d of s.dishes) for (const k of DISHES[d].rest) unlocked.add(k);
+      const s = R.start({ shift: chosen, known: mem.regs, lastOrder: mem.order }); hinted = false; unlocked = new Set(['bun', 'aioli', 'leaf', 'tomato', 'onion', 'pickle']); for (const d of s.dishes) for (const k of DISHES[d].rest) unlocked.add(k);
       if (s.meal) unlocked.add('fries').add('drink');
       reviews = []; binned = 0; facts = { meat: 0, guests: 0, woman: false, wrong: 0, odd: {} }; praise.shift(); bossT = 0; unreview(); E.boss.hidden = true; for (const q of Object.values(used)) q.clear();
       fresh = new Set(); shown = 0; idle = 0; stackNo = 0; bannerT = noteT = bubbleT = 0; dragged = null; E.power._k = null;
       root.querySelectorAll('.bn-ghost,.bn-out,.bn-fly').forEach(q => q.remove());
       E.rail.textContent = E.stack.textContent = E.say.textContent = ''; E.note.textContent = ''; E.note.classList.remove('show'); E.banner.hidden = E.bubble.hidden = E.coach.hidden = true; E.fries.hidden = E.drink.hidden = true;
-      root.classList.remove('cold', 'rush'); root.classList.toggle('carnival', s.shift.id === 'sat'); trays(); grill(); hud(); mark();
+      root.classList.remove('cold', 'rush', 'big'); root.classList.toggle('carnival', s.shift.id === 'sat'); trays(); grill(); hud(); mark();
     }
     function tick(dt) {
       const s = R.state();
@@ -1475,6 +1556,21 @@ button.bn-bon em{position:absolute;top:-3px;inset-inline-start:-3px;background:#
 .bn-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-height:740px){.bn-trays{grid-template-rows:repeat(var(--rows,2),56px);gap:3px;padding:4px}.bn-grill{height:78px;padding:5px}.ring{height:62px;width:62px}.bn-meat .m{top:22px}.bn-slot.smash .m{top:21px}}
 @media (max-width:365px){#bon{padding-inline:4px}.bn-trays{gap:2px;padding-inline:2px}.bn-name{font-size:10.500px}.bn-grill .bn-raw{width:56px}}
+/* the soldiers' order: the dishes of it as a row of marks, what is left out on one line, and the word to who waits */
+.bn-pips{display:flex;gap:2px;height:6px;flex:none}
+.bn-pips i{flex:1;border-radius:3px;background:#1a0d022e}
+.bn-pips i.ok{background:#3f9b3a}.bn-pips i.at{background:#ff8a1f}
+.bn-note.good.low{bottom:12%}
+/* the closing box passes behind the slips: the next dish and the button are read at once */
+#bon.big .bn-out{z-index:5}
+.bn-bon.order .bn-head{border-bottom:0;padding-bottom:0}
+.bn-bon.order .bn-tag.no{margin:0}
+.bn-bon li.no{grid-column:1/-1;display:block;color:#c11c12;line-height:1.1}
+.bn-asks{display:flex;flex-direction:column;flex:none;width:78px}
+.bn-asks button.bn-bon::after{display:none}
+.bn-tell{width:78px;height:46px;flex:none;padding:0 3px;border-radius:0 0 12px 12px;background:#ffd23c;color:#1a0d02;font-weight:700;font-size:14px;line-height:1.1;box-shadow:0 5px 10px #0008;animation:bn-call 1s ease-in-out infinite;z-index:2}
+.bn-asks button.bn-bon{height:92px}.bn-asks button.bn-bon b{-webkit-line-clamp:1}
+@media (max-height:740px){#bon.big .bn-rail{height:172px}#bon.big .bn-bon.on{height:157px;padding-block:5px 4px;gap:2px}#bon.big .bn-bon.on .bn-guest{height:40px}.bn-asks button.bn-bon{height:92px}.bn-asks .bn-guest{height:36px}}
 /* a tall phone: the guests stand in the window itself, over their slips */
 @media (min-height:741px){
 .bn-rail{height:236px;padding-top:86px}
@@ -1496,6 +1592,7 @@ button.bn-bon{height:104px;padding-top:9px;gap:3px;font-size:14px}
 .bn-quote{font-size:21px}
 .bn-bon ul{font-size:15px}
 .bn-bon.slim ul{font-size:14px}.bn-bon ul.long{font-size:13px}
+.bn-asks button.bn-bon{height:72px;padding-top:6px;gap:1px}#bon.big .bn-rail{height:244px}#bon.big .bn-bon.on{height:153px}
 }
 /* the map of the shifts */
 .bn-map #hint,.bn-end #end,.bn-end footer{display:none!important}

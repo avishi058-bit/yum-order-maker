@@ -42,6 +42,7 @@ describe("the order slips game", () => {
     const s = game.start(opts);
     for (let i = 0; i < seconds * 20 && !s.over && !until(s); i++) {
       game.tick(0.05);
+      for (const b of s.bons) if (b.ask > 0) game.tell(b.no);       // who came during the soldiers' order
       const next = game.step(s.active);
       if (next && !until(s)) next.tap != null ? game.tap(next.tap) : game.press(next.press);
     }

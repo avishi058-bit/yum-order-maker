@@ -1,0 +1,189 @@
+import { describe, expect, it } from "vitest";
+import source from "../../public/games-app/bon.js?raw";
+import { burgerLayers } from "./burgerStack";
+
+// the soldiers' order of the kitchen game: one guest with many dishes, and who waits meanwhile
+const win: Record<string, any> = {};
+new Function("window", source)(win);
+const { BonData: D, BonRules } = win;
+const hard = D.SHIFTS.filter((c: any) => c.order);
+const random = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const cook = (game: any, s: any) => {
+  const next = game.step(s.active);
+  if (next) next.tap != null ? game.tap(next.tap) : game.press(next.press);
+};
+/** plays with no mistakes until the soldiers are at the window and have said what they want */
+const land = (shift: string, seed = 1, lastOrder = "") => {
+  const game = BonRules(random(seed));
+  const s = game.start({ shift, lastOrder });
+  for (let i = 0; i < 9000 && !(s.big && !(s.big.talk > 0)); i++) { game.tick(0.05); if (!s.big) cook(game, s); }
+  expect(s.big, shift).toBeTruthy();
+  s.events.length = 0;
+  return { game, s };
+};
+/** nobody cooks until somebody waits */
+const waiting = (seed = 1) => {
+  const { game, s } = land("sat", seed);
+  let guest: any;
+  for (let i = 0; i < 600 && !guest; i++) { game.tick(0.05); guest = s.bons.find((b: any) => b !== s.big && !(b.talk > 0)); }
+  expect(guest.ask).toBeGreaterThan(0);
+  return { game, s, guest };
+};
+
+describe("the list of orders", () => {
+  it("is only in the three hardest shifts, never in the endless one", () => {
+    expect(hard.map((c: any) => c.id)).toEqual(["sat", "fast", "pesach"]);
+    for (const c of hard) expect(c.order.from.length).toBeGreaterThan(1);
+    const sizes = Object.fromEntries(hard.map((c: any) => [c.id, c.order.from.map((k: string) => D.ORDERS[k].length)]));
+    expect(sizes).toEqual({ sat: [7, 7, 7], fast: [7, 8], pesach: [10, 10] });
+  });
+  it("has real dishes, every one different, only from the trays of the shift, in the order they lie on the burger", () => {
+    const topping: Record<string, string> = { ched: "vegan-cheddar", jam: "onion-jam", pepper: "hot-pepper-jam", strips: "roastbeef", garlic: "garlic-confit", egg: "egg" };
+    for (const c of hard) {
+      const ids = [...c.dishes, ...c.news.map((n: any) => n.dish).filter(Boolean)];
+      const trays = new Set(["aioli", "leaf", "tomato", "onion", "pickle", "fries", "drink", ...ids.flatMap((id: string) => D.DISHES[id].rest)]);
+      for (const key of c.order.from) {
+        expect(new Set(D.ORDERS[key]).size, key).toBe(D.ORDERS[key].length);
+        for (const text of D.ORDERS[key]) {
+          const d = D.orderDish(text), dish = D.DISHES[d.id];
+          for (const k of [...d.fills, ...d.sides]) expect(trays.has(k), `${c.id} ${text}: ${k}`).toBe(true);
+          for (const q of d.notes) expect(dish.veg.includes(q.k), text).toBe(!!q.off);       // off only what is in it, with only what is not
+          const more = d.notes.filter((q: any) => !q.off && topping[q.k]).map((q: any) => topping[q.k]);
+          const site = burgerLayers(D.MENU_ID[d.id], (i) => d.fills.includes(i === "lettuce" ? "leaf" : i === "pickles" ? "pickle" : i), more);
+          expect(d.fills, text).toEqual(site.map((l) => l.picture).slice(1, -1));
+        }
+      }
+    }
+  });
+  it("is not the same twice in a row", () => {
+    for (const c of hard) for (const key of c.order.from) for (let seed = 1; seed < 6; seed++) expect(land(c.id, seed, key).s.big.order).not.toBe(key);
+  });
+  it("speaks shortly, with short hyphens only", () => {
+    const { button, hint, told, angry } = D.WAITING;
+    for (const text of [button, hint, ...told.flat(), ...angry.flat(), ...Object.values<string>(D.ORDER_SAY)]) {
+      expect(text.length, text).toBeLessThanOrEqual(45);
+      expect(text, text).not.toMatch(/[\u2013\u2014]/);
+    }
+  });
+});
+
+describe("the soldiers' order", () => {
+  it("is served dish by dish, each for the goal, with relief after each and a bonus at the end", () => {
+    const { game, s } = land("pesach");
+    const big = s.big, before = s.served, gains: number[] = [], names: string[] = [];
+    expect(big).toMatchObject({ kind: "soldier", copies: 10, copy: 1 });
+    expect(s.bons).toEqual([big]);       // the window emptied before him
+    for (let i = 0; i < 9000 && s.big; i++) {
+      game.tick(0.05);
+      const was = big.left, copy = big.copy;
+      if (s.active === big) cook(game, s);
+      if (s.big && big.copy > copy) expect(big.left).toBeGreaterThan(Math.min(was, big.total - 0.01));
+      for (const b of s.bons) if (b.ask > 0) game.tell(b.no);
+      for (const e of s.events.splice(0)) if (e.type === "served") { gains.push(e.gain); names.push(e.bon.name + e.bon.notes.map((q: any) => q.text)); expect(e.more).toBe(gains.length < 10); }
+    }
+    expect(gains).toHaveLength(10);
+    expect(new Set(names).size).toBe(10);
+    expect(s.served - before).toBe(10);
+    expect(gains[9]).toBeGreaterThan(gains[8] + 200);
+  });
+  it("lets the player go to who waits and come back to it", () => {
+    const { game, s, guest } = waiting();
+    game.press("bun");
+    expect(game.select(guest.no)).toBe(true);
+    for (let i = 0; i < 1200 && s.bons.includes(guest); i++) { game.tick(0.05); if (s.active === guest) cook(game, s); }
+    expect(s.hearts).toBe(3);
+    expect(s.active).toBe(s.big);
+    expect(s.big.bun).toBe(true);       // as he left it
+  });
+  it("costs one heart when it is lost, once, and the shift goes on to its end", () => {
+    for (const c of hard) {
+      const { game, s } = land(c.id, 3);
+      s.big.left = 0.01;
+      game.tick(0.05);
+      expect([s.hearts, s.big]).toEqual([2, null]);
+      let bigs = 0;
+      for (let i = 0; i < 20000 && !s.over; i++) { game.tick(0.05); cook(game, s); bigs += s.events.splice(0).filter((e: any) => e.type === "bon" && e.bon.list).length; }
+      expect(s.over).toBe(true);
+      expect(bigs).toBe(0);
+    }
+  });
+});
+
+describe("who waits meanwhile", () => {
+  it("calms down when he is told, once, and waits much longer", () => {
+    const { game, s, guest } = waiting();
+    const before = guest.left;
+    expect(game.tell(s.big.no)).toBe(false);
+    expect(game.tell(guest.no)).toBe(true);
+    expect(game.tell(guest.no)).toBe(false);
+    expect(guest.left).toBeGreaterThan(before * 2);
+    expect(guest.mood).toBe("calm");
+    expect(s.events.find((e: any) => e.type === "calm").say).toBeTruthy();
+    s.events.length = 0;
+    for (let i = 0; i < 200; i++) game.tick(0.05);
+    expect(s.events.some((e: any) => e.type === "angry" && e.bon === guest)).toBe(false);
+  });
+  it("gets angry when nobody tells him, and then his time runs faster", () => {
+    const { game, s, guest } = waiting();
+    const before = guest.left;
+    for (let i = 0; i < 200 && guest.ask > 0; i++) game.tick(0.05);
+    expect(s.events.some((e: any) => e.type === "angry" && e.bon === guest)).toBe(true);
+    expect([guest.face, guest.left]).toEqual(["mad", before]);
+    expect(game.tell(guest.no)).toBe(false);
+    game.tick(1);
+    expect(before - guest.left).toBeCloseTo(D.WAITING.rate);
+  });
+  it("needs no word once the order is out", () => {
+    const { game, s, guest } = waiting();
+    for (let i = 0; i < 4000 && s.big; i++) { game.tick(0.05); if (guest.ask > 0) guest.ask = 5; cook(game, s); }
+    expect(s.big).toBeNull();
+    expect(guest.ask).toBe(0);
+  });
+});
+
+const BEFORE = {
+  sun: [2541103885, 1424421876, 2509204716, 2010310480, 3731808554, 875537235],
+  mon: [1870868353, 1903843959, 1554977656, 1367242484, 1578541387, 1018566277],
+  tue: [4287293311, 2238150351, 229793363, 4003690890, 527665124, 1832699502],
+  wed: [4031652549, 2702848297, 3712824792, 269116918, 2950477048, 750925197],
+  thu: [620246180, 2255659159, 3547112588, 1724206706, 2338171328, 1805979939],
+  free: [3937963760, 2932823386, 3199368515, 697569838, 3559562049, 8570685],
+};
+
+
+describe("the shifts", () => {
+  /** a cook who makes mistakes, and all that happened: slips, times, words and points */
+  const digest = (shift: string, seed: number) => {
+    const game = BonRules(random(seed)), r = random(seed + 500), s = game.start({ shift });
+    let wait = 0, hash = 2166136261;
+    const add = (x: unknown) => { for (const c of JSON.stringify(x)) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619) >>> 0; };
+    while (!s.over && s.t < 1200) {
+      game.tick(0.05);
+      for (const e of s.events.splice(0)) if (e.type !== "heat") add([e.type, s.t.toFixed(2), e.gain ?? 0, e.say ?? "", e.bon ? [e.bon.no, e.bon.who, e.bon.name, e.bon.fills, e.bon.total.toFixed(4), e.bon.kind, e.bon.notes] : 0]);
+      if ((wait -= 0.05) > 0) continue;
+      if (s.power && r() < 0.2) game.use();
+      const next = game.step(s.active);
+      if (next) { wait = 0.4 + r() * 0.5; next.tap != null ? game.tap(next.tap) : game.press(r() < 0.03 ? "tomato" : next.press); }
+    }
+    add([s.points, s.served, s.won]);
+    return hash;
+  };
+  it("always end, also for who never tells anybody and for who does nothing", () => {
+    for (const c of hard) for (let seed = 1; seed < 8; seed++) for (const plays of [true, false]) {
+      const game = BonRules(random(seed)), s = game.start({ shift: c.id });
+      for (let i = 0; i < 12000 && !s.over; i++) { game.tick(0.05); if (plays) cook(game, s); }
+      expect(s.over, c.id).toBe(true);
+      if (s.won) expect(s.served).toBe(c.goal);
+    }
+  });
+  // measured on the version before the soldiers' order. The endless one is the contest's: its limits (docs/sql/bon_contest.sql) fit exactly this game
+  it("the endless one and the five lower ones are exactly what they were", () => {
+    const now = Object.fromEntries(["sun", "mon", "tue", "wed", "thu", "free"].map((id) => [id, [1, 2, 3, 4, 5, 6].map((seed) => digest(id, seed))]));
+    expect(now).toEqual(BEFORE);
+  });
+});
