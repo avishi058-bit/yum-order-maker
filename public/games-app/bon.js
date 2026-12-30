@@ -57,16 +57,16 @@
     { id: 'thu', name: 'חמישי חזק', what: 'זוכרים את הקבוע', goal: 10, pace: 1.6, slack: 6, flow: 0.46, grill: [6, 17, 5], slots: 3, stars: [2200, 3050], max: 2, dishes: ['classic', 'cheese', 'smash'], power: true, meal: .25, change: .28, who: { grumpy: .15, grandma: .08, soldier: .15 },
       news: [{ n: 1, reg: 'yossi', say: 'לקוח קבוע: זוכרים מה הוא מזמין' }, { n: 4, max: 3, say: 'שלושה לקוחות ביחד' }, { n: 6, dish: 'avishai', say: 'מנה חדשה: אבישי שחוט לי פרה!' }, { n: 8, rush: true, say: 'לחץ של חמישי!' }] },
     { id: 'sat', name: 'מוצ״ש קרנבל', what: 'הכול ביחד', goal: 20, pace: 1.35, slack: 5, flow: 0.45, grill: [5, 15, 5], slots: 3, stars: [4350, 5400], max: 3, dishes: ['classic', 'cheese', 'crazy', 'avishai'], power: true, meal: .3, change: .3, who: { grumpy: .15, grandma: .08, soldier: .1, group: .08 },
-      order: { at: 4, from: ['C', 'D', 'E'], ease: .95, calm: .8, then: .2, tap: .33 },
+      order: { at: 4, from: ['C', 'D', 'E'], ease: .95, calm: .8, then: .2, tap: .31 },
       news: [{ n: 0, say: 'קרנבל!' }, { n: 1, reg: 'yossi' }, { n: 2, dish: 'special', say: 'מנה חדשה: ספיישל הדגל' }, { n: 3, reg: 'ruti', say: 'עוד לקוחה קבועה' }, { n: 11, dish: 'chicken', say: 'מנה חדשה: קריספי צ׳יקן' }, { n: 12, dish: 'haf', say: 'מנה חדשה: חף מפשע' }, { n: 13, rush: true, say: 'לחץ של מוצ״ש!' }] },
     /* the two hardest days (`hard`: their own look on the map; `lines`: what guests say on that day, [for a man, for a woman] where the words differ) */
     { id: 'fast', name: 'יום לפני צום', what: 'כולם באים להתמלא', hard: true, goal: 19, pace: 1.04, slack: 3.8, flow: 0.42, grill: [5, 15, 5], slots: 3, stars: [4050, 5000], max: 3, dishes: ['classic', 'double', 'special', 'avishai'], power: true, meal: .55, change: .2, who: { grumpy: .3, soldier: .15, grandma: .06 },
       lines: [['{d}. ממלא מצברים למחר', '{d}. ממלאה מצברים למחר'], ['עוד אחת, מחר אני לא אוכל: {d}', 'עוד אחת, מחר אני לא אוכלת: {d}'], '{d}, ושתהיה גדולה. מחר צום'],
-      order: { at: 4, from: ['D', 'B8'], ease: 1.3, calm: .7, then: .2, tap: .35 },
+      order: { at: 4, from: ['D', 'B8'], ease: 1.3, calm: .7, then: .2, tap: .32 },
       news: [{ n: 0, say: 'ערב צום: כולם באים רעבים' }, { n: 2, reg: 'dudu', say: 'לקוח קבוע שאוהב בגדול' }, { n: 14, rush: true, say: 'לחץ של ערב צום!' }] },
-    { id: 'pesach', name: 'יום לפני פסח', what: 'הלחמנייה האחרונה לפני המצות', hard: true, goal: 25, pace: 0.87, slack: 2.8, flow: 0.4, grill: [5, 14, 5], slots: 3, stars: [5150, 6200], max: 3, dishes: ['classic', 'smash', 'cheese', 'double', 'crazy', 'avishai', 'special', 'chicken', 'haf'], power: true, meal: .3, change: .35, who: { grumpy: .18, grandma: .08, soldier: .12, group: .08 },
+    { id: 'pesach', name: 'יום לפני פסח', what: 'הלחמנייה האחרונה לפני המצות', hard: true, goal: 26, pace: 0.87, slack: 2.8, flow: 0.4, grill: [5, 14, 5], slots: 3, stars: [5500, 6700], max: 3, dishes: ['classic', 'smash', 'cheese', 'double', 'crazy', 'avishai', 'special', 'chicken', 'haf'], power: true, meal: .3, change: .35, who: { grumpy: .18, grandma: .08, soldier: .12, group: .08 },
       lines: ['{d}. מהר, לפני שזה חמץ!', '{d}. מחר כבר מצות', 'תן לי {d}, זה צריך להחזיק שבוע'],
-      order: { at: 5, from: ['A', 'B'], ease: 1.95, calm: .8, then: .2, tap: .28 },
+      order: { at: 5, from: ['A', 'B'], ease: 1.95, calm: .8, then: .2, tap: .27 },
       news: [{ n: 0, say: 'ערב פסח: הלחמניות האחרונות' }, { n: 1, reg: 'yossi' }, { n: 2, rush: true, say: 'לחץ של ערב פסח!' }, { n: 3, reg: 'ruti' }, { n: 4, reg: 'dudu' }, { n: 15, reg: 'mika', say: 'עוד לקוחה קבועה' }, { n: 16, rush: true, say: 'הגל האחרון לפני המצות!' }] },
     /* the endless one starts as easy as the first shift and climbs in the same order */
     { id: 'free', name: 'משמרת אינסופית', what: 'עד שנגמרים הלבבות', slack: 12, grill: [14, 34, 14], grillTo: [5, 14, 4], dishes: ['classic'], power: true,
@@ -110,6 +110,10 @@
   /* in the shifts with a soldiers' order no guest gets less time than a quick, clean cook needs for him and for all who came before him:
      seconds for a tap and to read a slip. So a heart is lost only by what was done, never by who came together */
   const FAIR = { read: .6, more: .4 }, BREATH = 4.3;
+  /* the last chance, once in a week's shift: the last heart is gone and at most `most` dishes are missing. `read` seconds to understand, then the
+     clock: by the work that the slips in front still ask for (`tap` seconds for a tap, over the time on the grill), so that it is never impossible.
+     About 9 seconds for one dish and 15 for two */
+  const LAST = { most: 2, read: 1.5, least: 6, tap: .2, title: 'הזדמנות אחרונה!', one: 'עוד מנה אחת והמשמרת שלך', many: 'עוד {n} מנות והמשמרת שלך', boss: 'אני סופר. לא מפטר. בינתיים' };
   const RUSH_EVERY = 60, RUSH_FOR = 18, PENALTY = 1.5, FREEZE = 7, HANDS = 6;
   /* the regulars: made up for the game. Each one always orders the same dish, with the same change */
   const REGULARS = {
@@ -170,8 +174,8 @@
     guard: ['תעזבו אותו, הוא עובד!', 'סבלנות! יש לו רק שתי ידיים', 'מי שלוחץ עליו, לוחץ עליי!', 'מי הזמין את כולם עכשיו?!'],
   };
   /* his picture for each of them. A new picture: put the file in games-app/bon/ and change the name here, nothing else.
-     Still to come: owed boss-proud, shock boss-shock, relief boss-relief, kiss boss-kiss, guard boss-guard */
-  const BOSS_PICS = { shout: 'char-boss-angry', hot: 'char-boss-angry', guard: 'char-boss-angry', praise: 'boss-half', owed: 'boss-half', shock: 'boss-half', relief: 'boss-half', kiss: 'boss-half', order: 'boss-half' };
+     Still to come: owed boss-proud, shock boss-shock, relief boss-relief, kiss boss-kiss, guard boss-guard, count (the last chance) boss-count */
+  const BOSS_PICS = { shout: 'char-boss-angry', hot: 'char-boss-angry', guard: 'char-boss-angry', praise: 'boss-half', owed: 'boss-half', shock: 'boss-half', relief: 'boss-half', kiss: 'boss-half', order: 'boss-half', count: 'char-boss-angry' };
   /* when he speaks, and in what mood: shouts and kind words in balance. Only words: the game itself never hears of it. Seconds of the shift */
   const BOSS_GAP = 8, SHOUT_GAP = 20, GUARD_GAP = 60, GIFT_GAP = 120, KISS_EVERY = 8;
   function bossMood() {
@@ -254,7 +258,7 @@
       const c = SHIFTS.find(q => q.id === opts.shift) || SHIFTS[SHIFTS.length - 1];
       s = { t: 0, shift: c, goal: c.goal || 0, hearts: 3, served: 0, points: 0, combo: 0, best: 0, perfect: 0, bons: [], active: null, events: [], since: 0, lastTaps: 0, max: c.max || 1, meal: c.meal || 0, change: c.change || 0, who: { ...c.who },
         dishes: [...c.dishes], made: {}, names: [], next: 0, queue: [], rushTo: 0, rushAt: 1e9, over: false, won: false, ending: 0, no: 12 + (rnd() * 60 | 0), hold: .5, bad: { k: '', t: -9 }, put: { k: '', t: -9 },
-        grill: Array(c.slots || 2).fill(null), big: null, bigs: c.order ? 1 : 0, came: 0, lastOrder: opts.lastOrder || '', patience: c.goal ? patienceOf(opts.lost | 0) : 1, known: new Set(opts.known || []), regs: {}, met: [], power: null, freeze: 0, hands: 0, handAt: 0 };
+        grill: Array(c.slots || 2).fill(null), last: null, big: null, bigs: c.order ? 1 : 0, came: 0, lastOrder: opts.lastOrder || '', patience: c.goal ? patienceOf(opts.lost | 0) : 1, known: new Set(opts.known || []), regs: {}, met: [], power: null, freeze: 0, hands: 0, handAt: 0 };
       return s;
     }
     /* the shift gets harder from the soldiers' order on */
@@ -265,20 +269,20 @@
     /* taps left to finish a bon; a patty is three (on the grill, over, and to the burger), a pair of smash is five (two balls, a press on each, over, and off) */
     const left = b => (b.bun ? 0 : 1) + (b.top ? 0 : 1) + b.placed.reduce((n, p, i) => n + (p ? 0 : b.fills[i] === 'smash' ? 2.5 : isMeat(b.fills[i]) ? 3 : 1), 0) + Object.values(b.sides).filter(p => !p).length;
     const cooking = b => Math.max(0, ...b.fills.map((f, i) => b.placed[i] || !isMeat(f) ? 0 : GRILLED[f] * 2));
-    function makeBon() {
-      const want = s.queue.shift() || {}, reg = want.reg && REGULARS[want.reg], prev = s.bons.map(b => b.id);
+    function makeBon(plain) {
+      const want = plain ? { dish: s.dishes.reduce((a, k) => DISHES[k].rest.length < DISHES[a].rest.length ? k : a) } : s.queue.shift() || {}, reg = want.reg && REGULARS[want.reg], prev = s.bons.map(b => b.id);
       let id = reg ? reg.dish : want.dish || any(s.dishes);
       if (!reg && !want.dish && prev.includes(id)) id = any(s.dishes);
       // who comes: a regular, a guest with a character, or anyone
       let kind = reg ? 'reg' : want.guest || '';
-      if (!kind && s.served) { let q = rnd(); for (const [k, p] of Object.entries(s.who)) if ((q -= p) < 0) { kind = k; break; } }
+      if (!plain && !kind && s.served) { let q = rnd(); for (const [k, p] of Object.entries(s.who)) if ((q -= p) < 0) { kind = k; break; } }
       if (kind === 'group' && (want.meal || want.change || s.big || s.bons.some(b => b.kind === 'group'))) kind = '';
       const d = DISHES[id], notes = [], veg = new Set(d.veg);
       const off = k => { veg.delete(k); notes.push({ k, text: 'בלי ' + ITEMS[k].name, off: true }); }, add = k => { veg.add(k); notes.push({ k, text: 'עם ' + ITEMS[k].name }); };
       if (reg) reg.off ? off(reg.off) : add(reg.on);
       else if (want.change) off(d.veg.includes('onion') ? 'onion' : 'pickle');
-      else if (kind !== 'group' && s.served && rnd() < (kind === 'grandma' ? 1 : s.change)) { if (d.extra && rnd() < .35) add(any(d.extra)); else off(any(d.veg)); }
-      const fills = layersOf(id, k => veg.has(k)), meal = !reg && kind !== 'group' && (!!want.meal || rnd() < s.meal);
+      else if (!plain && kind !== 'group' && s.served && rnd() < (kind === 'grandma' ? 1 : s.change)) { if (d.extra && rnd() < .35) add(any(d.extra)); else off(any(d.veg)); }
+      const fills = layersOf(id, k => veg.has(k)), meal = !plain && !reg && kind !== 'group' && (!!want.meal || rnd() < s.meal);
       // a name that is not on the rail now nor on the last ten bons
       const taken = new Set([...s.bons.map(o => o.who), ...s.names.slice(-10)]), list = kind === 'grandma' ? WOMEN : kind === 'soldier' ? MEN : NAMES, pool = list.filter(n => !taken.has(n));
       const who = reg ? reg.name : any(pool.length ? pool : list), f = reg ? !!reg.f : WOMEN.includes(who); s.names.push(who);
@@ -337,7 +341,21 @@
       if ((b.ask -= dt) > 0) return true;
       b.ask = 0; b.rate = WAITING.rate; b.left = Math.max(b.left, fair([b]) * b.rate); b.total = Math.max(b.total, b.left); b.mood = b.face = 'mad'; emit('angry', { bon: b, say: said(WAITING.angry, b.f) }); return true;
     }
-    const urgent = () => s.bons.reduce((m, b) => !m || b.left < m.left ? b : m, null);
+    /* ---- the last chance: the guests stay, nobody new comes, and only the clock counts ---- */
+    const easiest = () => s.bons.reduce((m, b) => !m || left(b) + cooking(b) < left(m) + cooking(m) ? b : m, null);
+    function lastChance() {
+      const need = s.goal - s.served; if (!s.goal || s.last || need < 1 || need > LAST.most) return false;
+      s.last = { need, wait: LAST.read, left: 0 }; s.queue = [];
+      // enough slips for it: what is missing is the simplest dish of the shift
+      while (s.bons.reduce((n, b) => n + b.copies - b.copy + 1, 0) < need) { makeBon(true); s.queue = []; }
+      for (const b of s.bons) { b.ask = b.talk = 0; b.mood = b.face = 'calm'; }
+      s.active = easiest();
+      // [taps, time on the grill] of every dish that is needed; the next one of a group is a whole new dish
+      const l = [...s.bons].sort((a, b) => left(a) + cooking(a) - left(b) - cooking(b)).flatMap(b => [[left(b), cooking(b)], ...Array.from({ length: b.copies - b.copy }, () => [taps(b), grilling(b)])]).slice(0, need);
+      const most = Math.max(...l.map(q => q[1])); s.last.left = Math.max(LAST.least, Math.ceil(l.reduce((n, q) => n + FAIR.read + LAST.tap * q[0] + FAIR.more * q[1], 0) + most * (1 - FAIR.more)));
+      emit('last', { need, secs: s.last.left }); return true;
+    }
+    const urgent = () => s.last ? easiest() : s.bons.reduce((m, b) => !m || b.left < m.left ? b : m, null);
     function drop(b) {
       s.bons = s.bons.filter(o => o !== b);
       if (b === s.big) { s.big = null; s.quiet = s.t + 4; s.hold = BREATH; for (const o of s.bons) o.ask = 0; space(); }       // the way is clear, nothing to tell any more
@@ -380,7 +398,7 @@
     }
     /* `ball`: which of the two the finger is on; without it, the next one */
     function tap(i, ball) {
-      const p = s.grill[i], b = s.active; if (!p || s.over || s.ending) return false;
+      const p = s.grill[i], b = s.active; if (!p || s.over || s.ending || s.last?.wait > 0) return false;
       if (!p.side) {
         const n = ball != null && !p.flat[ball] ? ball : p.flat.indexOf(false), crisp = p.state === 'ready', both = p.flat[1 - n]; p.flat[n] = true; if (!crisp) p.crisp = false;
         if (both) { p.side = 1; p.t = 0; p.state = 'cook'; p.z = zones(p.k); if (p.crisp) s.points += 20; }
@@ -407,6 +425,14 @@
     function tick(dt) {
       if (s.over) return;
       if (s.ending > 0) { if ((s.ending -= dt) <= 0) { s.over = true; emit('over'); } return; }
+      if (s.last) {
+        if (s.last.wait > 0) { s.last.wait -= dt; return; }       // time to read: nothing moves
+        s.t += dt; heat(dt); if (s.freeze > 0) s.freeze = Math.max(0, s.freeze - dt); else s.last.left -= dt;
+        if (s.hands > 0) { s.hands = Math.max(0, s.hands - dt); if ((s.handAt -= dt) <= 0) { s.handAt = .38; help(); } }
+        for (const b of s.bons) if (b.peek > 0 && (b.peek -= dt) <= 0) emit('look', { bon: b });
+        if (s.last.left <= 0 && !s.won) { s.last.left = 0; s.over = true; emit('over'); }
+        return;
+      }
       const cold = s.freeze > 0; if (cold) s.freeze = Math.max(0, s.freeze - dt);
       s.t += dt; s.since += dt; s.hold -= dt; news(); heat(dt);
       if (s.hands > 0) { s.hands = Math.max(0, s.hands - dt); if ((s.handAt -= dt) <= 0) { s.handAt = .38; help(); } }
@@ -416,7 +442,7 @@
         if (cold) continue;
         if (asks(b, dt)) continue; b.left -= dt * (b.rate || 1); moods(b); if (b.left > 0) continue;
         b.left = 0; drop(b); s.hearts--; s.combo = 0; emit('late', { bon: b, say: line('bye', b.f) });
-        if (s.hearts <= 0) { s.over = true; emit('over'); return; }
+        if (s.hearts <= 0) { if (!lastChance()) { s.over = true; emit('over'); } return; }
         // a breath after a lost heart, so one slip does not take all three
         for (const o of s.bons) o.left = Math.max(o.left, 8); s.hold = Math.max(s.hold, 2); if (s.shift.order) space();
       }
@@ -461,7 +487,7 @@
       const joke = s.shift.surprise; if (joke && s.served === joke.after) { s.hold = joke.hold; emit('boss', { say: joke.boss }); }
     }
     function press(k) {
-      const b = s.active; if (s.over || s.ending) return false;
+      const b = s.active; if (s.over || s.ending || s.last?.wait > 0) return false;
       if (isMeat(k)) return raw(k);
       if (!b) return false;
       if (k in b.sides) {
@@ -489,7 +515,7 @@
     function peek() { const b = s.active; if (!b || !b.secret || b.peeked) return false; b.peeked = true; b.peek = 3.5; emit('look', { bon: b, open: true }); return true; }
     /* a bonus waits until it is tapped */
     function use() {
-      if (!s.power || s.over || s.ending) return false; const k = s.power; s.power = null;
+      if (!s.power || s.over || s.ending || s.last?.wait > 0) return false; const k = s.power; s.power = null;
       if (k === 'freeze') s.freeze = FREEZE; else { s.hands = HANDS; s.handAt = .1; } emit('use', { k }); return true;
     }
     /* the next thing to do for a bon, as a cook would: {press: tray} or {tap: place on the grill}, null = wait for the grill */
@@ -511,7 +537,7 @@
     /* "a pair of hands": puts the next piece by itself, only what is ready */
     function help() { const n = step(s.active); if (!n) return; if (n.tap != null) tap(n.tap); else press(n.press); }
     const nextFor = b => { const n = step(b); return n ? n.press || (n.tap != null ? 'slot' + n.tap : null) : null; };
-    const stars = () => !s.won ? 0 : 1 + (s.points >= s.shift.stars[0] ? 1 : 0) + (s.points >= s.shift.stars[1] && s.hearts === 3 ? 1 : 0);
+    const stars = () => !s.won ? 0 : s.last ? 1 : 1 + (s.points >= s.shift.stars[0] ? 1 : 0) + (s.points >= s.shift.stars[1] && s.hearts === 3 ? 1 : 0);
     return { start, tick, press, tap, peek, use, select, tell, step, nextFor, left, ring, stars, state: () => s };
   }
   /* ---- the guests' faces: drawn here, all in one hand. A picture takes over once it is listed in HAVE ---- */
@@ -583,7 +609,7 @@
   const PRESS = '<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M36 14h8v34h-8z" fill="#6d747b"/><rect x="18" y="4" width="44" height="13" rx="6.500" fill="#3a1d0c"/><rect x="21" y="6" width="38" height="4" rx="2" fill="#8a5a2b"/><path d="M12 46h56l4 8H8z" fill="#c3c9ce"/><rect x="6" y="53" width="68" height="9" rx="3" fill="#7d858c"/><path d="M8 54.500h64" stroke="#eef1f3" stroke-width="1.500"/></svg>';
 
   window.BonRules = BonRules;
-  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, SHIFTS, REGULARS, NAMES, layersOf, pace, EXTRA, HAVE, REVIEWS, BOSS, BOSS_HOT, RANKS, rankOf, almostOf, PRAISE, praiseRun, BOSS_KIND, BOSS_PICS, bossMood, ORDERS, orderDish, ORDER_SAY, WAITING, patienceOf, FAIR, BREATH };
+  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, SHIFTS, REGULARS, NAMES, layersOf, pace, EXTRA, HAVE, REVIEWS, BOSS, BOSS_HOT, RANKS, rankOf, almostOf, PRAISE, praiseRun, BOSS_KIND, BOSS_PICS, bossMood, ORDERS, orderDish, ORDER_SAY, WAITING, patienceOf, FAIR, BREATH, LAST };
 
   /* ---- the music: the kitchen's own tune, made here with WebAudio (no sound file). A soft plucked bouzouki over a round bass
      and a light darbuka, in eighths, all through one low-pass so that it stays warm. Eight parts of 8 bars make the form:
@@ -781,7 +807,7 @@
     let reviews = [], binned = 0, reviewT = 0, bossT = 0, facts = {}; const used = { review: new Set(), boss: new Set(), hot: new Set() }, chief = bossMood();
     /* these two last the whole visit, over all its shifts */
     const praise = praiseRun(), praised = new Set(), kindSaid = {};
-    let rankUp = '', hinted = false, scene = '';
+    let rankUp = '', hinted = false, scene = '', lastSec = 0;
     const fresh1 = (list, seen) => {
       let free = list.map((_, i) => i).filter(i => !seen.has(i)); if (!free.length) { seen.clear(); free = list.map((_, i) => i); }
       const i = free[Math.random() * free.length | 0]; seen.add(i); return list[i];
@@ -836,12 +862,12 @@
       root = el('section'); root.id = 'bon'; root.hidden = true; root.setAttribute('aria-label', 'סרוויס בבקתה');
       root.innerHTML = `<div class="bn-hud"><span class="bn-hearts" role="img"></span><span class="bn-goal"></span><span class="bn-score"><b>0</b> נק׳</span></div>
         <div class="bn-rail"></div>
-        <div class="bn-stage"><div class="bn-lid"><img alt="" src="logo.webp"><span>הבקתה</span></div><div class="bn-tray"></div><img class="bn-side bn-drink" alt="" src="${pic('drink')}"><div class="bn-stack"></div><img class="bn-side bn-fries" alt="" src="${pic('fries')}"><div class="bn-front"></div><img class="bn-hand" alt="" src="${pic('hand')}"><button type="button" class="bn-power" hidden></button><p class="bn-bubble" aria-hidden="true" hidden></p><p class="bn-coach" aria-hidden="true" hidden></p><p class="bn-note" aria-hidden="true"></p><p class="bn-banner" aria-hidden="true" hidden></p><div class="bn-reviews" aria-hidden="true" hidden></div><div class="bn-boss" aria-hidden="true" hidden><figure><img alt="" src="${pic('char-boss-angry')}"><figcaption>אבישי, הבוס</figcaption></figure><p></p></div></div>
+        <div class="bn-stage"><div class="bn-lid"><img alt="" src="logo.webp"><span>הבקתה</span></div><div class="bn-tray"></div><img class="bn-side bn-drink" alt="" src="${pic('drink')}"><div class="bn-stack"></div><img class="bn-side bn-fries" alt="" src="${pic('fries')}"><div class="bn-front"></div><img class="bn-hand" alt="" src="${pic('hand')}"><button type="button" class="bn-power" hidden></button><p class="bn-bubble" aria-hidden="true" hidden></p><p class="bn-coach" aria-hidden="true" hidden></p><p class="bn-note" aria-hidden="true"></p><p class="bn-banner" aria-hidden="true" hidden></p><div class="bn-last" aria-hidden="true" hidden><b></b><span></span></div><div class="bn-reviews" aria-hidden="true" hidden></div><div class="bn-boss" aria-hidden="true" hidden><figure><img alt="" src="${pic('char-boss-angry')}"><figcaption>אבישי, הבוס</figcaption></figure><p></p></div></div>
         <div class="bn-grill" role="group" aria-label="הפלטה"></div>
         <div class="bn-trays" role="group" aria-label="מגשי המרכיבים"></div>
         <p class="bn-say" aria-live="polite"></p>`;
       document.body.append(root);
-      for (const q of ['hearts', 'goal', 'score', 'rail', 'stage', 'stack', 'tray', 'front', 'lid', 'hand', 'note', 'grill', 'trays', 'banner', 'bubble', 'coach', 'power', 'say', 'drink', 'fries', 'boss']) E[q] = root.querySelector('.bn-' + q);
+      for (const q of ['hearts', 'goal', 'score', 'rail', 'stage', 'stack', 'tray', 'front', 'lid', 'hand', 'note', 'grill', 'trays', 'banner', 'bubble', 'coach', 'power', 'say', 'drink', 'fries', 'boss', 'last']) E[q] = root.querySelector('.bn-' + q);
       E.review = root.querySelector('.bn-reviews');
       if (HAVE.includes('grill')) E.grill.style.backgroundImage = `url(${pic('grill')})`;
       // the grill: raw meat first, the hot places next to it. It answers at once, on the way down
@@ -998,7 +1024,7 @@
     const nearEnd = () => R.state().bons.filter(b => !(b.talk > 0) && !(b.ask > 0) && (b.left < 8 || b.left / b.total < .2)).length;
     /* meat went to the bin. `burnt`: only then can he ask who burnt it */
     function boss(burnt) {
-      const s = R.state(), kind = bannerT > 0 ? '' : chief.bin({ t: s.t, hearts: s.hearts, near: nearEnd() }); binned++;       // a banner is in his place
+      const s = R.state(), kind = bannerT > 0 || s.last ? '' : chief.bin({ t: s.t, hearts: s.hearts, near: nearEnd() }); binned++;       // a banner is in his place
       if (kind === 'guard') return kindly(kind);
       if (!kind) { if (bossT <= 0) bossSays('', ''); return; }
       const hot = kind === 'hot'; let text;
@@ -1007,14 +1033,14 @@
     }
     /* his other words; the ones after a dish wait until its points were seen */
     function kindly(kind, wait) {
-      if (!kind) return;
+      if (!kind || R.state().last) return;
       const list = kind === 'praise' ? PRAISE : BOSS_KIND[kind].filter(q => kind !== 'guard' || nearEnd() > 1 || !q.includes('כולם')), text = fresh1(list, kind === 'praise' ? praised : kindSaid[kind + list.length] ||= new Set());
-      const go = () => { if (bannerT > 0) later(go, bannerT * 1000 + 100); else if (!R.state().ending && !R.state().over) bossSays(text, kind); }; if (wait) later(go, 900); else go();
+      const go = () => { if (bannerT > 0) later(go, bannerT * 1000 + 100); else if (!R.state().last && !R.state().ending && !R.state().over) bossSays(text, kind); }; if (wait) later(go, 900); else go();
     }
     /* with no text only his face looks in, for a moment */
     function bossSays(text, kind) {
-      const hot = kind === 'hot', nice = BOSS_PICS[kind] && !['shout', 'hot', 'guard'].includes(kind);
-      E.boss.querySelector('p').textContent = text; E.boss.querySelector('img').src = pic(BOSS_PICS[kind] || BOSS_PICS.shout); E.boss.className = 'bn-boss' + (hot ? ' hot' : '') + (nice ? ' nice' : '') + (text ? '' : ' face') + (calm ? '' : ' move'); E.boss.hidden = true; void E.boss.offsetWidth; E.boss.hidden = false; bossT = !text ? .9 : nice ? 2.4 : 1.8;
+      const hot = kind === 'hot', nice = BOSS_PICS[kind] && !['shout', 'hot', 'guard', 'count'].includes(kind);
+      E.boss.querySelector('p').textContent = text; E.boss.querySelector('img').src = pic(BOSS_PICS[kind] || BOSS_PICS.shout); E.boss.className = 'bn-boss' + (hot ? ' hot' : '') + (nice ? ' nice' : '') + (kind === 'count' ? ' count' : '') + (text ? '' : ' face') + (calm ? '' : ' move'); E.boss.hidden = true; void E.boss.offsetWidth; E.boss.hidden = false; bossT = !text ? .9 : nice ? 2.4 : 1.8;
       if (!text) return;
       E.note.classList.remove('show');
       if (nice) [880, 1175].forEach((f, i) => later(() => S.bell(f, .08), 250 + i * 140));
@@ -1220,7 +1246,13 @@
         } else if (e.type === 'late') {
           praise.spoil(); facts.guests += e.bon.list ? 1 : e.bon.copies - e.bon.copy + 1; if (e.bon.f && e.bon.kind !== 'group') facts.woman = true;      // of a group only those who did not eat yet
           S.tone(150, 55, .5, .35, 'sawtooth'); anim(root, 'red'); stackNo = 0; redraw = hudIt = true;
-          E.note.classList.remove('show'); const text = review(e.bon); say(`נגמר הזמן לבון של ${e.bon.who}. ביקורת, כוכב אחד: ${text}. נשארו ${s.hearts} לבבות`);
+          E.note.classList.remove('show'); const text = review(e.bon); if (!s.last) say(`נגמר הזמן לבון של ${e.bon.who}. ביקורת, כוכב אחד: ${text}. נשארו ${s.hearts} לבבות`);
+        } else if (e.type === 'last') {
+          // the review is kept for the end; now there is one thing to read
+          unreview(); E.bubble.hidden = E.coach.hidden = E.banner.hidden = true; bubbleT = bannerT = 0; scene = ''; redraw = hudIt = true; for (const b of s.bons) unlock(b);
+          const line = e.need === 1 ? LAST.one : LAST.many.replace('{n}', e.need); E.last.className = 'bn-last' + (calm ? '' : ' move'); E.last.children[0].textContent = LAST.title; E.last.children[1].textContent = line; E.last.hidden = false; lastSec = 0;
+          bossSays(LAST.boss, 'count'); bossT = LAST.read + 1; say(`${LAST.title} ${line}. ${e.secs} שניות. אבישי, הבוס: ${LAST.boss}`);
+          [784, 988, 1175].forEach((f, i) => later(() => S.bell(f, .14), 200 + i * 120));
         } else if (e.type === 'select') { redraw = true; S.tone(620, 760, .06, .1, 'triangle'); say(`הבון של ${e.bon.who}, ${e.bon.secret ? 'הקבוע' : e.bon.list ? `מנה ${e.bon.copy} מתוך ${e.bon.copies}, ${e.bon.name}` : e.bon.name}`); }
         else if (e.type === 'news') {
           E.banner.textContent = e.say; E.banner.hidden = false; E.banner.classList.toggle('rush', e.rush); anim(E.banner, 'show'); bannerT = 2.6; say(e.say); grill();
@@ -1253,7 +1285,7 @@
       if (!shiftOf(chosen) || !open(shiftOf(chosen))) chosen = upNext().id;
       const s = R.start({ shift: chosen, known: mem.regs, lastOrder: mem.order, lost: mem.lost[chosen] }); hinted = false; unlocked = new Set(['bun', 'aioli', 'leaf', 'tomato', 'onion', 'pickle']); for (const d of s.dishes) for (const k of DISHES[d].rest) unlocked.add(k);
       if (s.meal) unlocked.add('fries').add('drink');
-      reviews = []; binned = 0; facts = { meat: 0, guests: 0, woman: false, wrong: 0, odd: {} }; praise.shift(); chief.shift(); scene = ''; bossT = 0; unreview(); E.boss.hidden = true; for (const q of Object.values(used)) q.clear();
+      reviews = []; binned = 0; facts = { meat: 0, guests: 0, woman: false, wrong: 0, odd: {} }; praise.shift(); chief.shift(); scene = ''; E.last.hidden = true; root.classList.remove('last'); bossT = 0; unreview(); E.boss.hidden = true; for (const q of Object.values(used)) q.clear();
       fresh = new Set(); shown = 0; idle = 0; stackNo = 0; bannerT = noteT = bubbleT = 0; dragged = null; E.power._k = null;
       root.querySelectorAll('.bn-ghost,.bn-out,.bn-fly').forEach(q => q.remove());
       E.rail.textContent = E.stack.textContent = E.say.textContent = ''; E.note.textContent = ''; E.note.classList.remove('show'); E.banner.hidden = E.bubble.hidden = E.coach.hidden = true; E.fries.hidden = E.drink.hidden = true;
@@ -1269,9 +1301,16 @@
       if (s.over) return;
       M.step(s);
       root.classList.toggle('rush', s.t < s.rushTo); root.classList.toggle('cold', s.freeze > 0);
-      times(); heatUp();
+      times(); heatUp(); if (s.last) countdown(s);
       if ((shown += dt) > .25) { shown = 0; mark(); power(); }
-      const q = s.active; if (q && !(q.talk > 0) && !s.ending && q.left < 4 && Math.ceil(q.left) !== q.beep) { q.beep = Math.ceil(q.left); S.tone(1200, 1200, .05, .07, 'square'); }
+      const q = s.active; if (q && !s.last && !(q.talk > 0) && !s.ending && q.left < 4 && Math.ceil(q.left) !== q.beep) { q.beep = Math.ceil(q.left); S.tone(1200, 1200, .05, .07, 'square'); }
+    }
+    /* the last chance: after the words, the seconds themselves, big */
+    function countdown(s) {
+      if (s.last.wait > 0) return; if (s.won) { E.last.hidden = true; return; }
+      const n = Math.ceil(s.last.left); if (n === lastSec) return; lastSec = n; root.classList.add('last');
+      E.last.className = 'bn-last count' + (n < 4 ? ' hot' : ''); E.last.children[0].textContent = n; E.last.children[1].textContent = s.goal - s.served === 1 ? 'מנה אחת' : `${s.goal - s.served} מנות`; if (!calm) anim(E.last, 'tick');
+      S.tone(n < 4 ? 1200 : 900, n < 4 ? 1200 : 900, .05, .08, 'square'); if (n === 5 || n === 3) say(`${n} שניות`);
     }
     /* called when the page moves between screens: the board is on the screen only while this game is played */
     function show(yes) {
@@ -1326,7 +1365,7 @@
       const s = R.state(), c = s.shift, n = R.stars(), next = s.won && WEEK[WEEK.indexOf(c) + 1], num = v => v.toLocaleString('he-IL'), miss = s.goal - s.served;
       if (!end) { end = el('section'); end.id = 'bonend'; end.setAttribute('aria-label', 'סוף המשמרת'); document.body.append(end); }
       const top = Object.keys(s.made).reduce((a, k) => !a || s.made[k] > s.made[a] ? k : a, ''), count = s.made[top] || 0, dish = top || 'classic', name = SHORT[dish] || DISHES[dish].name, [old, now] = best_;
-      const more = !c.goal ? (now > old ? 'שיא חדש!' : old ? 'השיא שלך: ' + num(old) : '') : !s.won ? `חסרו עוד ${miss === 1 ? 'מנה אחת' : miss + ' מנות'}` : n === 3 ? '' : s.points >= c.stars[1] ? 'לשלושה כוכבים: בלי לאבד לב' : `לעוד כוכב: ${num(c.stars[n - 1])} נקודות`;
+      const more = !c.goal ? (now > old ? 'שיא חדש!' : old ? 'השיא שלך: ' + num(old) : '') : !s.won ? `חסרו עוד ${miss === 1 ? 'מנה אחת' : miss + ' מנות'}` : n === 3 ? '' : s.last ? 'ניצלת ברגע האחרון! לעוד כוכב: לשמור על לב' : s.points >= c.stars[1] ? 'לשלושה כוכבים: בלי לאבד לב' : `לעוד כוכב: ${num(c.stars[n - 1])} נקודות`;
       end.classList.remove('tight', ...STEPS); end.classList.toggle('lost', !s.won);
       end.innerHTML = (s.won ? `<h2 tabindex="-1">${n === 3 ? 'משמרת מושלמת!' : 'המשמרת עברה!'}</h2>${rankUp ? `<p class="bn-rankup${calm ? '' : ' move'}" id="bn-rankup">עלית בדרגה: ${rankUp}!</p>` : ''}${star(n)}<p class="bn-sum"><b>${s.served}</b> ${s.served === 1 ? 'מנה הוגשה' : 'מנות הוגשו'}, <b>${num(s.points)}</b> נקודות<br><span class="bn-more">${more}</span>${binned ? `<small>אבישי ספר: ${binned === 1 ? 'אחת הלכה' : binned + ' הלכו'} לפח</small>` : ''}</p>`
         : `<p class="bn-sum"><b>${num(s.points)}</b> נקודות${more ? `<span class="bn-more"> · ${more}</span>` : ''}</p>`) + `<div class="bn-real"><div><p>${count > 2 ? `הכנת ${count} פעמים ${name}` : count === 2 ? `הכנת פעמיים ${name}` : count ? `הכנת ${name}` : name}</p><button type="button">רוצה אחד אמיתי?</button></div></div><div class="bn-go"></div>`;
@@ -1361,7 +1400,7 @@
     function endRest() {
       const go = end.querySelector('.bn-go'), h = end.querySelector('h2');
       if (!end.classList.contains('gifted')) {
-        const s = R.state(), a = almostOf({ shift: s.shift, won: s.won, stars: R.stars(), hearts: s.hearts, served: s.served, points: s.points, old: best_[0] });
+        const s = R.state(), a = s.last && s.won ? null : almostOf({ shift: s.shift, won: s.won, stars: R.stars(), hearts: s.hearts, served: s.served, points: s.points, old: best_[0] });
         if (a) {
           const p = el('p', 'bn-almost', a.text); p.id = 'bn-almost'; end.querySelector('.bn-sum').before(p);
           h.setAttribute('aria-describedby', (rankUp ? 'bn-rankup ' : '') + 'bn-almost');
@@ -1640,6 +1679,18 @@ button.bn-bon em{position:absolute;top:-3px;inset-inline-start:-3px;background:#
 .bn-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-height:740px){.bn-trays{grid-template-rows:repeat(var(--rows,2),56px);gap:3px;padding:4px}.bn-grill{height:78px;padding:5px}.ring{height:62px;width:62px}.bn-meat .m{top:22px}.bn-slot.smash .m{top:21px}}
 @media (max-width:365px){#bon{padding-inline:4px}.bn-trays{gap:2px;padding-inline:2px}.bn-name{font-size:10.500px}.bn-grill .bn-raw{width:56px}}
+/* the last chance: first the words over the box, then the seconds in its corner */
+.bn-last{position:absolute;inset:4px 10px auto;z-index:12;display:flex;flex-direction:column;align-items:center;gap:2px;background:#d8261c;color:#fff;border:3px solid #ffd23c;border-radius:16px;padding:7px 10px;text-align:center;box-shadow:0 8px 22px #000b;pointer-events:none}
+.bn-last[hidden]{display:none}
+.bn-last b{font:400 25px/1.1 "Secular One",Heebo,sans-serif;color:#ffd23c}
+.bn-last span{font-weight:700;font-size:16px;line-height:1.2}
+.bn-last.move{animation:bn-pop .3s cubic-bezier(.3,1.600,.5,1)}
+.bn-last.count{inset:4px auto auto 2px;width:74px;padding:3px 2px 5px;gap:0}
+.bn-last.count b{font-size:46px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}.bn-last.count span{font-size:12.500px}
+.bn-last.hot b{color:#ffd23c}
+.bn-last.tick b{animation:bn-call .3s}
+#bon.last .bn-time{visibility:hidden}
+@media (max-height:740px){.bn-boss.count{left:2px}.bn-boss.count figure{width:58px}.bn-boss.count img{height:56px}.bn-boss.count p{font-size:16px;max-width:200px;padding:5px 9px!important}}
 /* the soldiers' order: the dishes of it as a row of marks, what is left out on one line, and the word to who waits */
 .bn-pips{display:flex;gap:2px;height:6px;flex:none}
 .bn-pips i{flex:1;border-radius:3px;background:#1a0d022e}
