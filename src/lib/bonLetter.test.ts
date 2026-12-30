@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import source from "../../public/games-app/bon-letter.js?raw";
 import game from "../../public/games-app/bon.js?raw";
 import contest from "../../public/games-app/bon-contest.js?raw";
@@ -26,6 +26,53 @@ it("counts a finger as a person and a script as a script", () => {
   document.getElementById("go")!.click();       // the game presses its own start button: not on the board
   document.querySelector("#bon button")!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
   expect(w.BonTouch.signs()).toMatchObject({ n: 1, fake: 1, clicks: 0, soft: 1 });
+});
+
+describe("software does not play", () => {
+  const load = (auto?: boolean) => {
+    const w: Record<string, any> = {}, listeners: Record<string, (e: object) => void> = {};
+    new Function("window", "document", "navigator", touch)(w, { addEventListener: (type: string, f: (e: object) => void) => { listeners[type] = f; } }, { webdriver: auto });
+    const caught = vi.fn();
+    w.BonTouch.start(caught);
+    const send = (type: string, isTrusted: boolean, times = 1, board = true) => {
+      for (let i = 0; i < times; i++) listeners[type]({ type, isTrusted, target: { closest: () => (board ? {} : null) } });
+    };
+    return { api: w.BonTouch, caught, send };
+  };
+  const allowed = (play: (send: ReturnType<typeof load>["send"]) => void) => {
+    const { api, caught, send } = load();
+    play(send);
+    expect(caught).not.toHaveBeenCalled();
+    expect(api.bot(api.signs())).toBe(false);
+  };
+
+  it("lets a finger, a keyboard, a screen reader and a few stray events of a script play", () => {
+    allowed((send) => { send("pointerdown", true, 40); send("click", true, 40); });
+    allowed((send) => { send("keydown", true, 40); send("click", true, 20); });
+    allowed((send) => send("click", true, 40));
+    allowed((send) => { send("pointerdown", true, 10); send("pointerdown", false, 4); send("click", false, 4); });
+    allowed((send) => { send("pointerdown", false, 2); send("click", false, 2); });
+    allowed((send) => send("click", false, 10, false));       // the game presses its own buttons, outside the board
+  });
+  it("allows what has no signs", () => {
+    const { api } = load();
+    for (const signs of [null, undefined, {}, { n: 5 }, { fake: 5 }, { soft: 5 }]) expect(api.bot(signs)).toBe(false);
+  });
+  it("catches a driven browser", () => {
+    const { api, caught, send } = load(true);
+    expect(api.bot({ auto: true })).toBe(true);
+    send("pointerdown", true);
+    expect(caught).toHaveBeenCalled();
+  });
+  it("catches a script's clicks on the board and its made-up taps, on the third one", () => {
+    for (const type of ["click", "pointerdown", "keydown"]) {
+      const { caught, send } = load();
+      send(type, false, 2);
+      expect(caught).not.toHaveBeenCalled();
+      send(type, false);
+      expect(caught).toHaveBeenCalledTimes(1);
+    }
+  });
 });
 
 describe("the letter of dismissal", () => {

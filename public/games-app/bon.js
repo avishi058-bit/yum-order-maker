@@ -728,7 +728,7 @@
         E.grill.append(b); let from = null;
         // on the meat balls: the one under the finger; a finger that slides on presses the other one too
         const ball = e => { const r = b.getBoundingClientRect(); return e.clientX > r.left + r.width / 2 ? 0 : 1; };
-        const hit = n => { S.init(); idle = 0; R.tap(i, n); flush(); };
+        const hit = n => { if (!on) return; S.init(); idle = 0; R.tap(i, n); flush(); };
         b.addEventListener('pointerdown', e => { if (e.button) return; const p = R.state().grill[i]; from = p && !p.side ? { x: e.clientX, y: e.clientY } : null; hit(ball(e)); });
         b.addEventListener('pointermove', e => { if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 22) { from = null; const p = R.state().grill[i]; if (p && !p.side) hit(); } });
         for (const q of ['pointerup', 'pointercancel']) b.addEventListener(q, () => { from = null; });
@@ -1070,8 +1070,22 @@
       mark();
     }
 
+    /* ---- software does not play (bon-touch.js): a screen over everything, with the way back to the map. Nothing is kept ---- */
+    let ban = null;
+    const refused = () => !!window.BonTouch?.bot({ auto: !!navigator.webdriver });
+    const unblock = () => { ban?.remove(); ban = null; };
+    function block() {
+      unblock(); ban = el('section'); ban.id = 'bonban'; ban.setAttribute('role', 'alertdialog'); ban.setAttribute('aria-modal', 'true'); ban.setAttribute('aria-labelledby', 'bonban-title'); ban.setAttribute('aria-describedby', 'bonban-line');
+      const h = el('h2', '', 'פה משחקים רק בני אדם'), p = el('p', '', 'אסור לשחק עם AI'), go = el('div', 'bn-go'), back = el('button', 'main', 'למפה');
+      h.id = 'bonban-title'; p.id = 'bonban-line'; back.type = 'button';
+      back.onclick = () => { unblock(); map?.querySelector('.bn-shift.now')?.focus({ preventScroll: true }); };
+      ban.onkeydown = e => { if (e.key === 'Tab') e.preventDefault(); };      // one button: the focus stays on it
+      go.append(back); ban.append(h, p, go); document.body.append(ban); back.focus({ preventScroll: true });
+    }
+
     function begin() {
       if (!built) build();
+      unblock();
       M.reset();
       ALL.forEach(img); setTimeout(() => HAVE.filter(k => /^(char|collapse|boss)/.test(k)).forEach(img), 300);
       if (!shiftOf(chosen) || !open(shiftOf(chosen))) chosen = upNext().id;
@@ -1242,7 +1256,7 @@
 
     /* for the site's anonymous count (src/lib/gamePlays.ts): which shift this is, and how it went */
     function started() {
-      const c = R.state().shift; let played = c.id in mem.stars; window.BonTouch?.start();
+      const c = R.state().shift; let played = c.id in mem.stars; window.BonTouch?.start(() => { if (on) A.banned(); });
       if (window.BonContest?.start(c.id)) { const text = 'תחרות: אסור להשתמש ב-AI'; E.banner.textContent = text; E.banner.hidden = false; E.banner.classList.remove('rush'); anim(E.banner, 'show'); bannerT = 3.2; say(text); }
       if (!c.goal) try { played = !!localStorage.getItem('habikta-best-bon'); } catch {}
       return { shift: c.id, played };
@@ -1253,7 +1267,7 @@
     }
 
     ['bot', 'aioli', 'leaf', 'tomato', 'onion', 'pickle', 'patty', 'ched', 'top'].forEach(img);
-    return { begin, tick, draw, show, screen, card, result, started, outcome, down() {}, up() {}, move() {}, score: () => (built ? R.state().served : 0), hint: 'הכפתור פותח את המשמרת הבאה שלך',
+    return { begin, tick, draw, show, screen, card, result, started, outcome, refused, block, down() {}, up() {}, move() {}, score: () => (built ? R.state().served : 0), hint: 'הכפתור פותח את המשמרת הבאה שלך',
       info: () => ({ ...R.state(), next: R.nextFor(R.state().active) }), rules: R };
   };
 
@@ -1555,6 +1569,11 @@ button.bn-bon{height:104px;padding-top:9px;gap:3px;font-size:14px}
 .bn-go{display:flex;flex-wrap:wrap;gap:8px}
 .bn-go button{flex:1 1 40%;background:#ffffff26;border-radius:16px;min-height:50px;font-size:17px;padding:0 8px}
 .bn-go .main{flex-basis:100%;background:var(--fire);color:#1a0d02;font:400 22px/1.1 "Secular One",Heebo,sans-serif;min-height:58px}
+/* software: in the look of the end screen */
+#bonban{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;text-align:center;overflow-y:auto;color:#fff7ec;background:repeating-linear-gradient(#342011 0 56px,#2b1a0e 56px 58px)}
+#bonban h2{margin:0;font:400 clamp(34px,10vw,46px)/1.1 "Secular One",Heebo,sans-serif;color:#ffd23c;text-wrap:balance}
+#bonban p{margin:0;font-size:20px;line-height:1.4}
+#bonban .bn-go{width:min(100%,388px)}
 .bn-crash{position:relative;height:clamp(150px,26vh,220px);flex:none;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 0,#a8641f,#3a1d0c 62%,#1d0f07)}
 .bn-crash .all{width:100%;height:100%;object-fit:cover}
 .lamp{position:absolute;left:50%;top:0;width:70px;height:26px;margin-left:-35px;background:#c9cdd1;border-radius:0 0 35px 35px;box-shadow:0 12px 40px 16px #ffd98a99;animation:bn-lamp 2.600s linear infinite}

@@ -604,6 +604,7 @@ const API={g:new Proxy({},{get:(_,q)=>{const v=pen[q];return typeof v==='functio
   food(q,X,Y,z,a){const i=API.pics[q]??=sprite(q,170);pen.save();pen.translate(X,Y);if(a)pen.rotate(a);pen.drawImage(i,-z/2,-z/2,z,z);pen.restore()},pics:{},
   logo(X,Y,q){g.fillStyle='#000';g.beginPath();g.arc(X,Y,q,0,PI2);g.fill();if(badge.complete&&badge.naturalWidth)g.drawImage(badge,X-q,Y-q,q*2,q*2)},
   hearts(c,X,Y){for(let i=0;i<3;i++){g.save();g.translate(X+i*50,Y);g.scale(1.5,1.5);g.beginPath();g.moveTo(0,11);g.bezierCurveTo(-22,-4,-11,-18,0,-7);g.bezierCurveTo(11,-18,22,-4,0,11);g.fillStyle=i<c?'#ff3b22':'#00000055';g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke();g.restore()}},
+  banned(){mode='idle';ui();NEW.bon.block()},      // software in the kitchen game: out of the shift, as when leaving it
   finish(v){
     if(scene==='field')return fieldDone(v);
     if(scene==='bon'){mode='done';[$('e1').textContent,$('e2').textContent,$('e3').textContent]=NEW.bon.result();ui();return}
@@ -772,6 +773,7 @@ function endBattle(){
 }
 function startPlay(){
   S.init();
+  if(scene==='bon'&&NEW.bon.refused())return API.banned();
   if(NEW[scene]){NEW[scene].begin(order);shown=null;mode='play';if(scene==='field'){result='';NEW.field.setRivals(contest&&!contest.over?contest.scores:null);NEW.field.setFlags(contest&&!contest.over?contest.top.slice(0,3).map((q,i)=>({rank:i+1,name:q.name,score:q.score,me:contest.me?.rank===i+1})):[]);tell('habikta-tractor-start');PLAY.start()}}
   else if(scene==='tube'){reset();if(track==='spat')for(let i=0;i<n;i++){const a=-1.6+Math.random()*1.2;vx[i]=Math.cos(a)*180;vy[i]=Math.sin(a)*180}mode='play';size()}else{scene='battle';mode='play';size();B.begin(picked)}
   playStart(scene);ui();
