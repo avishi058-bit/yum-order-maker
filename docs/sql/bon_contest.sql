@@ -1,4 +1,4 @@
--- NOT run in production yet. Waits for the owner's OK. One transaction, safe to run again.
+-- Run in production on 30.12.2026 with the owner's OK. One transaction, safe to run again.
 -- Kept here as a record only: do not move it into a migrations folder.
 --
 -- The contest in the kitchen game ("סרוויס בבקתה"): the best score (points) of the endless shift wins, beside the tractor's
