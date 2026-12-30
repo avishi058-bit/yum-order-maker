@@ -50,26 +50,26 @@
     { id: 'sun', name: 'ראשון רגוע', what: 'מכירים את הגריל', goal: 3, pace: 5, slack: 14, grill: [14, 40, 20], stars: [607, 669], dishes: ['classic'], quick: 1, news: [],
       /* the joke of the last dish: once `after` dishes are out the boss looks in, and the next guest has a line of his own (he talks longer, his time does not run) */
       surprise: { after: 2, boss: 'מה זה החיוך הזה? יש לקוחות!', line: 'אמרו לי שיש פה מישהו חדש. נראה: {d}', talk: 2.6, hold: 1.2 } },
-    { id: 'mon', name: 'שני רגוע', what: 'מועכים סמאש', goal: 7, pace: .4, slack: .5, flow: 0.3, tap: .7, quick: 0, wave: [3, 2.5], grill: [10, 26, 10], stars: [1120, 1330], dishes: ['smash'],
+    { id: 'mon', name: 'שני רגוע', what: 'מועכים סמאש', goal: 6, pace: .4, slack: .5, flow: 0.3, tap: 1.09, quick: 0, wave: [3, 2.5], grill: [10, 26, 10], stars: [970, 1160], dishes: ['smash'],
       news: [{ n: 0, dish: 'smash', say: 'סמאש: שני כדורים, ומועכים' }, { n: 1, max: 2, say: 'שני לקוחות ביחד' }, { n: 3, dish: 'cheese', say: 'מנה חדשה: סמאש דאבל צ׳יז' }, { n: 5, dish: 'classic' }] },
-    { id: 'tue', name: 'שלישי ארוחות', what: 'ארוחות ושינויים', goal: 8, pace: .4, slack: .5, flow: 0.3, tap: .62, max: 2, quick: 0, wave: [4, 2.5], two: .4, grill: [8, 22, 8], stars: [1300, 1650], dishes: ['classic', 'smash', 'cheese'], power: true,
+    { id: 'tue', name: 'שלישי ארוחות', what: 'ארוחות ושינויים', goal: 7, pace: .4, slack: .5, flow: 0.3, tap: .975, max: 2, quick: 0, wave: [4, 2.5], two: .4, grill: [8, 22, 8], stars: [1110, 1390], dishes: ['classic', 'smash', 'cheese'], power: true,
       news: [{ n: 0, dish: 'classic', meal: .4, say: 'ארוחות: צ׳יפס ושתייה' }, { n: 2, change: .5, say: 'שינויים במנה: קוראים את האדום' }, { n: 4, who: { grandma: .3 } }] },
-    { id: 'wed', name: 'רביעי קבוצות', what: 'קבוצות ולקוחות עצבניים', goal: 10, pace: .4, slack: .5, flow: 0.3, tap: .58, quick: 0, wave: [5, 3], two: .3, grill: [7, 19, 6], stars: [1880, 2400], max: 2, dishes: ['classic', 'smash', 'double'], power: true, meal: .25, change: .3,
+    { id: 'wed', name: 'רביעי קבוצות', what: 'קבוצות ולקוחות עצבניים', goal: 9, pace: .4, slack: .5, flow: 0.3, tap: .905, quick: 0, wave: [5, 3], two: .3, grill: [7, 19, 6], stars: [1660, 2230], max: 2, dishes: ['classic', 'smash', 'double'], power: true, meal: .25, change: .3,
       news: [{ n: 1, who: { grumpy: .35 }, guest: 'grumpy', say: 'יש גם לקוחות שמגיעים עצבניים' }, { n: 3, who: { group: .2 }, guest: 'group', say: 'קבוצה: אותה מנה לכולם' }, { n: 5, dish: 'crazy', say: 'מנה חדשה: קרייזי סמאש' }] },
     { id: 'thu', name: 'חמישי חזק', what: 'זוכרים את הקבוע', goal: 10, pace: 1.6, slack: 6, flow: 0.46, grill: [6, 17, 5], slots: 3, stars: [2200, 3050], max: 2, dishes: ['classic', 'cheese', 'smash'], power: true, meal: .25, change: .28, who: { grumpy: .15, grandma: .08, soldier: .15 },
       news: [{ n: 1, reg: 'yossi', say: 'לקוח קבוע: זוכרים מה הוא מזמין' }, { n: 4, max: 3, say: 'שלושה לקוחות ביחד' }, { n: 6, dish: 'avishai', say: 'מנה חדשה: אבישי שחוט לי פרה!' }, { n: 8, rush: true, say: 'לחץ של חמישי!' }] },
-    { id: 'sat', name: 'מוצ״ש קרנבל', what: 'הכול ביחד', goal: 20, pace: 1.35, slack: 5, flow: 0.45, grill: [5, 15, 5], slots: 3, stars: [4350, 5400], max: 3, dishes: ['classic', 'cheese', 'crazy', 'avishai'], power: true, meal: .3, change: .3, who: { grumpy: .15, grandma: .08, soldier: .1, group: .08 },
-      order: { at: 4, from: ['C', 'D', 'E'], ease: .95, calm: .8, then: .2, tap: .31 },
-      news: [{ n: 0, say: 'קרנבל!' }, { n: 1, reg: 'yossi' }, { n: 2, dish: 'special', say: 'מנה חדשה: ספיישל הדגל' }, { n: 3, reg: 'ruti', say: 'עוד לקוחה קבועה' }, { n: 11, dish: 'chicken', say: 'מנה חדשה: קריספי צ׳יקן' }, { n: 12, dish: 'haf', say: 'מנה חדשה: חף מפשע' }, { n: 13, rush: true, say: 'לחץ של מוצ״ש!' }] },
+    { id: 'sat', name: 'מוצ״ש קרנבל', what: 'הכול ביחד', goal: 15, pace: 1.35, slack: 5, flow: 0.45, grill: [5, 15, 5], slots: 3, stars: [3280, 4100], max: 3, dishes: ['classic', 'cheese', 'crazy', 'avishai'], power: true, meal: .3, change: .3, who: { grumpy: .15, grandma: .08, soldier: .1, group: .08 },
+      order: { at: 4, from: ['C', 'D', 'E'], ease: .95, calm: .8, then: .2, tap: .555 },
+      news: [{ n: 0, say: 'קרנבל!' }, { n: 1, reg: 'yossi' }, { n: 2, dish: 'special', say: 'מנה חדשה: ספיישל הדגל' }, { n: 3, reg: 'ruti', say: 'עוד לקוחה קבועה' }, { n: 11, dish: 'chicken', say: 'מנה חדשה: קריספי צ׳יקן' }, { n: 11, dish: 'haf', say: 'מנה חדשה: חף מפשע' }, { n: 13, rush: true, say: 'לחץ של מוצ״ש!' }] },
     /* the two hardest days (`hard`: their own look on the map; `lines`: what guests say on that day, [for a man, for a woman] where the words differ) */
-    { id: 'fast', name: 'יום לפני צום', what: 'כולם באים להתמלא', hard: true, goal: 19, pace: 1.04, slack: 3.8, flow: 0.42, grill: [5, 15, 5], slots: 3, stars: [4050, 5000], max: 3, dishes: ['classic', 'double', 'special', 'avishai'], power: true, meal: .55, change: .2, who: { grumpy: .3, soldier: .15, grandma: .06 },
+    { id: 'fast', name: 'יום לפני צום', what: 'כולם באים להתמלא', hard: true, goal: 15, pace: 1.04, slack: 3.8, flow: 0.42, grill: [5, 15, 5], slots: 3, stars: [3080, 3700], max: 3, dishes: ['classic', 'double', 'special', 'avishai'], power: true, meal: .55, change: .2, who: { grumpy: .3, soldier: .15, grandma: .06 },
       lines: [['{d}. ממלא מצברים למחר', '{d}. ממלאה מצברים למחר'], ['עוד אחת, מחר אני לא אוכל: {d}', 'עוד אחת, מחר אני לא אוכלת: {d}'], '{d}, ושתהיה גדולה. מחר צום'],
-      order: { at: 4, from: ['D', 'B8'], ease: 1.3, calm: .7, then: .2, tap: .32 },
-      news: [{ n: 0, say: 'ערב צום: כולם באים רעבים' }, { n: 2, reg: 'dudu', say: 'לקוח קבוע שאוהב בגדול' }, { n: 14, rush: true, say: 'לחץ של ערב צום!' }] },
-    { id: 'pesach', name: 'יום לפני פסח', what: 'הלחמנייה האחרונה לפני המצות', hard: true, goal: 26, pace: 0.87, slack: 2.8, flow: 0.4, grill: [5, 14, 5], slots: 3, stars: [5500, 6700], max: 3, dishes: ['classic', 'smash', 'cheese', 'double', 'crazy', 'avishai', 'special', 'chicken', 'haf'], power: true, meal: .3, change: .35, who: { grumpy: .18, grandma: .08, soldier: .12, group: .08 },
+      order: { at: 4, from: ['D', 'B8'], ease: 1.3, calm: .7, then: .2, tap: .44 },
+      news: [{ n: 0, say: 'ערב צום: כולם באים רעבים' }, { n: 2, reg: 'dudu', say: 'לקוח קבוע שאוהב בגדול' }, { n: 12, rush: true, say: 'לחץ של ערב צום!' }] },
+    { id: 'pesach', name: 'יום לפני פסח', what: 'הלחמנייה האחרונה לפני המצות', hard: true, goal: 15, pace: 0.87, slack: 2.8, flow: 0.4, grill: [5, 14, 5], slots: 3, stars: [3050, 3680], max: 3, dishes: ['classic', 'smash', 'cheese', 'double', 'crazy', 'avishai', 'special', 'chicken', 'haf'], power: true, meal: .3, change: .35, who: { grumpy: .18, grandma: .08, soldier: .12, group: .08 },
       lines: ['{d}. מהר, לפני שזה חמץ!', '{d}. מחר כבר מצות', 'תן לי {d}, זה צריך להחזיק שבוע'],
-      order: { at: 5, from: ['A', 'B'], ease: 1.95, calm: .8, then: .2, tap: .27 },
-      news: [{ n: 0, say: 'ערב פסח: הלחמניות האחרונות' }, { n: 1, reg: 'yossi' }, { n: 2, rush: true, say: 'לחץ של ערב פסח!' }, { n: 3, reg: 'ruti' }, { n: 4, reg: 'dudu' }, { n: 15, reg: 'mika', say: 'עוד לקוחה קבועה' }, { n: 16, rush: true, say: 'הגל האחרון לפני המצות!' }] },
+      order: { at: 3, from: ['A', 'B'], ease: 1.95, calm: .8, then: .2, tap: .33 },
+      news: [{ n: 0, say: 'ערב פסח: הלחמניות האחרונות' }, { n: 1, reg: 'yossi' }, { n: 2, reg: 'ruti' }] },
     /* the endless one starts as easy as the first shift and climbs in the same order */
     { id: 'free', name: 'משמרת אינסופית', what: 'עד שנגמרים הלבבות', slack: 12, grill: [14, 34, 14], grillTo: [5, 14, 4], dishes: ['classic'], power: true,
       news: [{ at: 30, dish: 'smash', say: 'מנה חדשה: סמאש של מושבניקים' }, { at: 55, dish: 'cheese', say: 'מנה חדשה: סמאש דאבל צ׳יז' }, { at: 75, max: 2, say: 'שני לקוחות ביחד' }, { at: 95, dish: 'classic', meal: .3, say: 'ארוחות: צ׳יפס ושתייה' },
@@ -114,8 +114,8 @@
   const FAIR = { read: .6, more: .4 }, BREATH = 4.3;
   /* the last chance, once in a week's shift: the last heart is gone and at most `most` dishes are missing. `read` seconds to understand, then the
      clock: by the work that the slips in front still ask for (`tap` seconds for a tap, over the time on the grill), so that it is never impossible.
-     About 9 seconds for one dish and 15 for two */
-  const LAST = { most: 2, read: 1.5, least: 6, tap: .2, title: 'הזדמנות אחרונה!', one: 'עוד מנה אחת והמשמרת שלך', many: 'עוד {n} מנות והמשמרת שלך', boss: 'אני סופר. לא מפטר. בינתיים' };
+     About 13 seconds for one dish and 21 for two */
+  const LAST = { most: 2, read: 1.5, least: 6, tap: .52, title: 'הזדמנות אחרונה!', one: 'עוד מנה אחת והמשמרת שלך', many: 'עוד {n} מנות והמשמרת שלך', boss: 'אני סופר. לא מפטר. בינתיים' };
   const RUSH_EVERY = 60, RUSH_FOR = 18, PENALTY = 1.5, FREEZE = 7, HANDS = 6;
   /* the regulars: made up for the game. Each one always orders the same dish, with the same change */
   const REGULARS = {
@@ -179,14 +179,14 @@
      Still to come: owed boss-proud, shock boss-shock, relief boss-relief, kiss boss-kiss, guard boss-guard, count (the last chance) boss-count */
   const BOSS_PICS = { shout: 'char-boss-angry', hot: 'char-boss-angry', guard: 'char-boss-angry', praise: 'boss-half', owed: 'boss-half', shock: 'boss-half', relief: 'boss-half', kiss: 'boss-half', order: 'boss-half', count: 'char-boss-angry' };
   /* when he speaks, and in what mood: shouts and kind words in balance. Only words: the game itself never hears of it. Seconds of the shift */
-  const BOSS_GAP = 8, SHOUT_GAP = 20, GUARD_GAP = 60, GIFT_GAP = 120, KISS_EVERY = 8;
+  const BOSS_GAP = 8, SHOUT_GAP = 20, GUARD_GAP = 60, GIFT_GAP = 240, KISS_EVERY = 20;
   function bossMood() {
-    let last, shout, guard, gift, owed, bins, perfect;
-    const reset = () => { last = shout = guard = -99; gift = -80; owed = bins = perfect = 0; };
+    let last, shout, guard, gift, owed, bins, perfect, shouted;
+    const reset = () => { last = shout = guard = -99; gift = -90; owed = bins = perfect = 0; shouted = false; };
     const free = t => t - last >= BOSS_GAP, speak = (t, kind) => { last = t; return kind; };
     const protect = t => { guard = shout = t; return speak(t, 'guard'); };
-    /* a kind word that nobody owed: rare, so that it is worth something */
-    const extra = (t, kind) => { if (t - gift < GIFT_GAP) return ''; gift = t; return speak(t, kind); };
+    /* a kind word that nobody owed: rare, so that it is worth something. In a shift with shouts the owed ones are enough */
+    const extra = (t, kind) => { if (t - gift < GIFT_GAP || shouted) return ''; gift = t; return speak(t, kind); };
     reset();
     return {
       shift: reset,
@@ -196,7 +196,7 @@
       bin({ t, hearts, near }) {
         bins++; if (!free(t) || t - shout < SHOUT_GAP) return '';
         if (hearts < 2 || near > 1) return protect(t);
-        shout = t; owed++; return speak(t, bins > 2 ? 'hot' : 'shout');
+        shout = t; owed++; shouted = true; return speak(t, bins > 2 ? 'hot' : 'shout');
       },
       /* two guests are about to give up */
       press({ t, near }) { return near > 1 && free(t) && t - guard >= GUARD_GAP && t - shout >= SHOUT_GAP ? protect(t) : ''; },
@@ -278,7 +278,7 @@
       // who comes: a regular, a guest with a character, or anyone
       let kind = reg ? 'reg' : want.guest || '';
       if (!plain && !kind && s.served) { let q = rnd(); for (const [k, p] of Object.entries(s.who)) if ((q -= p) < 0) { kind = k; break; } }
-      if (kind === 'group' && (want.meal || want.change || s.big || s.bons.some(b => b.kind === 'group'))) kind = '';
+      if (kind === 'group' && (want.meal || want.change || s.big || s.bigs || s.bons.some(b => b.kind === 'group'))) kind = '';
       const d = DISHES[id], notes = [], veg = new Set(d.veg);
       const off = k => { veg.delete(k); notes.push({ k, text: 'בלי ' + ITEMS[k].name, off: true }); }, add = k => { veg.add(k); notes.push({ k, text: 'עם ' + ITEMS[k].name }); };
       if (reg) reg.off ? off(reg.off) : add(reg.on);
@@ -1042,7 +1042,7 @@
     function kindly(kind, wait) {
       if (!kind || R.state().last) return;
       const list = kind === 'praise' ? PRAISE : BOSS_KIND[kind].filter(q => kind !== 'guard' || nearEnd() > 1 || !q.includes('כולם')), text = fresh1(list, kind === 'praise' ? praised : kindSaid[kind + list.length] ||= new Set());
-      const go = () => { if (bannerT > 0) later(go, bannerT * 1000 + 100); else if (!R.state().last && !R.state().ending && !R.state().over) bossSays(text, kind); }; if (wait) later(go, 900); else go();
+      const go = () => { if (bannerT > 0) later(go, bannerT * 1000 + 100); else if (!R.state().last && !R.state().ending && !R.state().over) bossSays(text, kind); }; if (wait) later(go, Math.max(900, bubbleT * 1000 + 100)); else go();       // the guest finishes his words first
     }
     /* with no text only his face looks in, for a moment */
     function bossSays(text, kind) {
@@ -1232,7 +1232,7 @@
           const key = e.k; fresh.delete(key); redraw = true;
           if (e.bon === s.active) { newKey = key === 'fries' || key === 'drink' ? null : key; newAt = e.i != null ? 'f' + e.i : key; }
           if (ITEMS[key]?.sauce) squeeze(); else plop(e.bon.placed.filter(Boolean).length);
-          if (e.slot != null) { grill(e.slot); fly(e.slot, key); if (e.exact) { note('בדיוק בזמן! \u200e+15', true); S.bell(1760, .1); if (!s.shift.surprise) kindly(chief.perfect(s.t), true); } } else hand(key);
+          if (e.slot != null) { grill(e.slot); fly(e.slot, key); if (e.exact) { note('בדיוק בזמן! \u200e+15', true); S.bell(1760, .1); if (!s.shift.surprise && bubbleT <= 0) kindly(chief.perfect(s.t), true); } } else hand(key);
           trays(); if (e.bon === s.active) say(`${ITEMS[key]?.name || 'לחמנייה'} הונח`);
         } else if (e.type === 'wrong') {
           if (!e.again) { facts.wrong++; if (!e.bon.fills.includes(e.k) && ITEMS[e.k]) facts.odd[e.k] = (facts.odd[e.k] || 0) + 1; }

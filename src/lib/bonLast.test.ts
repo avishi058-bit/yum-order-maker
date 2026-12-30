@@ -34,13 +34,13 @@ describe("the last chance", () => {
     expect(lose("wed", 3).s).toMatchObject({ over: true, last: null });
     expect(lose("free", 1).s).toMatchObject({ over: true, last: null });
   });
-  it("gives about nine seconds for one dish and up to sixteen for two", () => {
+  it("gives about 13 seconds for one dish and up to 27 for two", () => {
     for (const c of week) for (let seed = 1; seed < 9; seed++) {
       const one = lose(c.id, 1, seed).s.last.left, two = lose(c.id, 2, seed).s.last.left;
       for (const n of [one, two]) { expect(n % 1).toBe(0); expect(n).toBeGreaterThanOrEqual(D.LAST.least); }
-      expect(one, c.id).toBeLessThanOrEqual(12);
+      expect(one, c.id).toBeLessThanOrEqual(17);
       expect(two).toBeGreaterThan(one);
-      expect(two, c.id).toBeLessThanOrEqual(19);
+      expect(two, c.id).toBeLessThanOrEqual(27);
     }
   });
   it("stands still while it is read, and then only its clock runs", () => {

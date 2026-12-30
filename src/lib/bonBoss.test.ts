@@ -34,12 +34,15 @@ describe("Avishai's shouts and kind words", () => {
     expect([c.press({ t: 5, near: 1 }), c.press({ t: 6, near: 2 }), c.press({ t: 30, near: 2 }), c.press({ t: 70, near: 2 })]).toEqual(["", "guard", "", "guard"]);
   });
   it("teases at the real moments, rarely when nothing is owed", () => {
-    const at = (o: object) => D.bossMood().served(dish(50, o));
+    const at = (o: object) => D.bossMood().served(dish(200, o));
     expect([at({ combo: 3 }), at({ left: 2 }), at({ order: true, clean: false }), at({ ten: true }), at({})]).toEqual(["shock", "relief", "order", "praise", ""]);
     const c = D.bossMood();
-    expect([50, 80, 160, 175].map((t) => c.served(dish(t, { combo: 3 })))).toEqual(["shock", "", "", "shock"]);
+    expect([50, 200, 300, 445].map((t) => c.served(dish(t, { combo: 3 })))).toEqual(["", "shock", "", "shock"]);
+    const loud = D.bossMood();
+    loud.bin(bin(10));
+    expect([200, 220].map((t) => loud.served(dish(t, { combo: 3 })))).toEqual(["owed", ""]); // a shift with a shout: only what is owed
     const k = D.bossMood();
-    expect(Array.from({ length: 16 }, (_, i) => k.perfect(50 + i * 10)).filter(Boolean)).toEqual(["kiss"]);
+    expect(Array.from({ length: 45 }, (_, i) => k.perfect(i * 10)).filter(Boolean)).toEqual(["kiss"]);
   });
   it("never has two bubbles within eight seconds, whatever happens", () => {
     let q = 7;

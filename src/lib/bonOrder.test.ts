@@ -136,6 +136,7 @@ describe("who waits meanwhile", () => {
       s.events.length = 0;
       let at = 0;
       for (let i = 0; i < 1200 && !at && !s.over; i++) { game.tick(0.05); cook(game, s); if (s.events.splice(0).some((e: any) => e.type === "bon")) at = s.t; }
+      if (!at) { expect(s.over, c.id).toBe(true); continue; } // on Passover eve the last guests may all be here already
       expect(at - from, c.id).toBeGreaterThan(4);
       expect(at - from, c.id).toBeLessThan(12);
     }
