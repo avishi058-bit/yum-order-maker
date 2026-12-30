@@ -79,6 +79,7 @@ describe("the order slips game", () => {
       const game = BonRules(() => 0.5);
       const s = game.start({ shift: "mon" });
       for (let i = 0; i < 40; i++) game.tick(0.05);
+      s.active.left = 99; // only the meat is late here, not the guest
       game.press("bun");
       game.press("smash");
       for (let i = 0; i < wait * 20; i++) game.tick(0.05);

@@ -40,19 +40,21 @@
 
   /* ---- the kitchen: the shifts, the guests and the grill. One new thing in every shift ---- */
   const GRILLED = { patty: 3.2, smash: 2 };               // seconds on every side
-  /* `order`: the soldiers' order (ORDERS, one of `from`) comes once `at` dishes are out. ease: how much time it has, against the pace of the shift;
+  /* tap: seconds for a tap in the least time that anyone gets, for him and for all before him (FAIR). wave: after so many dishes, a breath of so many seconds.
+     two: how often a changed dish has a second change. quick: from this dish on the next guest comes at once and speaks shorter.
+     `order`: the soldiers' order (ORDERS, one of `from`) comes once `at` dishes are out. ease: how much time it has, against the pace of the shift;
      tap: seconds for a tap in the least time that anyone gets (FAIR); calm: how much of that a guest who was told waits; then: from here on the pace and the slack are this much of what they were.
      `n` counts served dishes, `at` counts seconds. pace: seconds the guest allows for one tap; grill: the green zone, how long a
      finished patty stays warm, and the last seconds before it burns */
   const SHIFTS = [
-    { id: 'sun', name: 'ראשון רגוע', what: 'מכירים את הגריל', goal: 3, pace: 5, slack: 14, grill: [14, 40, 20], stars: [607, 669], dishes: ['classic'], news: [],
+    { id: 'sun', name: 'ראשון רגוע', what: 'מכירים את הגריל', goal: 3, pace: 5, slack: 14, grill: [14, 40, 20], stars: [607, 669], dishes: ['classic'], quick: 1, news: [],
       /* the joke of the last dish: once `after` dishes are out the boss looks in, and the next guest has a line of his own (he talks longer, his time does not run) */
       surprise: { after: 2, boss: 'מה זה החיוך הזה? יש לקוחות!', line: 'אמרו לי שיש פה מישהו חדש. נראה: {d}', talk: 2.6, hold: 1.2 } },
-    { id: 'mon', name: 'שני רגוע', what: 'מועכים סמאש', goal: 5, pace: 3.7, slack: 12, flow: 0.5, grill: [10, 26, 10], stars: [1050, 1240], dishes: ['smash'],
-      news: [{ n: 0, dish: 'smash', say: 'סמאש: שני כדורים, ומועכים' }, { n: 2, dish: 'cheese', say: 'מנה חדשה: סמאש דאבל צ׳יז' }, { n: 3, dish: 'classic', max: 2, say: 'שני לקוחות ביחד' }] },
-    { id: 'tue', name: 'שלישי ארוחות', what: 'ארוחות ושינויים', goal: 6, pace: 2.8, slack: 8, flow: 0.55, grill: [8, 22, 8], stars: [1250, 1500], dishes: ['classic', 'smash', 'cheese'], power: true,
-      news: [{ n: 0, dish: 'classic', meal: .4, say: 'ארוחות: צ׳יפס ושתייה' }, { n: 2, change: .35, max: 2, say: 'שינויים במנה: קוראים את האדום' }, { n: 4, who: { grandma: .3 } }] },
-    { id: 'wed', name: 'רביעי קבוצות', what: 'קבוצות ולקוחות עצבניים', goal: 8, pace: 2.0, slack: 7, flow: 0.5, grill: [7, 19, 6], stars: [1850, 2350], max: 2, dishes: ['classic', 'smash', 'double'], power: true, meal: .25, change: .3,
+    { id: 'mon', name: 'שני רגוע', what: 'מועכים סמאש', goal: 7, pace: .4, slack: .5, flow: 0.3, tap: .7, quick: 0, wave: [3, 2.5], grill: [10, 26, 10], stars: [1120, 1330], dishes: ['smash'],
+      news: [{ n: 0, dish: 'smash', say: 'סמאש: שני כדורים, ומועכים' }, { n: 1, max: 2, say: 'שני לקוחות ביחד' }, { n: 3, dish: 'cheese', say: 'מנה חדשה: סמאש דאבל צ׳יז' }, { n: 5, dish: 'classic' }] },
+    { id: 'tue', name: 'שלישי ארוחות', what: 'ארוחות ושינויים', goal: 8, pace: .4, slack: .5, flow: 0.3, tap: .62, max: 2, quick: 0, wave: [4, 2.5], two: .4, grill: [8, 22, 8], stars: [1300, 1650], dishes: ['classic', 'smash', 'cheese'], power: true,
+      news: [{ n: 0, dish: 'classic', meal: .4, say: 'ארוחות: צ׳יפס ושתייה' }, { n: 2, change: .5, say: 'שינויים במנה: קוראים את האדום' }, { n: 4, who: { grandma: .3 } }] },
+    { id: 'wed', name: 'רביעי קבוצות', what: 'קבוצות ולקוחות עצבניים', goal: 10, pace: .4, slack: .5, flow: 0.3, tap: .58, quick: 0, wave: [5, 3], two: .3, grill: [7, 19, 6], stars: [1880, 2400], max: 2, dishes: ['classic', 'smash', 'double'], power: true, meal: .25, change: .3,
       news: [{ n: 1, who: { grumpy: .35 }, guest: 'grumpy', say: 'יש גם לקוחות שמגיעים עצבניים' }, { n: 3, who: { group: .2 }, guest: 'group', say: 'קבוצה: אותה מנה לכולם' }, { n: 5, dish: 'crazy', say: 'מנה חדשה: קרייזי סמאש' }] },
     { id: 'thu', name: 'חמישי חזק', what: 'זוכרים את הקבוע', goal: 10, pace: 1.6, slack: 6, flow: 0.46, grill: [6, 17, 5], slots: 3, stars: [2200, 3050], max: 2, dishes: ['classic', 'cheese', 'smash'], power: true, meal: .25, change: .28, who: { grumpy: .15, grandma: .08, soldier: .15 },
       news: [{ n: 1, reg: 'yossi', say: 'לקוח קבוע: זוכרים מה הוא מזמין' }, { n: 4, max: 3, say: 'שלושה לקוחות ביחד' }, { n: 6, dish: 'avishai', say: 'מנה חדשה: אבישי שחוט לי פרה!' }, { n: 8, rush: true, say: 'לחץ של חמישי!' }] },
@@ -258,7 +260,7 @@
       const c = SHIFTS.find(q => q.id === opts.shift) || SHIFTS[SHIFTS.length - 1];
       s = { t: 0, shift: c, goal: c.goal || 0, hearts: 3, served: 0, points: 0, combo: 0, best: 0, perfect: 0, bons: [], active: null, events: [], since: 0, lastTaps: 0, max: c.max || 1, meal: c.meal || 0, change: c.change || 0, who: { ...c.who },
         dishes: [...c.dishes], made: {}, names: [], next: 0, queue: [], rushTo: 0, rushAt: 1e9, over: false, won: false, ending: 0, no: 12 + (rnd() * 60 | 0), hold: .5, bad: { k: '', t: -9 }, put: { k: '', t: -9 },
-        grill: Array(c.slots || 2).fill(null), last: null, big: null, bigs: c.order ? 1 : 0, came: 0, lastOrder: opts.lastOrder || '', patience: c.goal ? patienceOf(opts.lost | 0) : 1, known: new Set(opts.known || []), regs: {}, met: [], power: null, freeze: 0, hands: 0, handAt: 0 };
+        grill: Array(c.slots || 2).fill(null), last: null, waves: 0, big: null, bigs: c.order ? 1 : 0, came: 0, lastOrder: opts.lastOrder || '', patience: c.goal ? patienceOf(opts.lost | 0) : 1, known: new Set(opts.known || []), regs: {}, met: [], power: null, freeze: 0, hands: 0, handAt: 0 };
       return s;
     }
     /* the shift gets harder from the soldiers' order on */
@@ -281,7 +283,8 @@
       const off = k => { veg.delete(k); notes.push({ k, text: 'בלי ' + ITEMS[k].name, off: true }); }, add = k => { veg.add(k); notes.push({ k, text: 'עם ' + ITEMS[k].name }); };
       if (reg) reg.off ? off(reg.off) : add(reg.on);
       else if (want.change) off(d.veg.includes('onion') ? 'onion' : 'pickle');
-      else if (!plain && kind !== 'group' && s.served && rnd() < (kind === 'grandma' ? 1 : s.change)) { if (d.extra && rnd() < .35) add(any(d.extra)); else off(any(d.veg)); }
+      else if (!plain && kind !== 'group' && s.served && rnd() < (kind === 'grandma' ? 1 : s.change)) { if (d.extra && rnd() < .35) add(any(d.extra)); else off(any(d.veg));
+        if (s.shift.two && s.change && rnd() < s.shift.two) off(any(d.veg.filter(k => veg.has(k)))); }
       const fills = layersOf(id, k => veg.has(k)), meal = !plain && !reg && kind !== 'group' && (!!want.meal || rnd() < s.meal);
       // a name that is not on the rail now nor on the last ten bons
       const taken = new Set([...s.bons.map(o => o.who), ...s.names.slice(-10)]), list = kind === 'grandma' ? WOMEN : kind === 'soldier' ? MEN : NAMES, pool = list.filter(n => !taken.has(n));
@@ -294,12 +297,12 @@
       b.say = line(secret ? 'usual' : first ? 'learn' : SAY[kind] ? kind : 'order', f, said);
       // on a special day most plain guests talk about it
       if (!reg && !kind && s.shift.lines && rnd() < .6) { const q = any(s.shift.lines); b.say = (Array.isArray(q) ? q[f ? 1 : 0] : q).replace('{d}', said); }
-      b.talk = first ? 4 : secret ? 1.6 : s.served < 2 ? 2 : 1.4;       // while he talks his time does not run
+      b.talk = first ? 4 : secret ? 1.6 : s.served < 2 && !(s.served >= s.shift.quick) ? 2 : 1.4;       // while he talks his time does not run
       const joke = s.shift.surprise; if (joke && s.served === joke.after) { b.say = joke.line.replace('{d}', said); b.talk = joke.talk; }
       const taps = left(b), queued = s.bons.reduce((n, o) => n + (o === s.big ? 0 : left(o)) * (1 + (o.copies - o.copy) * .8), 0);
       const slack = s.goal ? s.shift.slack * then() : Math.max(6, s.shift.slack - s.t / 40), easy = { grumpy: .75, soldier: .72, grandma: 1.35 }[kind] || 1;
       b.total = b.left = (slack + cooking(b) + speed() * (taps * (b.copies > 1 ? 2.5 : 1) + queued * .85)) * easy;
-      if (s.shift.order) b.total = b.left = Math.max(b.left, fair([...s.bons.filter(o => o !== s.big), b]));
+      if (tight()) b.total = b.left = Math.max(b.left, fair([...s.bons.filter(o => o !== s.big), b]));
       if (s.patience > 1) b.total = b.left = b.left * s.patience;
       if (s.big) { b.ask = WAITING.ask; s.came++; }
       s.lastTaps = taps; s.since = 0; s.bons.push(b);
@@ -310,9 +313,10 @@
     /* ---- the soldiers' order ---- */
     const work = d => speed() * taps(d) + grilling(d) * .6;
     const taps = d => 2 + d.fills.reduce((n, f) => n + (f === 'smash' ? 2.5 : isMeat(f) ? 3 : 1), 0) + (Array.isArray(d.sides) ? d.sides : Object.keys(d.sides)).length, grilling = d => Math.max(0, ...d.fills.map(f => (GRILLED[f] || 0) * 2));
+    const tight = () => s.shift.tap || s.shift.order?.tap || 0;
     /* what is left to do for these guests, one after the other, at the hands of a quick, clean cook. The meat of several is on the grill together (`more`: what each one after the first still adds);
        of the soldiers' order only the dish that is made now is known, so there every dish waits for its own */
-    const hands = n => FAIR.read + s.shift.order.tap * n, dishFair = d => hands(taps(d)) + grilling(d);
+    const hands = n => FAIR.read + tight() * n, dishFair = d => hands(taps(d)) + grilling(d);
     const fair = l => l.reduce((n, b) => n + hands(left(b)) + (b.list ? b.list.slice(b.copy).reduce((m, d) => m + dishFair(d), 0) : (b.copies - b.copy) * hands(taps(b))), 0) + l.reduce((n, b) => n + cooking(b) * FAIR.more, 0) + Math.max(0, ...l.map(cooking)) * (1 - FAIR.more);
     /* after a lost heart, and when the order is out: whoever is at the window can still be served, one after the other */
     function space() {
@@ -444,7 +448,7 @@
         b.left = 0; drop(b); s.hearts--; s.combo = 0; emit('late', { bon: b, say: line('bye', b.f) });
         if (s.hearts <= 0) { if (!lastChance()) { s.over = true; emit('over'); } return; }
         // a breath after a lost heart, so one slip does not take all three
-        for (const o of s.bons) o.left = Math.max(o.left, 8); s.hold = Math.max(s.hold, 2); if (s.shift.order) space();
+        for (const o of s.bons) o.left = Math.max(o.left, 8); s.hold = Math.max(s.hold, 2); if (tight()) space();
       }
       if (cold || s.hold > 0) return;
       const rushing = s.t < s.rushTo, max = s.max + (rushing && s.max > 1 && s.max < 3 ? 1 : 0);
@@ -452,9 +456,11 @@
       if (s.big && s.came >= WAITING.most) return;
       // before the soldiers the window empties, so that they find it free
       if (s.bigs && s.served + s.bons.reduce((n, b) => n + b.copies - b.copy + 1, 0) >= s.shift.order.at) { if (!s.bons.length && (s.empty = (s.empty || 0) + dt) > .7) { s.empty = 0; makeBig(); } return; }
+      // a wave of guests, and then a small breath
+      const [size, rest] = s.shift.wave || []; if (size && s.waves < Math.floor(s.served / size)) { s.waves = Math.floor(s.served / size); s.hold = rest; return; }
       const back = Object.keys(s.regs).find(k => s.t >= s.regs[k].at && !s.bons.some(b => b.reg === k));
       const come = () => { if (back) { delete s.regs[back]; s.queue.unshift({ reg: back }); } makeBon(); };
-      if (!s.bons.length) { s.empty = (s.empty || 0) + dt; if (s.empty > .7) { s.empty = 0; come(); } }
+      if (!s.bons.length) { s.empty = (s.empty || 0) + dt; if (s.empty > (s.served >= s.shift.quick && s.served !== s.shift.surprise?.after ? .3 : .7)) { s.empty = 0; come(); } }
       else if (s.bons.length < max && s.since >= speed() * s.lastTaps * flow() * (rushing ? .7 : 1)) come();
     }
     function wrong(b, k, msg) {
@@ -969,7 +975,8 @@
             for (const [f, [have, need]] of [...groups].sort((x, y) => VEG.includes(x[0]) - VEG.includes(y[0]))) { const li = line((need > 1 && ITEMS[f].many) || (b.list && f === 'ched' ? 'צ׳דר' : ITEMS[f].name), have, need); if (b.notes.some(q => q.k === f && !q.off)) li.classList.add('red'); }
             for (const [key, v] of Object.entries(b.sides)) line(ITEMS[key].name, +v, 1);
             if (b.list) { const off = b.notes.filter(q => q.off); if (off.length) list.prepend(el('li', 'no', off.length === VEG.length ? 'בלי ירקות ורטבים' : 'בלי ' + off.map(q => ITEMS[q.k].name).join(', '))); }
-            else for (const q of b.notes) who.append(el('i', 'bn-change', q.text));
+            else if (b.notes.length > 1) who.classList.add('two');
+            if (!b.list) for (const q of b.notes) who.append(el('i', 'bn-change', q.text));
             if (list.children.length > 8) list.className = 'long';
             card.append(list, time);
           }
@@ -1701,6 +1708,7 @@ button.bn-bon em{position:absolute;top:-3px;inset-inline-start:-3px;background:#
 .bn-bon.order .bn-head{border-bottom:0;padding-bottom:0}
 .bn-bon.order .bn-tag.no{margin:0}
 .bn-bon li.no{grid-column:1/-1;display:block;color:#c11c12;line-height:1.1}
+.bn-head .bn-who.two{font-size:12px;white-space:nowrap}.bn-who.two i{padding:0 4px;margin-inline-start:3px}
 .bn-asks{display:flex;flex-direction:column;flex:none;width:78px}
 .bn-asks button.bn-bon::after{display:none}
 .bn-tell{width:78px;height:46px;flex:none;padding:0 3px;border-radius:0 0 12px 12px;background:#ffd23c;color:#1a0d02;font-weight:700;font-size:14px;line-height:1.1;box-shadow:0 5px 10px #0008;animation:bn-call 1s ease-in-out infinite;z-index:2}

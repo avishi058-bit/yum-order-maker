@@ -161,10 +161,6 @@ describe("who waits meanwhile", () => {
 });
 
 const BEFORE = {
-  sun: [2541103885, 1424421876, 2509204716, 2010310480, 3731808554, 875537235],
-  mon: [1870868353, 1903843959, 1554977656, 1367242484, 1578541387, 1018566277],
-  tue: [4287293311, 2238150351, 229793363, 4003690890, 527665124, 1832699502],
-  wed: [4031652549, 2702848297, 3712824792, 269116918, 2950477048, 750925197],
   thu: [620246180, 2255659159, 3547112588, 1724206706, 2338171328, 1805979939],
   free: [3937963760, 2932823386, 3199368515, 697569838, 3559562049, 8570685],
 };
@@ -196,8 +192,8 @@ describe("the shifts", () => {
     }
   });
   // measured on the version before the soldiers' order. The endless one is the contest's: its limits (docs/sql/bon_contest.sql) fit exactly this game
-  it("the endless one and the five lower ones are exactly what they were", () => {
-    const now = Object.fromEntries(["sun", "mon", "tue", "wed", "thu", "free"].map((id) => [id, [1, 2, 3, 4, 5, 6].map((seed) => digest(id, seed))]));
+  it("the endless one and thursday are exactly what they were", () => {
+    const now = Object.fromEntries(["thu", "free"].map((id) => [id, [1, 2, 3, 4, 5, 6].map((seed) => digest(id, seed))]));
     expect(now).toEqual(BEFORE);
   });
 });
@@ -277,5 +273,47 @@ describe("the quiet help", () => {
     expect(mem.lost).toEqual({ wed: 3, sat: 1 });
     play("wed", true);
     expect(mem.lost).toEqual({ sat: 1 });
+  });
+});
+
+describe("the first days of the week", () => {
+  const [sun, mon, tue, wed, thu] = D.SHIFTS;
+  /** the whole shift by a cook with no mistakes; `log` gets the state after every step */
+  const whole = (id: string, seed: number, log: (s: any) => void) => {
+    const game = BonRules(random(seed)), s = game.start({ shift: id });
+    for (let i = 0; i < 9000 && !s.over; i++) { game.tick(0.05); if (i % 9 === 0) cook(game, s); log(s); }
+    return s;
+  };
+  it("sunday stays short and cannot be lost by a slow player", () => {
+    expect(sun.goal).toBe(3);
+    for (let seed = 1; seed < 8; seed++) {
+      const game = BonRules(random(seed)), s = game.start({ shift: "sun" });
+      for (let i = 0; i < 9000 && !s.over; i++) { game.tick(0.05); if (i % 40 === 0) cook(game, s); } // a tap every two seconds
+      expect([s.won, s.hearts]).toEqual([true, 3]);
+    }
+  });
+  it("two guests overlap from monday on, three only on thursday, and a wave ends with a small breath", () => {
+    for (const c of [mon, tue, wed]) for (let seed = 1; seed < 6; seed++) {
+      let most = 0, no = 0, waves = 0;
+      const [size, rest] = c.wave, out: number[] = [];
+      const s = whole(c.id, seed, (q) => {
+        most = Math.max(most, q.bons.length);
+        if (q.waves > waves) { waves = q.waves; out.push(q.t); }
+        const last = Math.max(0, ...q.bons.map((b: any) => b.no));
+        if (last > no) { no = last; if (out.length) expect(q.t - out[out.length - 1]).toBeGreaterThanOrEqual(rest - 0.1); }
+      });
+      expect(s.won, `${c.id} ${seed}`).toBe(true);
+      expect(most, c.id).toBe(2);
+      expect(waves, c.id).toBeGreaterThanOrEqual(1);
+      expect(size).toBeLessThan(c.goal);
+    }
+    expect(thu.news.some((n: any) => n.max === 3)).toBe(true);
+  });
+  it("a changed dish may have two changes on tuesday and wednesday, never the same one twice, and not before", () => {
+    const most: Record<string, number> = {};
+    for (const c of [sun, mon, tue, wed]) for (let seed = 1; seed < 25; seed++) whole(c.id, seed, (q) => {
+      for (const b of q.bons) { most[c.id] = Math.max(most[c.id] ?? 0, b.notes.length); expect(new Set(b.notes.map((n: any) => n.k)).size).toBe(b.notes.length); }
+    });
+    expect(most).toEqual({ sun: 0, mon: 0, tue: 2, wed: 2 });
   });
 });
