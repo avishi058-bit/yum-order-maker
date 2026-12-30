@@ -160,6 +160,51 @@
   /* Avishai, the boss, when meat goes to the bin; the second list is from the third time in one game */
   const BOSS = ['זה הלך לפח?!', 'מי שרף את זה?', 'אני אוריד לך מהמשכורת', 'עוד אחת כזאת ואתה רק על הצ׳יפסר', 'פרה שלמה התאמצה בשביל זה', 'אתה מאכיל את הפח?', 'הפח כבר שבע, תודה', 'ככה לימדתי אותך?', 'אני רואה הכול. גם את זה', 'תגיד, הטיימר לקישוט?'];
   const BOSS_HOT = ['שוב?! אני בא לשם!', 'זהו, תביא לי את המרית!', 'תגיד, אתה עובד אצל הפח?', 'עוד אחת ואתה שוטף כלים עד פסח', 'הפח מרוויח יותר ממני!', 'תוריד את הסינר. לאט.', 'אני מתקשר לאמא שלך'];
+  /* his kind words, and the shouts at the guests for the player's sake (`guard`). He loves you and will not admit it */
+  const BOSS_KIND = {
+    owed: ['נו, רואה? כשאתה רוצה אתה יודע', 'הנה. ככה. לא כואב, נכון?', 'צעקתי כי אכפת לי. קצת', 'יפה. כבר שכחתי על מה צעקתי', 'זאת מנה! על זה אני משלם לך'],
+    shock: ['מי אתה ומה עשית לעובד שלי?', 'שלוש נקיות ברצף? תצבטו אותי', 'רגע, אתה באמת קורא את הבונים?', 'עוד קצת ואני יוצא לחופש'],
+    relief: ['הלב שלי! אבל יפה', 'ברגע האחרון. כמו בסרטים', 'כבר התחלתי להתפלל. יפה', 'עוד שנייה והוא היה אצל אמא'],
+    kiss: ['זה? זה כמעט כמו שלי', 'מי לימד אותך? אה, נכון. אני', 'בול. את זה הייתי אוכל בעצמי', 'הפרה הייתה גאה בך'],
+    order: ['טוב, אתה לא מפוטר. היום', 'מחלקה שלמה שבעה. בזכותי, כמובן', 'כולם אכלו ואתה עוד עומד? יפה'],
+    guard: ['תעזבו אותו, הוא עובד!', 'סבלנות! יש לו רק שתי ידיים', 'מי שלוחץ עליו, לוחץ עליי!', 'מי הזמין את כולם עכשיו?!'],
+  };
+  /* his picture for each of them. A new picture: put the file in games-app/bon/ and change the name here, nothing else.
+     Still to come: owed boss-proud, shock boss-shock, relief boss-relief, kiss boss-kiss, guard boss-guard */
+  const BOSS_PICS = { shout: 'char-boss-angry', hot: 'char-boss-angry', guard: 'char-boss-angry', praise: 'boss-half', owed: 'boss-half', shock: 'boss-half', relief: 'boss-half', kiss: 'boss-half', order: 'boss-half' };
+  /* when he speaks, and in what mood: shouts and kind words in balance. Only words: the game itself never hears of it. Seconds of the shift */
+  const BOSS_GAP = 8, SHOUT_GAP = 20, GUARD_GAP = 60, GIFT_GAP = 120, KISS_EVERY = 8;
+  function bossMood() {
+    let last, shout, guard, gift, owed, bins, perfect;
+    const reset = () => { last = shout = guard = -99; gift = -80; owed = bins = perfect = 0; };
+    const free = t => t - last >= BOSS_GAP, speak = (t, kind) => { last = t; return kind; };
+    const protect = t => { guard = shout = t; return speak(t, 'guard'); };
+    /* a kind word that nobody owed: rare, so that it is worth something */
+    const extra = (t, kind) => { if (t - gift < GIFT_GAP) return ''; gift = t; return speak(t, kind); };
+    reset();
+    return {
+      shift: reset,
+      free,
+      said(t) { last = t; },                          // he said something that is a part of the shift
+      /* meat went to the bin: 'shout', 'hot', 'guard' (for the player, when he is under pressure), or '' - only his face */
+      bin({ t, hearts, near }) {
+        bins++; if (!free(t) || t - shout < SHOUT_GAP) return '';
+        if (hearts < 2 || near > 1) return protect(t);
+        shout = t; owed++; return speak(t, bins > 2 ? 'hot' : 'shout');
+      },
+      /* two guests are about to give up */
+      press({ t, near }) { return near > 1 && free(t) && t - guard >= GUARD_GAP && t - shout >= SHOUT_GAP ? protect(t) : ''; },
+      /* a dish went out. clean: with no mistake; left: the seconds he still had; ten: ten in a row (praiseRun) */
+      served({ t, clean, left, combo, order, ten }) {
+        if (!free(t) || !clean && !order) return '';
+        const kind = order ? 'order' : ten ? 'praise' : left < 4 ? 'relief' : combo === 3 ? 'shock' : '';
+        if (owed) { owed--; return speak(t, order || ten || left < 4 ? kind : 'owed'); }
+        return order || ten ? speak(t, kind) : kind && extra(t, kind);
+      },
+      /* a patty was taken off in the green: rarely */
+      perfect(t) { return ++perfect % KISS_EVERY === 0 && free(t) ? extra(t, 'kiss') : ''; },
+    };
+  }
   const isMeat = k => k in GRILLED;
 
   /* ---- reasons for one more shift, all of it kept on the phone ---- */
@@ -295,7 +340,7 @@
     const urgent = () => s.bons.reduce((m, b) => !m || b.left < m.left ? b : m, null);
     function drop(b) {
       s.bons = s.bons.filter(o => o !== b);
-      if (b === s.big) { s.big = null; s.quiet = s.t + 1.5; s.hold = BREATH; for (const o of s.bons) o.ask = 0; space(); }       // the way is clear, nothing to tell any more
+      if (b === s.big) { s.big = null; s.quiet = s.t + 4; s.hold = BREATH; for (const o of s.bons) o.ask = 0; space(); }       // the way is clear, nothing to tell any more
       if (s.active === b) s.active = s.big || urgent();
       // a regular is back: soon after his first order, later on not so often
       if (b.reg) s.regs[b.reg] = { at: s.t + (b.first ? 7 : 26 + rnd() * 16 + 10 * s.met.length), was: b.first ? 1 : 2 };
@@ -471,7 +516,7 @@
   }
   /* ---- the guests' faces: drawn here, all in one hand. A picture takes over once it is listed in HAVE ---- */
   /* pictures that may come later: put the file in games-app/bon/ and add its name to HAVE (bonGame.test.ts checks that they match) */
-  const EXTRA = ['patty-raw', 'patty-late', 'patty-burnt', 'smash-raw', 'smash-late', 'smash-burnt', 'meat-ball', 'press', 'grill', 'collapse', 'char-boss-angry', 'boss-half', 'boss-fired', ...['soldier', 'grandma', 'group', ...Object.keys(REGULARS), 'm1', 'm2', 'm3', 'm4', 'w1', 'w2', 'w3', 'w4'].flatMap(k => ['char-' + k, 'char-' + k + '-angry'])];
+  const EXTRA = ['patty-raw', 'patty-late', 'patty-burnt', 'smash-raw', 'smash-late', 'smash-burnt', 'meat-ball', 'press', 'grill', 'collapse', ...new Set(Object.values(BOSS_PICS)), 'boss-fired', ...['soldier', 'grandma', 'group', ...Object.keys(REGULARS), 'm1', 'm2', 'm3', 'm4', 'w1', 'w2', 'w3', 'w4'].flatMap(k => ['char-' + k, 'char-' + k + '-angry'])];
   const HAVE = EXTRA.filter(k => k !== 'grill');
   const SKIN = ['#f3cda6', '#e6b184', '#cf935f', '#a96c40', '#7d4c2c'], SHADE = ['#dcab7f', '#c98e60', '#ae7343', '#8a5430', '#5f371e'], HAIR = ['#2a1a12', '#4a2d1a', '#7a4a22', '#b9792f', '#1c1a1f'], SHIRT = ['#2f6f8f', '#b8452f', '#4c7a3a', '#6b4a8a', '#c98a1d', '#37424d', '#a8405f'];
   const LOOKS = {
@@ -538,7 +583,7 @@
   const PRESS = '<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M36 14h8v34h-8z" fill="#6d747b"/><rect x="18" y="4" width="44" height="13" rx="6.500" fill="#3a1d0c"/><rect x="21" y="6" width="38" height="4" rx="2" fill="#8a5a2b"/><path d="M12 46h56l4 8H8z" fill="#c3c9ce"/><rect x="6" y="53" width="68" height="9" rx="3" fill="#7d858c"/><path d="M8 54.500h64" stroke="#eef1f3" stroke-width="1.500"/></svg>';
 
   window.BonRules = BonRules;
-  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, SHIFTS, REGULARS, NAMES, layersOf, pace, EXTRA, HAVE, REVIEWS, BOSS, BOSS_HOT, RANKS, rankOf, almostOf, PRAISE, praiseRun, ORDERS, orderDish, ORDER_SAY, WAITING, patienceOf, FAIR, BREATH };
+  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, SHIFTS, REGULARS, NAMES, layersOf, pace, EXTRA, HAVE, REVIEWS, BOSS, BOSS_HOT, RANKS, rankOf, almostOf, PRAISE, praiseRun, BOSS_KIND, BOSS_PICS, bossMood, ORDERS, orderDish, ORDER_SAY, WAITING, patienceOf, FAIR, BREATH };
 
   /* ---- the music: the kitchen's own tune, made here with WebAudio (no sound file). A soft plucked bouzouki over a round bass
      and a light darbuka, in eighths, all through one low-pass so that it stays warm. Eight parts of 8 bars make the form:
@@ -733,10 +778,10 @@
     const ALL = [...new Set([...Object.keys(LAYERS), 'fries', 'drink', 'hand', ...HAVE.filter(k => !/^(char|collapse|boss)/.test(k))])];
     let root, map, end, E = {}, on = false, shown = 0, unlocked = new Set(), fresh = new Set(), bannerT = 0, noteT = 0, bubbleT = 0, idle = 0, stackNo = 0, k_ = .6, dragged = null, built = false, result_ = ['', '', ''], chosen = '', best_ = [0, 0];
     /* the jokes of this game: the reviews that were written, the meat that was thrown, and what was already said. Picked with Math.random, apart from the rules */
-    let reviews = [], binned = 0, reviewT = 0, bossT = 0, facts = {}; const used = { review: new Set(), boss: new Set(), hot: new Set() };
+    let reviews = [], binned = 0, reviewT = 0, bossT = 0, facts = {}; const used = { review: new Set(), boss: new Set(), hot: new Set() }, chief = bossMood();
     /* these two last the whole visit, over all its shifts */
-    const praise = praiseRun(), praised = new Set();
-    let rankUp = '', hinted = false;
+    const praise = praiseRun(), praised = new Set(), kindSaid = {};
+    let rankUp = '', hinted = false, scene = '';
     const fresh1 = (list, seen) => {
       let free = list.map((_, i) => i).filter(i => !seen.has(i)); if (!free.length) { seen.clear(); free = list.map((_, i) => i); }
       const i = free[Math.random() * free.length | 0]; seen.add(i); return list[i];
@@ -949,14 +994,28 @@
       return r.text;
     }
     const unreview = () => { reviewT = 0; E.review.hidden = true; E.stage.classList.remove('reviewing'); };
-    /* `burnt`: only then can he ask who burnt it */
+    /* the guests who are about to give up */
+    const nearEnd = () => R.state().bons.filter(b => !(b.talk > 0) && !(b.ask > 0) && (b.left < 8 || b.left / b.total < .2)).length;
+    /* meat went to the bin. `burnt`: only then can he ask who burnt it */
     function boss(burnt) {
-      const hot = ++binned >= 3; let text;
+      const s = R.state(), kind = bannerT > 0 ? '' : chief.bin({ t: s.t, hearts: s.hearts, near: nearEnd() }); binned++;       // a banner is in his place
+      if (kind === 'guard') return kindly(kind);
+      if (!kind) { if (bossT <= 0) bossSays('', ''); return; }
+      const hot = kind === 'hot'; let text;
       do text = fresh1(hot ? BOSS_HOT : BOSS, hot ? used.hot : used.boss); while (!burnt && text.includes('שרף'));
-      bossSays(text, hot);
+      bossSays(text, kind);
     }
-    function bossSays(text, hot, nice) {
-      E.boss.querySelector('p').textContent = text; E.boss.querySelector('img').src = pic(nice ? 'boss-half' : 'char-boss-angry'); E.boss.className = 'bn-boss' + (hot ? ' hot' : '') + (nice ? ' nice' : '') + (calm ? '' : ' move'); E.boss.hidden = true; void E.boss.offsetWidth; E.boss.hidden = false; bossT = nice ? 2.4 : 1.8;
+    /* his other words; the ones after a dish wait until its points were seen */
+    function kindly(kind, wait) {
+      if (!kind) return;
+      const list = kind === 'praise' ? PRAISE : BOSS_KIND[kind].filter(q => kind !== 'guard' || nearEnd() > 1 || !q.includes('כולם')), text = fresh1(list, kind === 'praise' ? praised : kindSaid[kind + list.length] ||= new Set());
+      const go = () => { if (bannerT > 0) later(go, bannerT * 1000 + 100); else if (!R.state().ending && !R.state().over) bossSays(text, kind); }; if (wait) later(go, 900); else go();
+    }
+    /* with no text only his face looks in, for a moment */
+    function bossSays(text, kind) {
+      const hot = kind === 'hot', nice = BOSS_PICS[kind] && !['shout', 'hot', 'guard'].includes(kind);
+      E.boss.querySelector('p').textContent = text; E.boss.querySelector('img').src = pic(BOSS_PICS[kind] || BOSS_PICS.shout); E.boss.className = 'bn-boss' + (hot ? ' hot' : '') + (nice ? ' nice' : '') + (text ? '' : ' face') + (calm ? '' : ' move'); E.boss.hidden = true; void E.boss.offsetWidth; E.boss.hidden = false; bossT = !text ? .9 : nice ? 2.4 : 1.8;
+      if (!text) return;
       E.note.classList.remove('show');
       if (nice) [880, 1175].forEach((f, i) => later(() => S.bell(f, .08), 250 + i * 140));
       else [[230, 150], [190, 110], ...(hot ? [[150, 80]] : [])].forEach(([a, z], i) => later(() => S.tone(a, z, .12, hot ? .2 : .15, 'square'), 120 + i * 130));
@@ -1125,6 +1184,7 @@
         } else if (e.type === 'mood') {
           redraw = true; if (e.mood === 'mad') S.tone(260, 200, .16, .14, 'square');
           if (e.mood === 'mad' || bubbleT <= 0) bubble(e.bon, e.say, e.mood); say(`${e.bon.who}: ${e.say}`);
+          if (e.mood === 'mad') kindly(chief.press({ t: s.t, near: nearEnd() }));
         } else if (e.type === 'raw') { sizzle(1.3, .16); S.tone(130, 70, .1, .25); grill(e.i, 'land');
         } else if (e.type === 'press') {
           S.tone(110, 40, .16, .5); sizzle(e.both ? 1.6 : .8, .22); grill(e.i); if (!calm) { const b = E.slots[e.i], c = e.n ? 'hit1' : 'hit0'; anim(b, c); setTimeout(() => b.classList.remove(c), 290); anim(E.grill, 'thud'); }
@@ -1139,7 +1199,7 @@
           const key = e.k; fresh.delete(key); redraw = true;
           if (e.bon === s.active) { newKey = key === 'fries' || key === 'drink' ? null : key; newAt = e.i != null ? 'f' + e.i : key; }
           if (ITEMS[key]?.sauce) squeeze(); else plop(e.bon.placed.filter(Boolean).length);
-          if (e.slot != null) { grill(e.slot); fly(e.slot, key); if (e.exact) { note('בדיוק בזמן! \u200e+15', true); S.bell(1760, .1); } } else hand(key);
+          if (e.slot != null) { grill(e.slot); fly(e.slot, key); if (e.exact) { note('בדיוק בזמן! \u200e+15', true); S.bell(1760, .1); if (!s.shift.surprise) kindly(chief.perfect(s.t), true); } } else hand(key);
           trays(); if (e.bon === s.active) say(`${ITEMS[key]?.name || 'לחמנייה'} הונח`);
         } else if (e.type === 'wrong') {
           if (!e.again) { facts.wrong++; if (!e.bon.fills.includes(e.k) && ITEMS[e.k]) facts.odd[e.k] = (facts.odd[e.k] || 0) + 1; }
@@ -1153,8 +1213,10 @@
         } else if (e.type === 'served') {
           window.BonContest?.dish(s.t, e.gain); ding(); if (e.combo > 2) later(() => S.bell(2637, .12), 190);
           send(e.bon, e.gain, e.bon.list && !e.more ? 'כל ההזמנה!' : e.recall ? 'זכרת!' : e.combo > 1 ? 'קומבו ' + e.combo : ''); stackNo = 0; redraw = hudIt = true; if (!e.more) bubble(e.bon, e.say, 'happy', true); else if (e.bon.list && e.say && s.active?.no === e.bon.no) later(() => { if (s.active?.no === e.bon.no) bubble(s.active, e.say, 'happy'); }, 900); say(`המנה הוגשה. ${e.gain} נקודות. ${e.say}`);
-          if (praise.served(s)) { const text = fresh1(PRAISE, praised); bossSays(text, false, true); say(`המנה הוגשה. ${e.gain} נקודות. אבישי, הבוס: ${text}`); }
-        } else if (e.type === 'boss') { bossSays(e.say);
+          // a shift that has its own scene with him keeps him quiet until it is over; and he makes room for the soldiers
+          const ten = praise.served(s), joke = s.shift.surprise;
+          if (!s.won && !(joke && s.served <= joke.after) && !(s.bigs && s.served >= s.shift.order.at - 1)) kindly(chief.served({ t: s.t, clean: e.bon.clean, left: e.bon.left, combo: e.combo, order: !!e.bon.list && !e.more, ten }), true);
+        } else if (e.type === 'boss') { scene = e.say;
         } else if (e.type === 'late') {
           praise.spoil(); facts.guests += e.bon.list ? 1 : e.bon.copies - e.bon.copy + 1; if (e.bon.f && e.bon.kind !== 'group') facts.woman = true;      // of a group only those who did not eat yet
           S.tone(150, 55, .5, .35, 'sawtooth'); anim(root, 'red'); stackNo = 0; redraw = hudIt = true;
@@ -1191,7 +1253,7 @@
       if (!shiftOf(chosen) || !open(shiftOf(chosen))) chosen = upNext().id;
       const s = R.start({ shift: chosen, known: mem.regs, lastOrder: mem.order, lost: mem.lost[chosen] }); hinted = false; unlocked = new Set(['bun', 'aioli', 'leaf', 'tomato', 'onion', 'pickle']); for (const d of s.dishes) for (const k of DISHES[d].rest) unlocked.add(k);
       if (s.meal) unlocked.add('fries').add('drink');
-      reviews = []; binned = 0; facts = { meat: 0, guests: 0, woman: false, wrong: 0, odd: {} }; praise.shift(); bossT = 0; unreview(); E.boss.hidden = true; for (const q of Object.values(used)) q.clear();
+      reviews = []; binned = 0; facts = { meat: 0, guests: 0, woman: false, wrong: 0, odd: {} }; praise.shift(); chief.shift(); scene = ''; bossT = 0; unreview(); E.boss.hidden = true; for (const q of Object.values(used)) q.clear();
       fresh = new Set(); shown = 0; idle = 0; stackNo = 0; bannerT = noteT = bubbleT = 0; dragged = null; E.power._k = null;
       root.querySelectorAll('.bn-ghost,.bn-out,.bn-fly').forEach(q => q.remove());
       E.rail.textContent = E.stack.textContent = E.say.textContent = ''; E.note.textContent = ''; E.note.classList.remove('show'); E.banner.hidden = E.bubble.hidden = E.coach.hidden = true; E.fries.hidden = E.drink.hidden = true;
@@ -1201,6 +1263,8 @@
       const s = R.state();
       idle += dt; if (bannerT > 0 && (bannerT -= dt) <= 0) E.banner.hidden = true; if (bubbleT > 0 && (bubbleT -= dt) <= 0) E.bubble.hidden = true;
       if (reviewT > 0 && (reviewT -= dt) <= 0) unreview(); if (bossT > 0 && (bossT -= dt) <= 0) E.boss.hidden = true;
+      // his words that are a part of the shift: at once in the joke of the first one, else when he has been quiet long enough
+      if (scene && (s.shift.surprise || chief.free(s.t))) { chief.said(s.t); bossSays(scene, 'shout'); scene = ''; }
       R.tick(dt); flush();
       if (s.over) return;
       M.step(s);
@@ -1562,6 +1626,7 @@ button.bn-bon em{position:absolute;top:-3px;inset-inline-start:-3px;background:#
 .bn-boss figcaption{direction:rtl;margin-top:-6px;position:relative;background:#d8261c;color:#fff;font:700 11.500px/1.5 Heebo,sans-serif;padding:0 7px;border-radius:6px;white-space:nowrap}
 .bn-boss p{direction:rtl;position:relative;max-width:170px;margin-inline:2px 0!important;background:#fff;color:#1a0d02;font:400 18px/1.2 "Secular One",Heebo,sans-serif;text-align:center;text-wrap:balance;padding:7px 11px!important;border-radius:14px;box-shadow:0 4px 10px #0008}
 .bn-boss p::before{content:"";position:absolute;left:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right-color:#fff}
+.bn-boss.face p,.bn-boss.face figcaption{display:none}.bn-boss.face figure{width:74px}.bn-boss.face img{height:74px}
 .bn-boss.hot figure{width:118px}.bn-boss.hot img{height:118px}
 .bn-boss.hot p{background:#d8261c;color:#fff;font-size:21px}.bn-boss.hot p::before{border-right-color:#d8261c}
 /* a good word: the same picture without its steam, on a quiet cream bubble */
