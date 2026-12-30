@@ -41,7 +41,7 @@
   /* ---- the kitchen: the shifts, the guests and the grill. One new thing in every shift ---- */
   const GRILLED = { patty: 3.2, smash: 2 };               // seconds on every side
   /* `order`: the soldiers' order (ORDERS, one of `from`) comes once `at` dishes are out. ease: how much time it has, against the pace of the shift;
-     calm: how much of that a guest who was told waits; then: from here on the pace and the slack are this much of what they were.
+     tap: seconds for a tap in the least time that anyone gets (FAIR); calm: how much of that a guest who was told waits; then: from here on the pace and the slack are this much of what they were.
      `n` counts served dishes, `at` counts seconds. pace: seconds the guest allows for one tap; grill: the green zone, how long a
      finished patty stays warm, and the last seconds before it burns */
   const SHIFTS = [
@@ -56,17 +56,17 @@
       news: [{ n: 1, who: { grumpy: .35 }, guest: 'grumpy', say: 'יש גם לקוחות שמגיעים עצבניים' }, { n: 3, who: { group: .2 }, guest: 'group', say: 'קבוצה: אותה מנה לכולם' }, { n: 5, dish: 'crazy', say: 'מנה חדשה: קרייזי סמאש' }] },
     { id: 'thu', name: 'חמישי חזק', what: 'זוכרים את הקבוע', goal: 10, pace: 1.6, slack: 6, flow: 0.46, grill: [6, 17, 5], slots: 3, stars: [2200, 3050], max: 2, dishes: ['classic', 'cheese', 'smash'], power: true, meal: .25, change: .28, who: { grumpy: .15, grandma: .08, soldier: .15 },
       news: [{ n: 1, reg: 'yossi', say: 'לקוח קבוע: זוכרים מה הוא מזמין' }, { n: 4, max: 3, say: 'שלושה לקוחות ביחד' }, { n: 6, dish: 'avishai', say: 'מנה חדשה: אבישי שחוט לי פרה!' }, { n: 8, rush: true, say: 'לחץ של חמישי!' }] },
-    { id: 'sat', name: 'מוצ״ש קרנבל', what: 'הכול ביחד', goal: 16, pace: 1.35, slack: 5, flow: 0.45, grill: [5, 15, 5], slots: 3, stars: [3700, 4700], max: 3, dishes: ['classic', 'cheese', 'crazy', 'avishai'], power: true, meal: .3, change: .3, who: { grumpy: .15, grandma: .08, soldier: .1, group: .08 },
-      order: { at: 4, from: ['C', 'D', 'E'], ease: .95, calm: .8, then: .8 },
+    { id: 'sat', name: 'מוצ״ש קרנבל', what: 'הכול ביחד', goal: 20, pace: 1.35, slack: 5, flow: 0.45, grill: [5, 15, 5], slots: 3, stars: [4350, 5400], max: 3, dishes: ['classic', 'cheese', 'crazy', 'avishai'], power: true, meal: .3, change: .3, who: { grumpy: .15, grandma: .08, soldier: .1, group: .08 },
+      order: { at: 4, from: ['C', 'D', 'E'], ease: .95, calm: .8, then: .2, tap: .33 },
       news: [{ n: 0, say: 'קרנבל!' }, { n: 1, reg: 'yossi' }, { n: 2, dish: 'special', say: 'מנה חדשה: ספיישל הדגל' }, { n: 3, reg: 'ruti', say: 'עוד לקוחה קבועה' }, { n: 11, dish: 'chicken', say: 'מנה חדשה: קריספי צ׳יקן' }, { n: 12, dish: 'haf', say: 'מנה חדשה: חף מפשע' }, { n: 13, rush: true, say: 'לחץ של מוצ״ש!' }] },
     /* the two hardest days (`hard`: their own look on the map; `lines`: what guests say on that day, [for a man, for a woman] where the words differ) */
-    { id: 'fast', name: 'יום לפני צום', what: 'כולם באים להתמלא', hard: true, goal: 17, pace: 1.04, slack: 3.8, flow: 0.42, grill: [5, 15, 5], slots: 3, stars: [3600, 4400], max: 3, dishes: ['classic', 'double', 'special', 'avishai'], power: true, meal: .55, change: .2, who: { grumpy: .3, soldier: .15, grandma: .06 },
+    { id: 'fast', name: 'יום לפני צום', what: 'כולם באים להתמלא', hard: true, goal: 19, pace: 1.04, slack: 3.8, flow: 0.42, grill: [5, 15, 5], slots: 3, stars: [4050, 5000], max: 3, dishes: ['classic', 'double', 'special', 'avishai'], power: true, meal: .55, change: .2, who: { grumpy: .3, soldier: .15, grandma: .06 },
       lines: [['{d}. ממלא מצברים למחר', '{d}. ממלאה מצברים למחר'], ['עוד אחת, מחר אני לא אוכל: {d}', 'עוד אחת, מחר אני לא אוכלת: {d}'], '{d}, ושתהיה גדולה. מחר צום'],
-      order: { at: 4, from: ['D', 'B8'], ease: 1.3, calm: .7, then: .6 },
-      news: [{ n: 0, say: 'ערב צום: כולם באים רעבים' }, { n: 2, reg: 'dudu', say: 'לקוח קבוע שאוהב בגדול' }, { n: 13, rush: true, say: 'לחץ של ערב צום!' }] },
-    { id: 'pesach', name: 'יום לפני פסח', what: 'הלחמנייה האחרונה לפני המצות', hard: true, goal: 20, pace: 0.87, slack: 2.8, flow: 0.4, grill: [5, 14, 5], slots: 3, stars: [4250, 5100], max: 3, dishes: ['classic', 'smash', 'cheese', 'double', 'crazy', 'avishai', 'special', 'chicken', 'haf'], power: true, meal: .3, change: .35, who: { grumpy: .18, grandma: .08, soldier: .12, group: .08 },
+      order: { at: 4, from: ['D', 'B8'], ease: 1.3, calm: .7, then: .2, tap: .35 },
+      news: [{ n: 0, say: 'ערב צום: כולם באים רעבים' }, { n: 2, reg: 'dudu', say: 'לקוח קבוע שאוהב בגדול' }, { n: 14, rush: true, say: 'לחץ של ערב צום!' }] },
+    { id: 'pesach', name: 'יום לפני פסח', what: 'הלחמנייה האחרונה לפני המצות', hard: true, goal: 25, pace: 0.87, slack: 2.8, flow: 0.4, grill: [5, 14, 5], slots: 3, stars: [5150, 6200], max: 3, dishes: ['classic', 'smash', 'cheese', 'double', 'crazy', 'avishai', 'special', 'chicken', 'haf'], power: true, meal: .3, change: .35, who: { grumpy: .18, grandma: .08, soldier: .12, group: .08 },
       lines: ['{d}. מהר, לפני שזה חמץ!', '{d}. מחר כבר מצות', 'תן לי {d}, זה צריך להחזיק שבוע'],
-      order: { at: 5, from: ['A', 'B'], ease: 1.95, calm: .8, then: .38 },
+      order: { at: 5, from: ['A', 'B'], ease: 1.95, calm: .8, then: .2, tap: .28 },
       news: [{ n: 0, say: 'ערב פסח: הלחמניות האחרונות' }, { n: 1, reg: 'yossi' }, { n: 2, rush: true, say: 'לחץ של ערב פסח!' }, { n: 3, reg: 'ruti' }, { n: 4, reg: 'dudu' }, { n: 15, reg: 'mika', say: 'עוד לקוחה קבועה' }, { n: 16, rush: true, say: 'הגל האחרון לפני המצות!' }] },
     /* the endless one starts as easy as the first shift and climbs in the same order */
     { id: 'free', name: 'משמרת אינסופית', what: 'עד שנגמרים הלבבות', slack: 12, grill: [14, 34, 14], grillTo: [5, 14, 4], dishes: ['classic'], power: true,
@@ -105,6 +105,11 @@
   const ORDER_SAY = { open: 'אחי, הזמנה קטנה. {n} מנות', second: 'כולם אמרו "כמו שלו", ואז שינו הכול', half: 'חצי בפנים. הם כבר מריחים', last: 'אחרונה! זאת שלי', done: 'תודה אחי, הצלת מחלקה', boss: 'חיילים! כולם לפלטה!' };
   /* who came while it is made: `ask` seconds to tell him that it takes time. Told, he waits for the whole order; not told, his time runs `rate` times faster */
   const WAITING = { ask: 7, rate: 1.8, most: 3, button: 'ייקח כמה דקות', hint: 'יש הזמנה גדולה. תגידו למי שמחכה שזה ייקח זמן', told: ['סבבה, תודה שאמרת', 'טוב לדעת. אני פה', ['אז אני יושב בינתיים', 'אז אני יושבת בינתיים']], angry: ['אף אחד לא אמר לי כלום!', ['מה, אני שקוף פה?', 'מה, אני שקופה פה?'], 'אפשר היה להגיד, לא?'] };
+  /* quiet help for who is stuck: how much longer the guests of a week's shift wait, by how many times in a row it was lost. Never in the endless one */
+  const patienceOf = lost => lost >= 5 ? 1.2 : lost >= 3 ? 1.12 : 1;
+  /* in the shifts with a soldiers' order no guest gets less time than a quick, clean cook needs for him and for all who came before him:
+     seconds for a tap and to read a slip. So a heart is lost only by what was done, never by who came together */
+  const FAIR = { read: .6, more: .4 }, BREATH = 4.3;
   const RUSH_EVERY = 60, RUSH_FOR = 18, PENALTY = 1.5, FREEZE = 7, HANDS = 6;
   /* the regulars: made up for the game. Each one always orders the same dish, with the same change */
   const REGULARS = {
@@ -199,12 +204,12 @@
     const emit = (type, more) => s.events.push({ type, ...more });
     const said = (list, f) => { const q = any(list); return Array.isArray(q) ? q[f ? 1 : 0] : q; };
     const line = (key, f, d = '') => { const q = any(SAY[key]); return (Array.isArray(q) ? q[f ? 1 : 0] : q).replace('{d}', d); };
-    /* opts.shift: one of SHIFTS (the endless one without it); opts.known: the regulars this phone has already met; opts.lastOrder: the soldiers' order of the last time */
+    /* opts.shift: one of SHIFTS (the endless one without it); opts.known: the regulars this phone has already met; opts.lastOrder: the soldiers' order of the last time; opts.lost: how many times in a row this shift was lost */
     function start(opts = {}) {
       const c = SHIFTS.find(q => q.id === opts.shift) || SHIFTS[SHIFTS.length - 1];
       s = { t: 0, shift: c, goal: c.goal || 0, hearts: 3, served: 0, points: 0, combo: 0, best: 0, perfect: 0, bons: [], active: null, events: [], since: 0, lastTaps: 0, max: c.max || 1, meal: c.meal || 0, change: c.change || 0, who: { ...c.who },
         dishes: [...c.dishes], made: {}, names: [], next: 0, queue: [], rushTo: 0, rushAt: 1e9, over: false, won: false, ending: 0, no: 12 + (rnd() * 60 | 0), hold: .5, bad: { k: '', t: -9 }, put: { k: '', t: -9 },
-        grill: Array(c.slots || 2).fill(null), big: null, bigs: c.order ? 1 : 0, came: 0, lastOrder: opts.lastOrder || '', known: new Set(opts.known || []), regs: {}, met: [], power: null, freeze: 0, hands: 0, handAt: 0 };
+        grill: Array(c.slots || 2).fill(null), big: null, bigs: c.order ? 1 : 0, came: 0, lastOrder: opts.lastOrder || '', patience: c.goal ? patienceOf(opts.lost | 0) : 1, known: new Set(opts.known || []), regs: {}, met: [], power: null, freeze: 0, hands: 0, handAt: 0 };
       return s;
     }
     /* the shift gets harder from the soldiers' order on */
@@ -245,6 +250,8 @@
       const taps = left(b), queued = s.bons.reduce((n, o) => n + (o === s.big ? 0 : left(o)) * (1 + (o.copies - o.copy) * .8), 0);
       const slack = s.goal ? s.shift.slack * then() : Math.max(6, s.shift.slack - s.t / 40), easy = { grumpy: .75, soldier: .72, grandma: 1.35 }[kind] || 1;
       b.total = b.left = (slack + cooking(b) + speed() * (taps * (b.copies > 1 ? 2.5 : 1) + queued * .85)) * easy;
+      if (s.shift.order) b.total = b.left = Math.max(b.left, fair([...s.bons.filter(o => o !== s.big), b]));
+      if (s.patience > 1) b.total = b.left = b.left * s.patience;
       if (s.big) { b.ask = WAITING.ask; s.came++; }
       s.lastTaps = taps; s.since = 0; s.bons.push(b);
       if (!s.active) s.active = b;
@@ -252,7 +259,17 @@
       emit('bon', { bon: b });
     }
     /* ---- the soldiers' order ---- */
-    const work = d => speed() * (2 + d.fills.reduce((n, f) => n + (f === 'smash' ? 2.5 : isMeat(f) ? 3 : 1), 0) + d.sides.length) + Math.max(0, ...d.fills.map(f => (GRILLED[f] || 0) * 2)) * .6;
+    const work = d => speed() * taps(d) + grilling(d) * .6;
+    const taps = d => 2 + d.fills.reduce((n, f) => n + (f === 'smash' ? 2.5 : isMeat(f) ? 3 : 1), 0) + (Array.isArray(d.sides) ? d.sides : Object.keys(d.sides)).length, grilling = d => Math.max(0, ...d.fills.map(f => (GRILLED[f] || 0) * 2));
+    /* what is left to do for these guests, one after the other, at the hands of a quick, clean cook. The meat of several is on the grill together (`more`: what each one after the first still adds);
+       of the soldiers' order only the dish that is made now is known, so there every dish waits for its own */
+    const hands = n => FAIR.read + s.shift.order.tap * n, dishFair = d => hands(taps(d)) + grilling(d);
+    const fair = l => l.reduce((n, b) => n + hands(left(b)) + (b.list ? b.list.slice(b.copy).reduce((m, d) => m + dishFair(d), 0) : (b.copies - b.copy) * hands(taps(b))), 0) + l.reduce((n, b) => n + cooking(b) * FAIR.more, 0) + Math.max(0, ...l.map(cooking)) * (1 - FAIR.more);
+    /* after a lost heart, and when the order is out: whoever is at the window can still be served, one after the other */
+    function space() {
+      const l = [...s.bons].sort((x, y) => (x === s.big) - (y === s.big) || x.left - y.left);
+      l.forEach((o, i) => { o.left = Math.max(o.left, (fair(l.slice(0, i + 1)) + 1) * (o.rate || 1)); o.total = Math.max(o.total, o.left); });
+    }
     /* the time that what is left of it still takes, for a cook at the pace of the shift */
     const bigLeft = () => s.big ? s.big.list.slice(s.big.copy - 1).reduce((n, d) => n + work(d), 0) : 0;
     function deal(b) { const d = b.list[b.copy - 1]; Object.assign(b, { id: d.id, name: d.name, notes: d.notes, fills: d.fills, placed: d.fills.map(() => false), sides: Object.fromEntries(d.sides.map(k => [k, false])), bun: false, top: false, clean: true, perfect: 0 }); }
@@ -261,24 +278,24 @@
       const b = { no: ++s.no, who, f: false, look: rnd() * 1e6 | 0, kind: 'soldier', reg: '', first: false, secret: false, peeked: false, peek: 0, slips: 0, order: key, list, copies: list.length, copy: 1, mood: 'calm', face: 'calm' };
       s.bigs = 0; deal(b); b.say = ORDER_SAY.open.replace('{n}', list.length); b.talk = 2.4;
       // his time is of the whole order: a part of it at once, and the rest comes back with every dish
-      const all = list.reduce((n, d) => n + work(d), 0) * o.ease; b.total = b.left = 10 + all * .6; b.relief = all * .4 / (list.length - 1);
+      const all = Math.max(list.reduce((n, d) => n + work(d), 0) * o.ease, list.reduce((n, d) => n + dishFair(d), 0) * 1.25) * s.patience; b.total = b.left = 10 + all * .6; b.relief = all * .4 / (list.length - 1);
       s.big = b; s.lastOrder = key; s.lastTaps = left(b); s.since = 0; s.hold = b.talk + 1.6; s.bons.push(b); s.active = b; emit('bon', { bon: b }); emit('boss', { say: ORDER_SAY.boss });
     }
     /* "it will take a few minutes": once for a guest, and only while he waits for an answer */
     function tell(no) {
       const b = s.bons.find(o => o.no === no); if (!b || !(b.ask > 0) || !s.big || s.over || s.ending) return false;
-      b.ask = 0; b.told = true; b.left = b.total = Math.max(b.total, b.left) + bigLeft() * s.shift.order.calm + 6; b.mood = b.face = 'calm'; emit('calm', { bon: b, say: said(WAITING.told, b.f) }); return true;
+      b.ask = 0; b.told = true; b.left = b.total = Math.max(b.total + (bigLeft() * s.shift.order.calm + 6) * s.patience, fair(s.bons.filter(o => o === s.big || o.no <= b.no)) + 3); b.mood = b.face = 'calm'; emit('calm', { bon: b, say: said(WAITING.told, b.f) }); return true;
     }
     /* true while he looks for an answer: his own time does not run yet */
     function asks(b, dt) {
       if (!(b.ask > 0) || b === s.active) return false;       // the one whose burger is being made needs no word
       if ((b.ask -= dt) > 0) return true;
-      b.ask = 0; b.rate = WAITING.rate; b.mood = b.face = 'mad'; emit('angry', { bon: b, say: said(WAITING.angry, b.f) }); return true;
+      b.ask = 0; b.rate = WAITING.rate; b.left = Math.max(b.left, fair([b]) * b.rate); b.total = Math.max(b.total, b.left); b.mood = b.face = 'mad'; emit('angry', { bon: b, say: said(WAITING.angry, b.f) }); return true;
     }
     const urgent = () => s.bons.reduce((m, b) => !m || b.left < m.left ? b : m, null);
     function drop(b) {
       s.bons = s.bons.filter(o => o !== b);
-      if (b === s.big) { s.big = null; s.quiet = s.t + 1.5; s.hold = 2; for (const o of s.bons) o.ask = 0; }       // the way is clear, nothing to tell any more
+      if (b === s.big) { s.big = null; s.quiet = s.t + 1.5; s.hold = BREATH; for (const o of s.bons) o.ask = 0; space(); }       // the way is clear, nothing to tell any more
       if (s.active === b) s.active = s.big || urgent();
       // a regular is back: soon after his first order, later on not so often
       if (b.reg) s.regs[b.reg] = { at: s.t + (b.first ? 7 : 26 + rnd() * 16 + 10 * s.met.length), was: b.first ? 1 : 2 };
@@ -356,7 +373,7 @@
         b.left = 0; drop(b); s.hearts--; s.combo = 0; emit('late', { bon: b, say: line('bye', b.f) });
         if (s.hearts <= 0) { s.over = true; emit('over'); return; }
         // a breath after a lost heart, so one slip does not take all three
-        for (const o of s.bons) o.left = Math.max(o.left, 8); s.hold = 2;
+        for (const o of s.bons) o.left = Math.max(o.left, 8); s.hold = Math.max(s.hold, 2); if (s.shift.order) space();
       }
       if (cold || s.hold > 0) return;
       const rushing = s.t < s.rushTo, max = s.max + (rushing && s.max > 1 && s.max < 3 ? 1 : 0);
@@ -383,7 +400,9 @@
       if (!b.top || Object.values(b.sides).some(p => !p)) return;
       const recall = !!b.reg && !b.first && b.clean && !b.peeked, last = b.copy >= b.copies;
       s.combo = b.clean ? s.combo + 1 : 0; s.best = Math.max(s.best, s.combo);
-      let gain = (100 + 100 * b.left / b.total) * (1 + Math.min(10, Math.max(0, s.combo - 1)) * .1) * (b.kind === 'grumpy' || b.kind === 'soldier' && !b.list ? 1.5 : 1) + 15 * b.perfect;
+      // the help gives time and no points: the share is counted as if his time was the usual one
+      const share = s.patience > 1 ? Math.max(0, 1 - (b.total - b.left) * s.patience / b.total) : b.left / b.total;
+      let gain = (100 + 100 * share) * (1 + Math.min(10, Math.max(0, s.combo - 1)) * .1) * (b.kind === 'grumpy' || b.kind === 'soldier' && !b.list ? 1.5 : 1) + 15 * b.perfect;
       if (recall) gain += 200; if (b.copies > 1 && last) gain += b.list ? 300 : 150;
       gain = Math.round(gain); s.served++; s.points += gain; s.made[b.id] = (s.made[b.id] || 0) + 1;
       if (s.shift.power && !s.power && !s.hands && s.freeze <= 0 && s.combo && s.combo % 3 === 0) { s.power = s.lastPower === 'hands' ? 'freeze' : 'hands'; s.lastPower = s.power; emit('power', { k: s.power }); }
@@ -519,7 +538,7 @@
   const PRESS = '<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M36 14h8v34h-8z" fill="#6d747b"/><rect x="18" y="4" width="44" height="13" rx="6.500" fill="#3a1d0c"/><rect x="21" y="6" width="38" height="4" rx="2" fill="#8a5a2b"/><path d="M12 46h56l4 8H8z" fill="#c3c9ce"/><rect x="6" y="53" width="68" height="9" rx="3" fill="#7d858c"/><path d="M8 54.500h64" stroke="#eef1f3" stroke-width="1.500"/></svg>';
 
   window.BonRules = BonRules;
-  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, SHIFTS, REGULARS, NAMES, layersOf, pace, EXTRA, HAVE, REVIEWS, BOSS, BOSS_HOT, RANKS, rankOf, almostOf, PRAISE, praiseRun, ORDERS, orderDish, ORDER_SAY, WAITING };
+  window.BonData = { LAYERS, ITEMS, DISHES, MENU_ID, SHIFTS, REGULARS, NAMES, layersOf, pace, EXTRA, HAVE, REVIEWS, BOSS, BOSS_HOT, RANKS, rankOf, almostOf, PRAISE, praiseRun, ORDERS, orderDish, ORDER_SAY, WAITING, patienceOf, FAIR, BREATH };
 
   /* ---- the music: the kitchen's own tune, made here with WebAudio (no sound file). A soft plucked bouzouki over a round bass
      and a light darbuka, in eighths, all through one low-pass so that it stays warm. Eight parts of 8 bars make the form:
@@ -727,8 +746,8 @@
     const anim = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 
     /* what the phone remembers: the stars, and which regulars it has met. Without storage it is kept until the page closes */
-    let mem = { stars: {}, regs: [], order: '', told: false };
-    try { const q = JSON.parse(localStorage.getItem('habikta-bon')); if (q && typeof q === 'object') mem = { stars: q.stars && typeof q.stars === 'object' ? q.stars : {}, regs: Array.isArray(q.regs) ? q.regs.filter(k => REGULARS[k]) : [], order: ORDERS[q.order] ? q.order : '', told: q.told === true }; } catch {}
+    let mem = { stars: {}, regs: [], order: '', told: false, lost: {} };
+    try { const q = JSON.parse(localStorage.getItem('habikta-bon')); if (q && typeof q === 'object') mem = { stars: q.stars && typeof q.stars === 'object' ? q.stars : {}, regs: Array.isArray(q.regs) ? q.regs.filter(k => REGULARS[k]) : [], order: ORDERS[q.order] ? q.order : '', told: q.told === true, lost: q.lost && typeof q.lost === 'object' ? q.lost : {} }; } catch {}
     const save = () => { try { localStorage.setItem('habikta-bon', JSON.stringify(mem)); } catch {} };
     const starsOf = id => Math.max(0, Math.min(3, mem.stars[id] | 0)), WEEK = SHIFTS.filter(c => c.goal);
     const open = c => !c.goal || WEEK.indexOf(c) === 0 || starsOf(WEEK[WEEK.indexOf(c) - 1].id) > 0;
@@ -1170,7 +1189,7 @@
       M.reset();
       ALL.forEach(img); setTimeout(() => HAVE.filter(k => /^(char|collapse|boss)/.test(k)).forEach(img), 300);
       if (!shiftOf(chosen) || !open(shiftOf(chosen))) chosen = upNext().id;
-      const s = R.start({ shift: chosen, known: mem.regs, lastOrder: mem.order }); hinted = false; unlocked = new Set(['bun', 'aioli', 'leaf', 'tomato', 'onion', 'pickle']); for (const d of s.dishes) for (const k of DISHES[d].rest) unlocked.add(k);
+      const s = R.start({ shift: chosen, known: mem.regs, lastOrder: mem.order, lost: mem.lost[chosen] }); hinted = false; unlocked = new Set(['bun', 'aioli', 'leaf', 'tomato', 'onion', 'pickle']); for (const d of s.dishes) for (const k of DISHES[d].rest) unlocked.add(k);
       if (s.meal) unlocked.add('fries').add('drink');
       reviews = []; binned = 0; facts = { meat: 0, guests: 0, woman: false, wrong: 0, odd: {} }; praise.shift(); bossT = 0; unreview(); E.boss.hidden = true; for (const q of Object.values(used)) q.clear();
       fresh = new Set(); shown = 0; idle = 0; stackNo = 0; bannerT = noteT = bubbleT = 0; dragged = null; E.power._k = null;
@@ -1328,7 +1347,7 @@
     function result() {
       const s = R.state(), id = s.shift.id; let old = 0;
       rankUp = '';
-      if (s.goal) { const was = myRank().at; mem.stars[id] = Math.max(starsOf(id), R.stars()); save(); const now = myRank(); if (now.at > was) rankUp = now.name; }
+      if (s.goal) { const was = myRank().at; mem.stars[id] = Math.max(starsOf(id), R.stars()); if (s.won) delete mem.lost[id]; else mem.lost[id] = Math.min(99, (mem.lost[id] | 0) + 1); save(); const now = myRank(); if (now.at > was) rankUp = now.name; }
       else try { old = +localStorage.getItem('habikta-best-bon') || 0; if (s.points > old) localStorage.setItem('habikta-best-bon', s.points); } catch {}
       best_ = [old, s.goal ? 0 : s.points]; window.BonContest?.finish(s);
       result_ = ['הגשת', s.served, `${s.served === 1 ? 'מנה אחת' : 'מנות'} · ${s.points.toLocaleString('he-IL')} נקודות`];
