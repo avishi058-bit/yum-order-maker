@@ -2,14 +2,14 @@
 -- Kept here as a record only: do not move it into a migrations folder.
 --
 -- The contest in the kitchen game ("סרוויס בבקתה"): the best score (points) of the endless shift wins, beside the tractor's
--- contest and without touching its rows. The same tables, names, terms and table to place 50 as the tractor's
+-- contest and without touching its rows. Runs AFTER bon_ai_block.sql. The same tables, names, terms and table to place 50 as the tractor's
 -- (game_contest.sql, game_table.sql, game_terms.sql). Its row has game = 'bon'.
 --
 -- The site works before and after this file, the version that is live now and the new one: with no row for 'bon' the new site
 -- shows no contest. The closing time is only in that row (step 3).
 --
 -- What changes for the tractor's contest:
---   game_contest : answers also when the contest started ('starts'). Nothing else (the kitchen's also says if the owner approved the win).
+--   game_contest : answers also when the contest started ('starts'). Nothing else (the kitchen's also says if the owner approved the winner).
 --   game_start   : the flood limit counts each contest alone, so that one game cannot close the other. The kitchen also has
 --                  a limit for one address (a hash of it is kept, as in the drink gift).
 --   game_finish  : refuses a run of another contest; the kitchen's runs end only in game_bon_finish.
@@ -22,13 +22,14 @@ begin;
 --    on a second run). Otherwise everything stops here and nothing changes.
 do $g$ declare q record; v text; begin
   for q in select * from (values
-    ('public.game_contest(text, uuid)',        '419d5513c9ee5af3b21027a0b2ee4c8c', '48b56e8071be342657e5dc279807641e'),
+    ('public.game_contest(text, uuid)',        '419d5513c9ee5af3b21027a0b2ee4c8c', '78ef27859287301ab4ce09b7aaa60eb6'),
     ('public.game_start(text, uuid)',          'f7dfa315e1f9f4cd74eb99a2e6d8ec7e', '513740a190e7a71cbc0a8b35e2b09dfb'),
     ('public.game_finish(uuid, integer)',      '95f2773b809ecf3cef3b366f686d35d7', '8ff234dba40a5e118cb1ba19f76be715'),
     ('public.game_gift(uuid, text)',           'fd3eba654dc8be13d463461ff3abcc04', 'f0cf7d3b54ba9138a0c6423bf12dd28f')) as t(f, was, own) loop
     select md5(regexp_replace(prosrc, '\s+', '', 'g')) into v from pg_proc where oid = to_regprocedure(q.f);
     if v is null or v not in (q.was, q.own) then raise exception 'bon_contest: % is not the version this file knows (%)', q.f, v; end if;
   end loop;
+  if to_regprocedure('public.game_bon_bot(jsonb)') is null then raise exception 'bon_contest: run bon_ai_block.sql first'; end if;
 end $g$;
 
 -- 2. The functions.
@@ -57,9 +58,11 @@ begin
   end if;
   return jsonb_build_object('prize', c.prize, 'prize2', c.prize2, 'prize3', c.prize3, 'starts', c.starts_at, 'ends', c.ends_at, 'over', now() >= c.ends_at,
     'top', coalesce(jsonb_path_query_array(v_top, '$[0 to 2]'), '[]'::jsonb), 'leaders', coalesce(v_top, '[]'::jsonb),
-    'me', case when me.id is null then null else jsonb_build_object('name', me.name, 'score', me.best, 'rank', v_rank)
-      || case when c.game = 'bon' then jsonb_build_object('approved', exists (select 1 from public.game_runs r
-           where r.contest_id = c.id and r.approved and r.score = me.best and public.game_entry_of(r.entry_id) = me.id)) else '{}'::jsonb end end);
+    'me', case when me.id is null then null else jsonb_build_object('name', me.name, 'score', me.best, 'rank', v_rank) end)
+    -- the first place of this moment, with the very run the owner approved
+    || case when c.game = 'bon' then jsonb_build_object('approved', exists (select 1 from public.game_runs r
+         join (select id, best from public.game_entries where contest_id = c.id and best > 0 order by best desc, best_at limit 1) w
+           on r.score = w.best and public.game_entry_of(r.entry_id) = w.id where r.contest_id = c.id and r.approved)) else '{}'::jsonb end;
 end $f$;
 
 create or replace function public.game_start(p_game text, p_entry uuid default null)
@@ -187,7 +190,7 @@ begin
   if r.finished_at is null then
     if now() >= c.ends_at then return 'late'; end if;
     v := case when r.started_at < now() - interval '3 hours' then 'לא אפשרי: נפתח לפני יותר מ-3 שעות'
-              when public.game_bot(p_play) then 'תוכנה'
+              when public.game_bon_bot(p_play) then 'תוכנה'
               else public.game_bon_look(p_score, p_play, extract(epoch from now() - r.started_at)) end;
     update public.game_runs set finished_at = now(), held = v,
            play = case when length(p_play::text) <= 80000 then p_play end,

@@ -24,17 +24,18 @@ export const savedDrink = (now = Date.now()): DrinkGift | null => {
 export const drinkUntil = (until: string) =>
   new Date(Date.parse(until) - 60000).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", timeZone: "Asia/Jerusalem" }).replace("/", ".");
 
-/** A finished kitchen game, kept until it brings a code: on a day with no cans left it is good for tomorrow too. */
+/** A kitchen shift that was passed, kept until it brings a code: on a day with no cans left it is good for tomorrow too. */
 export const keepPlay = (id: string) => write(PLAY_KEY, JSON.stringify({ id, at: Date.now() }));
 const PLAY_MS = 13 * 24 * 60 * 60 * 1000;
 const playId = (): string | null => {
   try { const p = JSON.parse(read(PLAY_KEY) ?? "null") as { id: string; at: number } | null; return p?.id && Date.now() - p.at < PLAY_MS ? p.id : null; } catch { return null; }
 };
-/** Shorter games bring no code. The server asks for 40 seconds, by its own clock. */
-export const PLAY_LEAST = 43000;
+/** Shorter shifts bring no code. The server asks for 15 seconds, by its own clock (docs/sql/bon_ai_block.sql; before it, 40). */
+export const PLAY_LEAST = 17000;
 
-/** What the game shows (public/games-app/bon-gift.js). none: this phone had its drink; play: one more game is needed first. */
-export type DrinkState = { state: "none" | "play" | "ready" | "full" | "error" } | ({ state: "code"; demo?: boolean } & DrinkGift);
+/** What the game shows (public/games-app/bon-gift.js). none: this phone had its drink; play: one more shift has to be passed first;
+ *  fake: the shift was played by software. */
+export type DrinkState = { state: "none" | "play" | "ready" | "full" | "error" | "fake" } | ({ state: "code"; demo?: boolean } & DrinkGift);
 export const drinkState = (): DrinkState => {
   const g = savedDrink();
   if (g) return { state: "code", ...g, ...(isDemo(g.code) ? { demo: true } : {}) };
@@ -55,10 +56,11 @@ export const claimDrink = async (host = window.location.hostname): Promise<Drink
   }
   const play = playId();
   if (!play) return { state: "play" };
-  const g = await contestRpc<DrinkGift & { full?: boolean }>("game_drink_gift", { p_play: play, p_device: device() });
+  const g = await contestRpc<DrinkGift & { full?: boolean; bot?: boolean }>("game_drink_gift", { p_play: play, p_device: device() });
   if (g === undefined) return { state: "error" };
   if (g?.full) return { state: "full" };
   try { localStorage.removeItem(PLAY_KEY); } catch { /* storage blocked */ }      // it gave a code, or never will
+  if (g?.bot) return { state: "fake" };
   if (!g?.code) return { state: "play" };
   write(KEY, JSON.stringify({ code: g.code, until: g.until, used: !!g.used }));
   // with storage blocked the code is still shown now

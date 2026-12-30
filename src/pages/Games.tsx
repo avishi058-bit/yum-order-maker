@@ -194,7 +194,7 @@ const Games = () => {
         const long = !!bonAt.current && Date.now() - bonAt.current >= PLAY_LEAST;
         bonAt.current = 0;
         const ended = endGamePlay(e.data);
-        if (long) bonEnd.current = ended.then((id) => { if (id) keepPlay(id); });
+        if (long && e.data.result === "passed") bonEnd.current = ended.then((id) => { if (id) keepPlay(id); });
       }
       if (e.data?.type === "habikta-drink-claim") void bonEnd.current.then(() => claimDrink()).then((s) => sendDrink(s, true));
       if (e.data?.type === "habikta-contest-join") setJoining(true);

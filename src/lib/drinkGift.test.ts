@@ -30,6 +30,10 @@ describe("the free can from the kitchen game", () => {
     expect(drinkState()).toEqual({ state: "ready" });
     answer({ code: "12345678", until: until() }); expect((await claimDrink(SITE)).state).toBe("code");
   });
+  it("software gets no code and is told so; the next shift asks again", async () => {
+    keepPlay("p1"); answer({ bot: true }); expect(await claimDrink(SITE)).toEqual({ state: "fake" }); expect(drinkState()).toEqual({ state: "play" });
+    expect((await win()).state).toBe("code");
+  });
   it("no answer from the server loses nothing", async () => {
     keepPlay("p1"); rpc.mockResolvedValueOnce({ data: null, error: "down" });
     expect(await claimDrink(SITE)).toEqual({ state: "error" }); expect(drinkState()).toEqual({ state: "ready" });

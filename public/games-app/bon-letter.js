@@ -7,17 +7,17 @@
 
   /* ---- the words. Only what really happened, so every number is a count of this game ----
      g: served (dishes), t (seconds), meat (patties binned), guests (left with no food), woman (one of them was a woman),
-     wrong (wrong ingredients), onion (of them: onion that was not in the dish) */
+     wrong (wrong ingredients), odd (the name of the one put most often in a dish it does not belong to, or nothing) */
   function write(g, rnd = Math.random) {
     const fast = g.t < FAST, facts = [];
     // the most telling first; two at most, one when the speed is told too
     if (g.meat) facts.push(['meat', g.meat === 1 ? 'קציצה אחת שהלכה לפח' : `${g.meat} קציצות שהלכו לפח`]);
-    if (g.wrong > 2 && g.onion) facts.push(['onion', 'בצל במקום שאף אחד לא ביקש']);
+    if (g.wrong > 2 && g.odd) facts.push(['odd', g.odd + ' במקום שאף אחד לא ביקש']);
     if (g.guests) facts.push(['guests', g.guests === 1 ? 'לקוח אחד שהלך רעב' : `${g.guests} לקוחות שהלכו רעבים`]);
     const spice = ['חיוך מיותר', 'הסתכלות ממושכת על הטיימר'];
     if (g.woman) spice.push('לקוחה שביקשה את הכוכב בחזרה');
     if (g.meat > 1) spice.push('הפח הגיש תלונה על עומס');
-    const order = ['guests', 'onion', 'meat'], told = facts.slice(0, fast ? 1 : 2).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(q => q[1]);
+    const order = ['guests', 'odd', 'meat'], told = facts.slice(0, fast ? 1 : 2).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(q => q[1]);
     const last = spice[Math.min(spice.length - 1, rnd() * spice.length | 0)];
     return {
       held: g.served === 0 ? 'לא החזקת אפילו מנה אחת.' : g.served === 1 ? 'החזקת מנה אחת.' : `החזקת ${g.served} מנות.`,

@@ -21,8 +21,9 @@ export interface Contest {
   top: { name: string; score: number }[];
   /** The first five, for the table. */
   leaders?: { name: string; score: number }[];
-  /** approved: the kitchen's only, the owner approved this win (game_bon_approve). */
-  me: { name: string; score: number; rank: number | null; approved?: boolean } | null;
+  /** The kitchen's only: the owner approved the first place (game_bon_approve). */
+  approved?: boolean;
+  me: { name: string; score: number; rank: number | null } | null;
   /** Everyone else's best scores, for the live place in the game. No names. */
   scores?: number[] | null;
 }
@@ -78,6 +79,9 @@ export const claimHeldRun = async (contest: Contest) => {
   if (!h || !entry || await rpc("game_bon_claim", { p_run: h.id, p_entry: entry }) === undefined) return;
   try { localStorage.removeItem(HELD_KEY); } catch { /* storage blocked */ }
 };
+
+/** The kitchen's contest is over and its winner is not approved yet: no name is shown. */
+export const waitsForOwner = (c: Contest) => c.over && !c.approved && c.top.length > 0;
 
 /** One number everywhere: what the contest has for this player, or will have once he joins. */
 export const ownScore = (contest: Contest, game: ContestGame = "field") => contest.me ? contest.me.score : bestRun(contest, game)?.score ?? 0;

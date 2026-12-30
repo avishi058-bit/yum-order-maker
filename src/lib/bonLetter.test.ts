@@ -3,15 +3,29 @@ import source from "../../public/games-app/bon-letter.js?raw";
 import game from "../../public/games-app/bon.js?raw";
 import contest from "../../public/games-app/bon-contest.js?raw";
 import gift from "../../public/games-app/bon-gift.js?raw";
+import touch from "../../public/games-app/bon-touch.js?raw";
+import { waitsForOwner } from "./gameContest";
 
 const win: Record<string, any> = {};
 new Function("window", source)(win);
-const base = { served: 7, t: 120, meat: 0, guests: 3, woman: false, wrong: 0, onion: 0 };
+const base = { served: 7, t: 120, meat: 0, guests: 3, woman: false, wrong: 0, odd: "" };
 const write = (o: object = {}, roll = 0) => win.BonLetter.write({ ...base, ...o }, () => roll);
 const every = (o: object) => Array.from({ length: 20 }, (_, i) => write(o, i / 20).why as string);
 
 it("has no script of the kitchen that fails to load", () => {
-  for (const code of [source, game, contest, gift]) expect(() => new Function(code)).not.toThrow();
+  for (const code of [source, game, contest, gift, touch]) expect(() => new Function(code)).not.toThrow();
+});
+
+it("counts a finger as a person and a script as a script", () => {
+  const w: Record<string, any> = {};
+  new Function("window", touch)(w);
+  expect(w.BonTouch.signs()).toBeNull();
+  w.BonTouch.start();
+  document.body.innerHTML = '<div id="bon"><button></button></div><button id="go"></button>';
+  document.querySelector<HTMLElement>("#bon button")!.click();
+  document.getElementById("go")!.click();       // the game presses its own start button: not on the board
+  document.querySelector("#bon button")!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  expect(w.BonTouch.signs()).toMatchObject({ n: 1, fake: 1, clicks: 0, soft: 1 });
 });
 
 describe("the letter of dismissal", () => {
@@ -24,10 +38,10 @@ describe("the letter of dismissal", () => {
     expect(write().why).toBe("3 לקוחות שהלכו רעבים וחיוך מיותר.");
     expect(write({ guests: 0 }).why).toBe("חיוך מיותר.");
   });
-  it("names the onion only when it was put where nobody asked, after several mistakes", () => {
-    expect(every({ wrong: 5, onion: 0 }).join()).not.toContain("בצל");
-    expect(every({ wrong: 2, onion: 1 }).join()).not.toContain("בצל");
-    expect(write({ wrong: 3, onion: 1 }).why).toBe("3 לקוחות שהלכו רעבים, בצל במקום שאף אחד לא ביקש וחיוך מיותר.");
+  it("names what was put where nobody asked, only after several mistakes", () => {
+    expect(every({ wrong: 5, odd: "" }).join()).not.toContain("במקום");
+    expect(every({ wrong: 2, odd: "בצל" }).join()).not.toContain("במקום");
+    expect(write({ wrong: 3, odd: "חמוצים" }).why).toBe("3 לקוחות שהלכו רעבים, חמוצים במקום שאף אחד לא ביקש וחיוך מיותר.");
   });
   it("tells of speed only under 40 seconds, and of the bin and the woman only when they were there", () => {
     expect(write({ t: 39, meat: 2 }).why).toBe("2 קציצות שהלכו לפח וחיוך מיותר. שברת שיא. של מהירות פיטורים.");
@@ -38,7 +52,7 @@ describe("the letter of dismissal", () => {
     expect(every({ woman: true }).join()).toContain("ולקוחה שביקשה את הכוכב בחזרה");
   });
   it("never has more than three reasons", () => {
-    for (const t of [20, 200]) for (const why of every({ t, meat: 5, wrong: 9, onion: 3, woman: true }))
+    for (const t of [20, 200]) for (const why of every({ t, meat: 5, wrong: 9, odd: "בצל", woman: true }))
       expect(why.split(/, | ו(?=חיוך|הסתכלות|לקוחה|הפח)/).length + (t < 40 ? 1 : 0)).toBe(3);
   });
   it("uses short hyphens only, and the old words of the crash are gone", () => {
@@ -46,6 +60,8 @@ describe("the letter of dismissal", () => {
     expect(game).not.toContain("קרס הסרוויס");
   });
   it("does not promise the prize to the first place before the owner approved it", () => {
-    expect(contest).toContain("c.me.approved ? `ניצחת! מראים את המסך הזה בהבקתה ומקבלים ${c.prize}` : `מקום ראשון! הבקתה בודקת את התוצאה, ואז ה${c.prize} שלך`");
+    expect(contest).toContain("c.pending ? `מקום ראשון! הבקתה בודקת את התוצאה, ואז ה${c.prize} שלך` : `ניצחת! מראים את המסך הזה בהבקתה ומקבלים ${c.prize}`");
+    const c = { prize: "x", ends: "", over: true, top: [{ name: "n", score: 5 }], me: null };
+    expect([waitsForOwner(c), waitsForOwner({ ...c, approved: true }), waitsForOwner({ ...c, over: false }), waitsForOwner({ ...c, top: [] })]).toEqual([true, false, false, false]);
   });
 });

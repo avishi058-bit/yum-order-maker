@@ -1042,7 +1042,7 @@
           if (e.slot != null) { grill(e.slot); fly(e.slot, key); if (e.exact) { note('בדיוק בזמן! \u200e+15', true); S.bell(1760, .1); } } else hand(key);
           trays(); if (e.bon === s.active) say(`${ITEMS[key]?.name || 'לחמנייה'} הונח`);
         } else if (e.type === 'wrong') {
-          if (!e.again) { facts.wrong++; if (e.k === 'onion' && !e.bon.fills.includes('onion')) facts.onion++; }
+          if (!e.again) { facts.wrong++; if (!e.bon.fills.includes(e.k) && ITEMS[e.k]) facts.odd[e.k] = (facts.odd[e.k] || 0) + 1; }
           anim(E.stage, 'shake'); anim(E.rail, 'shake'); if (!e.again) S.tone(170, 70, .25, .25, 'square');
           if (e.bon.reg && !e.bon.first && reviewT <= 0) bubble(e.bon, e.msg, 'mad'); else note(e.msg + (e.again ? '' : ' - ירד זמן')); say(e.msg); hudIt = true;
           anim(button(e.k), 'back');
@@ -1077,7 +1077,7 @@
       if (!shiftOf(chosen) || !open(shiftOf(chosen))) chosen = upNext().id;
       const s = R.start({ shift: chosen, known: mem.regs }); unlocked = new Set(['bun', 'aioli', 'leaf', 'tomato', 'onion', 'pickle']); for (const d of s.dishes) for (const k of DISHES[d].rest) unlocked.add(k);
       if (s.meal) unlocked.add('fries').add('drink');
-      reviews = []; binned = 0; facts = { meat: 0, guests: 0, woman: false, wrong: 0, onion: 0 }; praise.shift(); bossT = 0; unreview(); E.boss.hidden = true; for (const q of Object.values(used)) q.clear();
+      reviews = []; binned = 0; facts = { meat: 0, guests: 0, woman: false, wrong: 0, odd: {} }; praise.shift(); bossT = 0; unreview(); E.boss.hidden = true; for (const q of Object.values(used)) q.clear();
       fresh = new Set(); shown = 0; idle = 0; stackNo = 0; bannerT = noteT = bubbleT = 0; dragged = null; E.power._k = null;
       root.querySelectorAll('.bn-ghost,.bn-out,.bn-fly').forEach(q => q.remove());
       E.rail.textContent = E.stack.textContent = E.say.textContent = ''; E.note.textContent = ''; E.note.classList.remove('show'); E.banner.hidden = E.bubble.hidden = E.coach.hidden = true; E.fries.hidden = E.drink.hidden = true;
@@ -1111,7 +1111,7 @@
       if (!built) return; const before = mode === 'idle', done = mode === 'done';
       document.body.classList.toggle('bn-map', before); document.body.classList.toggle('bn-end', done);
       if (before) drawMap(); if (map) map.hidden = !before; if (before) window.BonGift?.map(map, starsOf(BonGift.SHIFT) > 0); if (before) window.BonContest?.map(map);
-      if (done) { if (!end || end.hidden) { drawEnd(); window.BonGift?.end(end, starsOf(BonGift.SHIFT) > 0); window.BonContest?.end(end, R.state().shift.id); endRest(); } end.querySelector('.bn-real button').hidden = document.getElementById('eat').hidden; } else if (end) end.hidden = true;      // with an order on its way, no invitation to order
+      if (done) { if (!end || end.hidden) { drawEnd(); window.BonGift?.end(end, starsOf(BonGift.SHIFT) > 0, R.state().won); window.BonContest?.end(end, R.state().shift.id); endRest(); } end.querySelector('.bn-real button').hidden = document.getElementById('eat').hidden; } else if (end) end.hidden = true;      // with an order on its way, no invitation to order
     }
     function drawMap() {
       if (!map) { map = el('section'); map.id = 'bonmap'; map.setAttribute('aria-label', 'המשמרות'); document.body.append(map); }
@@ -1155,7 +1155,7 @@
       end.querySelector('.bn-real').prepend(burgerBox(dish, innerHeight < 720 ? 96 : 128)); end.querySelector('.bn-real button').onclick = () => order(MENU_ID[dish]);
       const go = end.querySelector('.bn-go'), put = (text, cls, f) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = f; go.append(b); };
       if (!s.won) {
-        const letter = BonLetter.write({ served: s.served, t: s.t, ...facts });
+        const letter = BonLetter.write({ served: s.served, t: s.t, ...facts, odd: oddest(facts.odd) });
         end.prepend(BonLetter.card(letter)); BonLetter.prepare(letter); fired();
       }
       if (next) put('הבאה: ' + next.name, 'main', () => { chosen = next.id; click('again'); });
@@ -1164,6 +1164,8 @@
       if (rankUp) [1047, 1319, 1568].forEach((f, q) => setTimeout(() => S.bell(f, .12), 950 + q * 90));
       if (s.won) [523, 659, 784, 1047].slice(0, 1 + n).forEach((f, q) => setTimeout(() => S.bell(f, .16), 150 + q * 160)); else { S.tone(220, 50, .9, .3, 'sawtooth'); sizzle(1.4, .12); }
     }
+    /* what was put most often where it was not in the dish at all, by its name */
+    const oddest = odd => { const k = Object.keys(odd).reduce((a, q) => !a || odd[q] > odd[a] ? q : a, ''); return k ? ITEMS[k].full || ITEMS[k].name : ''; };
     /* the moment itself: over the end screen for two seconds, or until a tap */
     function fired() {
       const over = el('div', 'bn-fired' + (calm ? '' : ' move')); over.setAttribute('aria-hidden', 'true');
@@ -1240,13 +1242,14 @@
 
     /* for the site's anonymous count (src/lib/gamePlays.ts): which shift this is, and how it went */
     function started() {
-      const c = R.state().shift; let played = c.id in mem.stars; window.BonContest?.start(c.id);
+      const c = R.state().shift; let played = c.id in mem.stars; window.BonTouch?.start();
+      if (window.BonContest?.start(c.id)) { const text = 'תחרות: אסור להשתמש ב-AI'; E.banner.textContent = text; E.banner.hidden = false; E.banner.classList.remove('rush'); anim(E.banner, 'show'); bannerT = 3.2; say(text); }
       if (!c.goal) try { played = !!localStorage.getItem('habikta-best-bon'); } catch {}
       return { shift: c.id, played };
     }
     function outcome() {
       const s = R.state(), result = !s.over ? 'left' : s.won ? 'passed' : 'failed';
-      return { result, stars: result === 'passed' ? R.stars() : 0, served: s.served };
+      return { result, stars: result === 'passed' ? R.stars() : 0, served: s.served, signs: window.BonTouch?.signs() };
     }
 
     ['bot', 'aioli', 'leaf', 'tomato', 'onion', 'pickle', 'patty', 'ched', 'top'].forEach(img);

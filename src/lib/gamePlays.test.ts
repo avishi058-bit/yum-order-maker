@@ -51,6 +51,14 @@ describe("counting plays", () => {
     startGamePlay("cow", SITE, { shift: "sun" }); await endGamePlay({ result: "left" });
     expect(sent()).toEqual([{ p_game: "cow", p_first: true, p_today: true }, { p_id: "id-1" }]);
   });
+  it("tells how the shift was touched, and a server that does not know it yet gets the older call", async () => {
+    const signs = { auto: false, n: 9, fake: 0, clicks: 9, soft: 0 }, how = { result: "passed", stars: 2, served: 4, signs };
+    await bon(); await expect(endGamePlay(how)).resolves.toBe("id-1");
+    expect(sent().slice(1)).toEqual([{ p_id: "id-1", p_result: "passed", p_stars: 2, p_served: 4, p_play: signs }]);
+    await bon(); rpc.mockClear(); rpc.mockResolvedValueOnce({ data: null, error: { code: "PGRST202" } });
+    await expect(endGamePlay(how)).resolves.toBe("id-1");
+    expect(sent()[1]).toEqual({ p_id: "id-1", p_result: "passed", p_stars: 2, p_served: 4 });
+  });
   it("falls back to the old calls on a server without the new ones, keeping the id for the drink", async () => {
     const missing = { data: null, error: { code: "PGRST202" } };
     rpc.mockResolvedValueOnce(missing);

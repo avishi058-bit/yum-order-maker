@@ -13,7 +13,8 @@ const israelDay = (now: Date) => now.toLocaleDateString("en-CA", { timeZone: "As
 
 /** From the kitchen game (public/games-app/bon.js). `played`: the phone already finished this shift before. */
 export interface ShiftStart { shift?: unknown; played?: unknown }
-export interface ShiftEnd { result?: unknown; stars?: unknown; served?: unknown }
+export interface ShiftEnd { result?: unknown; stars?: unknown; served?: unknown;
+  /** How it was touched (public/games-app/bon-touch.js): sent only at a real end, and the server keeps of it one yes/no. */ signs?: unknown }
 
 interface Play { bon: boolean; id: Promise<string | null | undefined>; known?: string }
 let current: Play | null = null;
@@ -54,6 +55,8 @@ export const endGamePlay = async (how?: ShiftEnd): Promise<string | null> => {
   current = null;
   const id = await play?.id;
   if (!id) return null;
+  // Newest first; a server that does not know the call yet gets the older one.
+  if (play?.bon && how?.result && how.signs && await contestRpc("game_play_end", { ...endArgs(id, how), p_play: how.signs }) !== undefined) return id;
   if (play?.bon && how?.result && await contestRpc("game_play_end", endArgs(id, how)) !== undefined) return id;
   return await contestRpc("game_play_end", { p_id: id }) === undefined ? null : id;
 };

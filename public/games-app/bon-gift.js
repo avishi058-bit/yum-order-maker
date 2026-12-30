@@ -8,7 +8,7 @@
   const OFFERED = 'habikta_drink_offered';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const tell = (type, more) => { if (parent !== window) parent.postMessage({ type, ...more }, location.origin); };
-  /* state: none | play | ready | busy | full | error | code (with code, until, demo) */
+  /* state: none | play | ready | busy | full | error | fake | code (with code, until, demo) */
   let st = { state: 'none' }, map = null, passed = false, card = null, sheet = null;
 
   const claim = () => { st = { state: 'busy' }; draw(); tell('habikta-drink-claim'); };
@@ -24,7 +24,7 @@
     const q = st.state, line = (text, cls) => { const p = el('p', cls, text); box.append(p); return p; };
     box.textContent = '';
     const pic = el('img'); pic.alt = ''; pic.src = 'bon/drink.webp'; box.append(pic);
-    const h = el('h3', '', 'מגיעה לך שתייה חינם!'); h.id = close ? 'bgift-title' : ''; box.append(h);
+    const h = el('h3', '', q === 'fake' ? 'שתייה חינם' : 'מגיעה לך שתייה חינם!'); h.id = close ? 'bgift-title' : ''; box.append(h);
     if (q === 'code') {
       const row = el('div', 'code'), c = el('b', '', st.code), b = button('העתקה', () => copy(b), 'copy'); c.dir = 'ltr'; b.setAttribute('aria-label', 'העתקת הקוד'); row.append(c, b); box.append(row);
       line(st.demo ? 'דוגמה בלבד: גרסת בדיקה לא מוציאה קודים' : 'בקניית המבורגר, בתוקף עד ' + st.until, 'until');
@@ -33,8 +33,9 @@
     } else if (q === 'full') { line('השתייה של היום נגמרה. עוד 20 פחיות מחכות מחר'); if (close) box.append(button('הבנתי', close)); }
     else if (q === 'busy') line('רגע, מכינים לך קוד...');
     else if (q === 'error') { line('לא הצלחנו להוציא קוד כרגע'); box.append(button('לנסות שוב', claim)); }
+    else if (q === 'fake') { line('הקוד לא יצא - אסור להשתמש ב-AI'); if (close) box.append(button('הבנתי', close)); }
     else if (q === 'ready') { line(`עברת את משמרת ${DAY}. פחית אחת עלינו, בקניית המבורגר.`); box.append(button('לקבל את הקוד', claim)); }
-    else { line(close ? `עברת את משמרת ${DAY}. עוד משמרת אחת, איזו שבא לך, והקוד שלך.` : 'הקוד לא יצא הפעם. עוד משמרת אחת, איזו שבא לך, ומנסים שוב.'); if (close) box.append(button('יאללה', close)); }
+    else { line(close ? `עברת את משמרת ${DAY}. עוברים עוד משמרת אחת, איזו שבא לך מהשבוע, והקוד שלך.` : 'הקוד לא יצא הפעם. עוברים עוד משמרת אחת, איזו שבא לך מהשבוע, ומנסים שוב.'); if (close) box.append(button('יאללה', close)); }
     box.append(el('small', '', TERMS));
   }
   const due = () => passed && st.state !== 'none';
@@ -74,9 +75,10 @@
   window.BonGift = {
     SHIFT,
     map(at, yes) { map = at; passed = yes; card = null; draw(); },
-    /* the end of any shift, once the fifth was passed and until there is a code */
-    end(at, yes) {
-      card = null; at.classList.remove('gifted'); if (!yes || st.state === 'none' || st.state === 'code') return;
+    /* the end of any shift, once the fifth was passed and until there is a code. A lost shift brings none: the card is there only when a
+       shift that was passed before still waits (a day with no cans left, no connection) */
+    end(at, yes, won) {
+      card = null; at.classList.remove('gifted'); if (!yes || st.state === 'none' || st.state === 'code' || !won && (st.state === 'play' || st.state === 'fake')) return;
       passed = true; offer(); card = el('section', 'bgift'); card.setAttribute('aria-live', 'polite'); at.classList.add('gifted'); at.querySelector('.bn-kept')?.remove(); at.querySelector('.bn-real').before(card); claim();
     },
   };
@@ -100,7 +102,8 @@
 .bgift-over h3{padding-left:34px}
 .bgift-chip{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;align-self:center;min-height:44px;padding:2px 16px;border-radius:22px;background:#fff7e6;color:#1a0d02;font-size:16px;box-shadow:inset 0 0 0 2px #ff8a1f}
 .bgift-chip img{height:34px;width:auto}.bgift-chip b{font-size:18px;letter-spacing:.04em}
-#bonmap.gifted h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-height:759px){#bonmap.gifted h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (min-height:760px){#bonmap.gifted .bn-door{height:66px;border-bottom-width:6px}#bonmap.gifted .bn-door img,#bonmap.gifted .bn-door svg{width:56px;height:56px}#bonmap.gifted h2{font-size:25px}#bonmap.gifted .bcon{font-size:13px;gap:6px;padding:4px 6px 4px 9px;min-height:44px}#bonmap.gifted .bcon i{padding:6px 8px;font-size:13px}}
 #bonmap.gifted .bn-hook{display:none}
 #bonend.gifted .bn-real{display:none}
 @media (max-width:400px){.bgift small{font-size:11.500px}}

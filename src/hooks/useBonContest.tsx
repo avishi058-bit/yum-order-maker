@@ -1,7 +1,7 @@
 // The contest of the kitchen game's endless shift, between the game (public/games-app/bon-contest.js) and the database
 // (docs/sql/bon_contest.sql). It runs beside the tractor's contest in Games.tsx and shares nothing with it but the forms.
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { bestRun, claimHeldRun, closingDate, enterContest, finishBonRun, getBonContest, heldRun, keepBestRun, keepHeldRun, ownScore, startRun, type Contest } from "@/lib/gameContest";
+import { bestRun, claimHeldRun, closingDate, enterContest, finishBonRun, getBonContest, heldRun, keepBestRun, keepHeldRun, ownScore, startRun, waitsForOwner, type Contest } from "@/lib/gameContest";
 
 const ContestSheet = lazy(() => import("@/components/ContestSheet"));
 const TractorTableSheet = lazy(() => import("@/components/TractorTableSheet"));
@@ -36,7 +36,7 @@ export const useBonContest = (frame: RefObject<HTMLIFrameElement>) => {
     }
     post({
       type: "habikta-bon-contest", result,
-      contest: now && { prize: now.prize, until: closingDate(now.ends), over: now.over, top: now.leaders ?? now.top, me: now.me, own: ownScore(now, "bon"), waits: !now.me && !!heldRun(now) },
+      contest: now && { prize: now.prize, until: closingDate(now.ends), over: now.over, pending: waitsForOwner(now), top: now.leaders ?? now.top, me: now.me, own: ownScore(now, "bon"), waits: !now.me && !!heldRun(now) },
     });
   }, [post]);
 
@@ -84,7 +84,8 @@ export const useBonContest = (frame: RefObject<HTMLIFrameElement>) => {
         <TractorTableSheet
           game="bon"
           prizes={[contest.prize, contest.prize2, contest.prize3]}
-          note={contest.over ? "התחרות נגמרה" : `התוצאה הכי טובה במשמרת האינסופית עד ${closingDate(contest.ends)} זוכה ב${contest.prize}`}
+          closed={waitsForOwner(contest)}
+          note={waitsForOwner(contest) ? "התחרות נגמרה. בודקים את התוצאות" : contest.over ? "התחרות נגמרה" : `התוצאה הכי טובה במשמרת האינסופית עד ${closingDate(contest.ends)} זוכה ב${contest.prize}`}
           join={!contest.over && !contest.me && own > 0 ? { own, onJoin: () => setSheet("join") } : null}
           onClose={() => { setSheet(null); post({ type: "habikta-table-closed", game: "bon" }); }}
         />

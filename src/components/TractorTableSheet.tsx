@@ -3,25 +3,27 @@ import { useEffect, useState } from "react";
 import { SignInSheet, SheetTitle, SheetSub, SheetButton } from "@/components/auth/SignInSheet";
 import { getTable, type ContestGame, type Table } from "@/lib/gameContest";
 
-const TractorTableSheet = ({ prizes, onClose, game = "field", note, join }: {
+const TractorTableSheet = ({ prizes, onClose, game = "field", note, closed, join }: {
   prizes: (string | null | undefined)[]; onClose: () => void; game?: ContestGame;
   /** what the contest is about, over the table */ note?: string;
+  /** over, and the results are still being checked: only the note, no names */ closed?: boolean;
   /** a saved score of someone who has not joined yet */ join?: { own: number; onJoin: () => void } | null;
 }) => {
   const [table, setTable] = useState<Table | null | undefined>(undefined); // undefined: still loading
   useEffect(() => {
+    if (closed) return;
     let open = true;
     void getTable(game).then((t) => open && setTable(t));
     return () => { open = false; };
-  }, [game]);
+  }, [game, closed]);
   const show = (score: number) => game === "bon" ? score.toLocaleString("he-IL") : score;
-  const below = table?.me && !table.rows.some((r) => r.me) ? table.me : null;
+  const below = !closed && table?.me && !table.rows.some((r) => r.me) ? table.me : null;
 
   return (
     <SignInSheet labelledBy="table-title" onClose={onClose}>
       <SheetTitle id="table-title">טבלת התחרות</SheetTitle>
-      <SheetSub>{note && <>{note}<br /></>}עד מקום 50</SheetSub>
-      {!table?.rows.length ? (
+      <SheetSub>{note}{!closed && <>{note && <br />}עד מקום 50</>}</SheetSub>
+      {closed ? null : !table?.rows.length ? (
         <p role="status" className="mt-6 text-center text-[1rem] text-[#57534e]">
           {table === undefined ? "טוענים..." : table ? "עוד אין שיאים בטבלה" : "הטבלה המלאה לא זמינה כרגע, נסו שוב מאוחר יותר"}
         </p>
