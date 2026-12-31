@@ -18,6 +18,8 @@
 - [x] Targeted public SEO: metadata and prerender six sitemap pages; preserve the home fallback and verify self canonicals
 - [x] Website evening states: additive migration, dated hours, customer messaging, kitchen close-tonight control and targeted verification
 
+- [x] Staff clock: all active employees can clock in/out without an assignment; unscheduled entries keep shift_id null and the owner is not a default choice
+
 ## Open
 - [x] Strips-meat display follow-up: entrecote labels across stored-order views, kitchen cards and browser/BT receipts, with unchanged counts; 15 focused tests and both customer switch states checked in preview
 - [x] Targeted kitchen strips-meat switch: additive column, reversible customer wording including saved descriptions, nine tests and mocked preview checks; not published
