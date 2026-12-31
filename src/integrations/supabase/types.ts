@@ -1017,6 +1017,365 @@ export type Database = {
         }
         Relationships: []
       }
+      game_contests: {
+        Row: {
+          ends_at: string
+          game: string
+          id: string
+          prize: string
+          prize2: string | null
+          prize3: string | null
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ends_at: string
+          game: string
+          id?: string
+          prize: string
+          prize2?: string | null
+          prize3?: string | null
+          starts_at?: string
+        }
+        Update: {
+          ends_at?: string
+          game?: string
+          id?: string
+          prize?: string
+          prize2?: string | null
+          prize3?: string | null
+          starts_at?: string
+        }
+        Relationships: []
+      }
+      game_entries: {
+        Row: {
+          best: number
+          best_at: string | null
+          contest_id: string
+          created_at: string
+          id: string
+          merged_into: string | null
+          name: string
+          terms_at: string | null
+          terms_version: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          best?: number
+          best_at?: string | null
+          contest_id: string
+          created_at?: string
+          id?: string
+          merged_into?: string | null
+          name: string
+          terms_at?: string | null
+          terms_version?: string | null
+        }
+        Update: {
+          best?: number
+          best_at?: string | null
+          contest_id?: string
+          created_at?: string
+          id?: string
+          merged_into?: string | null
+          name?: string
+          terms_at?: string | null
+          terms_version?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_entries_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "game_contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_entries_merged_into_fkey"
+            columns: ["merged_into"]
+            isOneToOne: false
+            referencedRelation: "game_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_gifts: {
+        Row: {
+          code: string
+          contest_id: string | null
+          created_at: string
+          device: string
+          entry_id: string | null
+          expires_at: string
+          held_at: string | null
+          held_by: string | null
+          id: string
+          kind: string
+          order_id: string | null
+          run_id: string
+          topping: string | null
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          contest_id?: string | null
+          created_at?: string
+          device: string
+          entry_id?: string | null
+          expires_at: string
+          held_at?: string | null
+          held_by?: string | null
+          id?: string
+          kind?: string
+          order_id?: string | null
+          run_id: string
+          topping?: string | null
+          used_at?: string | null
+        }
+        Update: {
+          code?: string
+          contest_id?: string | null
+          created_at?: string
+          device?: string
+          entry_id?: string | null
+          expires_at?: string
+          held_at?: string | null
+          held_by?: string | null
+          id?: string
+          kind?: string
+          order_id?: string | null
+          run_id?: string
+          topping?: string | null
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_gifts_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "game_contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_gifts_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "game_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_gifts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_group_members: {
+        Row: {
+          entry_id: string
+          group_id: string
+          joined_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          entry_id: string
+          group_id: string
+          joined_at?: string
+        }
+        Update: {
+          entry_id?: string
+          group_id?: string
+          joined_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_group_members_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "game_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "game_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_groups: {
+        Row: {
+          code: string
+          contest_id: string
+          created_at: string
+          id: string
+          owner: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          contest_id: string
+          created_at?: string
+          id?: string
+          owner: string
+        }
+        Update: {
+          code?: string
+          contest_id?: string
+          created_at?: string
+          id?: string
+          owner?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_groups_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "game_contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_groups_owner_fkey"
+            columns: ["owner"]
+            isOneToOne: false
+            referencedRelation: "game_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_orders: {
+        Row: {
+          created_at: string
+          game: string
+          order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          game?: string
+          order_id: string
+        }
+        Update: {
+          created_at?: string
+          game?: string
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_plays: {
+        Row: {
+          bot: boolean | null
+          ended_at: string | null
+          first_ever: boolean
+          first_shift: boolean | null
+          first_today: boolean
+          game: string
+          id: string
+          result: string | null
+          served: number | null
+          shift: string | null
+          stars: number | null
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bot?: boolean | null
+          ended_at?: string | null
+          first_ever?: boolean
+          first_shift?: boolean | null
+          first_today?: boolean
+          game: string
+          id?: string
+          result?: string | null
+          served?: number | null
+          shift?: string | null
+          stars?: number | null
+          started_at?: string
+        }
+        Update: {
+          bot?: boolean | null
+          ended_at?: string | null
+          first_ever?: boolean
+          first_shift?: boolean | null
+          first_today?: boolean
+          game?: string
+          id?: string
+          result?: string | null
+          served?: number | null
+          shift?: string | null
+          stars?: number | null
+          started_at?: string
+        }
+        Relationships: []
+      }
+      game_runs: {
+        Row: {
+          approved: boolean
+          claimed: number | null
+          contest_id: string
+          entry_id: string | null
+          finished_at: string | null
+          held: string | null
+          id: string
+          play: Json | null
+          score: number | null
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean
+          claimed?: number | null
+          contest_id: string
+          entry_id?: string | null
+          finished_at?: string | null
+          held?: string | null
+          id?: string
+          play?: Json | null
+          score?: number | null
+          started_at?: string
+        }
+        Update: {
+          approved?: boolean
+          claimed?: number | null
+          contest_id?: string
+          entry_id?: string | null
+          finished_at?: string | null
+          held?: string | null
+          id?: string
+          play?: Json | null
+          score?: number | null
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_runs_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "game_contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_runs_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "game_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       internal_config: {
         Row: {
           key: string
@@ -2330,6 +2689,25 @@ export type Database = {
           phone?: string
           requested_at?: string
           sent_at?: string | null
+        }
+        Relationships: []
+      }
+      reopen_sms_runs: {
+        Row: {
+          id: number
+          opened_at: string
+          sent_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          opened_at?: string
+          sent_count: number
+        }
+        Update: {
+          id?: number
+          opened_at?: string
+          sent_count?: number
         }
         Relationships: []
       }
@@ -3836,11 +4214,17 @@ export type Database = {
       courier_my_deliveries: {
         Args: Record<PropertyKey, never>
         Returns: {
+          food_to_collect: number
           id: string
+          order_number: number
           order_status: string
         }[]
       }
       courier_on_my_way: { Args: { p_request_id: string }; Returns: string }
+      courier_release_delivery: {
+        Args: { p_request_id: string }
+        Returns: boolean
+      }
       current_courier_id: { Args: Record<PropertyKey, never>; Returns: string }
       delivery_cart_started: {
         Args: { p_id: string; p_token: string }
@@ -3885,6 +4269,104 @@ export type Database = {
         Args: { p_addons: Json; p_guests: number; p_package: string }
         Returns: number
       }
+      game_bon_approve: { Args: { p_run: string }; Returns: string }
+      game_bon_bot: { Args: { p: Json }; Returns: boolean }
+      game_bon_claim: {
+        Args: { p_entry: string; p_run: string }
+        Returns: boolean
+      }
+      game_bon_finish: {
+        Args: { p_play: Json; p_run: string; p_score: number }
+        Returns: string
+      }
+      game_bon_look: {
+        Args: { p_play: Json; p_score: number; p_seconds: number }
+        Returns: string
+      }
+      game_bot: { Args: { p: Json }; Returns: boolean }
+      game_check: { Args: { p_data: Json; p_run: string }; Returns: boolean }
+      game_contest: {
+        Args: { p_entry?: string; p_game: string }
+        Returns: Json
+      }
+      game_drink_gift: {
+        Args: { p_device: string; p_play: string }
+        Returns: Json
+      }
+      game_drink_phone: {
+        Args: { p_by: string; p_code: string; p_phone: string }
+        Returns: boolean
+      }
+      game_drink_phone_used: {
+        Args: { p_but: string; p_phone: string }
+        Returns: boolean
+      }
+      game_drink_spent: { Args: { p_order: string }; Returns: boolean }
+      game_enter: {
+        Args: { p_game: string; p_name: string; p_run?: string }
+        Returns: Json
+      }
+      game_entry_of: { Args: { p_entry: string }; Returns: string }
+      game_finish:
+        | { Args: { p_run: string; p_score: number }; Returns: string }
+        | {
+            Args: { p_play: Json; p_run: string; p_score: number }
+            Returns: string
+          }
+      game_gift: { Args: { p_device: string; p_run: string }; Returns: Json }
+      game_gift_done: {
+        Args: { p_by: string; p_code: string; p_order: string }
+        Returns: boolean
+      }
+      game_gift_hold: {
+        Args: { p_by: string; p_code: string; p_topping: string }
+        Returns: string
+      }
+      game_group: { Args: { p_code: string; p_entry?: string }; Returns: Json }
+      game_group_join: {
+        Args: { p_code: string; p_entry: string }
+        Returns: boolean
+      }
+      game_group_open: { Args: { p_entry: string }; Returns: string }
+      game_order: {
+        Args: { p_game: string; p_order: string }
+        Returns: boolean
+      }
+      game_play: {
+        Args: {
+          p_first: boolean
+          p_first_shift?: boolean
+          p_game: string
+          p_shift?: string
+          p_today: boolean
+        }
+        Returns: string
+      }
+      game_play_end: {
+        Args: {
+          p_id: string
+          p_play?: Json
+          p_result?: string
+          p_served?: number
+          p_stars?: number
+        }
+        Returns: undefined
+      }
+      game_same_name: { Args: { a: string; b: string }; Returns: boolean }
+      game_scores: {
+        Args: { p_entry?: string; p_game: string }
+        Returns: number[]
+      }
+      game_start: {
+        Args: { p_entry?: string; p_game: string }
+        Returns: string
+      }
+      game_table: { Args: { p_entry?: string; p_game: string }; Returns: Json }
+      game_terms: {
+        Args: { p_entry: string; p_version: string }
+        Returns: boolean
+      }
+      game_void: { Args: { p_run: string }; Returns: undefined }
       generate_daily_order_number: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -4189,11 +4671,19 @@ export type Database = {
         Args: { p_action: string; p_ip_address?: string; p_key: string }
         Returns: undefined
       }
+      reopen_sms_day_ok: {
+        Args: { p_day: string; p_requested: string }
+        Returns: boolean
+      }
       reopen_sms_request: {
         Args: { p_name: string; p_phone: string }
         Returns: Json
       }
       reopen_sms_send_all: { Args: Record<PropertyKey, never>; Returns: number }
+      reopen_sms_staff_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       reping_kitchen_for_pending_orders: {
         Args: Record<PropertyKey, never>
         Returns: undefined
